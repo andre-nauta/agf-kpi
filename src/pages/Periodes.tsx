@@ -132,6 +132,7 @@ const Periodes = () => {
               </SelectContent>
             </Select>
           </CardHeader>
+          <CardContent className="p-0">
             <div className="overflow-x-auto">
               <Table className="text-[10px] md:text-sm">
                 <TableHeader>
