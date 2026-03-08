@@ -81,18 +81,14 @@ const Dashboard = () => {
     });
   }, [yearData, prevYearData, year]);
 
-  // Year-to-date totals
-  const ytdTotals = useMemo(() => {
-    let omzet = 0, klanten = 0;
-    yearData.forEach(w => { const t = weekTotals(w); omzet += t.omzet; klanten += t.klanten; });
-    return { omzet, klanten, besteding: calcBesteding(omzet, klanten) };
-  }, [yearData]);
-
-  const ytdPrev = useMemo(() => {
-    let omzet = 0, klanten = 0;
-    prevYearData.forEach(w => { const t = weekTotals(w); omzet += t.omzet; klanten += t.klanten; });
-    return { omzet, klanten, besteding: calcBesteding(omzet, klanten) };
-  }, [prevYearData]);
+  const DAY_COLORS: Record<string, string> = {
+    maandag: 'hsl(220 70% 45%)',
+    dinsdag: 'hsl(200 65% 50%)',
+    woensdag: 'hsl(160 60% 42%)',
+    donderdag: 'hsl(35 90% 55%)',
+    vrijdag: 'hsl(350 65% 55%)',
+    zaterdag: 'hsl(280 55% 55%)',
+  };
 
   const kpiCards = [
     {
