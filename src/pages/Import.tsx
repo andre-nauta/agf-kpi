@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AppMenu } from '@/components/AppMenu';
-import { NavBar, PeriodesLink } from '@/components/NavBar';
+import { NavBar } from '@/components/NavBar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
@@ -48,14 +48,9 @@ const Import = () => {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-2 space-y-2">
-          <div className="flex items-center justify-between">
-            <NavBar />
-            <AppMenu />
-          </div>
-          <div className="flex items-center gap-2">
-            <PeriodesLink />
-          </div>
+        <div className="container mx-auto px-4 py-2 flex items-center justify-between">
+          <NavBar />
+          <AppMenu />
         </div>
       </header>
 

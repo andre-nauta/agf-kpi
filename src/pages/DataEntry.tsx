@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { AppMenu } from '@/components/AppMenu';
-import { NavBar, PeriodesLink } from '@/components/NavBar';
+import { NavBar } from '@/components/NavBar';
 import { DAYS, DAY_LABELS, WeekData, calcBesteding, weekTotals, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
 import { getWeekData, saveWeekData } from '@/lib/kpi-storage';
 import { Button } from '@/components/ui/button';
@@ -55,14 +55,9 @@ const DataEntry = () => {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-2 space-y-2">
-          <div className="flex items-center justify-between">
-            <NavBar />
-            <AppMenu />
-          </div>
-          <div className="flex items-center gap-2">
-            <PeriodesLink />
-          </div>
+        <div className="container mx-auto px-4 py-2 flex items-center justify-between">
+          <NavBar />
+          <AppMenu />
         </div>
       </header>
 

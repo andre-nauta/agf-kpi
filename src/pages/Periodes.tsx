@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { AppMenu } from '@/components/AppMenu';
-import { NavBar, PeriodesLink } from '@/components/NavBar';
+import { NavBar } from '@/components/NavBar';
 import { getWeekData } from '@/lib/kpi-storage';
 import { weekTotals, getWeeksInYear } from '@/lib/kpi-types';
 import { Button } from '@/components/ui/button';
@@ -111,13 +111,16 @@ const Periodes = () => {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-2 space-y-2">
-          <div className="flex items-center justify-between">
-            <NavBar />
-            <AppMenu />
-          </div>
-          <div className="flex items-center gap-2">
-            <PeriodesLink />
+        <div className="container mx-auto px-4 py-2 flex items-center justify-between">
+          <NavBar />
+          <AppMenu />
+        </div>
+      </header>
+
+      <main className="container mx-auto px-4 py-8">
+        <Card>
+          <CardHeader className="py-2 flex flex-row items-center justify-between">
+            <CardTitle className="text-sm font-semibold flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-primary" />Periodes {year}</CardTitle>
             <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
               <SelectTrigger className="w-[70px] h-7 text-xs">
                 <SelectValue />
@@ -128,12 +131,7 @@ const Periodes = () => {
                 ))}
               </SelectContent>
             </Select>
-          </div>
-        </div>
-      </header>
-
-      <main className="container mx-auto px-4 py-8">
-        <Card>
+          </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <Table className="text-[10px] md:text-sm">

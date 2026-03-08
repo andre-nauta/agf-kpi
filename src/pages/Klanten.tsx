@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AppMenu } from '@/components/AppMenu';
-import { NavBar, PeriodesLink } from '@/components/NavBar';
+import { NavBar } from '@/components/NavBar';
 import { DAYS, DAY_LABELS, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
 import { getWeekData } from '@/lib/kpi-storage';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -95,14 +95,9 @@ const Klanten = () => {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-2 space-y-2">
-          <div className="flex items-center justify-between">
-            <NavBar />
-            <AppMenu />
-          </div>
-          <div className="flex items-center gap-2">
-            <PeriodesLink />
-          </div>
+        <div className="container mx-auto px-4 py-2 flex items-center justify-between">
+          <NavBar />
+          <AppMenu />
         </div>
       </header>
 
