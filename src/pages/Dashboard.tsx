@@ -45,16 +45,9 @@ const Dashboard = () => {
   }, [currentWeekData]);
 
   // Weekly chart data for the year
-  const weeklyChartData = useMemo(() => {
-    const now = new Date();
-    const currentISOYear = now.getFullYear();
-    const currentISOWeek = getISOWeek(now);
-    // For past years show all weeks, for current year up to current week, for future years show nothing
-    const maxWeek = year < currentISOYear ? getWeeksInYear(year) : year === currentISOYear ? currentISOWeek : 0;
-
+  const buildWeeklyData = (maxWeek: number) => {
     const prevMap = new Map<number, WeekData>();
     prevYearData.forEach(w => prevMap.set(w.week, w));
-
     const currentMap = new Map<number, WeekData>();
     yearData.forEach(w => currentMap.set(w.week, w));
 
@@ -84,6 +77,19 @@ const Dashboard = () => {
         ...dayBreakdownKlanten,
       };
     });
+  };
+
+  const weeklyChartData = useMemo(() => {
+    const now = new Date();
+    const currentISOYear = now.getFullYear();
+    const currentISOWeek = getISOWeek(now);
+    const maxWeek = year < currentISOYear ? getWeeksInYear(year) : year === currentISOYear ? currentISOWeek : 0;
+    return buildWeeklyData(maxWeek);
+  }, [yearData, prevYearData, year]);
+
+  // Full year data for comparison tab (shows previous year completely)
+  const comparisonChartData = useMemo(() => {
+    return buildWeeklyData(getWeeksInYear(year - 1));
   }, [yearData, prevYearData, year]);
 
   const DAY_COLORS: Record<string, string> = {
@@ -369,7 +375,7 @@ const Dashboard = () => {
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={350}>
-                  <LineChart data={weeklyChartData}>
+                  <LineChart data={comparisonChartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                     <XAxis dataKey="name" fontSize={10} interval={3} />
                     <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
@@ -389,7 +395,7 @@ const Dashboard = () => {
                 </CardHeader>
                 <CardContent>
                   <ResponsiveContainer width="100%" height={300}>
-                    <LineChart data={weeklyChartData}>
+                    <LineChart data={comparisonChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                       <XAxis dataKey="name" fontSize={10} interval={3} />
                       <YAxis fontSize={12} domain={['auto', 'auto']} />
@@ -408,7 +414,7 @@ const Dashboard = () => {
                 </CardHeader>
                 <CardContent>
                   <ResponsiveContainer width="100%" height={300}>
-                    <LineChart data={weeklyChartData}>
+                    <LineChart data={comparisonChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                       <XAxis dataKey="name" fontSize={10} interval={3} />
                       <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
