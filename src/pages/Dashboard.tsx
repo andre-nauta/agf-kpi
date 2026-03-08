@@ -181,10 +181,10 @@ const Dashboard = () => {
 
   const currentTotals = useMemo(() => weekTotals(currentWeekData), [currentWeekData]);
 
-  // Sparkline data: last 4 weeks
+  // Sparkline data: last 8 weeks
   const sparklineData = useMemo(() => {
     const weeks: { omzet: number; klanten: number; besteding: number }[] = [];
-    for (let w = Math.max(1, currentWeek - 3); w <= currentWeek; w++) {
+    for (let w = Math.max(1, currentWeek - 7); w <= currentWeek; w++) {
       const found = yearData.find(yd => yd.week === w);
       if (found) {
         const t = weekTotals(found);
@@ -317,6 +317,7 @@ const Dashboard = () => {
                             <stop offset="100%" stopColor={trendColors[kpi.trend]} stopOpacity={0} />
                           </linearGradient>
                         </defs>
+                        <YAxis domain={['dataMin', 'dataMax']} hide />
                         <Area type="monotone" dataKey="v" stroke={trendColors[kpi.trend]} strokeWidth={1.5} fill={`url(#spark-${kpi.title})`} dot={false} />
                       </AreaChart>
                     </ResponsiveContainer>
