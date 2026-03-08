@@ -99,9 +99,9 @@ const Periodes = () => {
     </span>
   );
 
-  const DiffCell = ({ value, isCurrency }: { value: number; isCurrency?: boolean }) => (
+  const DiffCell = ({ value, type }: { value: number; type?: 'omzet' | 'besteding' }) => (
     <span className={`font-mono text-[10px] md:text-sm ${value > 0 ? 'text-accent' : value < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
-      {isCurrency ? formatDiffCurrency(value) : formatDiff(value)}
+      {type === 'omzet' ? formatDiffOmzet(value) : type === 'besteding' ? formatDiffBesteding(value) : formatDiff(value)}
     </span>
   );
 
