@@ -155,24 +155,24 @@ const Dashboard = () => {
 
       <main className="container mx-auto px-4 py-8 space-y-8">
         {/* KPI Cards */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-3 gap-3">
           {kpiCards.map(kpi => (
             <Card key={kpi.title} className="relative overflow-hidden">
-              <CardContent className="p-5">
-                <div className="flex items-start justify-between">
+              <CardContent className="p-3">
+                <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{kpi.title}</p>
-                    <p className="mt-1 text-2xl font-bold">{kpi.value}</p>
+                    <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{kpi.title}</p>
+                    <p className="mt-0.5 text-lg font-bold leading-tight">{kpi.value}</p>
                   </div>
-                  <kpi.icon className={`h-8 w-8 ${kpi.color} opacity-20`} />
+                  <kpi.icon className={`h-5 w-5 ${kpi.color} opacity-20`} />
                 </div>
-                <div className="mt-3 flex items-center gap-1.5">
-                  <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
+                <div className="mt-1.5 flex items-center gap-1">
+                  <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
                     kpi.index >= 100 ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
                   }`}>
-                    Index {kpi.index}
+                    {kpi.index}
                   </span>
-                  <span className="text-xs text-muted-foreground">vs. vorig jaar</span>
+                  <span className="text-[10px] text-muted-foreground">vs. VJ</span>
                 </div>
               </CardContent>
             </Card>
