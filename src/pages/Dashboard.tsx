@@ -208,43 +208,7 @@ const Dashboard = () => {
               </Button>
             </div>
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-7 w-7">
-                <Menu className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuItem asChild>
-                <Link to="/invoer" className="flex items-center gap-2">
-                  <PenLine className="h-3.5 w-3.5" /> Gegevens Invoer
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link to="/periodes" className="flex items-center gap-2">
-                  <ShoppingCart className="h-3.5 w-3.5" /> Periodes
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleExport} className="flex items-center gap-2">
-                <Download className="h-3.5 w-3.5" /> Backup downloaden
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleImport} className="flex items-center gap-2">
-                <Upload className="h-3.5 w-3.5" /> Backup inladen
-              </DropdownMenuItem>
-              <DropdownMenuItem className="p-0">
-                <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
-                  <SelectTrigger className="h-8 text-xs border-0 shadow-none w-full">
-                    <SelectValue placeholder="Jaar" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {[year - 2, year - 1, year, year + 1].map(y => (
-                      <SelectItem key={y} value={String(y)}>{y}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <AppMenu />
         </div>
       </header>
 
