@@ -195,7 +195,7 @@ const Klanten = () => {
             return (
               <Card key={day}>
                 <CardHeader className="py-3">
-                  <CardTitle className="text-sm font-semibold">{DAY_LABELS[day]}</CardTitle>
+                  <CardTitle className="text-sm font-semibold">{DAY_FULL_LABELS[day]}</CardTitle>
                 </CardHeader>
                 <CardContent className="h-48">
                   <ChartContainer config={chartConfig} className="h-full w-full">
