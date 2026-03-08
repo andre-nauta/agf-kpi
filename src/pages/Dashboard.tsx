@@ -122,7 +122,6 @@ const Dashboard = () => {
     const maxWeek = Math.max(maxPrevWeeks, maxCurrentWeek);
     return buildWeeklyData(maxWeek).filter(d => d.omzet > 0 || d.omzetVJ > 0);
   }, [yearData, prevYearData, year]);
-  }, [yearData, prevYearData, year]);
 
   // Min/max for omzet Y-axis slider on comparison tab
   const omzetYRange = useMemo(() => {
