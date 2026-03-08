@@ -276,20 +276,23 @@ const Dashboard = () => {
             <NavBar />
             <AppMenu />
           </div>
-          <div className="flex items-center gap-0.5">
-            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
-              if (selectedWeek > 1) setSelectedWeek(w => w - 1);
-              else { setYear(y => y - 1); setSelectedWeek(getWeeksInYear(year - 1)); }
-            }}>
-              <ChevronLeft className="h-3.5 w-3.5" />
-            </Button>
-            <span className="text-xs md:text-sm text-muted-foreground whitespace-nowrap">W{currentWeek}, {year}</span>
-            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
-              if (selectedWeek < getWeeksInYear(year)) setSelectedWeek(w => w + 1);
-              else { setYear(y => y + 1); setSelectedWeek(1); }
-            }}>
-              <ChevronRight className="h-3.5 w-3.5" />
-            </Button>
+          <div className="flex items-center gap-2">
+            <PeriodesLink />
+            <div className="flex items-center gap-0.5">
+              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
+                if (selectedWeek > 1) setSelectedWeek(w => w - 1);
+                else { setYear(y => y - 1); setSelectedWeek(getWeeksInYear(year - 1)); }
+              }}>
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </Button>
+              <span className="text-xs md:text-sm text-muted-foreground whitespace-nowrap">W{currentWeek}, {year}</span>
+              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
+                if (selectedWeek < getWeeksInYear(year)) setSelectedWeek(w => w + 1);
+                else { setYear(y => y + 1); setSelectedWeek(1); }
+              }}>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Button>
+            </div>
           </div>
         </div>
       </header>
