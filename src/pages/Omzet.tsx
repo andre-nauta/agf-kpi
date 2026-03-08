@@ -119,7 +119,7 @@ const Omzet = () => {
       <main className="container mx-auto px-4 py-6 space-y-6">
         <Card>
           <CardHeader className="py-2">
-            <CardTitle className="text-sm font-semibold">Weekoverzicht {year}</CardTitle>
+            <CardTitle className="text-sm font-semibold flex items-center gap-1.5"><TrendingUp className="h-4 w-4 text-primary" />Omzet {year}</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
