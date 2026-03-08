@@ -65,14 +65,14 @@ const Klanten = () => {
     if (ratio <= 0.5) {
       const t = ratio / 0.5;
       const r = 255;
-      const g = Math.round(200 * t + 50 * (1 - t));
-      const b = Math.round(200 * t + 50 * (1 - t));
+      const g = Math.round(180 + 75 * t);
+      const b = Math.round(180 + 75 * t);
       return `rgb(${r},${g},${b})`;
     } else {
       const t = (ratio - 0.5) / 0.5;
-      const r = Math.round(200 * (1 - t) + 50 * t);
-      const g = Math.round(200 + 55 * t);
-      const b = Math.round(200 * (1 - t) + 50 * t);
+      const r = Math.round(255 - 111 * t);
+      const g = Math.round(255 - 17 * t);
+      const b = Math.round(255 - 111 * t);
       return `rgb(${r},${g},${b})`;
     }
   };
