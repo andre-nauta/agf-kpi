@@ -114,7 +114,14 @@ const Dashboard = () => {
 
   // Full year data for comparison tab (shows previous year completely)
   const comparisonChartData = useMemo(() => {
-    return buildWeeklyData(getWeeksInYear(year - 1));
+    const maxPrevWeeks = getWeeksInYear(year - 1);
+    const now = new Date();
+    const currentISOYear = now.getFullYear();
+    const currentISOWeek = getISOWeek(now);
+    const maxCurrentWeek = year < currentISOYear ? getWeeksInYear(year) : year === currentISOYear ? currentISOWeek : 0;
+    const maxWeek = Math.max(maxPrevWeeks, maxCurrentWeek);
+    return buildWeeklyData(maxWeek).filter(d => d.omzet > 0 || d.omzetVJ > 0);
+  }, [yearData, prevYearData, year]);
   }, [yearData, prevYearData, year]);
 
   // Min/max for omzet Y-axis slider on comparison tab
