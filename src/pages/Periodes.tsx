@@ -35,6 +35,9 @@ const Periodes = () => {
   const formatCurrency = (n: number) =>
     new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n);
 
+  const formatBesteding = (n: number) =>
+    new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+
   const calcIndex = (current: number, prev: number) => {
     if (prev === 0) return current > 0 ? 999 : 100;
     return Math.round((current / prev) * 100);
@@ -141,8 +144,8 @@ const Periodes = () => {
                       <TableCell className="text-right font-mono text-sm">{d.curr.klanten.toLocaleString('nl-NL')}</TableCell>
                       <TableCell className="text-right font-mono text-sm text-muted-foreground">{d.prev.klanten.toLocaleString('nl-NL')}</TableCell>
                       <TableCell className="text-center"><IndexBadge value={d.indexKlanten} /></TableCell>
-                      <TableCell className="text-right font-mono text-sm">{formatCurrency(d.curr.besteding)}</TableCell>
-                      <TableCell className="text-right font-mono text-sm text-muted-foreground">{formatCurrency(d.prev.besteding)}</TableCell>
+                      <TableCell className="text-right font-mono text-sm">{formatBesteding(d.curr.besteding)}</TableCell>
+                      <TableCell className="text-right font-mono text-sm text-muted-foreground">{formatBesteding(d.prev.besteding)}</TableCell>
                       <TableCell className="text-center"><IndexBadge value={d.indexBesteding} /></TableCell>
                     </TableRow>
                   ))}
@@ -156,8 +159,8 @@ const Periodes = () => {
                     <TableCell className="text-right font-mono text-sm">{totals.curr.klanten.toLocaleString('nl-NL')}</TableCell>
                     <TableCell className="text-right font-mono text-sm text-muted-foreground">{totals.prev.klanten.toLocaleString('nl-NL')}</TableCell>
                     <TableCell className="text-center"><IndexBadge value={totals.indexKlanten} /></TableCell>
-                    <TableCell className="text-right font-mono text-sm">{formatCurrency(totals.curr.besteding)}</TableCell>
-                    <TableCell className="text-right font-mono text-sm text-muted-foreground">{formatCurrency(totals.prev.besteding)}</TableCell>
+                    <TableCell className="text-right font-mono text-sm">{formatBesteding(totals.curr.besteding)}</TableCell>
+                    <TableCell className="text-right font-mono text-sm text-muted-foreground">{formatBesteding(totals.prev.besteding)}</TableCell>
                     <TableCell className="text-center"><IndexBadge value={totals.indexBesteding} /></TableCell>
                   </TableRow>
                 </TableBody>
