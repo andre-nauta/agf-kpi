@@ -199,7 +199,7 @@ const Dashboard = () => {
                   <BarChart data={dailyChartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                     <XAxis dataKey="name" fontSize={12} />
-                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} />
+                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                     <Bar dataKey="omzet" fill="hsl(220 70% 45%)" radius={[6, 6, 0, 0]} name="Omzet" />
                   </BarChart>
