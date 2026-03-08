@@ -7,6 +7,7 @@ import Dashboard from "./pages/Dashboard";
 import DataEntry from "./pages/DataEntry";
 import Import from "./pages/Import";
 import Periodes from "./pages/Periodes";
+import Klanten from "./pages/Klanten";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
