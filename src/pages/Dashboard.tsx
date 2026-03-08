@@ -217,7 +217,7 @@ const Dashboard = () => {
                     <BarChart data={dailyChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                       <XAxis dataKey="name" fontSize={12} />
-                      <YAxis fontSize={12} />
+                      <YAxis fontSize={12} domain={['auto', 'auto']} />
                       <Tooltip contentStyle={tooltipStyle} />
                       <Bar dataKey="klanten" fill="hsl(160 60% 42%)" radius={[6, 6, 0, 0]} name="Klanten" />
                     </BarChart>
