@@ -182,7 +182,8 @@ const Dashboard = () => {
         {/* Charts */}
         <Tabs defaultValue="dag" className="space-y-6">
           <TabsList>
-            <TabsTrigger value="dag">Per Dag (huidige week)</TabsTrigger>
+            <TabsTrigger value="dag">Per Dag</TabsTrigger>
+            <TabsTrigger value="stapel">Opbouw per Week</TabsTrigger>
             <TabsTrigger value="week">Per Week</TabsTrigger>
             <TabsTrigger value="vergelijking">Jaarvergelijking</TabsTrigger>
           </TabsList>
