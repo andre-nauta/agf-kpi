@@ -100,26 +100,22 @@ const DataEntry = () => {
           </div>
         </div>
 
-        {/* Data table */}
-        <div className="overflow-x-auto rounded-xl bg-card shadow-sm">
+        {/* Data table - days as rows, KPIs as columns */}
+        <div className="rounded-xl bg-card shadow-sm">
           <table className="w-full">
             <thead>
               <tr className="border-b">
-                <th className="px-4 py-3 text-left text-sm font-semibold text-muted-foreground">KPI</th>
-                {DAYS.map(day => (
-                  <th key={day} className="px-3 py-3 text-center text-sm font-semibold text-muted-foreground">
-                    {DAY_LABELS[day]}
-                  </th>
-                ))}
-                <th className="px-4 py-3 text-center text-sm font-bold">Totaal</th>
+                <th className="px-4 py-3 text-left text-sm font-semibold text-muted-foreground">Dag</th>
+                <th className="px-3 py-3 text-center text-sm font-semibold text-muted-foreground">Omzet (€)</th>
+                <th className="px-3 py-3 text-center text-sm font-semibold text-muted-foreground">Klanten</th>
+                <th className="px-3 py-3 text-center text-sm font-semibold text-muted-foreground">Gem. Best.</th>
               </tr>
             </thead>
             <tbody>
-              {/* Omzet row */}
-              <tr className="border-b">
-                <td className="px-4 py-3 text-sm font-medium">Omzet (€)</td>
-                {DAYS.map(day => (
-                  <td key={day} className="px-2 py-2">
+              {DAYS.map(day => (
+                <tr key={day} className="border-b">
+                  <td className="px-4 py-3 text-sm font-medium">{DAY_LABELS[day]}</td>
+                  <td className="px-2 py-2">
                     <Input
                       type="number"
                       min="0"
@@ -130,17 +126,7 @@ const DataEntry = () => {
                       placeholder="0"
                     />
                   </td>
-                ))}
-                <td className="px-4 py-3 text-center font-mono text-sm font-bold">
-                  {formatCurrency(totals.omzet)}
-                </td>
-              </tr>
-
-              {/* Klanten row */}
-              <tr className="border-b">
-                <td className="px-4 py-3 text-sm font-medium">Klanten</td>
-                {DAYS.map(day => (
-                  <td key={day} className="px-2 py-2">
+                  <td className="px-2 py-2">
                     <Input
                       type="number"
                       min="0"
@@ -151,23 +137,17 @@ const DataEntry = () => {
                       placeholder="0"
                     />
                   </td>
-                ))}
-                <td className="px-4 py-3 text-center font-mono text-sm font-bold">
-                  {totals.klanten}
-                </td>
-              </tr>
-
-              {/* Besteding row (calculated) */}
-              <tr className="bg-muted/50">
-                <td className="px-4 py-3 text-sm font-medium">Gem. Besteding (€)</td>
-                {DAYS.map(day => (
-                  <td key={day} className="px-4 py-3 text-center font-mono text-sm text-muted-foreground">
+                  <td className="px-3 py-3 text-center font-mono text-sm text-muted-foreground">
                     {formatCurrency(calcBesteding(data.days[day].omzet, data.days[day].klanten))}
                   </td>
-                ))}
-                <td className="px-4 py-3 text-center font-mono text-sm font-bold">
-                  {formatCurrency(totals.besteding)}
-                </td>
+                </tr>
+              ))}
+              {/* Totaal row */}
+              <tr className="bg-muted/50 font-bold">
+                <td className="px-4 py-3 text-sm">Totaal</td>
+                <td className="px-3 py-3 text-center font-mono text-sm">{formatCurrency(totals.omzet)}</td>
+                <td className="px-3 py-3 text-center font-mono text-sm">{totals.klanten}</td>
+                <td className="px-3 py-3 text-center font-mono text-sm">{formatCurrency(totals.besteding)}</td>
               </tr>
             </tbody>
           </table>
