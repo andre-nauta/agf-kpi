@@ -187,6 +187,7 @@ const Dashboard = () => {
         />
         <div className="relative container mx-auto flex items-center justify-between px-3 py-1.5 md:px-4 md:py-2">
           <div className="flex items-center gap-3 md:gap-4">
+            <Home className="h-4 w-4 md:h-5 md:w-5 text-primary shrink-0" />
             <h1 className="text-base md:text-xl font-bold tracking-tight whitespace-nowrap">AGF Dashboard</h1>
             <div className="flex items-center gap-0.5">
               <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
