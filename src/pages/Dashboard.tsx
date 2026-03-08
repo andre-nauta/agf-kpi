@@ -303,10 +303,25 @@ const Dashboard = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{kpi.title}</p>
-                    <p className="mt-0.5 text-lg font-bold leading-tight">{kpi.weekValue}</p>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <p className="text-lg font-bold leading-tight">{kpi.weekValue}</p>
+                      <TrendIcon trend={kpi.trend} />
+                    </div>
                     <p className="text-[9px] text-muted-foreground">Week {currentWeek}</p>
                   </div>
-                  <kpi.icon className={`h-5 w-5 ${kpi.color} opacity-20`} />
+                  <div className="w-16 h-8">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={kpi.sparkData} margin={{ top: 2, right: 0, left: 0, bottom: 2 }}>
+                        <defs>
+                          <linearGradient id={`spark-${kpi.title}`} x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor={trendColors[kpi.trend]} stopOpacity={0.3} />
+                            <stop offset="100%" stopColor={trendColors[kpi.trend]} stopOpacity={0} />
+                          </linearGradient>
+                        </defs>
+                        <Area type="monotone" dataKey="v" stroke={trendColors[kpi.trend]} strokeWidth={1.5} fill={`url(#spark-${kpi.title})`} dot={false} />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
                 </div>
                 <div className="mt-2 space-y-1 border-t pt-2">
                   <div className="flex justify-between items-center">
