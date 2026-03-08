@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Users, ShoppingCart, Euro, ChevronLeft, ChevronRight, Home } from 'lucide-react';
+import { Slider } from '@/components/ui/slider';
 import { AppMenu } from '@/components/AppMenu';
 import agfHeader from '@/assets/agf-header.png';
 
@@ -115,6 +116,18 @@ const Dashboard = () => {
   const comparisonChartData = useMemo(() => {
     return buildWeeklyData(getWeeksInYear(year - 1));
   }, [yearData, prevYearData, year]);
+
+  // Min/max for omzet Y-axis slider on comparison tab
+  const omzetYRange = useMemo(() => {
+    const allValues = comparisonChartData.flatMap(d => [d.omzet, d.omzetVJ]).filter(v => v > 0);
+    if (allValues.length === 0) return { min: 0, max: 10000 };
+    const min = Math.floor(Math.min(...allValues) / 1000) * 1000;
+    const max = Math.ceil(Math.max(...allValues) / 1000) * 1000;
+    return { min: Math.max(0, min - 2000), max: max + 2000 };
+  }, [comparisonChartData]);
+
+  const [omzetYDomain, setOmzetYDomain] = useState<[number, number] | null>(null);
+  const effectiveOmzetDomain = omzetYDomain ?? [omzetYRange.min, omzetYRange.max];
 
   const DAY_COLORS: Record<string, string> = {
     maandag: 'hsl(220 70% 45%)',
@@ -420,13 +433,28 @@ const Dashboard = () => {
                   <LineChart data={comparisonChartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                     <XAxis dataKey="name" fontSize={10} interval={3} />
-                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
+                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={effectiveOmzetDomain} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                     <Legend />
                     <Line type="linear" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={{ r: 3 }} name={`${year}`} />
                     <Line type="linear" dataKey="omzetVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} strokeDasharray="5 5" dot={false} name={`${year - 1}`} />
                   </LineChart>
                 </ResponsiveContainer>
+                <div className="mt-4 px-2 space-y-1">
+                  <div className="flex justify-between text-[10px] text-muted-foreground">
+                    <span>{formatCurrency(effectiveOmzetDomain[0])}</span>
+                    <span className="text-[10px] text-muted-foreground">Y-as bereik</span>
+                    <span>{formatCurrency(effectiveOmzetDomain[1])}</span>
+                  </div>
+                  <Slider
+                    min={omzetYRange.min}
+                    max={omzetYRange.max}
+                    step={500}
+                    value={[effectiveOmzetDomain[0], effectiveOmzetDomain[1]]}
+                    onValueChange={(val) => setOmzetYDomain([val[0], val[1]])}
+                    minStepsBetweenThumbs={1}
+                  />
+                </div>
               </CardContent>
             </Card>
 
