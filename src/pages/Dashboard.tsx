@@ -92,14 +92,14 @@ const Dashboard = () => {
 
   const kpiCards = [
     {
-      title: 'Omzet deze week',
+      title: 'Omzet',
       value: formatCurrency(currentTotals.omzet),
       index: calcIndex(currentTotals.omzet, prevTotals.omzet),
       icon: Euro,
       color: 'text-chart-revenue',
     },
     {
-      title: 'Klanten deze week',
+      title: 'Klanten',
       value: currentTotals.klanten.toLocaleString('nl-NL'),
       index: calcIndex(currentTotals.klanten, prevTotals.klanten),
       icon: Users,
@@ -111,13 +111,6 @@ const Dashboard = () => {
       index: calcIndex(currentTotals.besteding, prevTotals.besteding),
       icon: ShoppingCart,
       color: 'text-chart-spending',
-    },
-    {
-      title: 'Omzet YTD',
-      value: formatCurrency(ytdTotals.omzet),
-      index: calcIndex(ytdTotals.omzet, ytdPrev.omzet),
-      icon: TrendingUp,
-      color: 'text-primary',
     },
   ];
 
