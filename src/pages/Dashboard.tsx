@@ -146,7 +146,7 @@ const Dashboard = () => {
       avgPrev: formatCurrency(avgOmzetPrev),
       index: calcIndex(avgOmzet, avgOmzetPrev),
       icon: Euro,
-      color: 'text-chart-revenue',
+      color: 'text-muted-foreground',
     },
     {
       title: 'Klanten',
