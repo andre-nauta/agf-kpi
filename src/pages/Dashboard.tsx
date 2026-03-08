@@ -166,11 +166,17 @@ const Dashboard = () => {
     return isCurrency ? `${prefix}${formatCurrency(diff)}` : `${prefix}${diff.toLocaleString('nl-NL')}`;
   };
 
+  const avgOmzet = ytdData.count > 0 ? ytdData.omzet / ytdData.count : 0;
+  const avgKlanten = ytdData.count > 0 ? ytdData.klanten / ytdData.count : 0;
+  const avgOmzetPrev = ytdData.count > 0 ? ytdPrev.omzet / ytdData.count : 0;
+  const avgKlantenPrev = ytdData.count > 0 ? ytdPrev.klanten / ytdData.count : 0;
+
   const kpiCards = [
     {
       title: 'Omzet YTD',
       subtitle: `${ytdData.count} weken`,
       value: formatCurrency(ytdData.omzet),
+      avg: `Ø ${formatCurrency(avgOmzet)}/wk`,
       diff: formatDiff(ytdData.omzet, ytdPrev.omzet, true),
       index: calcIndex(ytdData.omzet, ytdPrev.omzet),
       icon: Euro,
@@ -180,6 +186,7 @@ const Dashboard = () => {
       title: 'Klanten YTD',
       subtitle: `${ytdData.count} weken`,
       value: ytdData.klanten.toLocaleString('nl-NL'),
+      avg: `Ø ${Math.round(avgKlanten).toLocaleString('nl-NL')}/wk`,
       diff: formatDiff(ytdData.klanten, ytdPrev.klanten, false),
       index: calcIndex(ytdData.klanten, ytdPrev.klanten),
       icon: Users,
@@ -189,6 +196,7 @@ const Dashboard = () => {
       title: 'Gem. Besteding YTD',
       subtitle: `${ytdData.count} weken`,
       value: formatCurrency(ytdData.besteding),
+      avg: `Ø ${formatCurrency(ytdData.besteding)}/wk`,
       diff: formatDiff(ytdData.besteding, ytdPrev.besteding, true),
       index: calcIndex(ytdData.besteding, ytdPrev.besteding),
       icon: ShoppingCart,
