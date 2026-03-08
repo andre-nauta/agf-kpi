@@ -35,6 +35,9 @@ const Periodes = () => {
   const formatCurrency = (n: number) =>
     new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n);
 
+  const formatBesteding = (n: number) =>
+    new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+
   const calcIndex = (current: number, prev: number) => {
     if (prev === 0) return current > 0 ? 999 : 100;
     return Math.round((current / prev) * 100);
