@@ -271,11 +271,15 @@ const Dashboard = () => {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-2 space-y-2">
-          <div className="flex items-center justify-between">
-            <NavBar />
-            <AppMenu />
-          </div>
+        <div className="container mx-auto px-4 py-2 flex items-center justify-between">
+          <NavBar />
+          <AppMenu />
+        </div>
+      </header>
+
+      <main className="container mx-auto px-4 py-8 space-y-8">
+        {/* Week selector + KPI Cards */}
+        <div className="space-y-3">
           <div className="flex items-center gap-0.5">
             <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
               if (selectedWeek > 1) setSelectedWeek(w => w - 1);
@@ -283,7 +287,7 @@ const Dashboard = () => {
             }}>
               <ChevronLeft className="h-3.5 w-3.5" />
             </Button>
-            <span className="text-xs md:text-sm text-muted-foreground whitespace-nowrap">W{currentWeek}, {year}</span>
+            <span className="text-xs md:text-sm text-muted-foreground whitespace-nowrap">Week {currentWeek}, {year}</span>
             <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
               if (selectedWeek < getWeeksInYear(year)) setSelectedWeek(w => w + 1);
               else { setYear(y => y + 1); setSelectedWeek(1); }
@@ -291,25 +295,20 @@ const Dashboard = () => {
               <ChevronRight className="h-3.5 w-3.5" />
             </Button>
           </div>
-        </div>
-      </header>
 
-      <main className="container mx-auto px-4 py-8 space-y-8">
-        {/* KPI Cards */}
-        <div className="grid grid-cols-3 gap-3">
-          {kpiCards.map(kpi => (
-            <Card key={kpi.title} className="relative overflow-hidden">
-              <CardContent className="p-3">
-                <div className="flex items-center justify-between">
-                  <div>
+          <div className="grid grid-cols-3 gap-3">
+            {kpiCards.map(kpi => (
+              <Card key={kpi.title} className="relative overflow-hidden">
+                <CardContent className="p-3">
+                  <div className="flex items-center justify-between mb-2">
                     <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{kpi.title}</p>
-                    <div className="flex items-center gap-1.5 mt-0.5">
-                      <p className="text-lg font-bold leading-tight">{kpi.weekValue}</p>
-                      <TrendIcon trend={kpi.trend} />
-                    </div>
-                    <p className="text-[9px] text-muted-foreground">Week {currentWeek}</p>
+                    <TrendIcon trend={kpi.trend} />
                   </div>
-                  <div className="w-16 h-8">
+                  <div className="flex items-center gap-1.5">
+                    <p className="text-lg font-bold leading-tight">{kpi.weekValue}</p>
+                    <span className="text-[9px] text-muted-foreground">W{currentWeek}</span>
+                  </div>
+                  <div className="w-full h-10 mt-2">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={kpi.sparkData} margin={{ top: 2, right: 0, left: 0, bottom: 2 }}>
                         <defs>
@@ -322,27 +321,27 @@ const Dashboard = () => {
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
-                </div>
-                <div className="mt-2 space-y-1 border-t pt-2">
-                  <div className="flex justify-between items-center">
-                    <span className="text-[10px] text-muted-foreground">Gem.</span>
-                    <span className="text-xs font-semibold">{kpi.avg}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-[10px] text-muted-foreground">VJ</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs">{kpi.avgPrev}</span>
-                      <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
-                        kpi.index >= 100 ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
-                      }`}>
-                        {kpi.index.toFixed(1)}
-                      </span>
+                  <div className="mt-2 space-y-1 border-t pt-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-[10px] text-muted-foreground">Gem.</span>
+                      <span className="text-xs font-semibold">{kpi.avg}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-[10px] text-muted-foreground">VJ</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs">{kpi.avgPrev}</span>
+                        <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                          kpi.index >= 100 ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
+                        }`}>
+                          {kpi.index.toFixed(1)}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </div>
 
         {/* Charts */}
