@@ -107,7 +107,7 @@ const Jaar = () => {
                     {hasData ? (diff > 0 ? '+' : '') + fmt(diff, type) : '-'}
                   </TableCell>
                   <TableCell className={`text-right py-1.5 ${index > 100 ? 'text-green-600' : index > 0 && index < 100 ? 'text-red-600' : ''}`}>
-                    {hasData && prev !== 0 ? index.toFixed(0) : '-'}
+                    {hasData && prev !== 0 ? index.toFixed(1) : '-'}
                   </TableCell>
                 </TableRow>
               );
