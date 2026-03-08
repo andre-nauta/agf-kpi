@@ -287,11 +287,11 @@ const Dashboard = () => {
                 </div>
                 <div className="mt-2 space-y-1 border-t pt-2">
                   <div className="flex justify-between items-center">
-                    <span className="text-[10px] text-muted-foreground">Ø {year}</span>
+                    <span className="text-[10px] text-muted-foreground">Gem.</span>
                     <span className="text-xs font-semibold">{kpi.avg}</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-[10px] text-muted-foreground">Ø {year - 1}</span>
+                    <span className="text-[10px] text-muted-foreground">VJ</span>
                     <div className="flex items-center gap-1.5">
                       <span className="text-xs">{kpi.avgPrev}</span>
                       <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
