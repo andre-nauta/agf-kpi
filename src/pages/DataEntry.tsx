@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { AppMenu } from '@/components/AppMenu';
-import { NavBar, PeriodesLink } from '@/components/NavBar';
+import { NavBar } from '@/components/NavBar';
 import { DAYS, DAY_LABELS, WeekData, calcBesteding, weekTotals, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
 import { getWeekData, saveWeekData } from '@/lib/kpi-storage';
 import { Button } from '@/components/ui/button';
