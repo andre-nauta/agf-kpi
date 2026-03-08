@@ -129,6 +129,12 @@ const Klanten = () => {
               .filter(d => d[day] > 0)
               .map(d => ({ week: d.week, value: d[day] }));
 
+            // Calculate min/max for Y-axis domain
+            const allValues = [...currentData, ...prevData].map(d => d.value);
+            const minValue = allValues.length > 0 ? Math.min(...allValues) : 0;
+            const maxValue = allValues.length > 0 ? Math.max(...allValues) : 100;
+            const padding = Math.max(1, Math.floor((maxValue - minValue) * 0.1));
+
             return (
               <Card key={day}>
                 <CardHeader className="py-3">
@@ -148,6 +154,7 @@ const Klanten = () => {
                       <YAxis 
                         dataKey="value" 
                         type="number"
+                        domain={[minValue - padding, maxValue + padding]}
                         tick={{ fontSize: 10 }}
                         width={30}
                       />
