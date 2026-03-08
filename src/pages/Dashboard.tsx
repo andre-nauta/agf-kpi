@@ -278,22 +278,25 @@ const Dashboard = () => {
       </header>
 
       <main className="container mx-auto px-4 py-8 space-y-8">
-        {/* Week selector + KPI Cards */}
+        {/* Title + Week selector + KPI Cards */}
         <div className="space-y-3">
-          <div className="flex items-center gap-0.5">
-            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
-              if (selectedWeek > 1) setSelectedWeek(w => w - 1);
-              else { setYear(y => y - 1); setSelectedWeek(getWeeksInYear(year - 1)); }
-            }}>
-              <ChevronLeft className="h-3.5 w-3.5" />
-            </Button>
-            <span className="text-xs md:text-sm text-muted-foreground whitespace-nowrap">Week {currentWeek}, {year}</span>
-            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
-              if (selectedWeek < getWeeksInYear(year)) setSelectedWeek(w => w + 1);
-              else { setYear(y => y + 1); setSelectedWeek(1); }
-            }}>
-              <ChevronRight className="h-3.5 w-3.5" />
-            </Button>
+          <div className="flex items-center justify-between">
+            <h1 className="text-xl md:text-2xl font-bold">AGF KPI's</h1>
+            <div className="flex items-center gap-0.5">
+              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
+                if (selectedWeek > 1) setSelectedWeek(w => w - 1);
+                else { setYear(y => y - 1); setSelectedWeek(getWeeksInYear(year - 1)); }
+              }}>
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </Button>
+              <span className="text-xs md:text-sm text-muted-foreground whitespace-nowrap">Week {currentWeek}, {year}</span>
+              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
+                if (selectedWeek < getWeeksInYear(year)) setSelectedWeek(w => w + 1);
+                else { setYear(y => y + 1); setSelectedWeek(1); }
+              }}>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Button>
+            </div>
           </div>
 
           <div className="grid grid-cols-3 gap-3">
