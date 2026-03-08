@@ -175,9 +175,11 @@ const Periodes = () => {
                     <TableCell></TableCell>
                     <TableCell className="text-right font-mono text-sm">{formatCurrency(totals.curr.omzet)}</TableCell>
                     <TableCell className="text-right font-mono text-sm text-muted-foreground">{formatCurrency(totals.prev.omzet)}</TableCell>
+                    <TableCell className="text-right"><DiffCell value={totals.curr.omzet - totals.prev.omzet} isCurrency /></TableCell>
                     <TableCell className="text-center"><IndexBadge value={totals.indexOmzet} /></TableCell>
                     <TableCell className="text-right font-mono text-sm">{totals.curr.klanten.toLocaleString('nl-NL')}</TableCell>
                     <TableCell className="text-right font-mono text-sm text-muted-foreground">{totals.prev.klanten.toLocaleString('nl-NL')}</TableCell>
+                    <TableCell className="text-right"><DiffCell value={totals.curr.klanten - totals.prev.klanten} /></TableCell>
                     <TableCell className="text-center"><IndexBadge value={totals.indexKlanten} /></TableCell>
                     <TableCell className="text-right font-mono text-sm">{formatBesteding(totals.curr.besteding)}</TableCell>
                     <TableCell className="text-right font-mono text-sm text-muted-foreground">{formatBesteding(totals.prev.besteding)}</TableCell>
