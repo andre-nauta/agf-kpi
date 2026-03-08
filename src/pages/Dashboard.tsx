@@ -318,7 +318,7 @@ const Dashboard = () => {
                     <XAxis dataKey="name" fontSize={10} interval={3} />
                     <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
-                    <Line type="monotone" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={false} name="Omzet" />
+                    <Line type="linear" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={{ r: 3 }} name="Omzet" />
                   </LineChart>
                 </ResponsiveContainer>
               </CardContent>
