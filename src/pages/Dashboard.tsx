@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Users, ShoppingCart, Euro, ChevronLeft, ChevronRight, Home } from 'lucide-react';
+import { Slider } from '@/components/ui/slider';
 import { AppMenu } from '@/components/AppMenu';
 import agfHeader from '@/assets/agf-header.png';
 
