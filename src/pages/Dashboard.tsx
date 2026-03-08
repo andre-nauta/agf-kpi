@@ -166,6 +166,8 @@ const Dashboard = () => {
     return isCurrency ? `${prefix}${formatCurrency(diff)}` : `${prefix}${diff.toLocaleString('nl-NL')}`;
   };
 
+  const currentTotals = useMemo(() => weekTotals(currentWeekData), [currentWeekData]);
+
   const avgOmzet = ytdData.count > 0 ? ytdData.omzet / ytdData.count : 0;
   const avgKlanten = ytdData.count > 0 ? ytdData.klanten / ytdData.count : 0;
   const avgOmzetPrev = ytdData.count > 0 ? ytdPrev.omzet / ytdData.count : 0;
@@ -173,31 +175,28 @@ const Dashboard = () => {
 
   const kpiCards = [
     {
-      title: 'Omzet YTD',
-      subtitle: `${ytdData.count} weken`,
-      value: formatCurrency(ytdData.omzet),
-      avg: `Ø ${formatCurrency(avgOmzet)}/wk`,
-      diff: formatDiff(ytdData.omzet, ytdPrev.omzet, true),
-      index: calcIndex(ytdData.omzet, ytdPrev.omzet),
+      title: 'Omzet',
+      weekValue: formatCurrency(currentTotals.omzet),
+      avg: formatCurrency(avgOmzet),
+      avgPrev: formatCurrency(avgOmzetPrev),
+      index: calcIndex(avgOmzet, avgOmzetPrev),
       icon: Euro,
       color: 'text-chart-revenue',
     },
     {
-      title: 'Klanten YTD',
-      subtitle: `${ytdData.count} weken`,
-      value: ytdData.klanten.toLocaleString('nl-NL'),
-      avg: `Ø ${Math.round(avgKlanten).toLocaleString('nl-NL')}/wk`,
-      diff: formatDiff(ytdData.klanten, ytdPrev.klanten, false),
-      index: calcIndex(ytdData.klanten, ytdPrev.klanten),
+      title: 'Klanten',
+      weekValue: Math.round(currentTotals.klanten).toLocaleString('nl-NL'),
+      avg: Math.round(avgKlanten).toLocaleString('nl-NL'),
+      avgPrev: Math.round(avgKlantenPrev).toLocaleString('nl-NL'),
+      index: calcIndex(avgKlanten, avgKlantenPrev),
       icon: Users,
       color: 'text-chart-customers',
     },
     {
-      title: 'Gem. Besteding YTD',
-      subtitle: `${ytdData.count} weken`,
-      value: formatCurrency(ytdData.besteding),
-      avg: `Ø ${formatCurrency(ytdData.besteding)}/wk`,
-      diff: formatDiff(ytdData.besteding, ytdPrev.besteding, true),
+      title: 'Gem. Besteding',
+      weekValue: formatCurrency(currentTotals.besteding),
+      avg: formatCurrency(ytdData.besteding),
+      avgPrev: formatCurrency(ytdPrev.besteding),
       index: calcIndex(ytdData.besteding, ytdPrev.besteding),
       icon: ShoppingCart,
       color: 'text-chart-spending',
