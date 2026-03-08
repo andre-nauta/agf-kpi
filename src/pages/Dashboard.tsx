@@ -140,6 +140,8 @@ const Dashboard = () => {
   const [klantenYDomain, setKlantenYDomain] = useState<[number, number] | null>(null);
   const [bestedingYDomain, setBestedingYDomain] = useState<[number, number] | null>(null);
   const effectiveOmzetDomain = omzetYDomain ?? [omzetYRange.min, omzetYRange.max];
+  const effectiveKlantenDomain = klantenYDomain ?? [klantenYRange.min, klantenYRange.max];
+  const effectiveBestedingDomain = bestedingYDomain ?? [bestedingYRange.min, bestedingYRange.max];
 
   const DAY_COLORS: Record<string, string> = {
     maandag: 'hsl(220 70% 45%)',
