@@ -333,7 +333,7 @@ const Dashboard = () => {
                     <LineChart data={weeklyChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                       <XAxis dataKey="name" fontSize={10} interval={3} />
-                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} />
+                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
                       <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                       <Line type="monotone" dataKey="besteding" stroke="hsl(35 90% 55%)" strokeWidth={2} dot={false} name="Gem. Besteding" />
                     </LineChart>
