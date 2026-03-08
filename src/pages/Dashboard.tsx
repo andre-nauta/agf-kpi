@@ -316,7 +316,7 @@ const Dashboard = () => {
                     <LineChart data={weeklyChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                       <XAxis dataKey="name" fontSize={10} interval={3} />
-                      <YAxis fontSize={12} />
+                      <YAxis fontSize={12} domain={['auto', 'auto']} />
                       <Tooltip contentStyle={tooltipStyle} />
                       <Line type="monotone" dataKey="klanten" stroke="hsl(160 60% 42%)" strokeWidth={2} dot={false} name="Klanten" />
                     </LineChart>
