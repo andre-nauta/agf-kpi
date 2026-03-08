@@ -33,7 +33,7 @@ const Periodes = () => {
   const [year, setYear] = useState(now.getFullYear());
 
   const formatCurrency = (n: number) =>
-    new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(n);
+    new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n);
 
   const calcIndex = (current: number, prev: number) => {
     if (prev === 0) return current > 0 ? 999 : 100;
