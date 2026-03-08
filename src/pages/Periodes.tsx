@@ -39,8 +39,18 @@ const Periodes = () => {
     new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 
   const calcIndex = (current: number, prev: number) => {
-    if (prev === 0) return current > 0 ? 999 : 100;
-    return Math.round((current / prev) * 100);
+    if (prev === 0) return current > 0 ? 999.0 : 100.0;
+    return (current / prev) * 100;
+  };
+
+  const formatDiff = (n: number) => {
+    const prefix = n > 0 ? '+' : '';
+    return prefix + new Intl.NumberFormat('nl-NL').format(n);
+  };
+
+  const formatDiffCurrency = (n: number) => {
+    const prefix = n > 0 ? '+' : '';
+    return prefix + new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n);
   };
 
   const data = useMemo(() => {
