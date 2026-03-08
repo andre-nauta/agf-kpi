@@ -6,7 +6,7 @@ import { AppMenu } from '@/components/AppMenu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Euro, Users, ShoppingCart } from 'lucide-react';
 
 type KpiType = 'omzet' | 'klanten' | 'besteding';
 
@@ -134,26 +134,28 @@ const Jaar = () => {
       <header className="border-b bg-card">
         <div className="container mx-auto px-4 py-2 flex items-center justify-between">
           <NavBar />
-          <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setYear(y => y - 1)}>
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <span className="text-sm font-medium min-w-[3rem] text-center">{year}</span>
-            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setYear(y => y + 1)}>
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
           <AppMenu />
         </div>
       </header>
 
       <main className="container mx-auto px-4 py-4">
         <Tabs defaultValue="omzet">
-          <TabsList className="w-full">
-            <TabsTrigger value="omzet" className="flex-1">Omzet</TabsTrigger>
-            <TabsTrigger value="klanten" className="flex-1">Klanten</TabsTrigger>
-            <TabsTrigger value="besteding" className="flex-1">Besteding</TabsTrigger>
-          </TabsList>
+          <div className="flex items-center gap-2">
+            <TabsList className="flex-1">
+              <TabsTrigger value="omzet" className="flex-1"><Euro className="h-3.5 w-3.5 mr-1" />Omzet</TabsTrigger>
+              <TabsTrigger value="klanten" className="flex-1"><Users className="h-3.5 w-3.5 mr-1" />Klanten</TabsTrigger>
+              <TabsTrigger value="besteding" className="flex-1"><ShoppingCart className="h-3.5 w-3.5 mr-1" />Besteding</TabsTrigger>
+            </TabsList>
+            <div className="flex items-center gap-0.5">
+              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setYear(y => y - 1)}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span className="text-sm font-medium min-w-[3rem] text-center">{year}</span>
+              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setYear(y => y + 1)}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
           <TabsContent value="omzet">{renderTable('omzet')}</TabsContent>
           <TabsContent value="klanten">{renderTable('klanten')}</TabsContent>
           <TabsContent value="besteding">{renderTable('besteding')}</TabsContent>
