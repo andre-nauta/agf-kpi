@@ -195,9 +195,9 @@ const Dashboard = () => {
     },
     {
       title: 'Gem. Besteding',
-      weekValue: formatCurrency(currentTotals.besteding),
-      avg: formatCurrency(ytdData.besteding),
-      avgPrev: formatCurrency(ytdPrev.besteding),
+      weekValue: formatCurrency2(currentTotals.besteding),
+      avg: formatCurrency2(ytdData.besteding),
+      avgPrev: formatCurrency2(ytdPrev.besteding),
       index: calcIndex(ytdData.besteding, ytdPrev.besteding),
       icon: ShoppingCart,
       color: 'text-chart-spending',
