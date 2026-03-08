@@ -172,11 +172,16 @@ const Klanten = () => {
               .filter(d => d[day] > 0)
               .map(d => ({ week: d.week, value: d[day] }));
 
-            // Calculate min/max for Y-axis domain
+            // Calculate nice round min/max for Y-axis domain
             const allValues = [...currentData, ...prevData].map(d => d.value);
-            const minValue = allValues.length > 0 ? Math.min(...allValues) : 0;
-            const maxValue = allValues.length > 0 ? Math.max(...allValues) : 100;
-            const padding = Math.max(1, Math.floor((maxValue - minValue) * 0.1));
+            const rawMin = allValues.length > 0 ? Math.min(...allValues) : 0;
+            const rawMax = allValues.length > 0 ? Math.max(...allValues) : 100;
+            const range = rawMax - rawMin || 100;
+            // Pick a nice step: 10, 25, 50, 100, 250, 500...
+            const niceSteps = [10, 25, 50, 100, 250, 500, 1000];
+            const step = niceSteps.find(s => range / s <= 6) || Math.ceil(range / 5 / 100) * 100;
+            const minValue = Math.floor(rawMin / step) * step;
+            const maxValue = Math.ceil(rawMax / step) * step;
 
             return (
               <Card key={day}>
@@ -197,7 +202,7 @@ const Klanten = () => {
                       <YAxis 
                         dataKey="value" 
                         type="number"
-                        domain={[minValue - padding, maxValue + padding]}
+                        domain={[minValue, maxValue]}
                         tick={{ fontSize: 10 }}
                         width={30}
                       />
