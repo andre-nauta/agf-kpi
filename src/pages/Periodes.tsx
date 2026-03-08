@@ -159,8 +159,8 @@ const Periodes = () => {
                     <TableCell className="text-right font-mono text-sm">{totals.curr.klanten.toLocaleString('nl-NL')}</TableCell>
                     <TableCell className="text-right font-mono text-sm text-muted-foreground">{totals.prev.klanten.toLocaleString('nl-NL')}</TableCell>
                     <TableCell className="text-center"><IndexBadge value={totals.indexKlanten} /></TableCell>
-                    <TableCell className="text-right font-mono text-sm">{formatCurrency(totals.curr.besteding)}</TableCell>
-                    <TableCell className="text-right font-mono text-sm text-muted-foreground">{formatCurrency(totals.prev.besteding)}</TableCell>
+                    <TableCell className="text-right font-mono text-sm">{formatBesteding(totals.curr.besteding)}</TableCell>
+                    <TableCell className="text-right font-mono text-sm text-muted-foreground">{formatBesteding(totals.prev.besteding)}</TableCell>
                     <TableCell className="text-center"><IndexBadge value={totals.indexBesteding} /></TableCell>
                   </TableRow>
                 </TableBody>
