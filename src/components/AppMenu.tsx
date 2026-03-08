@@ -49,6 +49,12 @@ export function AppMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
         <DropdownMenuItem asChild>
+          <Link to="/periodes" className="flex items-center gap-2">
+            <CalendarDays className="h-3.5 w-3.5" /> Periodes
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
           <Link to="/invoer" className="flex items-center gap-2">
             <PenLine className="h-3.5 w-3.5" /> Gegevens Invoer
           </Link>
