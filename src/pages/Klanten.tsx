@@ -5,7 +5,16 @@ import { getWeekData } from '@/lib/kpi-storage';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { ScatterChart, Scatter, XAxis, YAxis, ResponsiveContainer, Legend } from 'recharts';
+import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Legend } from 'recharts';
+
+const DAY_FULL_LABELS: Record<string, string> = {
+  maandag: 'Maandag',
+  dinsdag: 'Dinsdag',
+  woensdag: 'Woensdag',
+  donderdag: 'Donderdag',
+  vrijdag: 'Vrijdag',
+  zaterdag: 'Zaterdag',
+};
 
 const Klanten = () => {
   const now = new Date();
