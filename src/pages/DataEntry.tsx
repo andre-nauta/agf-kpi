@@ -5,7 +5,7 @@ import { getWeekData, saveWeekData } from '@/lib/kpi-storage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Save, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Save, ChevronLeft, ChevronRight, PenLine } from 'lucide-react';
 import { toast } from 'sonner';
 
 const DataEntry = () => {
@@ -55,9 +55,12 @@ const DataEntry = () => {
       {/* Header */}
       <header className="border-b bg-card">
         <div className="container mx-auto flex items-center justify-between px-4 py-2">
-          <div>
-            <h1 className="text-base md:text-xl font-bold tracking-tight">Gegevens Invoeren</h1>
-            <p className="text-xs text-muted-foreground">Vul de weekcijfers in voor omzet en klanten</p>
+          <div className="flex items-center gap-3">
+            <PenLine className="h-4 w-4 md:h-5 md:w-5 text-primary shrink-0" />
+            <div>
+              <h1 className="text-base md:text-xl font-bold tracking-tight">Gegevens Invoeren</h1>
+              <p className="text-xs text-muted-foreground">Vul de weekcijfers in voor omzet en klanten</p>
+            </div>
           </div>
           <AppMenu />
         </div>
