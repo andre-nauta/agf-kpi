@@ -35,7 +35,39 @@ const Klanten = () => {
   const currentYearData = getYearWeeklyData(year, year === now.getFullYear() ? currentWeek : undefined);
   const prevYearData = getYearWeeklyData(year - 1);
 
-  // Prepare chart data for each day
+  // Compute min/max per day column for color coding
+  const dayStats: Record<string, { min: number; max: number }> = {};
+  for (const key of [...DAYS, 'total'] as string[]) {
+    const values = currentYearData
+      .map(r => (key === 'total' ? r.total : r[key]) as number)
+      .filter(v => v > 0);
+    if (values.length > 0) {
+      dayStats[key] = { min: Math.min(...values), max: Math.max(...values) };
+    } else {
+      dayStats[key] = { min: 0, max: 0 };
+    }
+  }
+
+  const getCellColor = (key: string, value: number, stats: Record<string, { min: number; max: number }>) => {
+    const s = stats[key];
+    if (!s || s.min === s.max || value <= 0) return '';
+    const ratio = (value - s.min) / (s.max - s.min);
+    if (ratio <= 0.5) {
+      const t = ratio / 0.5;
+      const r = 255;
+      const g = Math.round(200 * t + 50 * (1 - t));
+      const b = Math.round(200 * t + 50 * (1 - t));
+      return `rgb(${r},${g},${b})`;
+    } else {
+      const t = (ratio - 0.5) / 0.5;
+      const r = Math.round(200 * (1 - t) + 50 * t);
+      const g = Math.round(200 + 55 * t);
+      const b = Math.round(200 * (1 - t) + 50 * t);
+      return `rgb(${r},${g},${b})`;
+    }
+  };
+
+
   const getChartData = (day: typeof DAYS[number]) => {
     const data: { week: number; current?: number; previous?: number }[] = [];
     
@@ -86,31 +118,42 @@ const Klanten = () => {
       <main className="container mx-auto px-4 py-6 space-y-6">
         {/* Table */}
         <Card>
-          <CardHeader className="py-3">
+          <CardHeader className="py-2">
             <CardTitle className="text-sm font-semibold">Weekoverzicht {year}</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <table className="w-full text-xs">
+              <table className="w-full text-xs" style={{ borderCollapse: 'collapse' }}>
                 <thead>
                   <tr className="border-b bg-muted/50">
-                    <th className="px-3 py-2 text-left font-semibold">Week</th>
+                    <th className="px-1.5 py-1 text-left font-semibold w-10">Wk</th>
                     {DAYS.map(day => (
-                      <th key={day} className="px-3 py-2 text-center font-semibold">{DAY_LABELS[day]}</th>
+                      <th key={day} className="px-1 py-1 text-center font-semibold">{DAY_LABELS[day]}</th>
                     ))}
-                    <th className="px-3 py-2 text-center font-semibold">Totaal</th>
+                    <th className="px-1 py-1 text-center font-semibold">Totaal</th>
                   </tr>
                 </thead>
                 <tbody>
                   {currentYearData.map(row => (
-                    <tr key={row.week} className="border-b hover:bg-muted/30">
-                      <td className="px-3 py-1.5 font-medium">{row.week}</td>
-                      {DAYS.map(day => (
-                        <td key={day} className="px-3 py-1.5 text-center font-mono">
-                          {row[day] || '-'}
-                        </td>
-                      ))}
-                      <td className="px-3 py-1.5 text-center font-mono font-semibold">{row.total || '-'}</td>
+                    <tr key={row.week} className="border-b">
+                      <td className="px-1.5 py-0.5 font-medium">{row.week}</td>
+                      {DAYS.map(day => {
+                        const val = row[day] as number;
+                        const bg = val > 0 ? getCellColor(day, val, dayStats) : '';
+                        return (
+                          <td key={day} className="px-1 py-0.5 text-center font-mono" style={{ backgroundColor: bg }}>
+                            {val || '-'}
+                          </td>
+                        );
+                      })}
+                      {(() => {
+                        const bg = row.total > 0 ? getCellColor('total', row.total, dayStats) : '';
+                        return (
+                          <td className="px-1 py-0.5 text-center font-mono font-bold" style={{ backgroundColor: bg }}>
+                            {row.total || '-'}
+                          </td>
+                        );
+                      })()}
                     </tr>
                   ))}
                 </tbody>
