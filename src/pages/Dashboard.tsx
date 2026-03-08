@@ -146,7 +146,7 @@ const Dashboard = () => {
       avgPrev: formatCurrency(avgOmzetPrev),
       index: calcIndex(avgOmzet, avgOmzetPrev),
       icon: Euro,
-      color: 'text-chart-revenue',
+      color: 'text-muted-foreground',
     },
     {
       title: 'Klanten',
@@ -155,16 +155,16 @@ const Dashboard = () => {
       avgPrev: Math.round(avgKlantenPrev).toLocaleString('nl-NL'),
       index: calcIndex(avgKlanten, avgKlantenPrev),
       icon: Users,
-      color: 'text-chart-customers',
+      color: 'text-muted-foreground',
     },
     {
-      title: 'Gem. Besteding',
+      title: 'Besteding',
       weekValue: formatCurrency2(currentTotals.besteding),
       avg: formatCurrency2(ytdData.besteding),
       avgPrev: formatCurrency2(ytdPrev.besteding),
       index: calcIndex(ytdData.besteding, ytdPrev.besteding),
       icon: ShoppingCart,
-      color: 'text-chart-spending',
+      color: 'text-muted-foreground',
     },
   ];
 
