@@ -85,7 +85,7 @@ const Dashboard = () => {
     return { omzet: totalOmzet, klanten: totalKlanten, besteding: totalKlanten > 0 ? totalOmzet / totalKlanten : 0 };
   }, [prevYearData, currentWeek]);
 
-  const formatCurrency = (n: number) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(n);
+  const formatCurrency = (n: number) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n);
 
   // Index calculation (current vs previous year) — 1 decimal
   const calcIndex = (current: number, prev: number) => {
