@@ -348,10 +348,10 @@ const Dashboard = () => {
         {/* Charts */}
         <Tabs defaultValue="dag" className="space-y-6">
           <TabsList>
-            <TabsTrigger value="dag">Dag</TabsTrigger>
-            <TabsTrigger value="stapel">Week</TabsTrigger>
-            <TabsTrigger value="week">Grafiek</TabsTrigger>
-            <TabsTrigger value="vergelijking">Jaar grafiek</TabsTrigger>
+            <TabsTrigger value="dag"><CalendarDays className="h-3.5 w-3.5 mr-1.5" />Dag</TabsTrigger>
+            <TabsTrigger value="stapel"><Layers className="h-3.5 w-3.5 mr-1.5" />Week</TabsTrigger>
+            <TabsTrigger value="week"><LineChartIcon className="h-3.5 w-3.5 mr-1.5" />Grafiek</TabsTrigger>
+            <TabsTrigger value="vergelijking"><GitCompareArrows className="h-3.5 w-3.5 mr-1.5" />Jaar grafiek</TabsTrigger>
           </TabsList>
 
           {/* Daily view */}
