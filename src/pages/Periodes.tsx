@@ -94,10 +94,12 @@ const Periodes = () => {
   );
 
   const DiffCell = ({ value, isCurrency }: { value: number; isCurrency?: boolean }) => (
-    <span className={`font-mono text-sm ${value > 0 ? 'text-accent' : value < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
+    <span className={`font-mono text-[10px] md:text-sm ${value > 0 ? 'text-accent' : value < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
       {isCurrency ? formatDiffCurrency(value) : formatDiff(value)}
     </span>
   );
+
+  const shortYear = (y: number) => `'${String(y).slice(2)}`;
 
   return (
     <div className="min-h-screen bg-background">
