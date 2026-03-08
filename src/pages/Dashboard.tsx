@@ -283,7 +283,7 @@ const Dashboard = () => {
                     <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{kpi.title}</p>
                     <p className="text-[9px] text-muted-foreground">{kpi.subtitle}</p>
                     <p className="mt-0.5 text-lg font-bold leading-tight">{kpi.value}</p>
-                  </div>
+                    <p className="text-[10px] text-muted-foreground">{kpi.avg}</p>
                   <kpi.icon className={`h-5 w-5 ${kpi.color} opacity-20`} />
                 </div>
                 <div className="mt-1.5 space-y-0.5">
