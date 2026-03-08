@@ -5,7 +5,16 @@ import { getWeekData } from '@/lib/kpi-storage';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { ScatterChart, Scatter, XAxis, YAxis, ResponsiveContainer, Legend } from 'recharts';
+import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Legend } from 'recharts';
+
+const DAY_FULL_LABELS: Record<string, string> = {
+  maandag: 'Maandag',
+  dinsdag: 'Dinsdag',
+  woensdag: 'Woensdag',
+  donderdag: 'Donderdag',
+  vrijdag: 'Vrijdag',
+  zaterdag: 'Zaterdag',
+};
 
 const Klanten = () => {
   const now = new Date();
@@ -163,7 +172,7 @@ const Klanten = () => {
         </Card>
 
         {/* Charts - one per day */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {DAYS.map(day => {
             const currentData = currentYearData
               .filter(d => d[day] > 0)
@@ -177,20 +186,22 @@ const Klanten = () => {
             const rawMin = allValues.length > 0 ? Math.min(...allValues) : 0;
             const rawMax = allValues.length > 0 ? Math.max(...allValues) : 100;
             const range = rawMax - rawMin || 100;
-            // Pick a nice step: 10, 25, 50, 100, 250, 500...
             const niceSteps = [10, 25, 50, 100, 250, 500, 1000];
             const step = niceSteps.find(s => range / s <= 6) || Math.ceil(range / 5 / 100) * 100;
             const minValue = Math.floor(rawMin / step) * step;
             const maxValue = Math.ceil(rawMax / step) * step;
+            const ticks: number[] = [];
+            for (let v = minValue; v <= maxValue; v += step) ticks.push(v);
 
             return (
               <Card key={day}>
                 <CardHeader className="py-3">
-                  <CardTitle className="text-sm font-semibold">{DAY_LABELS[day]}</CardTitle>
+                  <CardTitle className="text-sm font-semibold">{DAY_FULL_LABELS[day]}</CardTitle>
                 </CardHeader>
-                <CardContent className="h-48">
+                <CardContent className="h-56">
                   <ChartContainer config={chartConfig} className="h-full w-full">
-                    <ScatterChart margin={{ top: 10, right: 10, bottom: 20, left: 30 }}>
+                    <ScatterChart margin={{ top: 10, right: 10, bottom: 20, left: 10 }}>
+                      <CartesianGrid horizontal={true} vertical={false} strokeDasharray="3 3" />
                       <XAxis 
                         dataKey="week" 
                         type="number" 
@@ -203,8 +214,9 @@ const Klanten = () => {
                         dataKey="value" 
                         type="number"
                         domain={[minValue, maxValue]}
+                        ticks={ticks}
                         tick={{ fontSize: 10 }}
-                        width={30}
+                        width={40}
                       />
                       <ChartTooltip content={<ChartTooltipContent />} />
                       <Scatter 
