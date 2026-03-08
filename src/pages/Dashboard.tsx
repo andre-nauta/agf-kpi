@@ -7,12 +7,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { PenLine, Users, ShoppingCart, Euro } from 'lucide-react';
+import { PenLine, Users, ShoppingCart, Euro, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const Dashboard = () => {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
-  const currentWeek = getISOWeek(now);
+  const [selectedWeek, setSelectedWeek] = useState(getISOWeek(now));
+  const currentWeek = selectedWeek;
 
   const yearData = useMemo(() => getYearData(year), [year]);
   const prevYearData = useMemo(() => getYearData(year - 1), [year]);
@@ -128,9 +129,21 @@ const Dashboard = () => {
         <div className="container mx-auto flex items-center justify-between px-4 py-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">KPI Dashboard</h1>
-            <p className="text-sm text-muted-foreground">
-              Overzicht prestaties — Week {currentWeek}, {year}
-            </p>
+            <div className="flex items-center gap-2 mt-1">
+              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
+                if (selectedWeek > 1) setSelectedWeek(w => w - 1);
+                else { setYear(y => y - 1); setSelectedWeek(getWeeksInYear(year - 1)); }
+              }}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span className="text-sm text-muted-foreground">Week {currentWeek}, {year}</span>
+              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
+                if (selectedWeek < getWeeksInYear(year)) setSelectedWeek(w => w + 1);
+                else { setYear(y => y + 1); setSelectedWeek(1); }
+              }}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
           <div className="flex items-center gap-3">
             <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
