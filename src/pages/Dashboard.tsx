@@ -467,7 +467,7 @@ const Dashboard = () => {
                   <LineChart data={comparisonChartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                     <XAxis dataKey="name" fontSize={10} interval={3} />
-                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={effectiveOmzetDomain} allowDataOverflow={true} ticks={omzetTicks} />
+                    <YAxis fontSize={12} tickFormatter={v => `€${(v/1000).toLocaleString('nl-NL', {minimumFractionDigits:1, maximumFractionDigits:1})}k`} domain={effectiveOmzetDomain} allowDataOverflow={true} ticks={omzetTicks} width={50} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                     <Legend />
                     <Line type="linear" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={false} name={`${year}`} connectNulls={false} />
@@ -492,7 +492,7 @@ const Dashboard = () => {
               </CardContent>
             </Card>
 
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6">
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base">Klanten: {year} vs {year - 1}</CardTitle>
@@ -536,8 +536,8 @@ const Dashboard = () => {
                     <LineChart data={comparisonChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                       <XAxis dataKey="name" fontSize={10} interval={3} />
-                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={effectiveBestedingDomain} allowDataOverflow={true} ticks={bestedingTicks} />
-                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
+                      <YAxis fontSize={12} tickFormatter={v => `€${v.toLocaleString('nl-NL', {minimumFractionDigits:2, maximumFractionDigits:2})}`} domain={effectiveBestedingDomain} allowDataOverflow={true} ticks={bestedingTicks} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency2(v)} />
                       <Legend />
                       <Line type="linear" dataKey="besteding" stroke="hsl(35 90% 55%)" strokeWidth={2} dot={false} name={`${year}`} connectNulls={false} />
                       <Line type="linear" dataKey="bestedingVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} dot={false} name={`${year - 1}`} connectNulls={false} />
