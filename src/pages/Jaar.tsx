@@ -81,14 +81,14 @@ const Jaar = () => {
 
     return (
       <div className="overflow-auto max-h-[calc(100vh-220px)]">
-        <Table>
+        <Table className="table-fixed w-full">
           <TableHeader className="sticky top-0 bg-background z-10">
             <TableRow>
-              <TableHead className="w-16 text-center">Week</TableHead>
-              <TableHead className="text-right">{year - 1}</TableHead>
-              <TableHead className="text-right">{year}</TableHead>
-              <TableHead className="text-right">Verschil</TableHead>
-              <TableHead className="text-right w-20">Index</TableHead>
+              <TableHead className="w-10 text-center px-1">Wk</TableHead>
+              <TableHead className="text-right px-2">{year - 1}</TableHead>
+              <TableHead className="text-right px-2">{year}</TableHead>
+              <TableHead className="text-right px-2">Verschil</TableHead>
+              <TableHead className="text-right w-14 px-2">Index</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -100,26 +100,26 @@ const Jaar = () => {
 
               return (
                 <TableRow key={row.week} className="text-xs">
-                  <TableCell className="text-center font-medium py-1.5">{row.week}</TableCell>
-                  <TableCell className="text-right py-1.5">{hasData ? fmt(prev, type) : '-'}</TableCell>
-                  <TableCell className="text-right py-1.5">{hasData ? fmt(curr, type) : '-'}</TableCell>
-                  <TableCell className={`text-right py-1.5 ${diff > 0 ? 'text-green-600' : diff < 0 ? 'text-red-600' : ''}`}>
+                  <TableCell className="text-center font-medium py-1 px-1">{row.week}</TableCell>
+                  <TableCell className="text-right py-1 px-2">{hasData ? fmt(prev, type) : '-'}</TableCell>
+                  <TableCell className="text-right py-1 px-2">{hasData ? fmt(curr, type) : '-'}</TableCell>
+                  <TableCell className={`text-right py-1 px-2 ${diff > 0 ? 'text-green-600' : diff < 0 ? 'text-red-600' : ''}`}>
                     {hasData ? (diff > 0 ? '+' : '') + fmt(diff, type) : '-'}
                   </TableCell>
-                  <TableCell className={`text-right py-1.5 ${index > 100 ? 'text-green-600' : index > 0 && index < 100 ? 'text-red-600' : ''}`}>
+                  <TableCell className={`text-right py-1 px-2 ${index > 100 ? 'text-green-600' : index > 0 && index < 100 ? 'text-red-600' : ''}`}>
                     {hasData && prev !== 0 ? index.toFixed(1) : '-'}
                   </TableCell>
                 </TableRow>
               );
             })}
             <TableRow className="font-bold border-t-2 text-xs">
-              <TableCell className="text-center py-1.5">Totaal</TableCell>
-              <TableCell className="text-right py-1.5">{fmt(t.prev, type)}</TableCell>
-              <TableCell className="text-right py-1.5">{fmt(t.curr, type)}</TableCell>
-              <TableCell className={`text-right py-1.5 ${totalDiff > 0 ? 'text-green-600' : totalDiff < 0 ? 'text-red-600' : ''}`}>
+              <TableCell className="text-center py-1 px-1">Totaal</TableCell>
+              <TableCell className="text-right py-1 px-2">{fmt(t.prev, type)}</TableCell>
+              <TableCell className="text-right py-1 px-2">{fmt(t.curr, type)}</TableCell>
+              <TableCell className={`text-right py-1 px-2 ${totalDiff > 0 ? 'text-green-600' : totalDiff < 0 ? 'text-red-600' : ''}`}>
                 {(totalDiff > 0 ? '+' : '') + fmt(totalDiff, type)}
               </TableCell>
-              <TableCell className={`text-right py-1.5 ${totalIndex > 100 ? 'text-green-600' : totalIndex > 0 && totalIndex < 100 ? 'text-red-600' : ''}`}>
+              <TableCell className={`text-right py-1 px-2 ${totalIndex > 100 ? 'text-green-600' : totalIndex > 0 && totalIndex < 100 ? 'text-red-600' : ''}`}>
                 {t.prev !== 0 ? totalIndex.toFixed(1) : '-'}
               </TableCell>
             </TableRow>
