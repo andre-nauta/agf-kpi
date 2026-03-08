@@ -55,11 +55,17 @@ const Omzet = () => {
     if (!s || s.min === s.max || value <= 0) return '';
     const ratio = (value - s.min) / (s.max - s.min);
     if (ratio <= 0.5) {
-      const t = ratio / 0.5;
-      return `rgb(255,${Math.round(200 * t + 50 * (1 - t))},${Math.round(200 * t + 50 * (1 - t))})`;
+      const t = ratio / 0.5; // 0→1 (min→mid)
+      const r = 255;
+      const g = Math.round(180 + 75 * t); // 180→255
+      const b = Math.round(180 + 75 * t);
+      return `rgb(${r},${g},${b})`;
     } else {
-      const t = (ratio - 0.5) / 0.5;
-      return `rgb(${Math.round(200 * (1 - t) + 50 * t)},${Math.round(200 + 55 * t)},${Math.round(200 * (1 - t) + 50 * t)})`;
+      const t = (ratio - 0.5) / 0.5; // 0→1 (mid→max)
+      const r = Math.round(255 - 111 * t); // 255→144
+      const g = Math.round(255 - 17 * t);  // 255→238
+      const b = Math.round(255 - 111 * t);
+      return `rgb(${r},${g},${b})`;
     }
   };
 
