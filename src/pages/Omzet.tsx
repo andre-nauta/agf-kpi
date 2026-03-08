@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { TrendingUp } from 'lucide-react';
 
 const DAY_FULL_LABELS: Record<string, string> = {
   maandag: 'Maandag', dinsdag: 'Dinsdag', woensdag: 'Woensdag',
