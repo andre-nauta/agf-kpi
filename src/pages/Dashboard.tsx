@@ -139,9 +139,29 @@ const Dashboard = () => {
   const [omzetYDomain, setOmzetYDomain] = useState<[number, number] | null>(null);
   const [klantenYDomain, setKlantenYDomain] = useState<[number, number] | null>(null);
   const [bestedingYDomain, setBestedingYDomain] = useState<[number, number] | null>(null);
+  // Generate 6 nice round tick values between min and max
+  const niceTicks = (min: number, max: number, count = 6): number[] => {
+    const range = max - min;
+    if (range <= 0) return [min];
+    const rawStep = range / (count - 1);
+    const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+    const niceSteps = [1, 2, 2.5, 5, 10];
+    const niceStep = niceSteps.find(s => s * magnitude >= rawStep)! * magnitude;
+    const niceMin = Math.floor(min / niceStep) * niceStep;
+    const ticks: number[] = [];
+    for (let v = niceMin; v <= max + niceStep * 0.5; v += niceStep) {
+      ticks.push(parseFloat(v.toFixed(10)));
+    }
+    return ticks.length > 1 ? ticks : [min, max];
+  };
+
   const effectiveOmzetDomain = omzetYDomain ?? [omzetYRange.min, omzetYRange.max];
   const effectiveKlantenDomain = klantenYDomain ?? [klantenYRange.min, klantenYRange.max];
   const effectiveBestedingDomain = bestedingYDomain ?? [bestedingYRange.min, bestedingYRange.max];
+
+  const omzetTicks = niceTicks(effectiveOmzetDomain[0], effectiveOmzetDomain[1]);
+  const klantenTicks = niceTicks(effectiveKlantenDomain[0], effectiveKlantenDomain[1]);
+  const bestedingTicks = niceTicks(effectiveBestedingDomain[0], effectiveBestedingDomain[1]);
 
   const DAY_COLORS: Record<string, string> = {
     maandag: 'hsl(220 70% 45%)',
