@@ -1,0 +1,355 @@
+import { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { DAYS, DAY_LABELS, WeekData, weekTotals, calcBesteding, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
+import { getYearData, getWeekData } from '@/lib/kpi-storage';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { PenLine, TrendingUp, Users, ShoppingCart, Euro } from 'lucide-react';
+
+const Dashboard = () => {
+  const now = new Date();
+  const [year, setYear] = useState(now.getFullYear());
+  const currentWeek = getISOWeek(now);
+
+  const yearData = useMemo(() => getYearData(year), [year]);
+  const prevYearData = useMemo(() => getYearData(year - 1), [year]);
+
+  // Current week data
+  const currentWeekData = useMemo(() => getWeekData(year, currentWeek), [year, currentWeek]);
+  const currentTotals = weekTotals(currentWeekData);
+
+  // Previous year same week
+  const prevYearWeekData = useMemo(() => getWeekData(year - 1, currentWeek), [year, currentWeek]);
+  const prevTotals = weekTotals(prevYearWeekData);
+
+  const formatCurrency = (n: number) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(n);
+
+  // Index calculation (current vs previous year)
+  const calcIndex = (current: number, prev: number) => {
+    if (prev === 0) return current > 0 ? 999 : 100;
+    return Math.round((current / prev) * 100);
+  };
+
+  // Daily chart data for current week
+  const dailyChartData = useMemo(() => {
+    return DAYS.map(day => ({
+      name: DAY_LABELS[day],
+      omzet: currentWeekData.days[day].omzet,
+      klanten: currentWeekData.days[day].klanten,
+      besteding: calcBesteding(currentWeekData.days[day].omzet, currentWeekData.days[day].klanten),
+    }));
+  }, [currentWeekData]);
+
+  // Weekly chart data for the year
+  const weeklyChartData = useMemo(() => {
+    const weeksInYear = getWeeksInYear(year);
+    const prevMap = new Map<number, WeekData>();
+    prevYearData.forEach(w => prevMap.set(w.week, w));
+
+    const currentMap = new Map<number, WeekData>();
+    yearData.forEach(w => currentMap.set(w.week, w));
+
+    return Array.from({ length: weeksInYear }, (_, i) => {
+      const w = i + 1;
+      const curr = currentMap.get(w);
+      const prev = prevMap.get(w);
+      const ct = curr ? weekTotals(curr) : { omzet: 0, klanten: 0, besteding: 0 };
+      const pt = prev ? weekTotals(prev) : { omzet: 0, klanten: 0, besteding: 0 };
+      return {
+        name: `W${w}`,
+        omzet: ct.omzet,
+        klanten: ct.klanten,
+        besteding: ct.besteding,
+        omzetVJ: pt.omzet,
+        klantenVJ: pt.klanten,
+        bestedingVJ: pt.besteding,
+      };
+    });
+  }, [yearData, prevYearData, year]);
+
+  // Year-to-date totals
+  const ytdTotals = useMemo(() => {
+    let omzet = 0, klanten = 0;
+    yearData.forEach(w => { const t = weekTotals(w); omzet += t.omzet; klanten += t.klanten; });
+    return { omzet, klanten, besteding: calcBesteding(omzet, klanten) };
+  }, [yearData]);
+
+  const ytdPrev = useMemo(() => {
+    let omzet = 0, klanten = 0;
+    prevYearData.forEach(w => { const t = weekTotals(w); omzet += t.omzet; klanten += t.klanten; });
+    return { omzet, klanten, besteding: calcBesteding(omzet, klanten) };
+  }, [prevYearData]);
+
+  const kpiCards = [
+    {
+      title: 'Omzet deze week',
+      value: formatCurrency(currentTotals.omzet),
+      index: calcIndex(currentTotals.omzet, prevTotals.omzet),
+      icon: Euro,
+      color: 'text-chart-revenue',
+    },
+    {
+      title: 'Klanten deze week',
+      value: currentTotals.klanten.toLocaleString('nl-NL'),
+      index: calcIndex(currentTotals.klanten, prevTotals.klanten),
+      icon: Users,
+      color: 'text-chart-customers',
+    },
+    {
+      title: 'Gem. Besteding',
+      value: formatCurrency(currentTotals.besteding),
+      index: calcIndex(currentTotals.besteding, prevTotals.besteding),
+      icon: ShoppingCart,
+      color: 'text-chart-spending',
+    },
+    {
+      title: 'Omzet YTD',
+      value: formatCurrency(ytdTotals.omzet),
+      index: calcIndex(ytdTotals.omzet, ytdPrev.omzet),
+      icon: TrendingUp,
+      color: 'text-primary',
+    },
+  ];
+
+  const tooltipStyle = {
+    backgroundColor: 'hsl(220 30% 12%)',
+    border: 'none',
+    borderRadius: '8px',
+    color: '#fff',
+    fontSize: '12px',
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="border-b bg-card">
+        <div className="container mx-auto flex items-center justify-between px-4 py-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">KPI Dashboard</h1>
+            <p className="text-sm text-muted-foreground">
+              Overzicht prestaties — Week {currentWeek}, {year}
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
+              <SelectTrigger className="w-28">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {[year - 2, year - 1, year, year + 1].map(y => (
+                  <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Link to="/invoer">
+              <Button className="gap-2">
+                <PenLine className="h-4 w-4" />
+                Gegevens Invoeren
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="container mx-auto px-4 py-8 space-y-8">
+        {/* KPI Cards */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {kpiCards.map(kpi => (
+            <Card key={kpi.title} className="relative overflow-hidden">
+              <CardContent className="p-5">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{kpi.title}</p>
+                    <p className="mt-1 text-2xl font-bold">{kpi.value}</p>
+                  </div>
+                  <kpi.icon className={`h-8 w-8 ${kpi.color} opacity-20`} />
+                </div>
+                <div className="mt-3 flex items-center gap-1.5">
+                  <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
+                    kpi.index >= 100 ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
+                  }`}>
+                    Index {kpi.index}
+                  </span>
+                  <span className="text-xs text-muted-foreground">vs. vorig jaar</span>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Charts */}
+        <Tabs defaultValue="dag" className="space-y-6">
+          <TabsList>
+            <TabsTrigger value="dag">Per Dag (huidige week)</TabsTrigger>
+            <TabsTrigger value="week">Per Week</TabsTrigger>
+            <TabsTrigger value="vergelijking">Jaarvergelijking</TabsTrigger>
+          </TabsList>
+
+          {/* Daily view */}
+          <TabsContent value="dag" className="space-y-6">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Omzet per dag — Week {currentWeek}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart data={dailyChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                      <XAxis dataKey="name" fontSize={12} />
+                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
+                      <Bar dataKey="omzet" fill="hsl(220 70% 45%)" radius={[6, 6, 0, 0]} name="Omzet" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Klanten & Besteding — Week {currentWeek}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart data={dailyChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                      <XAxis dataKey="name" fontSize={12} />
+                      <YAxis yAxisId="left" fontSize={12} />
+                      <YAxis yAxisId="right" orientation="right" fontSize={12} tickFormatter={v => `€${v}`} />
+                      <Tooltip contentStyle={tooltipStyle} />
+                      <Bar yAxisId="left" dataKey="klanten" fill="hsl(160 60% 42%)" radius={[6, 6, 0, 0]} name="Klanten" />
+                      <Bar yAxisId="right" dataKey="besteding" fill="hsl(35 90% 55%)" radius={[6, 6, 0, 0]} name="Gem. Besteding (€)" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          {/* Weekly view */}
+          <TabsContent value="week" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Omzet per week — {year}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={350}>
+                  <LineChart data={weeklyChartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                    <XAxis dataKey="name" fontSize={10} interval={3} />
+                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} />
+                    <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
+                    <Line type="monotone" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={false} name="Omzet" />
+                  </LineChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Klanten per week — {year}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={weeklyChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                      <XAxis dataKey="name" fontSize={10} interval={3} />
+                      <YAxis fontSize={12} />
+                      <Tooltip contentStyle={tooltipStyle} />
+                      <Line type="monotone" dataKey="klanten" stroke="hsl(160 60% 42%)" strokeWidth={2} dot={false} name="Klanten" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Gem. Besteding per week — {year}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={weeklyChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                      <XAxis dataKey="name" fontSize={10} interval={3} />
+                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
+                      <Line type="monotone" dataKey="besteding" stroke="hsl(35 90% 55%)" strokeWidth={2} dot={false} name="Gem. Besteding" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          {/* Year comparison */}
+          <TabsContent value="vergelijking" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Omzet: {year} vs {year - 1}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={350}>
+                  <LineChart data={weeklyChartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                    <XAxis dataKey="name" fontSize={10} interval={3} />
+                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} />
+                    <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
+                    <Legend />
+                    <Line type="monotone" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={false} name={`${year}`} />
+                    <Line type="monotone" dataKey="omzetVJ" stroke="hsl(220 15% 70%)" strokeWidth={2} strokeDasharray="5 5" dot={false} name={`${year - 1}`} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Klanten: {year} vs {year - 1}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={weeklyChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                      <XAxis dataKey="name" fontSize={10} interval={3} />
+                      <YAxis fontSize={12} />
+                      <Tooltip contentStyle={tooltipStyle} />
+                      <Legend />
+                      <Line type="monotone" dataKey="klanten" stroke="hsl(160 60% 42%)" strokeWidth={2} dot={false} name={`${year}`} />
+                      <Line type="monotone" dataKey="klantenVJ" stroke="hsl(220 15% 70%)" strokeWidth={2} strokeDasharray="5 5" dot={false} name={`${year - 1}`} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Besteding: {year} vs {year - 1}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={weeklyChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                      <XAxis dataKey="name" fontSize={10} interval={3} />
+                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
+                      <Legend />
+                      <Line type="monotone" dataKey="besteding" stroke="hsl(35 90% 55%)" strokeWidth={2} dot={false} name={`${year}`} />
+                      <Line type="monotone" dataKey="bestedingVJ" stroke="hsl(220 15% 70%)" strokeWidth={2} strokeDasharray="5 5" dot={false} name={`${year - 1}`} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </main>
+    </div>
+  );
+};
+
+export default Dashboard;
