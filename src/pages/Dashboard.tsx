@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { PenLine, TrendingUp, Users, ShoppingCart, Euro } from 'lucide-react';
+import { PenLine, Users, ShoppingCart, Euro } from 'lucide-react';
 
 const Dashboard = () => {
   const now = new Date();
@@ -58,6 +58,14 @@ const Dashboard = () => {
       const prev = prevMap.get(w);
       const ct = curr ? weekTotals(curr) : { omzet: 0, klanten: 0, besteding: 0 };
       const pt = prev ? weekTotals(prev) : { omzet: 0, klanten: 0, besteding: 0 };
+
+      const dayBreakdown: Record<string, number> = {};
+      const dayBreakdownKlanten: Record<string, number> = {};
+      for (const day of DAYS) {
+        dayBreakdown[`omzet_${day}`] = curr ? curr.days[day].omzet : 0;
+        dayBreakdownKlanten[`klanten_${day}`] = curr ? curr.days[day].klanten : 0;
+      }
+
       return {
         name: `W${w}`,
         omzet: ct.omzet,
@@ -66,33 +74,31 @@ const Dashboard = () => {
         omzetVJ: pt.omzet,
         klantenVJ: pt.klanten,
         bestedingVJ: pt.besteding,
+        ...dayBreakdown,
+        ...dayBreakdownKlanten,
       };
     });
   }, [yearData, prevYearData, year]);
 
-  // Year-to-date totals
-  const ytdTotals = useMemo(() => {
-    let omzet = 0, klanten = 0;
-    yearData.forEach(w => { const t = weekTotals(w); omzet += t.omzet; klanten += t.klanten; });
-    return { omzet, klanten, besteding: calcBesteding(omzet, klanten) };
-  }, [yearData]);
-
-  const ytdPrev = useMemo(() => {
-    let omzet = 0, klanten = 0;
-    prevYearData.forEach(w => { const t = weekTotals(w); omzet += t.omzet; klanten += t.klanten; });
-    return { omzet, klanten, besteding: calcBesteding(omzet, klanten) };
-  }, [prevYearData]);
+  const DAY_COLORS: Record<string, string> = {
+    maandag: 'hsl(220 70% 45%)',
+    dinsdag: 'hsl(200 65% 50%)',
+    woensdag: 'hsl(160 60% 42%)',
+    donderdag: 'hsl(35 90% 55%)',
+    vrijdag: 'hsl(350 65% 55%)',
+    zaterdag: 'hsl(280 55% 55%)',
+  };
 
   const kpiCards = [
     {
-      title: 'Omzet deze week',
+      title: 'Omzet',
       value: formatCurrency(currentTotals.omzet),
       index: calcIndex(currentTotals.omzet, prevTotals.omzet),
       icon: Euro,
       color: 'text-chart-revenue',
     },
     {
-      title: 'Klanten deze week',
+      title: 'Klanten',
       value: currentTotals.klanten.toLocaleString('nl-NL'),
       index: calcIndex(currentTotals.klanten, prevTotals.klanten),
       icon: Users,
@@ -104,13 +110,6 @@ const Dashboard = () => {
       index: calcIndex(currentTotals.besteding, prevTotals.besteding),
       icon: ShoppingCart,
       color: 'text-chart-spending',
-    },
-    {
-      title: 'Omzet YTD',
-      value: formatCurrency(ytdTotals.omzet),
-      index: calcIndex(ytdTotals.omzet, ytdPrev.omzet),
-      icon: TrendingUp,
-      color: 'text-primary',
     },
   ];
 
@@ -156,24 +155,24 @@ const Dashboard = () => {
 
       <main className="container mx-auto px-4 py-8 space-y-8">
         {/* KPI Cards */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-3 gap-3">
           {kpiCards.map(kpi => (
             <Card key={kpi.title} className="relative overflow-hidden">
-              <CardContent className="p-5">
-                <div className="flex items-start justify-between">
+              <CardContent className="p-3">
+                <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{kpi.title}</p>
-                    <p className="mt-1 text-2xl font-bold">{kpi.value}</p>
+                    <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{kpi.title}</p>
+                    <p className="mt-0.5 text-lg font-bold leading-tight">{kpi.value}</p>
                   </div>
-                  <kpi.icon className={`h-8 w-8 ${kpi.color} opacity-20`} />
+                  <kpi.icon className={`h-5 w-5 ${kpi.color} opacity-20`} />
                 </div>
-                <div className="mt-3 flex items-center gap-1.5">
-                  <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
+                <div className="mt-1.5 flex items-center gap-1">
+                  <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
                     kpi.index >= 100 ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
                   }`}>
-                    Index {kpi.index}
+                    {kpi.index}
                   </span>
-                  <span className="text-xs text-muted-foreground">vs. vorig jaar</span>
+                  <span className="text-[10px] text-muted-foreground">vs. VJ</span>
                 </div>
               </CardContent>
             </Card>
@@ -183,7 +182,8 @@ const Dashboard = () => {
         {/* Charts */}
         <Tabs defaultValue="dag" className="space-y-6">
           <TabsList>
-            <TabsTrigger value="dag">Per Dag (huidige week)</TabsTrigger>
+            <TabsTrigger value="dag">Per Dag</TabsTrigger>
+            <TabsTrigger value="stapel">Opbouw per Week</TabsTrigger>
             <TabsTrigger value="week">Per Week</TabsTrigger>
             <TabsTrigger value="vergelijking">Jaarvergelijking</TabsTrigger>
           </TabsList>
@@ -242,6 +242,49 @@ const Dashboard = () => {
                 </CardContent>
               </Card>
             </div>
+          </TabsContent>
+
+          {/* Stacked view - day breakdown per week */}
+          <TabsContent value="stapel" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Omzet opbouw per week — {year}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={350}>
+                  <BarChart data={weeklyChartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                    <XAxis dataKey="name" fontSize={10} interval={3} />
+                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} />
+                    <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
+                    <Legend />
+                    {DAYS.map(day => (
+                      <Bar key={day} dataKey={`omzet_${day}`} stackId="omzet" fill={DAY_COLORS[day]} name={DAY_LABELS[day]} />
+                    ))}
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Klanten opbouw per week — {year}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={350}>
+                  <BarChart data={weeklyChartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                    <XAxis dataKey="name" fontSize={10} interval={3} />
+                    <YAxis fontSize={12} />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Legend />
+                    {DAYS.map(day => (
+                      <Bar key={day} dataKey={`klanten_${day}`} stackId="klanten" fill={DAY_COLORS[day]} name={DAY_LABELS[day]} />
+                    ))}
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           {/* Weekly view */}
