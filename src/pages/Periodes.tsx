@@ -33,8 +33,8 @@ const Periodes = () => {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
 
-  const formatCurrency = (n: number) =>
-    new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n);
+  const formatOmzet = (n: number) =>
+    (n / 1000).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
   const formatBesteding = (n: number) =>
     new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
@@ -49,9 +49,14 @@ const Periodes = () => {
     return prefix + new Intl.NumberFormat('nl-NL').format(n);
   };
 
-  const formatDiffCurrency = (n: number) => {
+  const formatDiffOmzet = (n: number) => {
     const prefix = n > 0 ? '+' : '';
-    return prefix + new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n);
+    return prefix + (n / 1000).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  };
+
+  const formatDiffBesteding = (n: number) => {
+    const prefix = n > 0 ? '+' : '';
+    return prefix + new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
   };
 
   const data = useMemo(() => {
