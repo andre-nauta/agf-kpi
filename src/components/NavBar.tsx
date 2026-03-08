@@ -3,7 +3,7 @@ import { Home, TrendingUp, Users, ShoppingCart, CalendarDays } from 'lucide-reac
 import { cn } from '@/lib/utils';
 
 const navItems = [
-  { label: 'Dashboard', path: '/', icon: Home },
+  { label: 'Home', path: '/', icon: Home },
   { label: 'Omzet', path: '/omzet', icon: TrendingUp },
   { label: 'Klanten', path: '/klanten', icon: Users },
   { label: 'Besteding', path: '/besteding', icon: ShoppingCart },
