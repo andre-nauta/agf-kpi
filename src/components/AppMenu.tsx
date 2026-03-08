@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { Menu, Home, PenLine, CalendarDays, Upload as UploadIcon, Download, Upload } from 'lucide-react';
+import { Menu, Home, PenLine, CalendarDays, Upload as UploadIcon, Download, Upload, Users } from 'lucide-react';
 import { exportAllData, importAllData } from '@/lib/kpi-storage';
 import { toast } from 'sonner';
 
