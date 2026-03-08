@@ -8,6 +8,7 @@ import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, R
 import { Users, ShoppingCart, Euro, ChevronLeft, ChevronRight, Home, TrendingUp, TrendingDown, Minus, CalendarDays, Layers, LineChart as LineChartIcon, GitCompareArrows } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
 import { AppMenu } from '@/components/AppMenu';
+import { NavBar } from '@/components/NavBar';
 import agfHeader from '@/assets/agf-header.png';
 
 const Dashboard = () => {
@@ -272,8 +273,7 @@ const Dashboard = () => {
       <header className="border-b bg-background">
         <div className="container mx-auto flex items-center justify-between px-3 py-1.5 md:px-4 md:py-2">
           <div className="flex items-center gap-3 md:gap-4">
-            <Home className="h-4 w-4 md:h-5 md:w-5 text-primary shrink-0" />
-            <h1 className="text-base md:text-xl font-bold tracking-tight whitespace-nowrap">AGF Dashboard</h1>
+            <NavBar />
             <div className="flex items-center gap-0.5">
               <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
                 if (selectedWeek > 1) setSelectedWeek(w => w - 1);

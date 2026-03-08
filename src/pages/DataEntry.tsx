@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { AppMenu } from '@/components/AppMenu';
+import { NavBar } from '@/components/NavBar';
 import { DAYS, DAY_LABELS, WeekData, calcBesteding, weekTotals, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
 import { getWeekData, saveWeekData } from '@/lib/kpi-storage';
 import { Button } from '@/components/ui/button';
@@ -55,13 +56,7 @@ const DataEntry = () => {
       {/* Header */}
       <header className="border-b bg-card">
         <div className="container mx-auto flex items-center justify-between px-4 py-2">
-          <div className="flex items-center gap-3">
-            <PenLine className="h-4 w-4 md:h-5 md:w-5 text-primary shrink-0" />
-            <div>
-              <h1 className="text-base md:text-xl font-bold tracking-tight">Gegevens Invoeren</h1>
-              <p className="text-xs text-muted-foreground">Vul de weekcijfers in voor omzet en klanten</p>
-            </div>
-          </div>
+          <NavBar />
           <AppMenu />
         </div>
       </header>

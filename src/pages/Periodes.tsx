@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { AppMenu } from '@/components/AppMenu';
+import { NavBar } from '@/components/NavBar';
 import { getWeekData } from '@/lib/kpi-storage';
 import { weekTotals, getWeeksInYear } from '@/lib/kpi-types';
 import { Button } from '@/components/ui/button';
@@ -111,13 +112,7 @@ const Periodes = () => {
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
         <div className="container mx-auto flex items-center justify-between px-4 py-2">
-          <div className="flex items-center gap-3">
-            <CalendarDays className="h-4 w-4 md:h-5 md:w-5 text-primary shrink-0" />
-            <div>
-              <h1 className="text-base md:text-xl font-bold tracking-tight">Periodeoverzicht</h1>
-            <p className="text-xs text-muted-foreground">13 periodes van 4 weken — {year} vs {year - 1}</p>
-            </div>
-          </div>
+          <NavBar />
           <div className="flex items-center gap-2">
             <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
               <SelectTrigger className="w-[70px] h-7 text-xs">
