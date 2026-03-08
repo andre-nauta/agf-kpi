@@ -433,13 +433,28 @@ const Dashboard = () => {
                   <LineChart data={comparisonChartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                     <XAxis dataKey="name" fontSize={10} interval={3} />
-                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
+                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={effectiveOmzetDomain} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                     <Legend />
                     <Line type="linear" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={{ r: 3 }} name={`${year}`} />
                     <Line type="linear" dataKey="omzetVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} strokeDasharray="5 5" dot={false} name={`${year - 1}`} />
                   </LineChart>
                 </ResponsiveContainer>
+                <div className="mt-4 px-2 space-y-1">
+                  <div className="flex justify-between text-[10px] text-muted-foreground">
+                    <span>{formatCurrency(effectiveOmzetDomain[0])}</span>
+                    <span className="text-[10px] text-muted-foreground">Y-as bereik</span>
+                    <span>{formatCurrency(effectiveOmzetDomain[1])}</span>
+                  </div>
+                  <Slider
+                    min={omzetYRange.min}
+                    max={omzetYRange.max}
+                    step={500}
+                    value={[effectiveOmzetDomain[0], effectiveOmzetDomain[1]]}
+                    onValueChange={(val) => setOmzetYDomain([val[0], val[1]])}
+                    minStepsBetweenThumbs={1}
+                  />
+                </div>
               </CardContent>
             </Card>
 
