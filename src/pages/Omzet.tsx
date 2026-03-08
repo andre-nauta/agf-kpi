@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { TrendingUp } from 'lucide-react';
+import { Slider } from '@/components/ui/slider';
 
 const DAY_FULL_LABELS: Record<string, string> = {
   maandag: 'Maandag', dinsdag: 'Dinsdag', woensdag: 'Woensdag',
@@ -19,6 +20,7 @@ const Omzet = () => {
   const [year, setYear] = useState(now.getFullYear());
   const weeksInYear = getWeeksInYear(year);
   const weeksInPrevYear = getWeeksInYear(year - 1);
+  const [yDomains, setYDomains] = useState<Record<string, [number, number]>>({});
 
   const getYearWeeklyData = (y: number, maxWeek?: number) => {
     const weeks = getWeeksInYear(y);
@@ -55,15 +57,15 @@ const Omzet = () => {
     if (!s || s.min === s.max || value <= 0) return '';
     const ratio = (value - s.min) / (s.max - s.min);
     if (ratio <= 0.5) {
-      const t = ratio / 0.5; // 0→1 (min→mid)
+      const t = ratio / 0.5;
       const r = 255;
-      const g = Math.round(180 + 75 * t); // 180→255
+      const g = Math.round(180 + 75 * t);
       const b = Math.round(180 + 75 * t);
       return `rgb(${r},${g},${b})`;
     } else {
-      const t = (ratio - 0.5) / 0.5; // 0→1 (mid→max)
-      const r = Math.round(255 - 111 * t); // 255→144
-      const g = Math.round(255 - 17 * t);  // 255→238
+      const t = (ratio - 0.5) / 0.5;
+      const r = Math.round(255 - 111 * t);
+      const g = Math.round(255 - 17 * t);
       const b = Math.round(255 - 111 * t);
       return `rgb(${r},${g},${b})`;
     }
@@ -75,6 +77,21 @@ const Omzet = () => {
   };
 
   const formatCurrency = (v: number) => (v / 1000).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+  const niceTicks = (min: number, max: number, count = 6): number[] => {
+    const range = max - min;
+    if (range <= 0) return [min];
+    const rawStep = range / (count - 1);
+    const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+    const niceSteps = [1, 2, 2.5, 5, 10];
+    const niceStep = niceSteps.find(s => s * magnitude >= rawStep)! * magnitude;
+    const niceMin = Math.floor(min / niceStep) * niceStep;
+    const ticks: number[] = [];
+    for (let v = niceMin; v <= max + niceStep * 0.5; v += niceStep) {
+      ticks.push(parseFloat(v.toFixed(10)));
+    }
+    return ticks.length > 1 ? ticks : [min, max];
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -172,12 +189,13 @@ const Omzet = () => {
             const rawMin = allValues.length > 0 ? Math.min(...allValues) : 0;
             const rawMax = allValues.length > 0 ? Math.max(...allValues) : 1000;
             const range = rawMax - rawMin || 1000;
-            const niceSteps = [100, 250, 500, 1000, 2500, 5000, 10000];
-            const step = niceSteps.find(s => range / s <= 6) || Math.ceil(range / 5 / 1000) * 1000;
-            const minValue = Math.floor(rawMin / step) * step;
-            const maxValue = Math.ceil(rawMax / step) * step;
-            const ticks: number[] = [];
-            for (let v = minValue; v <= maxValue; v += step) ticks.push(v);
+            const niceStepsArr = [100, 250, 500, 1000, 2500, 5000, 10000];
+            const step = niceStepsArr.find(s => range / s <= 6) || Math.ceil(range / 5 / 1000) * 1000;
+            const defaultMin = Math.floor(rawMin / step) * step;
+            const defaultMax = Math.ceil(rawMax / step) * step;
+
+            const effectiveDomain = yDomains[day] ?? [defaultMin, defaultMax];
+            const ticks = niceTicks(effectiveDomain[0], effectiveDomain[1]);
 
             return (
               <Card key={day}>
@@ -192,13 +210,28 @@ const Omzet = () => {
                         ticks={[1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53]}
                         tick={{ fontSize: 10 }}
                         label={{ value: 'Week', position: 'bottom', fontSize: 10, offset: 0 }} />
-                      <YAxis dataKey="value" type="number" domain={[minValue, maxValue]}
-                        ticks={ticks} tick={{ fontSize: 10 }} width={50} />
+                      <YAxis dataKey="value" type="number" domain={effectiveDomain}
+                        ticks={ticks} tick={{ fontSize: 10 }} width={50} allowDataOverflow={true} />
                       <ChartTooltip content={<ChartTooltipContent />} />
                       <Scatter name={String(year - 1)} data={prevData} fill="hsl(var(--muted-foreground))" opacity={0.5} />
                       <Scatter name={String(year)} data={currentData} fill="hsl(var(--primary))" />
                     </ScatterChart>
                   </ChartContainer>
+                  <div className="mt-2 px-2 space-y-1">
+                    <div className="flex justify-between text-[10px] text-muted-foreground">
+                      <span>€{formatCurrency(effectiveDomain[0])}</span>
+                      <span>Y-as bereik</span>
+                      <span>€{formatCurrency(effectiveDomain[1])}</span>
+                    </div>
+                    <Slider
+                      min={Math.max(0, defaultMin - step * 3)}
+                      max={defaultMax + step * 3}
+                      step={step}
+                      value={[effectiveDomain[0], effectiveDomain[1]]}
+                      onValueChange={(val) => setYDomains(prev => ({ ...prev, [day]: [val[0], val[1]] }))}
+                      minStepsBetweenThumbs={1}
+                    />
+                  </div>
                 </CardContent>
               </Card>
             );

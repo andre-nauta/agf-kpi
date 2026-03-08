@@ -5,16 +5,13 @@ import { getWeekData } from '@/lib/kpi-storage';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Legend } from 'recharts';
+import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { Users } from 'lucide-react';
+import { Slider } from '@/components/ui/slider';
 
 const DAY_FULL_LABELS: Record<string, string> = {
-  maandag: 'Maandag',
-  dinsdag: 'Dinsdag',
-  woensdag: 'Woensdag',
-  donderdag: 'Donderdag',
-  vrijdag: 'Vrijdag',
-  zaterdag: 'Zaterdag',
+  maandag: 'Maandag', dinsdag: 'Dinsdag', woensdag: 'Woensdag',
+  donderdag: 'Donderdag', vrijdag: 'Vrijdag', zaterdag: 'Zaterdag',
 };
 
 const Klanten = () => {
@@ -23,8 +20,8 @@ const Klanten = () => {
   const [year, setYear] = useState(now.getFullYear());
   const weeksInYear = getWeeksInYear(year);
   const weeksInPrevYear = getWeeksInYear(year - 1);
+  const [yDomains, setYDomains] = useState<Record<string, [number, number]>>({});
 
-  // Get data for all weeks
   const getYearWeeklyData = (y: number, maxWeek?: number) => {
     const weeks = getWeeksInYear(y);
     const limit = maxWeek ?? weeks;
@@ -45,21 +42,18 @@ const Klanten = () => {
   const currentYearData = getYearWeeklyData(year, year === now.getFullYear() ? currentWeek : undefined);
   const prevYearData = getYearWeeklyData(year - 1);
 
-  // Compute min/max per day column for color coding
   const dayStats: Record<string, { min: number; max: number }> = {};
   for (const key of [...DAYS, 'total'] as string[]) {
     const values = currentYearData
       .map(r => (key === 'total' ? r.total : r[key]) as number)
       .filter(v => v > 0);
-    if (values.length > 0) {
-      dayStats[key] = { min: Math.min(...values), max: Math.max(...values) };
-    } else {
-      dayStats[key] = { min: 0, max: 0 };
-    }
+    dayStats[key] = values.length > 0
+      ? { min: Math.min(...values), max: Math.max(...values) }
+      : { min: 0, max: 0 };
   }
 
-  const getCellColor = (key: string, value: number, stats: Record<string, { min: number; max: number }>) => {
-    const s = stats[key];
+  const getCellColor = (key: string, value: number) => {
+    const s = dayStats[key];
     if (!s || s.min === s.max || value <= 0) return '';
     const ratio = (value - s.min) / (s.max - s.min);
     if (ratio <= 0.5) {
@@ -77,32 +71,28 @@ const Klanten = () => {
     }
   };
 
-
-  const getChartData = (day: typeof DAYS[number]) => {
-    const data: { week: number; current?: number; previous?: number }[] = [];
-    
-    for (let w = 1; w <= Math.max(weeksInYear, weeksInPrevYear); w++) {
-      const currentVal = currentYearData.find(d => d.week === w)?.[day];
-      const prevVal = prevYearData.find(d => d.week === w)?.[day];
-      
-      if (currentVal !== undefined && currentVal > 0) {
-        data.push({ week: w, current: currentVal });
-      }
-      if (prevVal !== undefined && prevVal > 0) {
-        data.push({ week: w, previous: prevVal });
-      }
-    }
-    return data;
-  };
-
   const chartConfig = {
     current: { label: String(year), color: 'hsl(var(--primary))' },
     previous: { label: String(year - 1), color: 'hsl(var(--muted-foreground))' },
   };
 
+  const niceTicks = (min: number, max: number, count = 6): number[] => {
+    const range = max - min;
+    if (range <= 0) return [min];
+    const rawStep = range / (count - 1);
+    const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+    const niceSteps = [1, 2, 2.5, 5, 10];
+    const niceStep = niceSteps.find(s => s * magnitude >= rawStep)! * magnitude;
+    const niceMin = Math.floor(min / niceStep) * niceStep;
+    const ticks: number[] = [];
+    for (let v = niceMin; v <= max + niceStep * 0.5; v += niceStep) {
+      ticks.push(parseFloat(v.toFixed(10)));
+    }
+    return ticks.length > 1 ? ticks : [min, max];
+  };
+
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
       <header className="border-b bg-card">
         <div className="container mx-auto flex items-center justify-between px-4 py-2">
           <div className="flex items-center gap-3">
@@ -114,9 +104,7 @@ const Klanten = () => {
           </div>
           <div className="flex items-center gap-2">
             <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
-              <SelectTrigger className="h-7 w-20 text-xs">
-                <SelectValue />
-              </SelectTrigger>
+              <SelectTrigger className="h-7 w-20 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {[year - 2, year - 1, year, year + 1].map(y => (
                   <SelectItem key={y} value={String(y)}>{y}</SelectItem>
@@ -129,7 +117,6 @@ const Klanten = () => {
       </header>
 
       <main className="container mx-auto px-4 py-6 space-y-6">
-        {/* Table */}
         <Card>
           <CardHeader className="py-2">
             <CardTitle className="text-sm font-semibold">Weekoverzicht {year}</CardTitle>
@@ -152,21 +139,15 @@ const Klanten = () => {
                       <td className="px-1.5 py-0.5 font-medium">{row.week}</td>
                       {DAYS.map(day => {
                         const val = row[day] as number;
-                        const bg = val > 0 ? getCellColor(day, val, dayStats) : '';
                         return (
-                          <td key={day} className="px-1 py-0.5 text-center font-mono" style={{ backgroundColor: bg }}>
+                          <td key={day} className="px-1 py-0.5 text-center font-mono" style={{ backgroundColor: val > 0 ? getCellColor(day, val) : '' }}>
                             {val || '-'}
                           </td>
                         );
                       })}
-                      {(() => {
-                        const bg = row.total > 0 ? getCellColor('total', row.total, dayStats) : '';
-                        return (
-                          <td className="px-1 py-0.5 text-center font-mono font-bold" style={{ backgroundColor: bg }}>
-                            {row.total || '-'}
-                          </td>
-                        );
-                      })()}
+                      <td className="px-1 py-0.5 text-center font-mono font-bold" style={{ backgroundColor: row.total > 0 ? getCellColor('total', row.total) : '' }}>
+                        {row.total || '-'}
+                      </td>
                     </tr>
                   ))}
                   {(() => {
@@ -197,27 +178,22 @@ const Klanten = () => {
           </CardContent>
         </Card>
 
-        {/* Charts - one per day */}
         <div className="grid grid-cols-1 gap-4">
           {DAYS.map(day => {
-            const currentData = currentYearData
-              .filter(d => d[day] > 0)
-              .map(d => ({ week: d.week, value: d[day] }));
-            const prevData = prevYearData
-              .filter(d => d[day] > 0)
-              .map(d => ({ week: d.week, value: d[day] }));
+            const currentData = currentYearData.filter(d => d[day] > 0).map(d => ({ week: d.week, value: d[day] }));
+            const prevData = prevYearData.filter(d => d[day] > 0).map(d => ({ week: d.week, value: d[day] }));
 
-            // Calculate nice round min/max for Y-axis domain
             const allValues = [...currentData, ...prevData].map(d => d.value);
             const rawMin = allValues.length > 0 ? Math.min(...allValues) : 0;
             const rawMax = allValues.length > 0 ? Math.max(...allValues) : 100;
             const range = rawMax - rawMin || 100;
-            const niceSteps = [10, 25, 50, 100, 250, 500, 1000];
-            const step = niceSteps.find(s => range / s <= 6) || Math.ceil(range / 5 / 100) * 100;
-            const minValue = Math.floor(rawMin / step) * step;
-            const maxValue = Math.ceil(rawMax / step) * step;
-            const ticks: number[] = [];
-            for (let v = minValue; v <= maxValue; v += step) ticks.push(v);
+            const niceStepsArr = [10, 25, 50, 100, 250, 500, 1000];
+            const step = niceStepsArr.find(s => range / s <= 6) || Math.ceil(range / 5 / 100) * 100;
+            const defaultMin = Math.floor(rawMin / step) * step;
+            const defaultMax = Math.ceil(rawMax / step) * step;
+
+            const effectiveDomain = yDomains[day] ?? [defaultMin, defaultMax];
+            const ticks = niceTicks(effectiveDomain[0], effectiveDomain[1]);
 
             return (
               <Card key={day}>
@@ -228,36 +204,32 @@ const Klanten = () => {
                   <ChartContainer config={chartConfig} className="h-full w-full">
                     <ScatterChart margin={{ top: 10, right: 10, bottom: 20, left: 10 }}>
                       <CartesianGrid horizontal={true} vertical={true} strokeDasharray="3 3" />
-                      <XAxis 
-                        dataKey="week" 
-                        type="number" 
-                        domain={[1, 53]} 
+                      <XAxis dataKey="week" type="number" domain={[1, 53]}
                         ticks={[1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53]}
                         tick={{ fontSize: 10 }}
-                        label={{ value: 'Week', position: 'bottom', fontSize: 10, offset: 0 }}
-                      />
-                      <YAxis 
-                        dataKey="value" 
-                        type="number"
-                        domain={[minValue, maxValue]}
-                        ticks={ticks}
-                        tick={{ fontSize: 10 }}
-                        width={40}
-                      />
+                        label={{ value: 'Week', position: 'bottom', fontSize: 10, offset: 0 }} />
+                      <YAxis dataKey="value" type="number" domain={effectiveDomain}
+                        ticks={ticks} tick={{ fontSize: 10 }} width={40} allowDataOverflow={true} />
                       <ChartTooltip content={<ChartTooltipContent />} />
-                      <Scatter 
-                        name={String(year - 1)} 
-                        data={prevData} 
-                        fill="hsl(var(--muted-foreground))"
-                        opacity={0.5}
-                      />
-                      <Scatter 
-                        name={String(year)} 
-                        data={currentData} 
-                        fill="hsl(var(--primary))"
-                      />
+                      <Scatter name={String(year - 1)} data={prevData} fill="hsl(var(--muted-foreground))" opacity={0.5} />
+                      <Scatter name={String(year)} data={currentData} fill="hsl(var(--primary))" />
                     </ScatterChart>
                   </ChartContainer>
+                  <div className="mt-2 px-2 space-y-1">
+                    <div className="flex justify-between text-[10px] text-muted-foreground">
+                      <span>{Math.round(effectiveDomain[0])}</span>
+                      <span>Y-as bereik</span>
+                      <span>{Math.round(effectiveDomain[1])}</span>
+                    </div>
+                    <Slider
+                      min={Math.max(0, defaultMin - step * 3)}
+                      max={defaultMax + step * 3}
+                      step={step}
+                      value={[effectiveDomain[0], effectiveDomain[1]]}
+                      onValueChange={(val) => setYDomains(prev => ({ ...prev, [day]: [val[0], val[1]] }))}
+                      minStepsBetweenThumbs={1}
+                    />
+                  </div>
                 </CardContent>
               </Card>
             );
