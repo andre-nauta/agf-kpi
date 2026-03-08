@@ -1,0 +1,178 @@
+import { useState } from 'react';
+import { AppMenu } from '@/components/AppMenu';
+import { DAYS, DAY_LABELS, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
+import { getWeekData } from '@/lib/kpi-storage';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { ScatterChart, Scatter, XAxis, YAxis, ResponsiveContainer, Legend } from 'recharts';
+
+const Klanten = () => {
+  const now = new Date();
+  const currentWeek = getISOWeek(now);
+  const [year, setYear] = useState(now.getFullYear());
+  const weeksInYear = getWeeksInYear(year);
+  const weeksInPrevYear = getWeeksInYear(year - 1);
+
+  // Get data for all weeks
+  const getYearWeeklyData = (y: number, maxWeek?: number) => {
+    const weeks = getWeeksInYear(y);
+    const limit = maxWeek ?? weeks;
+    const data = [];
+    for (let w = 1; w <= limit; w++) {
+      const weekData = getWeekData(y, w);
+      let total = 0;
+      const dayValues: Record<string, number> = {};
+      for (const day of DAYS) {
+        dayValues[day] = weekData.days[day].klanten;
+        total += weekData.days[day].klanten;
+      }
+      data.push({ week: w, ...dayValues, total });
+    }
+    return data;
+  };
+
+  const currentYearData = getYearWeeklyData(year, year === now.getFullYear() ? currentWeek : undefined);
+  const prevYearData = getYearWeeklyData(year - 1);
+
+  // Prepare chart data for each day
+  const getChartData = (day: typeof DAYS[number]) => {
+    const data: { week: number; current?: number; previous?: number }[] = [];
+    
+    for (let w = 1; w <= Math.max(weeksInYear, weeksInPrevYear); w++) {
+      const currentVal = currentYearData.find(d => d.week === w)?.[day];
+      const prevVal = prevYearData.find(d => d.week === w)?.[day];
+      
+      if (currentVal !== undefined && currentVal > 0) {
+        data.push({ week: w, current: currentVal });
+      }
+      if (prevVal !== undefined && prevVal > 0) {
+        data.push({ week: w, previous: prevVal });
+      }
+    }
+    return data;
+  };
+
+  const chartConfig = {
+    current: { label: String(year), color: 'hsl(var(--primary))' },
+    previous: { label: String(year - 1), color: 'hsl(var(--muted-foreground))' },
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="border-b bg-card">
+        <div className="container mx-auto flex items-center justify-between px-4 py-2">
+          <div>
+            <h1 className="text-base md:text-xl font-bold tracking-tight">Klanten Overzicht</h1>
+            <p className="text-xs text-muted-foreground">Aantal klanten per dag per week</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
+              <SelectTrigger className="h-7 w-20 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {[year - 2, year - 1, year, year + 1].map(y => (
+                  <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <AppMenu />
+          </div>
+        </div>
+      </header>
+
+      <main className="container mx-auto px-4 py-6 space-y-6">
+        {/* Table */}
+        <Card>
+          <CardHeader className="py-3">
+            <CardTitle className="text-sm font-semibold">Weekoverzicht {year}</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b bg-muted/50">
+                    <th className="px-3 py-2 text-left font-semibold">Week</th>
+                    {DAYS.map(day => (
+                      <th key={day} className="px-3 py-2 text-center font-semibold">{DAY_LABELS[day]}</th>
+                    ))}
+                    <th className="px-3 py-2 text-center font-semibold">Totaal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {currentYearData.map(row => (
+                    <tr key={row.week} className="border-b hover:bg-muted/30">
+                      <td className="px-3 py-1.5 font-medium">{row.week}</td>
+                      {DAYS.map(day => (
+                        <td key={day} className="px-3 py-1.5 text-center font-mono">
+                          {row[day] || '-'}
+                        </td>
+                      ))}
+                      <td className="px-3 py-1.5 text-center font-mono font-semibold">{row.total || '-'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Charts - one per day */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {DAYS.map(day => {
+            const currentData = currentYearData
+              .filter(d => d[day] > 0)
+              .map(d => ({ week: d.week, value: d[day] }));
+            const prevData = prevYearData
+              .filter(d => d[day] > 0)
+              .map(d => ({ week: d.week, value: d[day] }));
+
+            return (
+              <Card key={day}>
+                <CardHeader className="py-3">
+                  <CardTitle className="text-sm font-semibold">{DAY_LABELS[day]}</CardTitle>
+                </CardHeader>
+                <CardContent className="h-48">
+                  <ChartContainer config={chartConfig} className="h-full w-full">
+                    <ScatterChart margin={{ top: 10, right: 10, bottom: 20, left: 30 }}>
+                      <XAxis 
+                        dataKey="week" 
+                        type="number" 
+                        domain={[1, 52]} 
+                        tickCount={6}
+                        tick={{ fontSize: 10 }}
+                        label={{ value: 'Week', position: 'bottom', fontSize: 10, offset: 0 }}
+                      />
+                      <YAxis 
+                        dataKey="value" 
+                        type="number"
+                        tick={{ fontSize: 10 }}
+                        width={30}
+                      />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <Scatter 
+                        name={String(year - 1)} 
+                        data={prevData} 
+                        fill="hsl(var(--muted-foreground))"
+                        opacity={0.5}
+                      />
+                      <Scatter 
+                        name={String(year)} 
+                        data={currentData} 
+                        fill="hsl(var(--primary))"
+                      />
+                    </ScatterChart>
+                  </ChartContainer>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default Klanten;
