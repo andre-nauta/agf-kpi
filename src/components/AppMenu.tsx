@@ -69,6 +69,16 @@ export function AppMenu() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
+          <Link to="/omzet" className="flex items-center gap-2">
+            <TrendingUp className="h-3.5 w-3.5" /> Omzet
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/besteding" className="flex items-center gap-2">
+            <ShoppingCart className="h-3.5 w-3.5" /> Besteding
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
           <Link to="/import" className="flex items-center gap-2">
             <UploadIcon className="h-3.5 w-3.5" /> Import
           </Link>

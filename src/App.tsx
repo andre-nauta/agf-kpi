@@ -26,6 +26,8 @@ const App = () => (
           <Route path="/import" element={<Import />} />
           <Route path="/periodes" element={<Periodes />} />
           <Route path="/klanten" element={<Klanten />} />
+          <Route path="/omzet" element={<Omzet />} />
+          <Route path="/besteding" element={<Besteding />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
