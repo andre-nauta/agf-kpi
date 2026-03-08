@@ -47,6 +47,7 @@ const Dashboard = () => {
   const weeklyChartData = useMemo(() => {
     const weeksInYear = getWeeksInYear(year);
     const prevMap = new Map<number, WeekData>();
+    const prevMap = new Map<number, WeekData>();
     prevYearData.forEach(w => prevMap.set(w.week, w));
 
     const currentMap = new Map<number, WeekData>();
@@ -58,6 +59,14 @@ const Dashboard = () => {
       const prev = prevMap.get(w);
       const ct = curr ? weekTotals(curr) : { omzet: 0, klanten: 0, besteding: 0 };
       const pt = prev ? weekTotals(prev) : { omzet: 0, klanten: 0, besteding: 0 };
+
+      const dayBreakdown: Record<string, number> = {};
+      const dayBreakdownKlanten: Record<string, number> = {};
+      for (const day of DAYS) {
+        dayBreakdown[`omzet_${day}`] = curr ? curr.days[day].omzet : 0;
+        dayBreakdownKlanten[`klanten_${day}`] = curr ? curr.days[day].klanten : 0;
+      }
+
       return {
         name: `W${w}`,
         omzet: ct.omzet,
@@ -66,6 +75,8 @@ const Dashboard = () => {
         omzetVJ: pt.omzet,
         klantenVJ: pt.klanten,
         bestedingVJ: pt.besteding,
+        ...dayBreakdown,
+        ...dayBreakdownKlanten,
       };
     });
   }, [yearData, prevYearData, year]);
