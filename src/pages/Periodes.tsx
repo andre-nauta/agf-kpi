@@ -186,11 +186,11 @@ const Periodes = () => {
                   <TableRow className="border-t-2 font-bold bg-muted/50">
                     <TableCell className="px-1 md:px-4">Totaal</TableCell>
                     <TableCell className="text-right font-mono px-1 md:px-4">
-                      <div>{formatCurrency(totals.curr.omzet)}</div>
-                      <div className="text-muted-foreground">{formatCurrency(totals.prev.omzet)}</div>
+                      <div>{formatOmzet(totals.curr.omzet)}</div>
+                      <div className="text-muted-foreground">{formatOmzet(totals.prev.omzet)}</div>
                     </TableCell>
                     <TableCell className="text-right px-1 md:px-4">
-                      <div><DiffCell value={totals.curr.omzet - totals.prev.omzet} isCurrency /></div>
+                      <div><DiffCell value={totals.curr.omzet - totals.prev.omzet} type="omzet" /></div>
                       <div><IndexBadge value={totals.indexOmzet} /></div>
                     </TableCell>
                     <TableCell className="text-right font-mono px-1 md:px-4">
