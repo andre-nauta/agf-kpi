@@ -440,7 +440,7 @@ const Dashboard = () => {
                   <LineChart data={comparisonChartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                     <XAxis dataKey="name" fontSize={10} interval={3} />
-                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={effectiveOmzetDomain} />
+                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={effectiveOmzetDomain} allowDataOverflow={true} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                     <Legend />
                     <Line type="linear" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={{ r: 3 }} name={`${year}`} />
