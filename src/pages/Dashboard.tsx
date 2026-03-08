@@ -244,6 +244,49 @@ const Dashboard = () => {
             </div>
           </TabsContent>
 
+          {/* Stacked view - day breakdown per week */}
+          <TabsContent value="stapel" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Omzet opbouw per week — {year}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={350}>
+                  <BarChart data={weeklyChartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                    <XAxis dataKey="name" fontSize={10} interval={3} />
+                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} />
+                    <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
+                    <Legend />
+                    {DAYS.map(day => (
+                      <Bar key={day} dataKey={`omzet_${day}`} stackId="omzet" fill={DAY_COLORS[day]} name={DAY_LABELS[day]} />
+                    ))}
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Klanten opbouw per week — {year}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={350}>
+                  <BarChart data={weeklyChartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                    <XAxis dataKey="name" fontSize={10} interval={3} />
+                    <YAxis fontSize={12} />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Legend />
+                    {DAYS.map(day => (
+                      <Bar key={day} dataKey={`klanten_${day}`} stackId="klanten" fill={DAY_COLORS[day]} name={DAY_LABELS[day]} />
+                    ))}
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           {/* Weekly view */}
           <TabsContent value="week" className="space-y-6">
             <Card>
