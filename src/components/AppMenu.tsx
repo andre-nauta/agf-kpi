@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { Menu, Home, PenLine, CalendarDays, Upload as UploadIcon, Download, Upload, Users } from 'lucide-react';
+import { Menu, Home, PenLine, CalendarDays, Upload as UploadIcon, Download, Upload, Users, TrendingUp, ShoppingCart } from 'lucide-react';
 import { exportAllData, importAllData } from '@/lib/kpi-storage';
 import { toast } from 'sonner';
 
@@ -66,6 +66,16 @@ export function AppMenu() {
         <DropdownMenuItem asChild>
           <Link to="/klanten" className="flex items-center gap-2">
             <Users className="h-3.5 w-3.5" /> Klanten
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/omzet" className="flex items-center gap-2">
+            <TrendingUp className="h-3.5 w-3.5" /> Omzet
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/besteding" className="flex items-center gap-2">
+            <ShoppingCart className="h-3.5 w-3.5" /> Besteding
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

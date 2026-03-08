@@ -1,0 +1,183 @@
+import { useState } from 'react';
+import { AppMenu } from '@/components/AppMenu';
+import { DAYS, DAY_LABELS, getWeeksInYear, getISOWeek, calcBesteding } from '@/lib/kpi-types';
+import { getWeekData } from '@/lib/kpi-storage';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid } from 'recharts';
+
+const DAY_FULL_LABELS: Record<string, string> = {
+  maandag: 'Maandag', dinsdag: 'Dinsdag', woensdag: 'Woensdag',
+  donderdag: 'Donderdag', vrijdag: 'Vrijdag', zaterdag: 'Zaterdag',
+};
+
+const Besteding = () => {
+  const now = new Date();
+  const currentWeek = getISOWeek(now);
+  const [year, setYear] = useState(now.getFullYear());
+  const weeksInYear = getWeeksInYear(year);
+  const weeksInPrevYear = getWeeksInYear(year - 1);
+
+  const getYearWeeklyData = (y: number, maxWeek?: number) => {
+    const weeks = getWeeksInYear(y);
+    const limit = maxWeek ?? weeks;
+    const data = [];
+    for (let w = 1; w <= limit; w++) {
+      const weekData = getWeekData(y, w);
+      let totalOmzet = 0, totalKlanten = 0;
+      const dayValues: Record<string, number> = {};
+      for (const day of DAYS) {
+        const besteding = calcBesteding(weekData.days[day].omzet, weekData.days[day].klanten);
+        dayValues[day] = Math.round(besteding * 100) / 100;
+        totalOmzet += weekData.days[day].omzet;
+        totalKlanten += weekData.days[day].klanten;
+      }
+      const totalBesteding = calcBesteding(totalOmzet, totalKlanten);
+      data.push({ week: w, ...dayValues, total: Math.round(totalBesteding * 100) / 100 });
+    }
+    return data;
+  };
+
+  const currentYearData = getYearWeeklyData(year, year === now.getFullYear() ? currentWeek : undefined);
+  const prevYearData = getYearWeeklyData(year - 1);
+
+  const dayStats: Record<string, { min: number; max: number }> = {};
+  for (const key of [...DAYS, 'total'] as string[]) {
+    const values = currentYearData
+      .map(r => (key === 'total' ? r.total : r[key]) as number)
+      .filter(v => v > 0);
+    dayStats[key] = values.length > 0
+      ? { min: Math.min(...values), max: Math.max(...values) }
+      : { min: 0, max: 0 };
+  }
+
+  const getCellColor = (key: string, value: number) => {
+    const s = dayStats[key];
+    if (!s || s.min === s.max || value <= 0) return '';
+    const ratio = (value - s.min) / (s.max - s.min);
+    if (ratio <= 0.5) {
+      const t = ratio / 0.5;
+      return `rgb(255,${Math.round(200 * t + 50 * (1 - t))},${Math.round(200 * t + 50 * (1 - t))})`;
+    } else {
+      const t = (ratio - 0.5) / 0.5;
+      return `rgb(${Math.round(200 * (1 - t) + 50 * t)},${Math.round(200 + 55 * t)},${Math.round(200 * (1 - t) + 50 * t)})`;
+    }
+  };
+
+  const chartConfig = {
+    current: { label: String(year), color: 'hsl(var(--primary))' },
+    previous: { label: String(year - 1), color: 'hsl(var(--muted-foreground))' },
+  };
+
+  const formatCurrency = (v: number) => `€${v.toFixed(2)}`;
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b bg-card">
+        <div className="container mx-auto flex items-center justify-between px-4 py-2">
+          <div>
+            <h1 className="text-base md:text-xl font-bold tracking-tight">Gemiddelde Besteding</h1>
+            <p className="text-xs text-muted-foreground">Gemiddelde besteding per klant per dag per week</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
+              <SelectTrigger className="h-7 w-20 text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {[year - 2, year - 1, year, year + 1].map(y => (
+                  <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <AppMenu />
+          </div>
+        </div>
+      </header>
+
+      <main className="container mx-auto px-4 py-6 space-y-6">
+        <Card>
+          <CardHeader className="py-2">
+            <CardTitle className="text-sm font-semibold">Weekoverzicht {year}</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs" style={{ borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr className="border-b bg-muted/50">
+                    <th className="px-1.5 py-1 text-left font-semibold w-10">Wk</th>
+                    {DAYS.map(day => (
+                      <th key={day} className="px-1 py-1 text-center font-semibold">{DAY_LABELS[day]}</th>
+                    ))}
+                    <th className="px-1 py-1 text-center font-semibold">Gem.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {currentYearData.map(row => (
+                    <tr key={row.week} className="border-b">
+                      <td className="px-1.5 py-0.5 font-medium">{row.week}</td>
+                      {DAYS.map(day => {
+                        const val = row[day] as number;
+                        return (
+                          <td key={day} className="px-1 py-0.5 text-center font-mono" style={{ backgroundColor: val > 0 ? getCellColor(day, val) : '' }}>
+                            {val > 0 ? formatCurrency(val) : '-'}
+                          </td>
+                        );
+                      })}
+                      <td className="px-1 py-0.5 text-center font-mono font-bold" style={{ backgroundColor: row.total > 0 ? getCellColor('total', row.total) : '' }}>
+                        {row.total > 0 ? formatCurrency(row.total) : '-'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="grid grid-cols-1 gap-4">
+          {DAYS.map(day => {
+            const currentData = currentYearData.filter(d => d[day] > 0).map(d => ({ week: d.week, value: d[day] }));
+            const prevData = prevYearData.filter(d => d[day] > 0).map(d => ({ week: d.week, value: d[day] }));
+
+            const allValues = [...currentData, ...prevData].map(d => d.value);
+            const rawMin = allValues.length > 0 ? Math.min(...allValues) : 0;
+            const rawMax = allValues.length > 0 ? Math.max(...allValues) : 50;
+            const range = rawMax - rawMin || 50;
+            const niceSteps = [1, 2, 5, 10, 25, 50];
+            const step = niceSteps.find(s => range / s <= 6) || Math.ceil(range / 5 / 10) * 10;
+            const minValue = Math.floor(rawMin / step) * step;
+            const maxValue = Math.ceil(rawMax / step) * step;
+            const ticks: number[] = [];
+            for (let v = minValue; v <= maxValue; v += step) ticks.push(v);
+
+            return (
+              <Card key={day}>
+                <CardHeader className="py-3">
+                  <CardTitle className="text-sm font-semibold">{DAY_FULL_LABELS[day]}</CardTitle>
+                </CardHeader>
+                <CardContent className="aspect-square">
+                  <ChartContainer config={chartConfig} className="h-full w-full">
+                    <ScatterChart margin={{ top: 10, right: 10, bottom: 20, left: 10 }}>
+                      <CartesianGrid horizontal={true} vertical={true} strokeDasharray="3 3" />
+                      <XAxis dataKey="week" type="number" domain={[1, 53]}
+                        ticks={[1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53]}
+                        tick={{ fontSize: 10 }}
+                        label={{ value: 'Week', position: 'bottom', fontSize: 10, offset: 0 }} />
+                      <YAxis dataKey="value" type="number" domain={[minValue, maxValue]}
+                        ticks={ticks} tick={{ fontSize: 10 }} width={40} />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <Scatter name={String(year - 1)} data={prevData} fill="hsl(var(--muted-foreground))" opacity={0.5} />
+                      <Scatter name={String(year)} data={currentData} fill="hsl(var(--primary))" />
+                    </ScatterChart>
+                  </ChartContainer>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default Besteding;
