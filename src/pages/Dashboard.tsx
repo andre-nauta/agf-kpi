@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, AreaChart, Area } from 'recharts';
-import { Users, ShoppingCart, Euro, ChevronLeft, ChevronRight, Home, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { Users, ShoppingCart, Euro, ChevronLeft, ChevronRight, Home, TrendingUp, TrendingDown, Minus, CalendarDays, Layers, LineChart as LineChartIcon, GitCompareArrows } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
 import { AppMenu } from '@/components/AppMenu';
 import agfHeader from '@/assets/agf-header.png';
@@ -348,10 +348,10 @@ const Dashboard = () => {
         {/* Charts */}
         <Tabs defaultValue="dag" className="space-y-6">
           <TabsList>
-            <TabsTrigger value="dag">Dag</TabsTrigger>
-            <TabsTrigger value="stapel">Week</TabsTrigger>
-            <TabsTrigger value="week">Grafiek</TabsTrigger>
-            <TabsTrigger value="vergelijking">Jaar grafiek</TabsTrigger>
+            <TabsTrigger value="dag"><CalendarDays className="h-3.5 w-3.5 mr-1.5" />Dag</TabsTrigger>
+            <TabsTrigger value="stapel"><Layers className="h-3.5 w-3.5 mr-1.5" />Week</TabsTrigger>
+            <TabsTrigger value="week"><LineChartIcon className="h-3.5 w-3.5 mr-1.5" />Grafiek</TabsTrigger>
+            <TabsTrigger value="vergelijking"><GitCompareArrows className="h-3.5 w-3.5 mr-1.5" />Jaar grafiek</TabsTrigger>
           </TabsList>
 
           {/* Daily view */}
