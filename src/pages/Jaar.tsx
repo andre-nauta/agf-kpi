@@ -6,7 +6,7 @@ import { AppMenu } from '@/components/AppMenu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Euro, Users, ShoppingCart } from 'lucide-react';
 
 type KpiType = 'omzet' | 'klanten' | 'besteding';
 
