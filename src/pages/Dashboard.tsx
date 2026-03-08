@@ -298,7 +298,7 @@ const Dashboard = () => {
                   <LineChart data={weeklyChartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                     <XAxis dataKey="name" fontSize={10} interval={3} />
-                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} />
+                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                     <Line type="monotone" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={false} name="Omzet" />
                   </LineChart>
