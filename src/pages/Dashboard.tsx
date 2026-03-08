@@ -166,6 +166,8 @@ const Dashboard = () => {
     return isCurrency ? `${prefix}${formatCurrency(diff)}` : `${prefix}${diff.toLocaleString('nl-NL')}`;
   };
 
+  const currentTotals = useMemo(() => weekTotals(currentWeekData), [currentWeekData]);
+
   const avgOmzet = ytdData.count > 0 ? ytdData.omzet / ytdData.count : 0;
   const avgKlanten = ytdData.count > 0 ? ytdData.klanten / ytdData.count : 0;
   const avgOmzetPrev = ytdData.count > 0 ? ytdPrev.omzet / ytdData.count : 0;
@@ -173,31 +175,28 @@ const Dashboard = () => {
 
   const kpiCards = [
     {
-      title: 'Omzet YTD',
-      subtitle: `${ytdData.count} weken`,
-      value: formatCurrency(ytdData.omzet),
-      avg: `Ø ${formatCurrency(avgOmzet)}/wk`,
-      diff: formatDiff(ytdData.omzet, ytdPrev.omzet, true),
-      index: calcIndex(ytdData.omzet, ytdPrev.omzet),
+      title: 'Omzet',
+      weekValue: formatCurrency(currentTotals.omzet),
+      avg: formatCurrency(avgOmzet),
+      avgPrev: formatCurrency(avgOmzetPrev),
+      index: calcIndex(avgOmzet, avgOmzetPrev),
       icon: Euro,
       color: 'text-chart-revenue',
     },
     {
-      title: 'Klanten YTD',
-      subtitle: `${ytdData.count} weken`,
-      value: ytdData.klanten.toLocaleString('nl-NL'),
-      avg: `Ø ${Math.round(avgKlanten).toLocaleString('nl-NL')}/wk`,
-      diff: formatDiff(ytdData.klanten, ytdPrev.klanten, false),
-      index: calcIndex(ytdData.klanten, ytdPrev.klanten),
+      title: 'Klanten',
+      weekValue: Math.round(currentTotals.klanten).toLocaleString('nl-NL'),
+      avg: Math.round(avgKlanten).toLocaleString('nl-NL'),
+      avgPrev: Math.round(avgKlantenPrev).toLocaleString('nl-NL'),
+      index: calcIndex(avgKlanten, avgKlantenPrev),
       icon: Users,
       color: 'text-chart-customers',
     },
     {
-      title: 'Gem. Besteding YTD',
-      subtitle: `${ytdData.count} weken`,
-      value: formatCurrency(ytdData.besteding),
-      avg: `Ø ${formatCurrency(ytdData.besteding)}/wk`,
-      diff: formatDiff(ytdData.besteding, ytdPrev.besteding, true),
+      title: 'Gem. Besteding',
+      weekValue: formatCurrency(currentTotals.besteding),
+      avg: formatCurrency(ytdData.besteding),
+      avgPrev: formatCurrency(ytdPrev.besteding),
       index: calcIndex(ytdData.besteding, ytdPrev.besteding),
       icon: ShoppingCart,
       color: 'text-chart-spending',
@@ -281,23 +280,26 @@ const Dashboard = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{kpi.title}</p>
-                    <p className="text-[9px] text-muted-foreground">{kpi.subtitle}</p>
-                    <p className="mt-0.5 text-lg font-bold leading-tight">{kpi.value}</p>
-                    <p className="text-[10px] text-muted-foreground">{kpi.avg}</p>
+                    <p className="mt-0.5 text-lg font-bold leading-tight">{kpi.weekValue}</p>
+                    <p className="text-[9px] text-muted-foreground">Week {currentWeek}</p>
                   </div>
                   <kpi.icon className={`h-5 w-5 ${kpi.color} opacity-20`} />
                 </div>
-                <div className="mt-1.5 space-y-0.5">
-                  <div className={`text-[10px] font-medium ${kpi.index >= 100 ? 'text-accent' : 'text-destructive'}`}>
-                    {kpi.diff}
+                <div className="mt-2 space-y-1 border-t pt-2">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[10px] text-muted-foreground">Ø {year}</span>
+                    <span className="text-xs font-semibold">{kpi.avg}</span>
                   </div>
-                  <div className="flex items-center gap-1">
-                    <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
-                      kpi.index >= 100 ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
-                    }`}>
-                      {kpi.index.toFixed(1)}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground">vs. VJ</span>
+                  <div className="flex justify-between items-center">
+                    <span className="text-[10px] text-muted-foreground">Ø {year - 1}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs">{kpi.avgPrev}</span>
+                      <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                        kpi.index >= 100 ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
+                      }`}>
+                        {kpi.index.toFixed(1)}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </CardContent>
