@@ -53,6 +53,11 @@ export function AppMenu() {
             <CalendarDays className="h-3.5 w-3.5" /> Periodes
           </Link>
         </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/jaar" className="flex items-center gap-2">
+            <GitCompareArrows className="h-3.5 w-3.5" /> Jaarvergelijking
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link to="/invoer" className="flex items-center gap-2">
