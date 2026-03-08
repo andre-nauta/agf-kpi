@@ -49,32 +49,6 @@ export function AppMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
         <DropdownMenuItem asChild>
-          <Link to="/" className="flex items-center gap-2">
-            <Home className="h-3.5 w-3.5" /> Dashboard
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/omzet" className="flex items-center gap-2">
-            <TrendingUp className="h-3.5 w-3.5" /> Omzet
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/klanten" className="flex items-center gap-2">
-            <Users className="h-3.5 w-3.5" /> Klanten
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/besteding" className="flex items-center gap-2">
-            <ShoppingCart className="h-3.5 w-3.5" /> Besteding
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/periodes" className="flex items-center gap-2">
-            <CalendarDays className="h-3.5 w-3.5" /> Periodes
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
           <Link to="/invoer" className="flex items-center gap-2">
             <PenLine className="h-3.5 w-3.5" /> Gegevens Invoer
           </Link>
