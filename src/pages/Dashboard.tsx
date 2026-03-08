@@ -199,7 +199,7 @@ const Dashboard = () => {
                   <BarChart data={dailyChartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                     <XAxis dataKey="name" fontSize={12} />
-                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} />
+                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                     <Bar dataKey="omzet" fill="hsl(220 70% 45%)" radius={[6, 6, 0, 0]} name="Omzet" />
                   </BarChart>
@@ -217,7 +217,7 @@ const Dashboard = () => {
                     <BarChart data={dailyChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                       <XAxis dataKey="name" fontSize={12} />
-                      <YAxis fontSize={12} />
+                      <YAxis fontSize={12} domain={['auto', 'auto']} />
                       <Tooltip contentStyle={tooltipStyle} />
                       <Bar dataKey="klanten" fill="hsl(160 60% 42%)" radius={[6, 6, 0, 0]} name="Klanten" />
                     </BarChart>
@@ -234,7 +234,7 @@ const Dashboard = () => {
                     <BarChart data={dailyChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                       <XAxis dataKey="name" fontSize={12} />
-                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} />
+                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
                       <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                       <Bar dataKey="besteding" fill="hsl(35 90% 55%)" radius={[6, 6, 0, 0]} name="Gem. Besteding" />
                     </BarChart>
@@ -298,7 +298,7 @@ const Dashboard = () => {
                   <LineChart data={weeklyChartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                     <XAxis dataKey="name" fontSize={10} interval={3} />
-                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} />
+                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                     <Line type="monotone" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={false} name="Omzet" />
                   </LineChart>
@@ -316,7 +316,7 @@ const Dashboard = () => {
                     <LineChart data={weeklyChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                       <XAxis dataKey="name" fontSize={10} interval={3} />
-                      <YAxis fontSize={12} />
+                      <YAxis fontSize={12} domain={['auto', 'auto']} />
                       <Tooltip contentStyle={tooltipStyle} />
                       <Line type="monotone" dataKey="klanten" stroke="hsl(160 60% 42%)" strokeWidth={2} dot={false} name="Klanten" />
                     </LineChart>
@@ -333,7 +333,7 @@ const Dashboard = () => {
                     <LineChart data={weeklyChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                       <XAxis dataKey="name" fontSize={10} interval={3} />
-                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} />
+                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
                       <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                       <Line type="monotone" dataKey="besteding" stroke="hsl(35 90% 55%)" strokeWidth={2} dot={false} name="Gem. Besteding" />
                     </LineChart>
@@ -354,7 +354,7 @@ const Dashboard = () => {
                   <LineChart data={weeklyChartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                     <XAxis dataKey="name" fontSize={10} interval={3} />
-                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} />
+                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                     <Legend />
                     <Line type="monotone" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={false} name={`${year}`} />
@@ -374,7 +374,7 @@ const Dashboard = () => {
                     <LineChart data={weeklyChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                       <XAxis dataKey="name" fontSize={10} interval={3} />
-                      <YAxis fontSize={12} />
+                      <YAxis fontSize={12} domain={['auto', 'auto']} />
                       <Tooltip contentStyle={tooltipStyle} />
                       <Legend />
                       <Line type="monotone" dataKey="klanten" stroke="hsl(160 60% 42%)" strokeWidth={2} dot={false} name={`${year}`} />
@@ -393,7 +393,7 @@ const Dashboard = () => {
                     <LineChart data={weeklyChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                       <XAxis dataKey="name" fontSize={10} interval={3} />
-                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} />
+                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
                       <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                       <Legend />
                       <Line type="monotone" dataKey="besteding" stroke="hsl(35 90% 55%)" strokeWidth={2} dot={false} name={`${year}`} />
