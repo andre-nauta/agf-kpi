@@ -139,9 +139,29 @@ const Dashboard = () => {
   const [omzetYDomain, setOmzetYDomain] = useState<[number, number] | null>(null);
   const [klantenYDomain, setKlantenYDomain] = useState<[number, number] | null>(null);
   const [bestedingYDomain, setBestedingYDomain] = useState<[number, number] | null>(null);
+  // Generate 6 nice round tick values between min and max
+  const niceTicks = (min: number, max: number, count = 6): number[] => {
+    const range = max - min;
+    if (range <= 0) return [min];
+    const rawStep = range / (count - 1);
+    const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+    const niceSteps = [1, 2, 2.5, 5, 10];
+    const niceStep = niceSteps.find(s => s * magnitude >= rawStep)! * magnitude;
+    const niceMin = Math.floor(min / niceStep) * niceStep;
+    const ticks: number[] = [];
+    for (let v = niceMin; v <= max + niceStep * 0.5; v += niceStep) {
+      ticks.push(parseFloat(v.toFixed(10)));
+    }
+    return ticks.length > 1 ? ticks : [min, max];
+  };
+
   const effectiveOmzetDomain = omzetYDomain ?? [omzetYRange.min, omzetYRange.max];
   const effectiveKlantenDomain = klantenYDomain ?? [klantenYRange.min, klantenYRange.max];
   const effectiveBestedingDomain = bestedingYDomain ?? [bestedingYRange.min, bestedingYRange.max];
+
+  const omzetTicks = niceTicks(effectiveOmzetDomain[0], effectiveOmzetDomain[1]);
+  const klantenTicks = niceTicks(effectiveKlantenDomain[0], effectiveKlantenDomain[1]);
+  const bestedingTicks = niceTicks(effectiveBestedingDomain[0], effectiveBestedingDomain[1]);
 
   const DAY_COLORS: Record<string, string> = {
     maandag: 'hsl(220 70% 45%)',
@@ -447,7 +467,7 @@ const Dashboard = () => {
                   <LineChart data={comparisonChartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                     <XAxis dataKey="name" fontSize={10} interval={3} />
-                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={effectiveOmzetDomain} allowDataOverflow={true} />
+                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={effectiveOmzetDomain} allowDataOverflow={true} ticks={omzetTicks} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                     <Legend />
                     <Line type="linear" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={false} name={`${year}`} connectNulls={false} />
@@ -482,7 +502,7 @@ const Dashboard = () => {
                     <LineChart data={comparisonChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                       <XAxis dataKey="name" fontSize={10} interval={3} />
-                      <YAxis fontSize={12} domain={effectiveKlantenDomain} allowDataOverflow={true} />
+                      <YAxis fontSize={12} domain={effectiveKlantenDomain} allowDataOverflow={true} ticks={klantenTicks} />
                       <Tooltip contentStyle={tooltipStyle} />
                       <Legend />
                       <Line type="linear" dataKey="klanten" stroke="hsl(160 60% 42%)" strokeWidth={2} dot={false} name={`${year}`} connectNulls={false} />
@@ -516,7 +536,7 @@ const Dashboard = () => {
                     <LineChart data={comparisonChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                       <XAxis dataKey="name" fontSize={10} interval={3} />
-                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={effectiveBestedingDomain} allowDataOverflow={true} />
+                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={effectiveBestedingDomain} allowDataOverflow={true} ticks={bestedingTicks} />
                       <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                       <Legend />
                       <Line type="linear" dataKey="besteding" stroke="hsl(35 90% 55%)" strokeWidth={2} dot={false} name={`${year}`} connectNulls={false} />
