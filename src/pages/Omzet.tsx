@@ -67,7 +67,7 @@ const Omzet = () => {
     previous: { label: String(year - 1), color: 'hsl(var(--muted-foreground))' },
   };
 
-  const formatCurrency = (v: number) => `€${v.toLocaleString('nl-NL')}`;
+  const formatCurrency = (v: number) => (v / 1000).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
   return (
     <div className="min-h-screen bg-background">
