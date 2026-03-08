@@ -54,20 +54,40 @@ const Dashboard = () => {
   const yearData = useMemo(() => getYearData(year), [year]);
   const prevYearData = useMemo(() => getYearData(year - 1), [year]);
 
-  // Current week data
+  // Current week data (for daily charts)
   const currentWeekData = useMemo(() => getWeekData(year, currentWeek), [year, currentWeek]);
-  const currentTotals = weekTotals(currentWeekData);
 
-  // Previous year same week
-  const prevYearWeekData = useMemo(() => getWeekData(year - 1, currentWeek), [year, currentWeek]);
-  const prevTotals = weekTotals(prevYearWeekData);
+  // YTD: find weeks with data entered for current year
+  const ytdData = useMemo(() => {
+    const weeks = yearData.filter(w => {
+      const t = weekTotals(w);
+      return t.omzet > 0 || t.klanten > 0;
+    });
+    const totalOmzet = weeks.reduce((s, w) => s + weekTotals(w).omzet, 0);
+    const totalKlanten = weeks.reduce((s, w) => s + weekTotals(w).klanten, 0);
+    const weekNumbers = weeks.map(w => w.week);
+    return { omzet: totalOmzet, klanten: totalKlanten, besteding: totalKlanten > 0 ? totalOmzet / totalKlanten : 0, weekNumbers, count: weeks.length };
+  }, [yearData]);
+
+  // Previous year same weeks
+  const ytdPrev = useMemo(() => {
+    const totalOmzet = ytdData.weekNumbers.reduce((s, wn) => {
+      const w = prevYearData.find(pw => pw.week === wn);
+      return s + (w ? weekTotals(w).omzet : 0);
+    }, 0);
+    const totalKlanten = ytdData.weekNumbers.reduce((s, wn) => {
+      const w = prevYearData.find(pw => pw.week === wn);
+      return s + (w ? weekTotals(w).klanten : 0);
+    }, 0);
+    return { omzet: totalOmzet, klanten: totalKlanten, besteding: totalKlanten > 0 ? totalOmzet / totalKlanten : 0 };
+  }, [prevYearData, ytdData.weekNumbers]);
 
   const formatCurrency = (n: number) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(n);
 
-  // Index calculation (current vs previous year)
+  // Index calculation (current vs previous year) — 1 decimal
   const calcIndex = (current: number, prev: number) => {
-    if (prev === 0) return current > 0 ? 999 : 100;
-    return Math.round((current / prev) * 100);
+    if (prev === 0) return current > 0 ? 999.0 : 100.0;
+    return parseFloat(((current / prev) * 100).toFixed(1));
   };
 
   // Daily chart data for current week
@@ -137,25 +157,37 @@ const Dashboard = () => {
     zaterdag: 'hsl(280 55% 55%)',
   };
 
+  const formatDiff = (current: number, prev: number, isCurrency: boolean) => {
+    const diff = current - prev;
+    const prefix = diff >= 0 ? '+' : '';
+    return isCurrency ? `${prefix}${formatCurrency(diff)}` : `${prefix}${diff.toLocaleString('nl-NL')}`;
+  };
+
   const kpiCards = [
     {
-      title: 'Omzet',
-      value: formatCurrency(currentTotals.omzet),
-      index: calcIndex(currentTotals.omzet, prevTotals.omzet),
+      title: 'Omzet YTD',
+      subtitle: `${ytdData.count} weken`,
+      value: formatCurrency(ytdData.omzet),
+      diff: formatDiff(ytdData.omzet, ytdPrev.omzet, true),
+      index: calcIndex(ytdData.omzet, ytdPrev.omzet),
       icon: Euro,
       color: 'text-chart-revenue',
     },
     {
-      title: 'Klanten',
-      value: currentTotals.klanten.toLocaleString('nl-NL'),
-      index: calcIndex(currentTotals.klanten, prevTotals.klanten),
+      title: 'Klanten YTD',
+      subtitle: `${ytdData.count} weken`,
+      value: ytdData.klanten.toLocaleString('nl-NL'),
+      diff: formatDiff(ytdData.klanten, ytdPrev.klanten, false),
+      index: calcIndex(ytdData.klanten, ytdPrev.klanten),
       icon: Users,
       color: 'text-chart-customers',
     },
     {
-      title: 'Gem. Besteding',
-      value: formatCurrency(currentTotals.besteding),
-      index: calcIndex(currentTotals.besteding, prevTotals.besteding),
+      title: 'Gem. Besteding YTD',
+      subtitle: `${ytdData.count} weken`,
+      value: formatCurrency(ytdData.besteding),
+      diff: formatDiff(ytdData.besteding, ytdPrev.besteding, true),
+      index: calcIndex(ytdData.besteding, ytdPrev.besteding),
       icon: ShoppingCart,
       color: 'text-chart-spending',
     },
@@ -238,17 +270,23 @@ const Dashboard = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{kpi.title}</p>
+                    <p className="text-[9px] text-muted-foreground">{kpi.subtitle}</p>
                     <p className="mt-0.5 text-lg font-bold leading-tight">{kpi.value}</p>
                   </div>
                   <kpi.icon className={`h-5 w-5 ${kpi.color} opacity-20`} />
                 </div>
-                <div className="mt-1.5 flex items-center gap-1">
-                  <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
-                    kpi.index >= 100 ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
-                  }`}>
-                    {kpi.index}
-                  </span>
-                  <span className="text-[10px] text-muted-foreground">vs. VJ</span>
+                <div className="mt-1.5 space-y-0.5">
+                  <div className={`text-[10px] font-medium ${kpi.index >= 100 ? 'text-accent' : 'text-destructive'}`}>
+                    {kpi.diff}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                      kpi.index >= 100 ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
+                    }`}>
+                      {kpi.index.toFixed(1)}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground">vs. VJ</span>
+                  </div>
                 </div>
               </CardContent>
             </Card>
