@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Dashboard from "./pages/Dashboard";
 import DataEntry from "./pages/DataEntry";
 import Import from "./pages/Import";
+import Periodes from "./pages/Periodes";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
