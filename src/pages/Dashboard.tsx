@@ -270,17 +270,23 @@ const Dashboard = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{kpi.title}</p>
+                    <p className="text-[9px] text-muted-foreground">{kpi.subtitle}</p>
                     <p className="mt-0.5 text-lg font-bold leading-tight">{kpi.value}</p>
                   </div>
                   <kpi.icon className={`h-5 w-5 ${kpi.color} opacity-20`} />
                 </div>
-                <div className="mt-1.5 flex items-center gap-1">
-                  <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
-                    kpi.index >= 100 ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
-                  }`}>
-                    {kpi.index}
-                  </span>
-                  <span className="text-[10px] text-muted-foreground">vs. VJ</span>
+                <div className="mt-1.5 space-y-0.5">
+                  <div className={`text-[10px] font-medium ${kpi.index >= 100 ? 'text-accent' : 'text-destructive'}`}>
+                    {kpi.diff}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                      kpi.index >= 100 ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
+                    }`}>
+                      {kpi.index.toFixed(1)}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground">vs. VJ</span>
+                  </div>
                 </div>
               </CardContent>
             </Card>
