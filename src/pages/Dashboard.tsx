@@ -368,7 +368,7 @@ const Dashboard = () => {
                   <BarChart data={weeklyChartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                     <XAxis dataKey="name" fontSize={10} interval={3} />
-                    <YAxis fontSize={12} tickFormatter={v => `€${(v/1000).toLocaleString('nl-NL', {minimumFractionDigits:1, maximumFractionDigits:1})}k`} ticks={Array.from({length: 20}, (_, i) => i * 5000).filter(v => v <= Math.max(...weeklyChartData.map(d => DAYS.reduce((s, day) => s + (d[`omzet_${day}` as keyof typeof d] as number || 0), 0))) * 1.1 + 5000)} />
+                    <YAxis fontSize={12} tickFormatter={v => `€${(v/1000).toLocaleString('nl-NL', {minimumFractionDigits:1, maximumFractionDigits:1})}k`} ticks={(() => { const maxVal = Math.max(...weeklyChartData.map(d => DAYS.reduce((s, day) => s + (d[`omzet_${day}` as keyof typeof d] as number || 0), 0))); const top = Math.ceil(maxVal / 5000) * 5000; return Array.from({length: top / 5000 + 1}, (_, i) => i * 5000); })()} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                     <Legend />
                     {DAYS.map(day => (
