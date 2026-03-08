@@ -138,9 +138,11 @@ const Periodes = () => {
                     <TableHead className="text-center text-muted-foreground text-xs">Weken</TableHead>
                     <TableHead className="text-right">Omzet {year}</TableHead>
                     <TableHead className="text-right">Omzet {year - 1}</TableHead>
+                    <TableHead className="text-right">Verschil</TableHead>
                     <TableHead className="text-center">Index</TableHead>
                     <TableHead className="text-right">Klanten {year}</TableHead>
                     <TableHead className="text-right">Klanten {year - 1}</TableHead>
+                    <TableHead className="text-right">Verschil</TableHead>
                     <TableHead className="text-center">Index</TableHead>
                     <TableHead className="text-right">Best. {year}</TableHead>
                     <TableHead className="text-right">Best. {year - 1}</TableHead>
