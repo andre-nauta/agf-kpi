@@ -206,7 +206,7 @@ const Periodes = () => {
                       <div className="text-muted-foreground">{formatBesteding(totals.prev.besteding)}</div>
                     </TableCell>
                     <TableCell className="text-right px-1 md:px-4">
-                      <div><DiffCell value={totals.curr.besteding - totals.prev.besteding} isCurrency /></div>
+                      <div><DiffCell value={totals.curr.besteding - totals.prev.besteding} type="besteding" /></div>
                       <div><IndexBadge value={totals.indexBesteding} /></div>
                     </TableCell>
                   </TableRow>
