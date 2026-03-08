@@ -198,6 +198,12 @@ const Dashboard = () => {
             </div>
           </div>
           <div className="flex items-center gap-1.5 md:gap-3">
+            <Button variant="ghost" size="icon" className="h-8 w-8 md:h-10 md:w-10" onClick={handleExport} title="Backup downloaden">
+              <Download className="h-3.5 w-3.5 md:h-4 md:w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8 md:h-10 md:w-10" onClick={handleImport} title="Backup inladen">
+              <Upload className="h-3.5 w-3.5 md:h-4 md:w-4" />
+            </Button>
             <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
               <SelectTrigger className="w-20 md:w-28 h-8 md:h-10 text-xs md:text-sm">
                 <SelectValue />
