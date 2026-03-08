@@ -21,6 +21,7 @@ const App = () => (
           <Route path="/" element={<Dashboard />} />
           <Route path="/invoer" element={<DataEntry />} />
           <Route path="/import" element={<Import />} />
+          <Route path="/periodes" element={<Periodes />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

@@ -167,6 +167,11 @@ const Dashboard = () => {
                 ))}
               </SelectContent>
             </Select>
+            <Link to="/periodes">
+              <Button variant="outline" className="gap-2">
+                Periodes
+              </Button>
+            </Link>
             <Link to="/invoer">
               <Button className="gap-2">
                 <PenLine className="h-4 w-4" />
