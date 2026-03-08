@@ -219,36 +219,36 @@ const Dashboard = () => {
         <img
           src={agfHeader}
           alt="Groente en fruit"
-          className="absolute right-0 top-1/2 -translate-y-1/2 h-full w-auto max-w-[40%] object-contain opacity-15 pointer-events-none select-none md:opacity-20"
+          className="absolute right-0 top-1/2 -translate-y-1/2 h-full w-auto max-w-[30%] object-contain opacity-15 pointer-events-none select-none md:opacity-20"
         />
-        <div className="relative container mx-auto flex items-center justify-between px-3 py-2 md:px-4 md:py-4">
-          <div>
-            <h1 className="text-lg md:text-2xl font-bold tracking-tight">AGF Dashboard</h1>
-            <div className="flex items-center gap-1 md:gap-2 mt-0.5">
-              <Button variant="ghost" size="icon" className="h-5 w-5 md:h-6 md:w-6" onClick={() => {
+        <div className="relative container mx-auto flex items-center justify-between px-3 py-1.5 md:px-4 md:py-2">
+          <div className="flex items-center gap-3 md:gap-4">
+            <h1 className="text-base md:text-xl font-bold tracking-tight whitespace-nowrap">AGF Dashboard</h1>
+            <div className="flex items-center gap-0.5">
+              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
                 if (selectedWeek > 1) setSelectedWeek(w => w - 1);
                 else { setYear(y => y - 1); setSelectedWeek(getWeeksInYear(year - 1)); }
               }}>
-                <ChevronLeft className="h-3 w-3 md:h-4 md:w-4" />
+                <ChevronLeft className="h-3.5 w-3.5" />
               </Button>
-              <span className="text-xs md:text-sm text-muted-foreground">Week {currentWeek}, {year}</span>
-              <Button variant="ghost" size="icon" className="h-5 w-5 md:h-6 md:w-6" onClick={() => {
+              <span className="text-xs md:text-sm text-muted-foreground whitespace-nowrap">W{currentWeek}, {year}</span>
+              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
                 if (selectedWeek < getWeeksInYear(year)) setSelectedWeek(w => w + 1);
                 else { setYear(y => y + 1); setSelectedWeek(1); }
               }}>
-                <ChevronRight className="h-3 w-3 md:h-4 md:w-4" />
+                <ChevronRight className="h-3.5 w-3.5" />
               </Button>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 md:gap-3">
-            <Button variant="ghost" size="icon" className="h-8 w-8 md:h-10 md:w-10" onClick={handleExport} title="Backup downloaden">
-              <Download className="h-3.5 w-3.5 md:h-4 md:w-4" />
+          <div className="flex items-center gap-1 md:gap-2">
+            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleExport} title="Backup downloaden">
+              <Download className="h-3.5 w-3.5" />
             </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 md:h-10 md:w-10" onClick={handleImport} title="Backup inladen">
-              <Upload className="h-3.5 w-3.5 md:h-4 md:w-4" />
+            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleImport} title="Backup inladen">
+              <Upload className="h-3.5 w-3.5" />
             </Button>
             <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
-              <SelectTrigger className="w-20 md:w-28 h-8 md:h-10 text-xs md:text-sm">
+              <SelectTrigger className="w-[70px] h-7 text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -258,14 +258,12 @@ const Dashboard = () => {
               </SelectContent>
             </Select>
             <Link to="/periodes">
-              <Button variant="outline" size="sm" className="gap-1 text-xs md:text-sm h-8 md:h-10">
-                Periodes
-              </Button>
+              <Button variant="outline" size="sm" className="h-7 text-xs px-2">Periodes</Button>
             </Link>
             <Link to="/invoer">
-              <Button size="sm" className="gap-1 text-xs md:text-sm h-8 md:h-10">
-                <PenLine className="h-3 w-3 md:h-4 md:w-4" />
-                <span className="hidden sm:inline">Gegevens</span> Invoer
+              <Button size="sm" className="h-7 text-xs px-2 gap-1">
+                <PenLine className="h-3 w-3" />
+                Invoer
               </Button>
             </Link>
           </div>
