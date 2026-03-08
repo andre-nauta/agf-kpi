@@ -222,9 +222,9 @@ const Klanten = () => {
                       <span>{Math.round(effectiveDomain[1])}</span>
                     </div>
                     <Slider
-                      min={Math.max(0, defaultMin - step * 3)}
-                      max={defaultMax + step * 3}
-                      step={step}
+                      min={Math.max(0, defaultMin - 300)}
+                      max={defaultMax + 300}
+                      step={100}
                       value={[effectiveDomain[0], effectiveDomain[1]]}
                       onValueChange={(val) => setYDomains(prev => ({ ...prev, [day]: [val[0], val[1]] }))}
                       minStepsBetweenThumbs={1}
