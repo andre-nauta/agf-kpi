@@ -202,7 +202,7 @@ const Klanten = () => {
                       <YAxis 
                         dataKey="value" 
                         type="number"
-                        domain={[minValue - padding, maxValue + padding]}
+                        domain={[minValue, maxValue]}
                         tick={{ fontSize: 10 }}
                         width={30}
                       />
