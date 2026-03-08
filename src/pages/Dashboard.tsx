@@ -536,8 +536,8 @@ const Dashboard = () => {
                     <LineChart data={comparisonChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                       <XAxis dataKey="name" fontSize={10} interval={3} />
-                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={effectiveBestedingDomain} allowDataOverflow={true} ticks={bestedingTicks} />
-                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
+                      <YAxis fontSize={12} tickFormatter={v => `€${v.toLocaleString('nl-NL', {minimumFractionDigits:2, maximumFractionDigits:2})}`} domain={effectiveBestedingDomain} allowDataOverflow={true} ticks={bestedingTicks} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency2(v)} />
                       <Legend />
                       <Line type="linear" dataKey="besteding" stroke="hsl(35 90% 55%)" strokeWidth={2} dot={false} name={`${year}`} connectNulls={false} />
                       <Line type="linear" dataKey="bestedingVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} dot={false} name={`${year - 1}`} connectNulls={false} />
