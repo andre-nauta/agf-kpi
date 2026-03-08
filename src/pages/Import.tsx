@@ -48,9 +48,12 @@ const Import = () => {
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
         <div className="container mx-auto flex items-center justify-between px-4 py-2">
-          <div>
-            <h1 className="text-base md:text-xl font-bold tracking-tight">Gegevens Importeren</h1>
-            <p className="text-xs text-muted-foreground">Plak gegevens uit Excel om weken in bulk te importeren</p>
+          <div className="flex items-center gap-3">
+            <Upload className="h-4 w-4 md:h-5 md:w-5 text-primary shrink-0" />
+            <div>
+              <h1 className="text-base md:text-xl font-bold tracking-tight">Gegevens Importeren</h1>
+              <p className="text-xs text-muted-foreground">Plak gegevens uit Excel om weken in bulk te importeren</p>
+            </div>
           </div>
           <AppMenu />
         </div>

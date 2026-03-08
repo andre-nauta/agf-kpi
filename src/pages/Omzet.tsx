@@ -74,9 +74,12 @@ const Omzet = () => {
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
         <div className="container mx-auto flex items-center justify-between px-4 py-2">
-          <div>
-            <h1 className="text-base md:text-xl font-bold tracking-tight">Omzet Overzicht</h1>
-            <p className="text-xs text-muted-foreground">Omzet per dag per week</p>
+          <div className="flex items-center gap-3">
+            <TrendingUp className="h-4 w-4 md:h-5 md:w-5 text-primary shrink-0" />
+            <div>
+              <h1 className="text-base md:text-xl font-bold tracking-tight">Omzet Overzicht</h1>
+              <p className="text-xs text-muted-foreground">Omzet per dag per week</p>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <Select value={String(year)} onValueChange={v => setYear(Number(v))}>

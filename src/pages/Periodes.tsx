@@ -111,6 +111,7 @@ const Periodes = () => {
             <div>
               <h1 className="text-base md:text-xl font-bold tracking-tight">Periodeoverzicht</h1>
             <p className="text-xs text-muted-foreground">13 periodes van 4 weken — {year} vs {year - 1}</p>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
