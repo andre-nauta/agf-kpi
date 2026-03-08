@@ -102,6 +102,14 @@ const Klanten = () => {
           </div>
           <div className="flex items-center gap-2">
             <PeriodesLink />
+          </div>
+        </div>
+      </header>
+
+      <main className="container mx-auto px-4 py-6 space-y-6">
+        <Card>
+          <CardHeader className="py-2 flex flex-row items-center justify-between">
+            <CardTitle className="text-sm font-semibold flex items-center gap-1.5"><Users className="h-4 w-4 text-primary" />Klanten {year}</CardTitle>
             <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
               <SelectTrigger className="h-7 w-20 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -110,14 +118,6 @@ const Klanten = () => {
                 ))}
               </SelectContent>
             </Select>
-          </div>
-        </div>
-      </header>
-
-      <main className="container mx-auto px-4 py-6 space-y-6">
-        <Card>
-          <CardHeader className="py-2">
-            <CardTitle className="text-sm font-semibold flex items-center gap-1.5"><Users className="h-4 w-4 text-primary" />Klanten {year}</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
