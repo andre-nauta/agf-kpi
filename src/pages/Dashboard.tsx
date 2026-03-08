@@ -155,7 +155,7 @@ const Dashboard = () => {
       avgPrev: Math.round(avgKlantenPrev).toLocaleString('nl-NL'),
       index: calcIndex(avgKlanten, avgKlantenPrev),
       icon: Users,
-      color: 'text-chart-customers',
+      color: 'text-muted-foreground',
     },
     {
       title: 'Besteding',
