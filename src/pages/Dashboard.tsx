@@ -317,6 +317,7 @@ const Dashboard = () => {
                             <stop offset="100%" stopColor={trendColors[kpi.trend]} stopOpacity={0} />
                           </linearGradient>
                         </defs>
+                        <YAxis domain={['dataMin', 'dataMax']} hide />
                         <Area type="monotone" dataKey="v" stroke={trendColors[kpi.trend]} strokeWidth={1.5} fill={`url(#spark-${kpi.title})`} dot={false} />
                       </AreaChart>
                     </ResponsiveContainer>
