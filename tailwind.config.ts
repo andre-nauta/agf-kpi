@@ -13,6 +13,10 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ['DM Sans', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono', 'monospace'],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -46,6 +50,12 @@ export default {
         card: {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
+        },
+        chart: {
+          revenue: "hsl(var(--chart-revenue))",
+          customers: "hsl(var(--chart-customers))",
+          spending: "hsl(var(--chart-spending))",
+          prevYear: "hsl(var(--chart-prev-year))",
         },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
