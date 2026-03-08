@@ -226,13 +226,8 @@ const Dashboard = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="relative border-b bg-card overflow-hidden">
-        <img
-          src={agfHeader}
-          alt="Groente en fruit"
-          className="absolute right-0 top-1/2 -translate-y-1/2 h-full w-auto max-w-[30%] object-contain opacity-15 pointer-events-none select-none md:opacity-20"
-        />
-        <div className="relative container mx-auto flex items-center justify-between px-3 py-1.5 md:px-4 md:py-2">
+      <header className="border-b bg-background">
+        <div className="container mx-auto flex items-center justify-between px-3 py-1.5 md:px-4 md:py-2">
           <div className="flex items-center gap-3 md:gap-4">
             <Home className="h-4 w-4 md:h-5 md:w-5 text-primary shrink-0" />
             <h1 className="text-base md:text-xl font-bold tracking-tight whitespace-nowrap">AGF Dashboard</h1>
