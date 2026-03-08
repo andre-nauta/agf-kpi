@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, TrendingUp, Users, ShoppingCart } from 'lucide-react';
 
 
 const PERIODS = 13;
@@ -141,19 +141,19 @@ const Periodes = () => {
               <Table className="text-[10px] md:text-sm">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-14 md:w-20 px-1 md:px-4">Periode</TableHead>
-                    <TableHead className="text-right px-1 md:px-4">Omzet</TableHead>
-                    <TableHead className="text-right px-1 md:px-4">Verschil</TableHead>
-                    <TableHead className="text-right px-1 md:px-4">Klanten</TableHead>
-                    <TableHead className="text-right px-1 md:px-4">Verschil</TableHead>
-                    <TableHead className="text-right px-1 md:px-4">Besteding</TableHead>
+                    <TableHead className="w-14 md:w-20 px-1 md:px-4 border-r border-border">Periode</TableHead>
+                    <TableHead className="text-right px-1 md:px-4"><span className="inline-flex items-center gap-1 justify-end"><TrendingUp className="h-3 w-3 text-primary hidden md:inline" />Omzet</span></TableHead>
+                    <TableHead className="text-right px-1 md:px-4 border-r border-border">Verschil</TableHead>
+                    <TableHead className="text-right px-1 md:px-4"><span className="inline-flex items-center gap-1 justify-end"><Users className="h-3 w-3 text-primary hidden md:inline" />Klanten</span></TableHead>
+                    <TableHead className="text-right px-1 md:px-4 border-r border-border">Verschil</TableHead>
+                    <TableHead className="text-right px-1 md:px-4"><span className="inline-flex items-center gap-1 justify-end"><ShoppingCart className="h-3 w-3 text-primary hidden md:inline" />Besteding</span></TableHead>
                     <TableHead className="text-right px-1 md:px-4">Verschil</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {data.map(d => (
                     <TableRow key={d.period}>
-                      <TableCell className="font-semibold px-1 md:px-4">
+                      <TableCell className="font-semibold px-1 md:px-4 border-r border-border">
                         <div>P{d.period}</div>
                         <div className="text-[9px] md:text-xs text-muted-foreground font-normal">wk {d.weeks[0]}–{d.weeks[3]}</div>
                       </TableCell>
@@ -161,7 +161,7 @@ const Periodes = () => {
                         <div>{formatOmzet(d.curr.omzet)}</div>
                         <div className="text-muted-foreground">{formatOmzet(d.prev.omzet)}</div>
                       </TableCell>
-                      <TableCell className="text-right px-1 md:px-4">
+                      <TableCell className="text-right px-1 md:px-4 border-r border-border">
                         <div><DiffCell value={d.curr.omzet - d.prev.omzet} type="omzet" /></div>
                         <div><IndexBadge value={d.indexOmzet} /></div>
                       </TableCell>
@@ -169,7 +169,7 @@ const Periodes = () => {
                         <div>{d.curr.klanten.toLocaleString('nl-NL')}</div>
                         <div className="text-muted-foreground">{d.prev.klanten.toLocaleString('nl-NL')}</div>
                       </TableCell>
-                      <TableCell className="text-right px-1 md:px-4">
+                      <TableCell className="text-right px-1 md:px-4 border-r border-border">
                         <div><DiffCell value={d.curr.klanten - d.prev.klanten} /></div>
                         <div><IndexBadge value={d.indexKlanten} /></div>
                       </TableCell>
@@ -184,12 +184,12 @@ const Periodes = () => {
                     </TableRow>
                   ))}
                   <TableRow className="border-t-2 font-bold bg-muted/50">
-                    <TableCell className="px-1 md:px-4">Totaal</TableCell>
+                    <TableCell className="px-1 md:px-4 border-r border-border">Totaal</TableCell>
                     <TableCell className="text-right font-mono px-1 md:px-4">
                       <div>{formatOmzet(totals.curr.omzet)}</div>
                       <div className="text-muted-foreground">{formatOmzet(totals.prev.omzet)}</div>
                     </TableCell>
-                    <TableCell className="text-right px-1 md:px-4">
+                    <TableCell className="text-right px-1 md:px-4 border-r border-border">
                       <div><DiffCell value={totals.curr.omzet - totals.prev.omzet} type="omzet" /></div>
                       <div><IndexBadge value={totals.indexOmzet} /></div>
                     </TableCell>
@@ -197,7 +197,7 @@ const Periodes = () => {
                       <div>{totals.curr.klanten.toLocaleString('nl-NL')}</div>
                       <div className="text-muted-foreground">{totals.prev.klanten.toLocaleString('nl-NL')}</div>
                     </TableCell>
-                    <TableCell className="text-right px-1 md:px-4">
+                    <TableCell className="text-right px-1 md:px-4 border-r border-border">
                       <div><DiffCell value={totals.curr.klanten - totals.prev.klanten} /></div>
                       <div><IndexBadge value={totals.indexKlanten} /></div>
                     </TableCell>
