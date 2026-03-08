@@ -414,7 +414,7 @@ const Dashboard = () => {
                 </CardHeader>
                 <CardContent>
                   <ResponsiveContainer width="100%" height={300}>
-                    <LineChart data={weeklyChartData}>
+                    <LineChart data={comparisonChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                       <XAxis dataKey="name" fontSize={10} interval={3} />
                       <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
