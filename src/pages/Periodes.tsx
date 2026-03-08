@@ -33,8 +33,8 @@ const Periodes = () => {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
 
-  const formatCurrency = (n: number) =>
-    new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n);
+  const formatOmzet = (n: number) =>
+    (n / 1000).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
   const formatBesteding = (n: number) =>
     new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
@@ -49,9 +49,14 @@ const Periodes = () => {
     return prefix + new Intl.NumberFormat('nl-NL').format(n);
   };
 
-  const formatDiffCurrency = (n: number) => {
+  const formatDiffOmzet = (n: number) => {
     const prefix = n > 0 ? '+' : '';
-    return prefix + new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n);
+    return prefix + (n / 1000).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  };
+
+  const formatDiffBesteding = (n: number) => {
+    const prefix = n > 0 ? '+' : '';
+    return prefix + new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
   };
 
   const data = useMemo(() => {
@@ -94,9 +99,9 @@ const Periodes = () => {
     </span>
   );
 
-  const DiffCell = ({ value, isCurrency }: { value: number; isCurrency?: boolean }) => (
+  const DiffCell = ({ value, type }: { value: number; type?: 'omzet' | 'besteding' }) => (
     <span className={`font-mono text-[10px] md:text-sm ${value > 0 ? 'text-accent' : value < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
-      {isCurrency ? formatDiffCurrency(value) : formatDiff(value)}
+      {type === 'omzet' ? formatDiffOmzet(value) : type === 'besteding' ? formatDiffBesteding(value) : formatDiff(value)}
     </span>
   );
 
@@ -153,11 +158,11 @@ const Periodes = () => {
                         <div className="text-[9px] md:text-xs text-muted-foreground font-normal">wk {d.weeks[0]}–{d.weeks[3]}</div>
                       </TableCell>
                       <TableCell className="text-right font-mono px-1 md:px-4">
-                        <div>{formatCurrency(d.curr.omzet)}</div>
-                        <div className="text-muted-foreground">{formatCurrency(d.prev.omzet)}</div>
+                        <div>{formatOmzet(d.curr.omzet)}</div>
+                        <div className="text-muted-foreground">{formatOmzet(d.prev.omzet)}</div>
                       </TableCell>
                       <TableCell className="text-right px-1 md:px-4">
-                        <div><DiffCell value={d.curr.omzet - d.prev.omzet} isCurrency /></div>
+                        <div><DiffCell value={d.curr.omzet - d.prev.omzet} type="omzet" /></div>
                         <div><IndexBadge value={d.indexOmzet} /></div>
                       </TableCell>
                       <TableCell className="text-right font-mono px-1 md:px-4">
@@ -173,7 +178,7 @@ const Periodes = () => {
                         <div className="text-muted-foreground">{formatBesteding(d.prev.besteding)}</div>
                       </TableCell>
                       <TableCell className="text-right px-1 md:px-4">
-                        <div><DiffCell value={d.curr.besteding - d.prev.besteding} isCurrency /></div>
+                        <div><DiffCell value={d.curr.besteding - d.prev.besteding} type="besteding" /></div>
                         <div><IndexBadge value={d.indexBesteding} /></div>
                       </TableCell>
                     </TableRow>
@@ -181,11 +186,11 @@ const Periodes = () => {
                   <TableRow className="border-t-2 font-bold bg-muted/50">
                     <TableCell className="px-1 md:px-4">Totaal</TableCell>
                     <TableCell className="text-right font-mono px-1 md:px-4">
-                      <div>{formatCurrency(totals.curr.omzet)}</div>
-                      <div className="text-muted-foreground">{formatCurrency(totals.prev.omzet)}</div>
+                      <div>{formatOmzet(totals.curr.omzet)}</div>
+                      <div className="text-muted-foreground">{formatOmzet(totals.prev.omzet)}</div>
                     </TableCell>
                     <TableCell className="text-right px-1 md:px-4">
-                      <div><DiffCell value={totals.curr.omzet - totals.prev.omzet} isCurrency /></div>
+                      <div><DiffCell value={totals.curr.omzet - totals.prev.omzet} type="omzet" /></div>
                       <div><IndexBadge value={totals.indexOmzet} /></div>
                     </TableCell>
                     <TableCell className="text-right font-mono px-1 md:px-4">
@@ -201,7 +206,7 @@ const Periodes = () => {
                       <div className="text-muted-foreground">{formatBesteding(totals.prev.besteding)}</div>
                     </TableCell>
                     <TableCell className="text-right px-1 md:px-4">
-                      <div><DiffCell value={totals.curr.besteding - totals.prev.besteding} isCurrency /></div>
+                      <div><DiffCell value={totals.curr.besteding - totals.prev.besteding} type="besteding" /></div>
                       <div><IndexBadge value={totals.indexBesteding} /></div>
                     </TableCell>
                   </TableRow>
