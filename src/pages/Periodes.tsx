@@ -39,8 +39,18 @@ const Periodes = () => {
     new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 
   const calcIndex = (current: number, prev: number) => {
-    if (prev === 0) return current > 0 ? 999 : 100;
-    return Math.round((current / prev) * 100);
+    if (prev === 0) return current > 0 ? 999.0 : 100.0;
+    return (current / prev) * 100;
+  };
+
+  const formatDiff = (n: number) => {
+    const prefix = n > 0 ? '+' : '';
+    return prefix + new Intl.NumberFormat('nl-NL').format(n);
+  };
+
+  const formatDiffCurrency = (n: number) => {
+    const prefix = n > 0 ? '+' : '';
+    return prefix + new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n);
   };
 
   const data = useMemo(() => {
@@ -79,7 +89,13 @@ const Periodes = () => {
     <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
       value >= 100 ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
     }`}>
-      {value}
+      {value.toFixed(1)}
+    </span>
+  );
+
+  const DiffCell = ({ value, isCurrency }: { value: number; isCurrency?: boolean }) => (
+    <span className={`font-mono text-sm ${value > 0 ? 'text-accent' : value < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
+      {isCurrency ? formatDiffCurrency(value) : formatDiff(value)}
     </span>
   );
 
@@ -122,9 +138,11 @@ const Periodes = () => {
                     <TableHead className="text-center text-muted-foreground text-xs">Weken</TableHead>
                     <TableHead className="text-right">Omzet {year}</TableHead>
                     <TableHead className="text-right">Omzet {year - 1}</TableHead>
+                    <TableHead className="text-right">Verschil</TableHead>
                     <TableHead className="text-center">Index</TableHead>
                     <TableHead className="text-right">Klanten {year}</TableHead>
                     <TableHead className="text-right">Klanten {year - 1}</TableHead>
+                    <TableHead className="text-right">Verschil</TableHead>
                     <TableHead className="text-center">Index</TableHead>
                     <TableHead className="text-right">Best. {year}</TableHead>
                     <TableHead className="text-right">Best. {year - 1}</TableHead>
@@ -140,9 +158,11 @@ const Periodes = () => {
                       </TableCell>
                       <TableCell className="text-right font-mono text-sm">{formatCurrency(d.curr.omzet)}</TableCell>
                       <TableCell className="text-right font-mono text-sm text-muted-foreground">{formatCurrency(d.prev.omzet)}</TableCell>
+                      <TableCell className="text-right"><DiffCell value={d.curr.omzet - d.prev.omzet} isCurrency /></TableCell>
                       <TableCell className="text-center"><IndexBadge value={d.indexOmzet} /></TableCell>
                       <TableCell className="text-right font-mono text-sm">{d.curr.klanten.toLocaleString('nl-NL')}</TableCell>
                       <TableCell className="text-right font-mono text-sm text-muted-foreground">{d.prev.klanten.toLocaleString('nl-NL')}</TableCell>
+                      <TableCell className="text-right"><DiffCell value={d.curr.klanten - d.prev.klanten} /></TableCell>
                       <TableCell className="text-center"><IndexBadge value={d.indexKlanten} /></TableCell>
                       <TableCell className="text-right font-mono text-sm">{formatBesteding(d.curr.besteding)}</TableCell>
                       <TableCell className="text-right font-mono text-sm text-muted-foreground">{formatBesteding(d.prev.besteding)}</TableCell>
@@ -155,9 +175,11 @@ const Periodes = () => {
                     <TableCell></TableCell>
                     <TableCell className="text-right font-mono text-sm">{formatCurrency(totals.curr.omzet)}</TableCell>
                     <TableCell className="text-right font-mono text-sm text-muted-foreground">{formatCurrency(totals.prev.omzet)}</TableCell>
+                    <TableCell className="text-right"><DiffCell value={totals.curr.omzet - totals.prev.omzet} isCurrency /></TableCell>
                     <TableCell className="text-center"><IndexBadge value={totals.indexOmzet} /></TableCell>
                     <TableCell className="text-right font-mono text-sm">{totals.curr.klanten.toLocaleString('nl-NL')}</TableCell>
                     <TableCell className="text-right font-mono text-sm text-muted-foreground">{totals.prev.klanten.toLocaleString('nl-NL')}</TableCell>
+                    <TableCell className="text-right"><DiffCell value={totals.curr.klanten - totals.prev.klanten} /></TableCell>
                     <TableCell className="text-center"><IndexBadge value={totals.indexKlanten} /></TableCell>
                     <TableCell className="text-right font-mono text-sm">{formatBesteding(totals.curr.besteding)}</TableCell>
                     <TableCell className="text-right font-mono text-sm text-muted-foreground">{formatBesteding(totals.prev.besteding)}</TableCell>
