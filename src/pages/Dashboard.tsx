@@ -46,14 +46,19 @@ const Dashboard = () => {
 
   // Weekly chart data for the year
   const weeklyChartData = useMemo(() => {
-    const weeksInYear = getWeeksInYear(year);
+    const now = new Date();
+    const currentISOYear = now.getFullYear();
+    const currentISOWeek = getISOWeek(now);
+    // For past years show all weeks, for current year up to current week, for future years show nothing
+    const maxWeek = year < currentISOYear ? getWeeksInYear(year) : year === currentISOYear ? currentISOWeek : 0;
+
     const prevMap = new Map<number, WeekData>();
     prevYearData.forEach(w => prevMap.set(w.week, w));
 
     const currentMap = new Map<number, WeekData>();
     yearData.forEach(w => currentMap.set(w.week, w));
 
-    return Array.from({ length: weeksInYear }, (_, i) => {
+    return Array.from({ length: maxWeek }, (_, i) => {
       const w = i + 1;
       const curr = currentMap.get(w);
       const prev = prevMap.get(w);
