@@ -137,17 +137,12 @@ const Periodes = () => {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-14 md:w-20 px-1 md:px-4">Periode</TableHead>
-                    <TableHead className="text-right px-1 md:px-4">Omzet {shortYear(year)}</TableHead>
-                    <TableHead className="text-right px-1 md:px-4 hidden lg:table-cell">Omzet {shortYear(year - 1)}</TableHead>
-                    <TableHead className="text-right px-1 md:px-4 hidden md:table-cell">Versch.</TableHead>
-                    <TableHead className="text-center px-1 md:px-4">Idx</TableHead>
-                    <TableHead className="text-right px-1 md:px-4">Kl. {shortYear(year)}</TableHead>
-                    <TableHead className="text-right px-1 md:px-4 hidden lg:table-cell">Kl. {shortYear(year - 1)}</TableHead>
-                    <TableHead className="text-right px-1 md:px-4 hidden md:table-cell">Versch.</TableHead>
-                    <TableHead className="text-center px-1 md:px-4">Idx</TableHead>
-                    <TableHead className="text-right px-1 md:px-4">Best.</TableHead>
-                    <TableHead className="text-right px-1 md:px-4 hidden lg:table-cell">Best. {shortYear(year - 1)}</TableHead>
-                    <TableHead className="text-center px-1 md:px-4">Idx</TableHead>
+                    <TableHead className="text-right px-1 md:px-4">Omzet</TableHead>
+                    <TableHead className="text-right px-1 md:px-4">Verschil</TableHead>
+                    <TableHead className="text-right px-1 md:px-4">Klanten</TableHead>
+                    <TableHead className="text-right px-1 md:px-4">Verschil</TableHead>
+                    <TableHead className="text-right px-1 md:px-4">Besteding</TableHead>
+                    <TableHead className="text-right px-1 md:px-4">Verschil</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -157,32 +152,58 @@ const Periodes = () => {
                         <div>P{d.period}</div>
                         <div className="text-[9px] md:text-xs text-muted-foreground font-normal">wk {d.weeks[0]}–{d.weeks[3]}</div>
                       </TableCell>
-                      <TableCell className="text-right font-mono px-1 md:px-4">{formatCurrency(d.curr.omzet)}</TableCell>
-                      <TableCell className="text-right font-mono text-muted-foreground px-1 md:px-4 hidden lg:table-cell">{formatCurrency(d.prev.omzet)}</TableCell>
-                      <TableCell className="text-right px-1 md:px-4 hidden md:table-cell"><DiffCell value={d.curr.omzet - d.prev.omzet} isCurrency /></TableCell>
-                      <TableCell className="text-center px-1 md:px-4"><IndexBadge value={d.indexOmzet} /></TableCell>
-                      <TableCell className="text-right font-mono px-1 md:px-4">{d.curr.klanten.toLocaleString('nl-NL')}</TableCell>
-                      <TableCell className="text-right font-mono text-muted-foreground px-1 md:px-4 hidden lg:table-cell">{d.prev.klanten.toLocaleString('nl-NL')}</TableCell>
-                      <TableCell className="text-right px-1 md:px-4 hidden md:table-cell"><DiffCell value={d.curr.klanten - d.prev.klanten} /></TableCell>
-                      <TableCell className="text-center px-1 md:px-4"><IndexBadge value={d.indexKlanten} /></TableCell>
-                      <TableCell className="text-right font-mono px-1 md:px-4">{formatBesteding(d.curr.besteding)}</TableCell>
-                      <TableCell className="text-right font-mono text-muted-foreground px-1 md:px-4 hidden lg:table-cell">{formatBesteding(d.prev.besteding)}</TableCell>
-                      <TableCell className="text-center px-1 md:px-4"><IndexBadge value={d.indexBesteding} /></TableCell>
+                      <TableCell className="text-right font-mono px-1 md:px-4">
+                        <div>{formatCurrency(d.curr.omzet)}</div>
+                        <div className="text-muted-foreground">{formatCurrency(d.prev.omzet)}</div>
+                      </TableCell>
+                      <TableCell className="text-right px-1 md:px-4">
+                        <div><DiffCell value={d.curr.omzet - d.prev.omzet} isCurrency /></div>
+                        <div><IndexBadge value={d.indexOmzet} /></div>
+                      </TableCell>
+                      <TableCell className="text-right font-mono px-1 md:px-4">
+                        <div>{d.curr.klanten.toLocaleString('nl-NL')}</div>
+                        <div className="text-muted-foreground">{d.prev.klanten.toLocaleString('nl-NL')}</div>
+                      </TableCell>
+                      <TableCell className="text-right px-1 md:px-4">
+                        <div><DiffCell value={d.curr.klanten - d.prev.klanten} /></div>
+                        <div><IndexBadge value={d.indexKlanten} /></div>
+                      </TableCell>
+                      <TableCell className="text-right font-mono px-1 md:px-4">
+                        <div>{formatBesteding(d.curr.besteding)}</div>
+                        <div className="text-muted-foreground">{formatBesteding(d.prev.besteding)}</div>
+                      </TableCell>
+                      <TableCell className="text-right px-1 md:px-4">
+                        <div><DiffCell value={d.curr.besteding - d.prev.besteding} isCurrency /></div>
+                        <div><IndexBadge value={d.indexBesteding} /></div>
+                      </TableCell>
                     </TableRow>
                   ))}
                   <TableRow className="border-t-2 font-bold bg-muted/50">
                     <TableCell className="px-1 md:px-4">Totaal</TableCell>
-                    <TableCell className="text-right font-mono px-1 md:px-4">{formatCurrency(totals.curr.omzet)}</TableCell>
-                    <TableCell className="text-right font-mono text-muted-foreground px-1 md:px-4 hidden lg:table-cell">{formatCurrency(totals.prev.omzet)}</TableCell>
-                    <TableCell className="text-right px-1 md:px-4 hidden md:table-cell"><DiffCell value={totals.curr.omzet - totals.prev.omzet} isCurrency /></TableCell>
-                    <TableCell className="text-center px-1 md:px-4"><IndexBadge value={totals.indexOmzet} /></TableCell>
-                    <TableCell className="text-right font-mono px-1 md:px-4">{totals.curr.klanten.toLocaleString('nl-NL')}</TableCell>
-                    <TableCell className="text-right font-mono text-muted-foreground px-1 md:px-4 hidden lg:table-cell">{totals.prev.klanten.toLocaleString('nl-NL')}</TableCell>
-                    <TableCell className="text-right px-1 md:px-4 hidden md:table-cell"><DiffCell value={totals.curr.klanten - totals.prev.klanten} /></TableCell>
-                    <TableCell className="text-center px-1 md:px-4"><IndexBadge value={totals.indexKlanten} /></TableCell>
-                    <TableCell className="text-right font-mono px-1 md:px-4">{formatBesteding(totals.curr.besteding)}</TableCell>
-                    <TableCell className="text-right font-mono text-muted-foreground px-1 md:px-4 hidden lg:table-cell">{formatBesteding(totals.prev.besteding)}</TableCell>
-                    <TableCell className="text-center px-1 md:px-4"><IndexBadge value={totals.indexBesteding} /></TableCell>
+                    <TableCell className="text-right font-mono px-1 md:px-4">
+                      <div>{formatCurrency(totals.curr.omzet)}</div>
+                      <div className="text-muted-foreground">{formatCurrency(totals.prev.omzet)}</div>
+                    </TableCell>
+                    <TableCell className="text-right px-1 md:px-4">
+                      <div><DiffCell value={totals.curr.omzet - totals.prev.omzet} isCurrency /></div>
+                      <div><IndexBadge value={totals.indexOmzet} /></div>
+                    </TableCell>
+                    <TableCell className="text-right font-mono px-1 md:px-4">
+                      <div>{totals.curr.klanten.toLocaleString('nl-NL')}</div>
+                      <div className="text-muted-foreground">{totals.prev.klanten.toLocaleString('nl-NL')}</div>
+                    </TableCell>
+                    <TableCell className="text-right px-1 md:px-4">
+                      <div><DiffCell value={totals.curr.klanten - totals.prev.klanten} /></div>
+                      <div><IndexBadge value={totals.indexKlanten} /></div>
+                    </TableCell>
+                    <TableCell className="text-right font-mono px-1 md:px-4">
+                      <div>{formatBesteding(totals.curr.besteding)}</div>
+                      <div className="text-muted-foreground">{formatBesteding(totals.prev.besteding)}</div>
+                    </TableCell>
+                    <TableCell className="text-right px-1 md:px-4">
+                      <div><DiffCell value={totals.curr.besteding - totals.prev.besteding} isCurrency /></div>
+                      <div><IndexBadge value={totals.indexBesteding} /></div>
+                    </TableCell>
                   </TableRow>
                 </TableBody>
               </Table>
