@@ -141,12 +141,12 @@ const Periodes = () => {
               <Table className="text-[10px] md:text-sm">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-14 md:w-20 px-1 md:px-4">Periode</TableHead>
-                    <TableHead className="text-right px-1 md:px-4">Omzet</TableHead>
-                    <TableHead className="text-right px-1 md:px-4">Verschil</TableHead>
-                    <TableHead className="text-right px-1 md:px-4">Klanten</TableHead>
-                    <TableHead className="text-right px-1 md:px-4">Verschil</TableHead>
-                    <TableHead className="text-right px-1 md:px-4">Besteding</TableHead>
+                    <TableHead className="w-14 md:w-20 px-1 md:px-4 border-r border-border">Periode</TableHead>
+                    <TableHead className="text-right px-1 md:px-4"><span className="inline-flex items-center gap-1 justify-end"><TrendingUp className="h-3 w-3 text-primary hidden md:inline" />Omzet</span></TableHead>
+                    <TableHead className="text-right px-1 md:px-4 border-r border-border">Verschil</TableHead>
+                    <TableHead className="text-right px-1 md:px-4"><span className="inline-flex items-center gap-1 justify-end"><Users className="h-3 w-3 text-primary hidden md:inline" />Klanten</span></TableHead>
+                    <TableHead className="text-right px-1 md:px-4 border-r border-border">Verschil</TableHead>
+                    <TableHead className="text-right px-1 md:px-4"><span className="inline-flex items-center gap-1 justify-end"><ShoppingCart className="h-3 w-3 text-primary hidden md:inline" />Besteding</span></TableHead>
                     <TableHead className="text-right px-1 md:px-4">Verschil</TableHead>
                   </TableRow>
                 </TableHeader>
