@@ -153,7 +153,7 @@ const Periodes = () => {
                 <TableBody>
                   {data.map(d => (
                     <TableRow key={d.period}>
-                      <TableCell className="font-semibold px-1 md:px-4">
+                      <TableCell className="font-semibold px-1 md:px-4 border-r border-border">
                         <div>P{d.period}</div>
                         <div className="text-[9px] md:text-xs text-muted-foreground font-normal">wk {d.weeks[0]}–{d.weeks[3]}</div>
                       </TableCell>
@@ -161,7 +161,7 @@ const Periodes = () => {
                         <div>{formatOmzet(d.curr.omzet)}</div>
                         <div className="text-muted-foreground">{formatOmzet(d.prev.omzet)}</div>
                       </TableCell>
-                      <TableCell className="text-right px-1 md:px-4">
+                      <TableCell className="text-right px-1 md:px-4 border-r border-border">
                         <div><DiffCell value={d.curr.omzet - d.prev.omzet} type="omzet" /></div>
                         <div><IndexBadge value={d.indexOmzet} /></div>
                       </TableCell>
@@ -169,7 +169,7 @@ const Periodes = () => {
                         <div>{d.curr.klanten.toLocaleString('nl-NL')}</div>
                         <div className="text-muted-foreground">{d.prev.klanten.toLocaleString('nl-NL')}</div>
                       </TableCell>
-                      <TableCell className="text-right px-1 md:px-4">
+                      <TableCell className="text-right px-1 md:px-4 border-r border-border">
                         <div><DiffCell value={d.curr.klanten - d.prev.klanten} /></div>
                         <div><IndexBadge value={d.indexKlanten} /></div>
                       </TableCell>
