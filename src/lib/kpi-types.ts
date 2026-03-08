@@ -1,0 +1,63 @@
+export const DAYS = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'] as const;
+export type Day = typeof DAYS[number];
+
+export const DAY_LABELS: Record<Day, string> = {
+  maandag: 'Ma',
+  dinsdag: 'Di',
+  woensdag: 'Wo',
+  donderdag: 'Do',
+  vrijdag: 'Vr',
+  zaterdag: 'Za',
+};
+
+export interface DayData {
+  omzet: number;
+  klanten: number;
+}
+
+export interface WeekData {
+  year: number;
+  week: number; // 1-53
+  days: Record<Day, DayData>;
+}
+
+export function getEmptyWeekData(year: number, week: number): WeekData {
+  const days = {} as Record<Day, DayData>;
+  for (const day of DAYS) {
+    days[day] = { omzet: 0, klanten: 0 };
+  }
+  return { year, week, days };
+}
+
+export function calcBesteding(omzet: number, klanten: number): number {
+  if (klanten === 0) return 0;
+  return omzet / klanten;
+}
+
+export function weekTotals(week: WeekData) {
+  let totalOmzet = 0;
+  let totalKlanten = 0;
+  for (const day of DAYS) {
+    totalOmzet += week.days[day].omzet;
+    totalKlanten += week.days[day].klanten;
+  }
+  return {
+    omzet: totalOmzet,
+    klanten: totalKlanten,
+    besteding: calcBesteding(totalOmzet, totalKlanten),
+  };
+}
+
+// Get ISO week number
+export function getISOWeek(date: Date): number {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+}
+
+export function getWeeksInYear(year: number): number {
+  const d = new Date(year, 11, 28);
+  return getISOWeek(d);
+}
