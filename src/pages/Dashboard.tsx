@@ -318,7 +318,7 @@ const Dashboard = () => {
                     <XAxis dataKey="name" fontSize={10} interval={3} />
                     <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
-                    <Line type="monotone" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={false} name="Omzet" />
+                    <Line type="linear" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={{ r: 3 }} name="Omzet" />
                   </LineChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -336,7 +336,7 @@ const Dashboard = () => {
                       <XAxis dataKey="name" fontSize={10} interval={3} />
                       <YAxis fontSize={12} domain={['auto', 'auto']} />
                       <Tooltip contentStyle={tooltipStyle} />
-                      <Line type="monotone" dataKey="klanten" stroke="hsl(160 60% 42%)" strokeWidth={2} dot={false} name="Klanten" />
+                      <Line type="linear" dataKey="klanten" stroke="hsl(160 60% 42%)" strokeWidth={2} dot={{ r: 3 }} name="Klanten" />
                     </LineChart>
                   </ResponsiveContainer>
                 </CardContent>
@@ -353,7 +353,7 @@ const Dashboard = () => {
                       <XAxis dataKey="name" fontSize={10} interval={3} />
                       <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
                       <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
-                      <Line type="monotone" dataKey="besteding" stroke="hsl(35 90% 55%)" strokeWidth={2} dot={false} name="Gem. Besteding" />
+                      <Line type="linear" dataKey="besteding" stroke="hsl(35 90% 55%)" strokeWidth={2} dot={{ r: 3 }} name="Gem. Besteding" />
                     </LineChart>
                   </ResponsiveContainer>
                 </CardContent>
@@ -375,8 +375,8 @@ const Dashboard = () => {
                     <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                     <Legend />
-                    <Line type="monotone" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={false} name={`${year}`} />
-                    <Line type="monotone" dataKey="omzetVJ" stroke="hsl(220 15% 70%)" strokeWidth={2} strokeDasharray="5 5" dot={false} name={`${year - 1}`} />
+                    <Line type="linear" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={{ r: 3 }} name={`${year}`} />
+                    <Line type="linear" dataKey="omzetVJ" stroke="hsl(220 15% 70%)" strokeWidth={2} strokeDasharray="5 5" dot={{ r: 3 }} name={`${year - 1}`} />
                   </LineChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -395,8 +395,8 @@ const Dashboard = () => {
                       <YAxis fontSize={12} domain={['auto', 'auto']} />
                       <Tooltip contentStyle={tooltipStyle} />
                       <Legend />
-                      <Line type="monotone" dataKey="klanten" stroke="hsl(160 60% 42%)" strokeWidth={2} dot={false} name={`${year}`} />
-                      <Line type="monotone" dataKey="klantenVJ" stroke="hsl(220 15% 70%)" strokeWidth={2} strokeDasharray="5 5" dot={false} name={`${year - 1}`} />
+                      <Line type="linear" dataKey="klanten" stroke="hsl(160 60% 42%)" strokeWidth={2} dot={{ r: 3 }} name={`${year}`} />
+                      <Line type="linear" dataKey="klantenVJ" stroke="hsl(220 15% 70%)" strokeWidth={2} strokeDasharray="5 5" dot={{ r: 3 }} name={`${year - 1}`} />
                     </LineChart>
                   </ResponsiveContainer>
                 </CardContent>
@@ -414,8 +414,8 @@ const Dashboard = () => {
                       <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
                       <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                       <Legend />
-                      <Line type="monotone" dataKey="besteding" stroke="hsl(35 90% 55%)" strokeWidth={2} dot={false} name={`${year}`} />
-                      <Line type="monotone" dataKey="bestedingVJ" stroke="hsl(220 15% 70%)" strokeWidth={2} strokeDasharray="5 5" dot={false} name={`${year - 1}`} />
+                      <Line type="linear" dataKey="besteding" stroke="hsl(35 90% 55%)" strokeWidth={2} dot={{ r: 3 }} name={`${year}`} />
+                      <Line type="linear" dataKey="bestedingVJ" stroke="hsl(220 15% 70%)" strokeWidth={2} strokeDasharray="5 5" dot={{ r: 3 }} name={`${year - 1}`} />
                     </LineChart>
                   </ResponsiveContainer>
                 </CardContent>
