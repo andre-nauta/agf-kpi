@@ -47,7 +47,6 @@ const Dashboard = () => {
   const weeklyChartData = useMemo(() => {
     const weeksInYear = getWeeksInYear(year);
     const prevMap = new Map<number, WeekData>();
-    const prevMap = new Map<number, WeekData>();
     prevYearData.forEach(w => prevMap.set(w.week, w));
 
     const currentMap = new Map<number, WeekData>();
