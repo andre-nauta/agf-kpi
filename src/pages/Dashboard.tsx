@@ -190,10 +190,44 @@ const Dashboard = () => {
 
           {/* Daily view */}
           <TabsContent value="dag" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Omzet per dag — Week {currentWeek}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={dailyChartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                    <XAxis dataKey="name" fontSize={12} />
+                    <YAxis fontSize={12} tickFormatter={v => `€${v}`} />
+                    <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
+                    <Bar dataKey="omzet" fill="hsl(220 70% 45%)" radius={[6, 6, 0, 0]} name="Omzet" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Omzet per dag — Week {currentWeek}</CardTitle>
+                  <CardTitle className="text-base">Aantal klanten per dag — Week {currentWeek}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart data={dailyChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                      <XAxis dataKey="name" fontSize={12} />
+                      <YAxis fontSize={12} />
+                      <Tooltip contentStyle={tooltipStyle} />
+                      <Bar dataKey="klanten" fill="hsl(160 60% 42%)" radius={[6, 6, 0, 0]} name="Klanten" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Gem. Besteding per dag — Week {currentWeek}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <ResponsiveContainer width="100%" height={300}>
@@ -202,26 +236,7 @@ const Dashboard = () => {
                       <XAxis dataKey="name" fontSize={12} />
                       <YAxis fontSize={12} tickFormatter={v => `€${v}`} />
                       <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
-                      <Bar dataKey="omzet" fill="hsl(220 70% 45%)" radius={[6, 6, 0, 0]} name="Omzet" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">Klanten & Besteding — Week {currentWeek}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ResponsiveContainer width="100%" height={300}>
-                    <BarChart data={dailyChartData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
-                      <XAxis dataKey="name" fontSize={12} />
-                      <YAxis yAxisId="left" fontSize={12} />
-                      <YAxis yAxisId="right" orientation="right" fontSize={12} tickFormatter={v => `€${v}`} />
-                      <Tooltip contentStyle={tooltipStyle} />
-                      <Bar yAxisId="left" dataKey="klanten" fill="hsl(160 60% 42%)" radius={[6, 6, 0, 0]} name="Klanten" />
-                      <Bar yAxisId="right" dataKey="besteding" fill="hsl(35 90% 55%)" radius={[6, 6, 0, 0]} name="Gem. Besteding (€)" />
+                      <Bar dataKey="besteding" fill="hsl(35 90% 55%)" radius={[6, 6, 0, 0]} name="Gem. Besteding" />
                     </BarChart>
                   </ResponsiveContainer>
                 </CardContent>
