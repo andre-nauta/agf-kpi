@@ -395,8 +395,8 @@ const Dashboard = () => {
                       <YAxis fontSize={12} domain={['auto', 'auto']} />
                       <Tooltip contentStyle={tooltipStyle} />
                       <Legend />
-                      <Line type="monotone" dataKey="klanten" stroke="hsl(160 60% 42%)" strokeWidth={2} dot={false} name={`${year}`} />
-                      <Line type="monotone" dataKey="klantenVJ" stroke="hsl(220 15% 70%)" strokeWidth={2} strokeDasharray="5 5" dot={false} name={`${year - 1}`} />
+                      <Line type="linear" dataKey="klanten" stroke="hsl(160 60% 42%)" strokeWidth={2} dot={{ r: 3 }} name={`${year}`} />
+                      <Line type="linear" dataKey="klantenVJ" stroke="hsl(220 15% 70%)" strokeWidth={2} strokeDasharray="5 5" dot={{ r: 3 }} name={`${year - 1}`} />
                     </LineChart>
                   </ResponsiveContainer>
                 </CardContent>
