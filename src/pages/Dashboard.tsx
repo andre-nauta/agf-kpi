@@ -375,8 +375,8 @@ const Dashboard = () => {
                     <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                     <Legend />
-                    <Line type="monotone" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={false} name={`${year}`} />
-                    <Line type="monotone" dataKey="omzetVJ" stroke="hsl(220 15% 70%)" strokeWidth={2} strokeDasharray="5 5" dot={false} name={`${year - 1}`} />
+                    <Line type="linear" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={{ r: 3 }} name={`${year}`} />
+                    <Line type="linear" dataKey="omzetVJ" stroke="hsl(220 15% 70%)" strokeWidth={2} strokeDasharray="5 5" dot={{ r: 3 }} name={`${year - 1}`} />
                   </LineChart>
                 </ResponsiveContainer>
               </CardContent>
