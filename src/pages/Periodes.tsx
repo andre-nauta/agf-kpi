@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { AppMenu } from '@/components/AppMenu';
-import { NavBar } from '@/components/NavBar';
+import { NavBar, PeriodesLink } from '@/components/NavBar';
 import { getWeekData } from '@/lib/kpi-storage';
 import { weekTotals, getWeeksInYear } from '@/lib/kpi-types';
 import { Button } from '@/components/ui/button';
@@ -117,6 +117,7 @@ const Periodes = () => {
             <AppMenu />
           </div>
           <div className="flex items-center gap-2">
+            <PeriodesLink />
             <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
               <SelectTrigger className="w-[70px] h-7 text-xs">
                 <SelectValue />

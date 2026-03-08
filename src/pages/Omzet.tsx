@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AppMenu } from '@/components/AppMenu';
-import { NavBar } from '@/components/NavBar';
+import { NavBar, PeriodesLink } from '@/components/NavBar';
 import { DAYS, DAY_LABELS, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
 import { getWeekData } from '@/lib/kpi-storage';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -103,6 +103,7 @@ const Omzet = () => {
             <AppMenu />
           </div>
           <div className="flex items-center gap-2">
+            <PeriodesLink />
             <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
               <SelectTrigger className="h-7 w-20 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
