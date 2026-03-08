@@ -12,7 +12,8 @@ import { PenLine, Users, ShoppingCart, Euro } from 'lucide-react';
 const Dashboard = () => {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
-  const currentWeek = getISOWeek(now);
+  const [selectedWeek, setSelectedWeek] = useState(getISOWeek(now));
+  const currentWeek = selectedWeek;
 
   const yearData = useMemo(() => getYearData(year), [year]);
   const prevYearData = useMemo(() => getYearData(year - 1), [year]);
