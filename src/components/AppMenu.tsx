@@ -54,13 +54,8 @@ export function AppMenu() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link to="/invoer" className="flex items-center gap-2">
-            <PenLine className="h-3.5 w-3.5" /> Gegevens Invoer
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/periodes" className="flex items-center gap-2">
-            <CalendarDays className="h-3.5 w-3.5" /> Periodes
+          <Link to="/omzet" className="flex items-center gap-2">
+            <TrendingUp className="h-3.5 w-3.5" /> Omzet
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
@@ -69,13 +64,19 @@ export function AppMenu() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link to="/omzet" className="flex items-center gap-2">
-            <TrendingUp className="h-3.5 w-3.5" /> Omzet
+          <Link to="/besteding" className="flex items-center gap-2">
+            <ShoppingCart className="h-3.5 w-3.5" /> Besteding
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link to="/besteding" className="flex items-center gap-2">
-            <ShoppingCart className="h-3.5 w-3.5" /> Besteding
+          <Link to="/periodes" className="flex items-center gap-2">
+            <CalendarDays className="h-3.5 w-3.5" /> Periodes
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/invoer" className="flex items-center gap-2">
+            <PenLine className="h-3.5 w-3.5" /> Gegevens Invoer
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
@@ -83,7 +84,6 @@ export function AppMenu() {
             <UploadIcon className="h-3.5 w-3.5" /> Import
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleExport} className="flex items-center gap-2">
           <Download className="h-3.5 w-3.5" /> Backup downloaden
         </DropdownMenuItem>
