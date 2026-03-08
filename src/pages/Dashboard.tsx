@@ -492,7 +492,7 @@ const Dashboard = () => {
               </CardContent>
             </Card>
 
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6">
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base">Klanten: {year} vs {year - 1}</CardTitle>
