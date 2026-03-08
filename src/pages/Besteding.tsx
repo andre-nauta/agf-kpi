@@ -132,6 +132,28 @@ const Besteding = () => {
                       </td>
                     </tr>
                   ))}
+                  {(() => {
+                    const filledRows = currentYearData.filter(r => r.total > 0);
+                    const count = filledRows.length;
+                    if (count === 0) return null;
+                    const avgPerDay: Record<string, number> = {};
+                    for (const day of DAYS) {
+                      const vals = filledRows.filter(r => (r[day] as number) > 0);
+                      avgPerDay[day] = vals.length > 0 ? vals.reduce((s, r) => s + (r[day] as number), 0) / vals.length : 0;
+                    }
+                    const avgTotal = filledRows.reduce((s, r) => s + r.total, 0) / count;
+                    return (
+                      <tr className="border-t-2 bg-muted/50 font-bold">
+                        <td className="px-1.5 py-1 font-bold">Gem.</td>
+                        {DAYS.map(day => (
+                          <td key={day} className="px-1 py-1 text-center font-mono font-bold">
+                            {avgPerDay[day] > 0 ? formatCurrency(avgPerDay[day]) : '-'}
+                          </td>
+                        ))}
+                        <td className="px-1 py-1 text-center font-mono font-bold">{avgTotal > 0 ? formatCurrency(avgTotal) : '-'}</td>
+                      </tr>
+                    );
+                  })()}
                 </tbody>
               </table>
             </div>
