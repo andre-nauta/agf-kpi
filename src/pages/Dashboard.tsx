@@ -388,7 +388,7 @@ const Dashboard = () => {
                   <BarChart data={weeklyChartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                     <XAxis dataKey="name" fontSize={10} interval={3} />
-                    <YAxis fontSize={12} ticks={Array.from({length: 20}, (_, i) => i * 1000).filter(v => v <= Math.max(...weeklyChartData.map(d => DAYS.reduce((s, day) => s + (d[`klanten_${day}` as keyof typeof d] as number || 0), 0))) * 1.1 + 1000)} />
+                    <YAxis fontSize={12} ticks={(() => { const maxVal = Math.max(...weeklyChartData.map(d => DAYS.reduce((s, day) => s + (d[`klanten_${day}` as keyof typeof d] as number || 0), 0))); const top = Math.ceil(maxVal / 1000) * 1000; return Array.from({length: top / 1000 + 1}, (_, i) => i * 1000); })()} />
                     <Tooltip contentStyle={tooltipStyle} />
                     <Legend />
                     {DAYS.map(day => (
