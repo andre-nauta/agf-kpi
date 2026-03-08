@@ -57,30 +57,33 @@ const Dashboard = () => {
   // Current week data (for daily charts)
   const currentWeekData = useMemo(() => getWeekData(year, currentWeek), [year, currentWeek]);
 
-  // YTD: find weeks with data entered for current year
+  // YTD: all weeks 1..selectedWeek
   const ytdData = useMemo(() => {
-    const weeks = yearData.filter(w => {
-      const t = weekTotals(w);
-      return t.omzet > 0 || t.klanten > 0;
-    });
-    const totalOmzet = weeks.reduce((s, w) => s + weekTotals(w).omzet, 0);
-    const totalKlanten = weeks.reduce((s, w) => s + weekTotals(w).klanten, 0);
-    const weekNumbers = weeks.map(w => w.week);
-    return { omzet: totalOmzet, klanten: totalKlanten, besteding: totalKlanten > 0 ? totalOmzet / totalKlanten : 0, weekNumbers, count: weeks.length };
-  }, [yearData]);
+    let totalOmzet = 0, totalKlanten = 0;
+    for (let w = 1; w <= currentWeek; w++) {
+      const found = yearData.find(yd => yd.week === w);
+      if (found) {
+        const t = weekTotals(found);
+        totalOmzet += t.omzet;
+        totalKlanten += t.klanten;
+      }
+    }
+    return { omzet: totalOmzet, klanten: totalKlanten, besteding: totalKlanten > 0 ? totalOmzet / totalKlanten : 0, count: currentWeek };
+  }, [yearData, currentWeek]);
 
-  // Previous year same weeks
+  // Previous year same weeks (1..selectedWeek)
   const ytdPrev = useMemo(() => {
-    const totalOmzet = ytdData.weekNumbers.reduce((s, wn) => {
-      const w = prevYearData.find(pw => pw.week === wn);
-      return s + (w ? weekTotals(w).omzet : 0);
-    }, 0);
-    const totalKlanten = ytdData.weekNumbers.reduce((s, wn) => {
-      const w = prevYearData.find(pw => pw.week === wn);
-      return s + (w ? weekTotals(w).klanten : 0);
-    }, 0);
+    let totalOmzet = 0, totalKlanten = 0;
+    for (let w = 1; w <= currentWeek; w++) {
+      const found = prevYearData.find(pw => pw.week === w);
+      if (found) {
+        const t = weekTotals(found);
+        totalOmzet += t.omzet;
+        totalKlanten += t.klanten;
+      }
+    }
     return { omzet: totalOmzet, klanten: totalKlanten, besteding: totalKlanten > 0 ? totalOmzet / totalKlanten : 0 };
-  }, [prevYearData, ytdData.weekNumbers]);
+  }, [prevYearData, currentWeek]);
 
   const formatCurrency = (n: number) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(n);
 
