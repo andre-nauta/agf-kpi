@@ -4,8 +4,8 @@ import { getYearData, getWeekData } from '@/lib/kpi-storage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Users, ShoppingCart, Euro, ChevronLeft, ChevronRight, Home } from 'lucide-react';
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, AreaChart, Area } from 'recharts';
+import { Users, ShoppingCart, Euro, ChevronLeft, ChevronRight, Home, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
 import { AppMenu } from '@/components/AppMenu';
 import agfHeader from '@/assets/agf-header.png';
@@ -180,10 +180,47 @@ const Dashboard = () => {
 
   const currentTotals = useMemo(() => weekTotals(currentWeekData), [currentWeekData]);
 
+  // Sparkline data: last 4 weeks
+  const sparklineData = useMemo(() => {
+    const weeks: { omzet: number; klanten: number; besteding: number }[] = [];
+    for (let w = Math.max(1, currentWeek - 3); w <= currentWeek; w++) {
+      const found = yearData.find(yd => yd.week === w);
+      if (found) {
+        const t = weekTotals(found);
+        weeks.push({ omzet: t.omzet, klanten: t.klanten, besteding: t.besteding });
+      } else {
+        weeks.push({ omzet: 0, klanten: 0, besteding: 0 });
+      }
+    }
+    return weeks;
+  }, [yearData, currentWeek]);
+
+  // Trend direction based on last 4 weeks
+  const getTrend = (values: number[]): 'up' | 'down' | 'flat' => {
+    if (values.length < 2) return 'flat';
+    const first = values[0];
+    const last = values[values.length - 1];
+    const pctChange = first > 0 ? ((last - first) / first) * 100 : 0;
+    if (pctChange > 2) return 'up';
+    if (pctChange < -2) return 'down';
+    return 'flat';
+  };
+
+  const omzetTrend = getTrend(sparklineData.map(d => d.omzet));
+  const klantenTrend = getTrend(sparklineData.map(d => d.klanten));
+  const bestedingTrend = getTrend(sparklineData.map(d => d.besteding));
+
   const avgOmzet = ytdData.count > 0 ? ytdData.omzet / ytdData.count : 0;
   const avgKlanten = ytdData.count > 0 ? ytdData.klanten / ytdData.count : 0;
   const avgOmzetPrev = ytdData.count > 0 ? ytdPrev.omzet / ytdData.count : 0;
   const avgKlantenPrev = ytdData.count > 0 ? ytdPrev.klanten / ytdData.count : 0;
+
+  const trendColors = { up: 'hsl(160 60% 42%)', down: 'hsl(350 65% 55%)', flat: 'hsl(220 10% 60%)' };
+  const TrendIcon = ({ trend }: { trend: 'up' | 'down' | 'flat' }) => {
+    if (trend === 'up') return <TrendingUp className="h-3 w-3" style={{ color: trendColors.up }} />;
+    if (trend === 'down') return <TrendingDown className="h-3 w-3" style={{ color: trendColors.down }} />;
+    return <Minus className="h-3 w-3" style={{ color: trendColors.flat }} />;
+  };
 
   const kpiCards = [
     {
@@ -194,6 +231,8 @@ const Dashboard = () => {
       index: calcIndex(avgOmzet, avgOmzetPrev),
       icon: Euro,
       color: 'text-muted-foreground',
+      sparkData: sparklineData.map(d => ({ v: d.omzet })),
+      trend: omzetTrend,
     },
     {
       title: 'Klanten',
@@ -203,6 +242,8 @@ const Dashboard = () => {
       index: calcIndex(avgKlanten, avgKlantenPrev),
       icon: Users,
       color: 'text-muted-foreground',
+      sparkData: sparklineData.map(d => ({ v: d.klanten })),
+      trend: klantenTrend,
     },
     {
       title: 'Besteding',
@@ -212,6 +253,8 @@ const Dashboard = () => {
       index: calcIndex(ytdData.besteding, ytdPrev.besteding),
       icon: ShoppingCart,
       color: 'text-muted-foreground',
+      sparkData: sparklineData.map(d => ({ v: d.besteding })),
+      trend: bestedingTrend,
     },
   ];
 
@@ -260,10 +303,25 @@ const Dashboard = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{kpi.title}</p>
-                    <p className="mt-0.5 text-lg font-bold leading-tight">{kpi.weekValue}</p>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <p className="text-lg font-bold leading-tight">{kpi.weekValue}</p>
+                      <TrendIcon trend={kpi.trend} />
+                    </div>
                     <p className="text-[9px] text-muted-foreground">Week {currentWeek}</p>
                   </div>
-                  <kpi.icon className={`h-5 w-5 ${kpi.color} opacity-20`} />
+                  <div className="w-16 h-8">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={kpi.sparkData} margin={{ top: 2, right: 0, left: 0, bottom: 2 }}>
+                        <defs>
+                          <linearGradient id={`spark-${kpi.title}`} x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor={trendColors[kpi.trend]} stopOpacity={0.3} />
+                            <stop offset="100%" stopColor={trendColors[kpi.trend]} stopOpacity={0} />
+                          </linearGradient>
+                        </defs>
+                        <Area type="monotone" dataKey="v" stroke={trendColors[kpi.trend]} strokeWidth={1.5} fill={`url(#spark-${kpi.title})`} dot={false} />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
                 </div>
                 <div className="mt-2 space-y-1 border-t pt-2">
                   <div className="flex justify-between items-center">
