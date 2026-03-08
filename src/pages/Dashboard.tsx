@@ -123,16 +123,22 @@ const Dashboard = () => {
     return buildWeeklyData(maxWeek).filter(d => d.omzet > 0 || d.omzetVJ > 0);
   }, [yearData, prevYearData, year]);
 
-  // Min/max for omzet Y-axis slider on comparison tab
-  const omzetYRange = useMemo(() => {
-    const allValues = comparisonChartData.flatMap(d => [d.omzet, d.omzetVJ]).filter(v => v > 0);
-    if (allValues.length === 0) return { min: 0, max: 10000 };
-    const min = Math.floor(Math.min(...allValues) / 1000) * 1000;
-    const max = Math.ceil(Math.max(...allValues) / 1000) * 1000;
-    return { min: Math.max(0, min - 2000), max: max + 2000 };
-  }, [comparisonChartData]);
+  // Y-axis slider ranges for comparison tab
+  const calcYRange = (values: (number | null)[], step: number, padding: number) => {
+    const valid = values.filter((v): v is number => v != null && v > 0);
+    if (valid.length === 0) return { min: 0, max: step * 10 };
+    const min = Math.floor(Math.min(...valid) / step) * step;
+    const max = Math.ceil(Math.max(...valid) / step) * step;
+    return { min: Math.max(0, min - padding), max: max + padding };
+  };
+
+  const omzetYRange = useMemo(() => calcYRange(comparisonChartData.flatMap(d => [d.omzet, d.omzetVJ]), 1000, 2000), [comparisonChartData]);
+  const klantenYRange = useMemo(() => calcYRange(comparisonChartData.flatMap(d => [d.klanten, d.klantenVJ]), 100, 200), [comparisonChartData]);
+  const bestedingYRange = useMemo(() => calcYRange(comparisonChartData.flatMap(d => [d.besteding, d.bestedingVJ]), 1, 2), [comparisonChartData]);
 
   const [omzetYDomain, setOmzetYDomain] = useState<[number, number] | null>(null);
+  const [klantenYDomain, setKlantenYDomain] = useState<[number, number] | null>(null);
+  const [bestedingYDomain, setBestedingYDomain] = useState<[number, number] | null>(null);
   const effectiveOmzetDomain = omzetYDomain ?? [omzetYRange.min, omzetYRange.max];
 
   const DAY_COLORS: Record<string, string> = {
