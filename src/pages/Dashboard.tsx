@@ -1,13 +1,14 @@
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { DAYS, DAY_LABELS, WeekData, weekTotals, calcBesteding, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
-import { getYearData, getWeekData } from '@/lib/kpi-storage';
+import { getYearData, getWeekData, exportAllData, importAllData } from '@/lib/kpi-storage';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { PenLine, Users, ShoppingCart, Euro, ChevronLeft, ChevronRight } from 'lucide-react';
+import { PenLine, Users, ShoppingCart, Euro, ChevronLeft, ChevronRight, Download, Upload } from 'lucide-react';
+import { toast } from 'sonner';
 import agfHeader from '@/assets/agf-header.png';
 
 const Dashboard = () => {
@@ -15,6 +16,40 @@ const Dashboard = () => {
   const [year, setYear] = useState(now.getFullYear());
   const [selectedWeek, setSelectedWeek] = useState(getISOWeek(now));
   const currentWeek = selectedWeek;
+
+  const handleExport = () => {
+    const json = exportAllData();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `agf-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Backup gedownload!');
+  };
+
+  const handleImport = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const count = importAllData(reader.result as string);
+          toast.success(`${count} weken geïmporteerd! Pagina wordt herladen...`);
+          setTimeout(() => window.location.reload(), 1000);
+        } catch {
+          toast.error('Ongeldig backup-bestand.');
+        }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  };
 
   const yearData = useMemo(() => getYearData(year), [year]);
   const prevYearData = useMemo(() => getYearData(year - 1), [year]);
@@ -163,6 +198,12 @@ const Dashboard = () => {
             </div>
           </div>
           <div className="flex items-center gap-1.5 md:gap-3">
+            <Button variant="ghost" size="icon" className="h-8 w-8 md:h-10 md:w-10" onClick={handleExport} title="Backup downloaden">
+              <Download className="h-3.5 w-3.5 md:h-4 md:w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8 md:h-10 md:w-10" onClick={handleImport} title="Backup inladen">
+              <Upload className="h-3.5 w-3.5 md:h-4 md:w-4" />
+            </Button>
             <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
               <SelectTrigger className="w-20 md:w-28 h-8 md:h-10 text-xs md:text-sm">
                 <SelectValue />
