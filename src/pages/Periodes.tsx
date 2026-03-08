@@ -184,12 +184,12 @@ const Periodes = () => {
                     </TableRow>
                   ))}
                   <TableRow className="border-t-2 font-bold bg-muted/50">
-                    <TableCell className="px-1 md:px-4">Totaal</TableCell>
+                    <TableCell className="px-1 md:px-4 border-r border-border">Totaal</TableCell>
                     <TableCell className="text-right font-mono px-1 md:px-4">
                       <div>{formatOmzet(totals.curr.omzet)}</div>
                       <div className="text-muted-foreground">{formatOmzet(totals.prev.omzet)}</div>
                     </TableCell>
-                    <TableCell className="text-right px-1 md:px-4">
+                    <TableCell className="text-right px-1 md:px-4 border-r border-border">
                       <div><DiffCell value={totals.curr.omzet - totals.prev.omzet} type="omzet" /></div>
                       <div><IndexBadge value={totals.indexOmzet} /></div>
                     </TableCell>
@@ -197,7 +197,7 @@ const Periodes = () => {
                       <div>{totals.curr.klanten.toLocaleString('nl-NL')}</div>
                       <div className="text-muted-foreground">{totals.prev.klanten.toLocaleString('nl-NL')}</div>
                     </TableCell>
-                    <TableCell className="text-right px-1 md:px-4">
+                    <TableCell className="text-right px-1 md:px-4 border-r border-border">
                       <div><DiffCell value={totals.curr.klanten - totals.prev.klanten} /></div>
                       <div><IndexBadge value={totals.indexKlanten} /></div>
                     </TableCell>
