@@ -92,12 +92,12 @@ const Dashboard = () => {
 
       return {
         name: `W${w}`,
-        omzet: ct.omzet,
-        klanten: ct.klanten,
-        besteding: ct.besteding,
-        omzetVJ: pt.omzet,
-        klantenVJ: pt.klanten,
-        bestedingVJ: pt.besteding,
+        omzet: ct.omzet || null,
+        klanten: ct.klanten || null,
+        besteding: ct.besteding || null,
+        omzetVJ: pt.omzet || null,
+        klantenVJ: pt.klanten || null,
+        bestedingVJ: pt.besteding || null,
         ...dayBreakdown,
         ...dayBreakdownKlanten,
       };
