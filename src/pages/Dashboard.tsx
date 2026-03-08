@@ -92,12 +92,12 @@ const Dashboard = () => {
 
       return {
         name: `W${w}`,
-        omzet: ct.omzet,
-        klanten: ct.klanten,
-        besteding: ct.besteding,
-        omzetVJ: pt.omzet,
-        klantenVJ: pt.klanten,
-        bestedingVJ: pt.besteding,
+        omzet: ct.omzet || null,
+        klanten: ct.klanten || null,
+        besteding: ct.besteding || null,
+        omzetVJ: pt.omzet || null,
+        klantenVJ: pt.klanten || null,
+        bestedingVJ: pt.besteding || null,
         ...dayBreakdown,
         ...dayBreakdownKlanten,
       };
@@ -442,8 +442,8 @@ const Dashboard = () => {
                     <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={effectiveOmzetDomain} allowDataOverflow={true} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                     <Legend />
-                    <Line type="linear" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={{ r: 3 }} name={`${year}`} />
-                    <Line type="linear" dataKey="omzetVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} strokeDasharray="5 5" dot={false} name={`${year - 1}`} />
+                    <Line type="linear" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={{ r: 3 }} name={`${year}`} connectNulls={false} />
+                    <Line type="linear" dataKey="omzetVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} strokeDasharray="5 5" dot={false} name={`${year - 1}`} connectNulls={false} />
                   </LineChart>
                 </ResponsiveContainer>
                 <div className="mt-4 px-2 space-y-1">
@@ -477,8 +477,8 @@ const Dashboard = () => {
                       <YAxis fontSize={12} domain={['auto', 'auto']} />
                       <Tooltip contentStyle={tooltipStyle} />
                       <Legend />
-                      <Line type="linear" dataKey="klanten" stroke="hsl(160 60% 42%)" strokeWidth={2} dot={{ r: 3 }} name={`${year}`} />
-                      <Line type="linear" dataKey="klantenVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} strokeDasharray="5 5" dot={false} name={`${year - 1}`} />
+                      <Line type="linear" dataKey="klanten" stroke="hsl(160 60% 42%)" strokeWidth={2} dot={{ r: 3 }} name={`${year}`} connectNulls={false} />
+                      <Line type="linear" dataKey="klantenVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} strokeDasharray="5 5" dot={false} name={`${year - 1}`} connectNulls={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </CardContent>
@@ -496,8 +496,8 @@ const Dashboard = () => {
                       <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
                       <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                       <Legend />
-                      <Line type="linear" dataKey="besteding" stroke="hsl(35 90% 55%)" strokeWidth={2} dot={{ r: 3 }} name={`${year}`} />
-                      <Line type="linear" dataKey="bestedingVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} strokeDasharray="5 5" dot={false} name={`${year - 1}`} />
+                      <Line type="linear" dataKey="besteding" stroke="hsl(35 90% 55%)" strokeWidth={2} dot={{ r: 3 }} name={`${year}`} connectNulls={false} />
+                      <Line type="linear" dataKey="bestedingVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} strokeDasharray="5 5" dot={false} name={`${year - 1}`} connectNulls={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </CardContent>
