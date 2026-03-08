@@ -157,25 +157,37 @@ const Dashboard = () => {
     zaterdag: 'hsl(280 55% 55%)',
   };
 
+  const formatDiff = (current: number, prev: number, isCurrency: boolean) => {
+    const diff = current - prev;
+    const prefix = diff >= 0 ? '+' : '';
+    return isCurrency ? `${prefix}${formatCurrency(diff)}` : `${prefix}${diff.toLocaleString('nl-NL')}`;
+  };
+
   const kpiCards = [
     {
-      title: 'Omzet',
-      value: formatCurrency(currentTotals.omzet),
-      index: calcIndex(currentTotals.omzet, prevTotals.omzet),
+      title: 'Omzet YTD',
+      subtitle: `${ytdData.count} weken`,
+      value: formatCurrency(ytdData.omzet),
+      diff: formatDiff(ytdData.omzet, ytdPrev.omzet, true),
+      index: calcIndex(ytdData.omzet, ytdPrev.omzet),
       icon: Euro,
       color: 'text-chart-revenue',
     },
     {
-      title: 'Klanten',
-      value: currentTotals.klanten.toLocaleString('nl-NL'),
-      index: calcIndex(currentTotals.klanten, prevTotals.klanten),
+      title: 'Klanten YTD',
+      subtitle: `${ytdData.count} weken`,
+      value: ytdData.klanten.toLocaleString('nl-NL'),
+      diff: formatDiff(ytdData.klanten, ytdPrev.klanten, false),
+      index: calcIndex(ytdData.klanten, ytdPrev.klanten),
       icon: Users,
       color: 'text-chart-customers',
     },
     {
-      title: 'Gem. Besteding',
-      value: formatCurrency(currentTotals.besteding),
-      index: calcIndex(currentTotals.besteding, prevTotals.besteding),
+      title: 'Gem. Besteding YTD',
+      subtitle: `${ytdData.count} weken`,
+      value: formatCurrency(ytdData.besteding),
+      diff: formatDiff(ytdData.besteding, ytdPrev.besteding, true),
+      index: calcIndex(ytdData.besteding, ytdPrev.besteding),
       icon: ShoppingCart,
       color: 'text-chart-spending',
     },
