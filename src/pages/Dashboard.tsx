@@ -450,8 +450,8 @@ const Dashboard = () => {
                     <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={effectiveOmzetDomain} allowDataOverflow={true} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                     <Legend />
-                    <Line type="linear" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={{ r: 3 }} name={`${year}`} connectNulls={false} />
-                    <Line type="linear" dataKey="omzetVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} strokeDasharray="5 5" dot={false} name={`${year - 1}`} connectNulls={false} />
+                    <Line type="linear" dataKey="omzet" stroke="hsl(220 70% 45%)" strokeWidth={2} dot={false} name={`${year}`} connectNulls={false} />
+                    <Line type="linear" dataKey="omzetVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} dot={false} name={`${year - 1}`} connectNulls={false} />
                   </LineChart>
                 </ResponsiveContainer>
                 <div className="mt-4 px-2 space-y-1">
