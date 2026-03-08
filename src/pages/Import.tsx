@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AppMenu } from '@/components/AppMenu';
-import { NavBar, PeriodesLink } from '@/components/NavBar';
+import { NavBar } from '@/components/NavBar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
