@@ -38,3 +38,16 @@ export function getYearData(year: number): WeekData[] {
   }
   return results.sort((a, b) => a.week - b.week);
 }
+
+export function exportAllData(): string {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  return raw || '{}';
+}
+
+export function importAllData(json: string): number {
+  const parsed = JSON.parse(json) as Record<string, WeekData>;
+  const existing = getAllData();
+  const merged = { ...existing, ...parsed };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+  return Object.keys(parsed).length;
+}

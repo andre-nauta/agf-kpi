@@ -7,7 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { PenLine, Users, ShoppingCart, Euro, ChevronLeft, ChevronRight } from 'lucide-react';
+import { PenLine, Users, ShoppingCart, Euro, ChevronLeft, ChevronRight, Download, Upload } from 'lucide-react';
+import { toast } from 'sonner';
 import agfHeader from '@/assets/agf-header.png';
 
 const Dashboard = () => {
