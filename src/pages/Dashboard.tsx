@@ -86,6 +86,7 @@ const Dashboard = () => {
   }, [prevYearData, currentWeek]);
 
   const formatCurrency = (n: number) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n);
+  const formatCurrency2 = (n: number) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 
   // Index calculation (current vs previous year) — 1 decimal
   const calcIndex = (current: number, prev: number) => {
