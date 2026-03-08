@@ -482,13 +482,28 @@ const Dashboard = () => {
                     <LineChart data={comparisonChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                       <XAxis dataKey="name" fontSize={10} interval={3} />
-                      <YAxis fontSize={12} domain={['auto', 'auto']} />
+                      <YAxis fontSize={12} domain={effectiveKlantenDomain} allowDataOverflow={true} />
                       <Tooltip contentStyle={tooltipStyle} />
                       <Legend />
-                      <Line type="linear" dataKey="klanten" stroke="hsl(160 60% 42%)" strokeWidth={2} dot={{ r: 3 }} name={`${year}`} connectNulls={false} />
-                      <Line type="linear" dataKey="klantenVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} strokeDasharray="5 5" dot={false} name={`${year - 1}`} connectNulls={false} />
+                      <Line type="linear" dataKey="klanten" stroke="hsl(160 60% 42%)" strokeWidth={2} dot={false} name={`${year}`} connectNulls={false} />
+                      <Line type="linear" dataKey="klantenVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} dot={false} name={`${year - 1}`} connectNulls={false} />
                     </LineChart>
                   </ResponsiveContainer>
+                  <div className="mt-4 px-2 space-y-1">
+                    <div className="flex justify-between text-[10px] text-muted-foreground">
+                      <span>{Math.round(effectiveKlantenDomain[0])}</span>
+                      <span>Y-as bereik</span>
+                      <span>{Math.round(effectiveKlantenDomain[1])}</span>
+                    </div>
+                    <Slider
+                      min={klantenYRange.min}
+                      max={klantenYRange.max}
+                      step={50}
+                      value={[effectiveKlantenDomain[0], effectiveKlantenDomain[1]]}
+                      onValueChange={(val) => setKlantenYDomain([val[0], val[1]])}
+                      minStepsBetweenThumbs={1}
+                    />
+                  </div>
                 </CardContent>
               </Card>
 
@@ -501,14 +516,28 @@ const Dashboard = () => {
                     <LineChart data={comparisonChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                       <XAxis dataKey="name" fontSize={10} interval={3} />
-                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
+                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={effectiveBestedingDomain} allowDataOverflow={true} />
                       <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatCurrency(v)} />
                       <Legend />
-                      <Line type="linear" dataKey="besteding" stroke="hsl(35 90% 55%)" strokeWidth={2} dot={{ r: 3 }} name={`${year}`} connectNulls={false} />
-                      <Line type="linear" dataKey="bestedingVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} strokeDasharray="5 5" dot={false} name={`${year - 1}`} connectNulls={false} />
+                      <Line type="linear" dataKey="besteding" stroke="hsl(35 90% 55%)" strokeWidth={2} dot={false} name={`${year}`} connectNulls={false} />
+                      <Line type="linear" dataKey="bestedingVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} dot={false} name={`${year - 1}`} connectNulls={false} />
                     </LineChart>
                   </ResponsiveContainer>
-                </CardContent>
+                  <div className="mt-4 px-2 space-y-1">
+                    <div className="flex justify-between text-[10px] text-muted-foreground">
+                      <span>{formatCurrency2(effectiveBestedingDomain[0])}</span>
+                      <span>Y-as bereik</span>
+                      <span>{formatCurrency2(effectiveBestedingDomain[1])}</span>
+                    </div>
+                    <Slider
+                      min={bestedingYRange.min}
+                      max={bestedingYRange.max}
+                      step={0.5}
+                      value={[effectiveBestedingDomain[0], effectiveBestedingDomain[1]]}
+                      onValueChange={(val) => setBestedingYDomain([val[0], val[1]])}
+                      minStepsBetweenThumbs={1}
+                    />
+                  </div>
               </Card>
             </div>
           </TabsContent>
