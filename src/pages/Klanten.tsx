@@ -172,7 +172,7 @@ const Klanten = () => {
         </Card>
 
         {/* Charts - one per day */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4">
           {DAYS.map(day => {
             const currentData = currentYearData
               .filter(d => d[day] > 0)
@@ -198,7 +198,7 @@ const Klanten = () => {
                 <CardHeader className="py-3">
                   <CardTitle className="text-sm font-semibold">{DAY_FULL_LABELS[day]}</CardTitle>
                 </CardHeader>
-                <CardContent className="h-56">
+                <CardContent className="aspect-square">
                   <ChartContainer config={chartConfig} className="h-full w-full">
                     <ScatterChart margin={{ top: 10, right: 10, bottom: 20, left: 10 }}>
                       <CartesianGrid horizontal={true} vertical={true} strokeDasharray="3 3" />
