@@ -117,6 +117,18 @@ const Dashboard = () => {
     return buildWeeklyData(getWeeksInYear(year - 1));
   }, [yearData, prevYearData, year]);
 
+  // Min/max for omzet Y-axis slider on comparison tab
+  const omzetYRange = useMemo(() => {
+    const allValues = comparisonChartData.flatMap(d => [d.omzet, d.omzetVJ]).filter(v => v > 0);
+    if (allValues.length === 0) return { min: 0, max: 10000 };
+    const min = Math.floor(Math.min(...allValues) / 1000) * 1000;
+    const max = Math.ceil(Math.max(...allValues) / 1000) * 1000;
+    return { min: Math.max(0, min - 2000), max: max + 2000 };
+  }, [comparisonChartData]);
+
+  const [omzetYDomain, setOmzetYDomain] = useState<[number, number] | null>(null);
+  const effectiveOmzetDomain = omzetYDomain ?? [omzetYRange.min, omzetYRange.max];
+
   const DAY_COLORS: Record<string, string> = {
     maandag: 'hsl(220 70% 45%)',
     dinsdag: 'hsl(200 65% 50%)',
