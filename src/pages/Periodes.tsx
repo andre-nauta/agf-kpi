@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { AppMenu } from '@/components/AppMenu';
 import { getWeekData } from '@/lib/kpi-storage';
 import { weekTotals, getWeeksInYear } from '@/lib/kpi-types';
 import { Button } from '@/components/ui/button';
