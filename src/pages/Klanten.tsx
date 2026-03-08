@@ -35,7 +35,39 @@ const Klanten = () => {
   const currentYearData = getYearWeeklyData(year, year === now.getFullYear() ? currentWeek : undefined);
   const prevYearData = getYearWeeklyData(year - 1);
 
-  // Prepare chart data for each day
+  // Compute min/max per day column for color coding
+  const dayStats: Record<string, { min: number; max: number }> = {};
+  for (const key of [...DAYS, 'total'] as string[]) {
+    const values = currentYearData
+      .map(r => (key === 'total' ? r.total : r[key]) as number)
+      .filter(v => v > 0);
+    if (values.length > 0) {
+      dayStats[key] = { min: Math.min(...values), max: Math.max(...values) };
+    } else {
+      dayStats[key] = { min: 0, max: 0 };
+    }
+  }
+
+  const getCellColor = (key: string, value: number, stats: Record<string, { min: number; max: number }>) => {
+    const s = stats[key];
+    if (!s || s.min === s.max || value <= 0) return '';
+    const ratio = (value - s.min) / (s.max - s.min);
+    if (ratio <= 0.5) {
+      const t = ratio / 0.5;
+      const r = 255;
+      const g = Math.round(200 * t + 50 * (1 - t));
+      const b = Math.round(200 * t + 50 * (1 - t));
+      return `rgb(${r},${g},${b})`;
+    } else {
+      const t = (ratio - 0.5) / 0.5;
+      const r = Math.round(200 * (1 - t) + 50 * t);
+      const g = Math.round(200 + 55 * t);
+      const b = Math.round(200 * (1 - t) + 50 * t);
+      return `rgb(${r},${g},${b})`;
+    }
+  };
+
+
   const getChartData = (day: typeof DAYS[number]) => {
     const data: { week: number; current?: number; previous?: number }[] = [];
     
