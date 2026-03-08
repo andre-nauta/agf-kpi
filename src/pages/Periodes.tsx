@@ -119,7 +119,19 @@ const Periodes = () => {
 
       <main className="container mx-auto px-4 py-8">
         <Card>
-          <CardContent className="p-0">
+          <CardHeader className="py-2 flex flex-row items-center justify-between">
+            <CardTitle className="text-sm font-semibold flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-primary" />Periodes {year}</CardTitle>
+            <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
+              <SelectTrigger className="w-[70px] h-7 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {[year - 2, year - 1, year, year + 1].map(y => (
+                  <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </CardHeader>
             <div className="overflow-x-auto">
               <Table className="text-[10px] md:text-sm">
                 <TableHeader>
