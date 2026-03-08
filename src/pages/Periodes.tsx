@@ -158,11 +158,11 @@ const Periodes = () => {
                         <div className="text-[9px] md:text-xs text-muted-foreground font-normal">wk {d.weeks[0]}–{d.weeks[3]}</div>
                       </TableCell>
                       <TableCell className="text-right font-mono px-1 md:px-4">
-                        <div>{formatCurrency(d.curr.omzet)}</div>
-                        <div className="text-muted-foreground">{formatCurrency(d.prev.omzet)}</div>
+                        <div>{formatOmzet(d.curr.omzet)}</div>
+                        <div className="text-muted-foreground">{formatOmzet(d.prev.omzet)}</div>
                       </TableCell>
                       <TableCell className="text-right px-1 md:px-4">
-                        <div><DiffCell value={d.curr.omzet - d.prev.omzet} isCurrency /></div>
+                        <div><DiffCell value={d.curr.omzet - d.prev.omzet} type="omzet" /></div>
                         <div><IndexBadge value={d.indexOmzet} /></div>
                       </TableCell>
                       <TableCell className="text-right font-mono px-1 md:px-4">
