@@ -54,13 +54,33 @@ const Dashboard = () => {
   const yearData = useMemo(() => getYearData(year), [year]);
   const prevYearData = useMemo(() => getYearData(year - 1), [year]);
 
-  // Current week data
+  // Current week data (for daily charts)
   const currentWeekData = useMemo(() => getWeekData(year, currentWeek), [year, currentWeek]);
-  const currentTotals = weekTotals(currentWeekData);
 
-  // Previous year same week
-  const prevYearWeekData = useMemo(() => getWeekData(year - 1, currentWeek), [year, currentWeek]);
-  const prevTotals = weekTotals(prevYearWeekData);
+  // YTD: find weeks with data entered for current year
+  const ytdData = useMemo(() => {
+    const weeks = yearData.filter(w => {
+      const t = weekTotals(w);
+      return t.omzet > 0 || t.klanten > 0;
+    });
+    const totalOmzet = weeks.reduce((s, w) => s + weekTotals(w).omzet, 0);
+    const totalKlanten = weeks.reduce((s, w) => s + weekTotals(w).klanten, 0);
+    const weekNumbers = weeks.map(w => w.week);
+    return { omzet: totalOmzet, klanten: totalKlanten, besteding: totalKlanten > 0 ? totalOmzet / totalKlanten : 0, weekNumbers, count: weeks.length };
+  }, [yearData]);
+
+  // Previous year same weeks
+  const ytdPrev = useMemo(() => {
+    const totalOmzet = ytdData.weekNumbers.reduce((s, wn) => {
+      const w = prevYearData.find(pw => pw.week === wn);
+      return s + (w ? weekTotals(w).omzet : 0);
+    }, 0);
+    const totalKlanten = ytdData.weekNumbers.reduce((s, wn) => {
+      const w = prevYearData.find(pw => pw.week === wn);
+      return s + (w ? weekTotals(w).klanten : 0);
+    }, 0);
+    return { omzet: totalOmzet, klanten: totalKlanten, besteding: totalKlanten > 0 ? totalOmzet / totalKlanten : 0 };
+  }, [prevYearData, ytdData.weekNumbers]);
 
   const formatCurrency = (n: number) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(n);
 
