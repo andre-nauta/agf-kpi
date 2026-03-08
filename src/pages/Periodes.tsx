@@ -89,7 +89,13 @@ const Periodes = () => {
     <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
       value >= 100 ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
     }`}>
-      {value}
+      {value.toFixed(1)}
+    </span>
+  );
+
+  const DiffCell = ({ value, isCurrency }: { value: number; isCurrency?: boolean }) => (
+    <span className={`font-mono text-sm ${value > 0 ? 'text-accent' : value < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
+      {isCurrency ? formatDiffCurrency(value) : formatDiff(value)}
     </span>
   );
 
