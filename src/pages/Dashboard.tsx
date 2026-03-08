@@ -502,7 +502,7 @@ const Dashboard = () => {
                     <LineChart data={comparisonChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
                       <XAxis dataKey="name" fontSize={10} interval={3} />
-                      <YAxis fontSize={12} domain={effectiveKlantenDomain} allowDataOverflow={true} />
+                      <YAxis fontSize={12} domain={effectiveKlantenDomain} allowDataOverflow={true} ticks={klantenTicks} />
                       <Tooltip contentStyle={tooltipStyle} />
                       <Legend />
                       <Line type="linear" dataKey="klanten" stroke="hsl(160 60% 42%)" strokeWidth={2} dot={false} name={`${year}`} connectNulls={false} />
