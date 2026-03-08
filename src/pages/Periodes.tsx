@@ -104,28 +104,24 @@ const Periodes = () => {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
-        <div className="container mx-auto flex items-center justify-between px-4 py-4">
-          <div className="flex items-center gap-3">
-            <Link to="/">
-              <Button variant="ghost" size="icon">
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
-            </Link>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight">Periodeoverzicht</h1>
-              <p className="text-sm text-muted-foreground">13 periodes van 4 weken — {year} vs {year - 1}</p>
-            </div>
+        <div className="container mx-auto flex items-center justify-between px-4 py-2">
+          <div>
+            <h1 className="text-base md:text-xl font-bold tracking-tight">Periodeoverzicht</h1>
+            <p className="text-xs text-muted-foreground">13 periodes van 4 weken — {year} vs {year - 1}</p>
           </div>
-          <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
-            <SelectTrigger className="w-28">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {[year - 2, year - 1, year, year + 1].map(y => (
-                <SelectItem key={y} value={String(y)}>{y}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex items-center gap-2">
+            <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
+              <SelectTrigger className="w-[70px] h-7 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {[year - 2, year - 1, year, year + 1].map(y => (
+                  <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <AppMenu />
+          </div>
         </div>
       </header>
 
