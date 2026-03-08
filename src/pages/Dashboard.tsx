@@ -270,10 +270,10 @@ const Dashboard = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b bg-background">
-        <div className="container mx-auto flex items-center justify-between px-3 py-1.5 md:px-4 md:py-2">
-          <div className="flex items-center gap-3 md:gap-4">
-            <NavBar />
+      <header className="border-b bg-card">
+        <div className="container mx-auto flex items-center justify-between px-4 py-2">
+          <NavBar />
+          <div className="flex items-center gap-2">
             <div className="flex items-center gap-0.5">
               <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
                 if (selectedWeek > 1) setSelectedWeek(w => w - 1);
@@ -289,8 +289,8 @@ const Dashboard = () => {
                 <ChevronRight className="h-3.5 w-3.5" />
               </Button>
             </div>
+            <AppMenu />
           </div>
-          <AppMenu />
         </div>
       </header>
 
