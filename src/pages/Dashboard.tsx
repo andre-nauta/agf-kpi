@@ -538,6 +538,7 @@ const Dashboard = () => {
                       minStepsBetweenThumbs={1}
                     />
                   </div>
+                </CardContent>
               </Card>
             </div>
           </TabsContent>
