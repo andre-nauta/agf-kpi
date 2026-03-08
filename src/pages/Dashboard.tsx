@@ -1,15 +1,12 @@
 import { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import { DAYS, DAY_LABELS, WeekData, weekTotals, calcBesteding, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
-import { getYearData, getWeekData, exportAllData, importAllData } from '@/lib/kpi-storage';
+import { getYearData, getWeekData } from '@/lib/kpi-storage';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { PenLine, Users, ShoppingCart, Euro, ChevronLeft, ChevronRight, Download, Upload, Menu } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { toast } from 'sonner';
+import { Users, ShoppingCart, Euro, ChevronLeft, ChevronRight } from 'lucide-react';
+import { AppMenu } from '@/components/AppMenu';
 import agfHeader from '@/assets/agf-header.png';
 
 const Dashboard = () => {
@@ -17,40 +14,6 @@ const Dashboard = () => {
   const [year, setYear] = useState(now.getFullYear());
   const [selectedWeek, setSelectedWeek] = useState(getISOWeek(now));
   const currentWeek = selectedWeek;
-
-  const handleExport = () => {
-    const json = exportAllData();
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `agf-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success('Backup gedownload!');
-  };
-
-  const handleImport = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json';
-    input.onchange = (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const count = importAllData(reader.result as string);
-          toast.success(`${count} weken geïmporteerd! Pagina wordt herladen...`);
-          setTimeout(() => window.location.reload(), 1000);
-        } catch {
-          toast.error('Ongeldig backup-bestand.');
-        }
-      };
-      reader.readAsText(file);
-    };
-    input.click();
-  };
 
   const yearData = useMemo(() => getYearData(year), [year]);
   const prevYearData = useMemo(() => getYearData(year - 1), [year]);
@@ -241,43 +204,7 @@ const Dashboard = () => {
               </Button>
             </div>
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-7 w-7">
-                <Menu className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuItem asChild>
-                <Link to="/invoer" className="flex items-center gap-2">
-                  <PenLine className="h-3.5 w-3.5" /> Gegevens Invoer
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link to="/periodes" className="flex items-center gap-2">
-                  <ShoppingCart className="h-3.5 w-3.5" /> Periodes
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleExport} className="flex items-center gap-2">
-                <Download className="h-3.5 w-3.5" /> Backup downloaden
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleImport} className="flex items-center gap-2">
-                <Upload className="h-3.5 w-3.5" /> Backup inladen
-              </DropdownMenuItem>
-              <DropdownMenuItem className="p-0">
-                <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
-                  <SelectTrigger className="h-8 text-xs border-0 shadow-none w-full">
-                    <SelectValue placeholder="Jaar" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {[year - 2, year - 1, year, year + 1].map(y => (
-                      <SelectItem key={y} value={String(y)}>{y}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <AppMenu />
         </div>
       </header>
 

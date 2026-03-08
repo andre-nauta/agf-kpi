@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { AppMenu } from '@/components/AppMenu';
 import { DAYS, DAY_LABELS, WeekData, calcBesteding, weekTotals, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
 import { getWeekData, saveWeekData } from '@/lib/kpi-storage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { BarChart3, Save, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Save, ChevronLeft, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 
 const DataEntry = () => {
@@ -54,17 +54,12 @@ const DataEntry = () => {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b bg-card">
-        <div className="container mx-auto flex items-center justify-between px-4 py-4">
+        <div className="container mx-auto flex items-center justify-between px-4 py-2">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Gegevens Invoeren</h1>
-            <p className="text-sm text-muted-foreground">Vul de weekcijfers in voor omzet en klanten</p>
+            <h1 className="text-base md:text-xl font-bold tracking-tight">Gegevens Invoeren</h1>
+            <p className="text-xs text-muted-foreground">Vul de weekcijfers in voor omzet en klanten</p>
           </div>
-          <Link to="/">
-            <Button variant="outline" className="gap-2">
-              <BarChart3 className="h-4 w-4" />
-              Dashboard
-            </Button>
-          </Link>
+          <AppMenu />
         </div>
       </header>
 

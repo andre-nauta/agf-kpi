@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { AppMenu } from '@/components/AppMenu';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { BarChart3, Upload, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Upload, CheckCircle2, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { parseExcelData, saveImportedWeeks } from '@/lib/kpi-import';
 import { DAY_LABELS, DAYS, weekTotals } from '@/lib/kpi-types';
@@ -47,17 +47,12 @@ const Import = () => {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
-        <div className="container mx-auto flex items-center justify-between px-4 py-4">
+        <div className="container mx-auto flex items-center justify-between px-4 py-2">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Gegevens Importeren</h1>
-            <p className="text-sm text-muted-foreground">Plak gegevens uit Excel om weken in bulk te importeren</p>
+            <h1 className="text-base md:text-xl font-bold tracking-tight">Gegevens Importeren</h1>
+            <p className="text-xs text-muted-foreground">Plak gegevens uit Excel om weken in bulk te importeren</p>
           </div>
-          <Link to="/">
-            <Button variant="outline" className="gap-2">
-              <BarChart3 className="h-4 w-4" />
-              Dashboard
-            </Button>
-          </Link>
+          <AppMenu />
         </div>
       </header>
 
