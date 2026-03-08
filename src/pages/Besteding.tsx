@@ -106,6 +106,7 @@ const Besteding = () => {
             <AppMenu />
           </div>
           <div className="flex items-center gap-2">
+            <PeriodesLink />
             <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
               <SelectTrigger className="h-7 w-20 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
