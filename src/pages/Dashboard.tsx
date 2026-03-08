@@ -84,10 +84,10 @@ const Dashboard = () => {
 
   const formatCurrency = (n: number) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(n);
 
-  // Index calculation (current vs previous year)
+  // Index calculation (current vs previous year) — 1 decimal
   const calcIndex = (current: number, prev: number) => {
-    if (prev === 0) return current > 0 ? 999 : 100;
-    return Math.round((current / prev) * 100);
+    if (prev === 0) return current > 0 ? 999.0 : 100.0;
+    return parseFloat(((current / prev) * 100).toFixed(1));
   };
 
   // Daily chart data for current week
