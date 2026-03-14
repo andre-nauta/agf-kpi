@@ -191,17 +191,28 @@ const Omzet = () => {
                 </thead>
                 <tbody>
                   {(() => {
+                    const pctPerKey: Record<string, number[]> = {};
                     const maxPerKey: Record<string, number> = {};
                     for (const key of [...DAYS, 'total'] as string[]) {
                       const values = currentYearData
                         .map(r => (key === 'total' ? r.total : r[key]) as number)
                         .filter(v => v > 0);
                       maxPerKey[key] = values.length > 0 ? Math.max(...values) : 0;
+                      pctPerKey[key] = values.length > 0 ? values.map(v => Math.round((v / maxPerKey[key]) * 100)) : [];
+                    }
+                    const minPctPerKey: Record<string, number> = {};
+                    const maxPctPerKey: Record<string, number> = {};
+                    for (const key of [...DAYS, 'total'] as string[]) {
+                      const pcts = pctPerKey[key];
+                      minPctPerKey[key] = pcts.length > 0 ? Math.min(...pcts) : 0;
+                      maxPctPerKey[key] = pcts.length > 0 ? Math.max(...pcts) : 100;
                     }
 
-                    const getPctColor = (pct: number) => {
+                    const getPctColor = (pct: number, key: string) => {
                       if (pct <= 0) return '';
-                      const ratio = pct / 100;
+                      const lo = minPctPerKey[key];
+                      const hi = maxPctPerKey[key];
+                      const ratio = hi > lo ? (pct - lo) / (hi - lo) : 1;
                       if (ratio <= 0.5) {
                         const t = ratio / 0.5;
                         const r = 255;
@@ -226,12 +237,12 @@ const Omzet = () => {
                             const val = row[day] as number;
                             const pct = maxPerKey[day] > 0 && val > 0 ? Math.round((val / maxPerKey[day]) * 100) : 0;
                             return (
-                              <td key={day} className="px-1 py-0.5 text-center font-mono" style={{ backgroundColor: pct > 0 ? getPctColor(pct) : '' }}>
+                              <td key={day} className="px-1 py-0.5 text-center font-mono" style={{ backgroundColor: pct > 0 ? getPctColor(pct, day) : '' }}>
                                 {pct > 0 ? pct : '-'}
                               </td>
                             );
                           })}
-                          <td className="px-1 py-0.5 text-center font-mono font-bold" style={{ backgroundColor: totalPct > 0 ? getPctColor(totalPct) : '' }}>
+                          <td className="px-1 py-0.5 text-center font-mono font-bold" style={{ backgroundColor: totalPct > 0 ? getPctColor(totalPct, 'total') : '' }}>
                             {totalPct > 0 ? totalPct : '-'}
                           </td>
                         </tr>
