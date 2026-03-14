@@ -171,6 +171,77 @@ const Klanten = () => {
           </CardContent>
         </Card>
 
+        <Card>
+          <CardHeader className="py-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-1.5"><Users className="h-4 w-4 text-primary" />Klanten % {year}</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs" style={{ borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr className="border-b bg-muted/50">
+                    <th className="px-1.5 py-1 text-left font-semibold w-10">Wk</th>
+                    {DAYS.map(day => (
+                      <th key={day} className="px-1 py-1 text-center font-semibold">{DAY_LABELS[day]}</th>
+                    ))}
+                    <th className="px-1 py-1 text-center font-semibold">Totaal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(() => {
+                    const maxPerKey: Record<string, number> = {};
+                    const pctPerKey: Record<string, number[]> = {};
+                    for (const key of [...DAYS, 'total'] as string[]) {
+                      const values = currentYearData.map(r => (key === 'total' ? r.total : r[key]) as number).filter(v => v > 0);
+                      maxPerKey[key] = values.length > 0 ? Math.max(...values) : 0;
+                      pctPerKey[key] = values.length > 0 ? values.map(v => Math.round((v / maxPerKey[key]) * 100)) : [];
+                    }
+                    const minPctPerKey: Record<string, number> = {};
+                    const maxPctPerKey: Record<string, number> = {};
+                    for (const key of [...DAYS, 'total'] as string[]) {
+                      minPctPerKey[key] = pctPerKey[key].length > 0 ? Math.min(...pctPerKey[key]) : 0;
+                      maxPctPerKey[key] = pctPerKey[key].length > 0 ? Math.max(...pctPerKey[key]) : 100;
+                    }
+                    const getPctColor = (pct: number, key: string) => {
+                      if (pct <= 0) return '';
+                      const lo = minPctPerKey[key];
+                      const hi = maxPctPerKey[key];
+                      const ratio = hi > lo ? (pct - lo) / (hi - lo) : 1;
+                      if (ratio <= 0.5) {
+                        const t = ratio / 0.5;
+                        return `rgb(255,${Math.round(180 + 75 * t)},${Math.round(180 + 75 * t)})`;
+                      } else {
+                        const t = (ratio - 0.5) / 0.5;
+                        return `rgb(${Math.round(255 - 111 * t)},${Math.round(255 - 17 * t)},${Math.round(255 - 111 * t)})`;
+                      }
+                    };
+                    return currentYearData.map(row => {
+                      const totalPct = maxPerKey['total'] > 0 && row.total > 0 ? Math.round((row.total / maxPerKey['total']) * 100) : 0;
+                      return (
+                        <tr key={row.week} className="border-b">
+                          <td className="px-1.5 py-0.5 font-medium">{row.week}</td>
+                          {DAYS.map(day => {
+                            const val = row[day] as number;
+                            const pct = maxPerKey[day] > 0 && val > 0 ? Math.round((val / maxPerKey[day]) * 100) : 0;
+                            return (
+                              <td key={day} className="px-1 py-0.5 text-center font-mono" style={{ backgroundColor: pct > 0 ? getPctColor(pct, day) : '' }}>
+                                {pct > 0 ? pct : '-'}
+                              </td>
+                            );
+                          })}
+                          <td className="px-1 py-0.5 text-center font-mono font-bold" style={{ backgroundColor: totalPct > 0 ? getPctColor(totalPct, 'total') : '' }}>
+                            {totalPct > 0 ? totalPct : '-'}
+                          </td>
+                        </tr>
+                      );
+                    });
+                  })()}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+
         <div className="grid grid-cols-1 gap-4">
           {DAYS.map(day => {
             const currentData = currentYearData.filter(d => d[day] > 0).map(d => ({ week: d.week, value: d[day] }));
