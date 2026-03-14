@@ -173,6 +173,77 @@ const Omzet = () => {
           </CardContent>
         </Card>
 
+        <Card>
+          <CardHeader className="py-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-1.5"><TrendingUp className="h-4 w-4 text-primary" />Omzet % {year}</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs" style={{ borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr className="border-b bg-muted/50">
+                    <th className="px-1.5 py-1 text-left font-semibold w-10">Wk</th>
+                    {DAYS.map(day => (
+                      <th key={day} className="px-1 py-1 text-center font-semibold">{DAY_LABELS[day]}</th>
+                    ))}
+                    <th className="px-1 py-1 text-center font-semibold">Totaal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(() => {
+                    const maxPerKey: Record<string, number> = {};
+                    for (const key of [...DAYS, 'total'] as string[]) {
+                      const values = currentYearData
+                        .map(r => (key === 'total' ? r.total : r[key]) as number)
+                        .filter(v => v > 0);
+                      maxPerKey[key] = values.length > 0 ? Math.max(...values) : 0;
+                    }
+
+                    const getPctColor = (pct: number) => {
+                      if (pct <= 0) return '';
+                      const ratio = pct / 100;
+                      if (ratio <= 0.5) {
+                        const t = ratio / 0.5;
+                        const r = 255;
+                        const g = Math.round(180 + 75 * t);
+                        const b = Math.round(180 + 75 * t);
+                        return `rgb(${r},${g},${b})`;
+                      } else {
+                        const t = (ratio - 0.5) / 0.5;
+                        const r = Math.round(255 - 111 * t);
+                        const g = Math.round(255 - 17 * t);
+                        const b = Math.round(255 - 111 * t);
+                        return `rgb(${r},${g},${b})`;
+                      }
+                    };
+
+                    return currentYearData.map(row => {
+                      const totalPct = maxPerKey['total'] > 0 && row.total > 0 ? Math.round((row.total / maxPerKey['total']) * 100) : 0;
+                      return (
+                        <tr key={row.week} className="border-b">
+                          <td className="px-1.5 py-0.5 font-medium">{row.week}</td>
+                          {DAYS.map(day => {
+                            const val = row[day] as number;
+                            const pct = maxPerKey[day] > 0 && val > 0 ? Math.round((val / maxPerKey[day]) * 100) : 0;
+                            return (
+                              <td key={day} className="px-1 py-0.5 text-center font-mono" style={{ backgroundColor: pct > 0 ? getPctColor(pct) : '' }}>
+                                {pct > 0 ? pct : '-'}
+                              </td>
+                            );
+                          })}
+                          <td className="px-1 py-0.5 text-center font-mono font-bold" style={{ backgroundColor: totalPct > 0 ? getPctColor(totalPct) : '' }}>
+                            {totalPct > 0 ? totalPct : '-'}
+                          </td>
+                        </tr>
+                      );
+                    });
+                  })()}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+
         <div className="grid grid-cols-1 gap-4">
           {DAYS.map(day => {
             const currentData = currentYearData.filter(d => d[day] > 0).map(d => ({ week: d.week, value: d[day] }));
