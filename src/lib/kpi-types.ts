@@ -19,6 +19,7 @@ export interface WeekData {
   year: number;
   week: number; // 1-53
   days: Record<Day, DayData>;
+  weekOmzet?: number; // Manually entered week total (overrides sum of days)
 }
 
 export function getEmptyWeekData(year: number, week: number): WeekData {
@@ -35,12 +36,14 @@ export function calcBesteding(omzet: number, klanten: number): number {
 }
 
 export function weekTotals(week: WeekData) {
-  let totalOmzet = 0;
+  let sumOmzet = 0;
   let totalKlanten = 0;
   for (const day of DAYS) {
-    totalOmzet += week.days[day].omzet;
+    sumOmzet += week.days[day].omzet;
     totalKlanten += week.days[day].klanten;
   }
+  // Use manually entered weekOmzet if set, otherwise sum of days
+  const totalOmzet = (week.weekOmzet && week.weekOmzet > 0) ? week.weekOmzet : sumOmzet;
   return {
     omzet: totalOmzet,
     klanten: totalKlanten,

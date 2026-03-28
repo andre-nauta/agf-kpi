@@ -138,7 +138,20 @@ const DataEntry = () => {
               {/* Totaal row */}
               <tr className="bg-muted/50 font-bold">
                 <td className="px-4 py-3 text-sm">Totaal</td>
-                <td className="px-3 py-3 text-center font-mono text-sm">{formatCurrency(totals.omzet)}</td>
+                <td className="px-2 py-2">
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={data.weekOmzet || ''}
+                    onChange={e => {
+                      const num = e.target.value === '' ? 0 : parseFloat(e.target.value);
+                      if (!isNaN(num)) setData(prev => ({ ...prev, weekOmzet: num }));
+                    }}
+                    className="text-center font-mono text-sm font-bold"
+                    placeholder={formatCurrency(Object.values(data.days).reduce((s, d) => s + d.omzet, 0))}
+                  />
+                </td>
                 <td className="px-3 py-3 text-center font-mono text-sm">{totals.klanten}</td>
                 <td className="px-3 py-3 text-center font-mono text-sm">{formatCurrency(totals.besteding)}</td>
               </tr>

@@ -29,12 +29,13 @@ const Omzet = () => {
     const data = [];
     for (let w = 1; w <= limit; w++) {
       const weekData = getWeekData(y, w);
-      let total = 0;
+      let sumDays = 0;
       const dayValues: Record<string, number> = {};
       for (const day of DAYS) {
         dayValues[day] = weekData.days[day].omzet;
-        total += weekData.days[day].omzet;
+        sumDays += weekData.days[day].omzet;
       }
+      const total = (weekData.weekOmzet && weekData.weekOmzet > 0) ? weekData.weekOmzet : sumDays;
       data.push({ week: w, ...dayValues, total });
     }
     return data;

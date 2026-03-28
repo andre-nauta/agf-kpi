@@ -32,7 +32,7 @@ export function parseExcelData(
         cells.length = 0;
         cells.push(...altCells);
       } else {
-        errors.push(`Regel ${i + 1}: Verwacht 12 waarden (6 dagen × 2), maar ${cells.length} gevonden.`);
+        errors.push(`Regel ${i + 1}: Verwacht 12+ waarden (6 dagen × 2, optioneel weekomzet), maar ${cells.length} gevonden.`);
         continue;
       }
     }
@@ -65,6 +65,15 @@ export function parseExcelData(
         omzet: isNaN(omzet) ? 0 : omzet,
         klanten: isNaN(klanten) ? 0 : klanten,
       };
+    }
+
+    // Optional 13th value: weekOmzet (×1000)
+    if (cells.length >= 13 && cells[12]?.toLowerCase() !== 'x') {
+      const weekOmzetStr = cells[12]?.replace(',', '.') || '0';
+      const weekOmzet = parseFloat(weekOmzetStr) * 1000;
+      if (!isNaN(weekOmzet) && weekOmzet > 0) {
+        weekData.weekOmzet = weekOmzet;
+      }
     }
 
     weeks.push(weekData);
