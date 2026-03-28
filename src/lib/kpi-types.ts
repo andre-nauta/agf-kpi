@@ -19,6 +19,7 @@ export interface WeekData {
   year: number;
   week: number; // 1-53
   days: Record<Day, DayData>;
+  weekOmzet?: number; // Manually entered week total (overrides sum of days)
 }
 
 export function getEmptyWeekData(year: number, week: number): WeekData {
