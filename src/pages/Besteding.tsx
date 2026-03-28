@@ -29,14 +29,15 @@ const Besteding = () => {
     const data = [];
     for (let w = 1; w <= limit; w++) {
       const weekData = getWeekData(y, w);
-      let totalOmzet = 0, totalKlanten = 0;
+      let sumOmzet = 0, totalKlanten = 0;
       const dayValues: Record<string, number> = {};
       for (const day of DAYS) {
         const besteding = calcBesteding(weekData.days[day].omzet, weekData.days[day].klanten);
         dayValues[day] = Math.round(besteding * 100) / 100;
-        totalOmzet += weekData.days[day].omzet;
+        sumOmzet += weekData.days[day].omzet;
         totalKlanten += weekData.days[day].klanten;
       }
+      const totalOmzet = (weekData.weekOmzet && weekData.weekOmzet > 0) ? weekData.weekOmzet : sumOmzet;
       const totalBesteding = calcBesteding(totalOmzet, totalKlanten);
       data.push({ week: w, ...dayValues, total: Math.round(totalBesteding * 100) / 100 });
     }
