@@ -67,6 +67,15 @@ export function parseExcelData(
       };
     }
 
+    // Optional 13th value: weekOmzet (×1000)
+    if (cells.length >= 13 && cells[12]?.toLowerCase() !== 'x') {
+      const weekOmzetStr = cells[12]?.replace(',', '.') || '0';
+      const weekOmzet = parseFloat(weekOmzetStr) * 1000;
+      if (!isNaN(weekOmzet) && weekOmzet > 0) {
+        weekData.weekOmzet = weekOmzet;
+      }
+    }
+
     weeks.push(weekData);
     weekNum++;
   }
