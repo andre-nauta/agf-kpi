@@ -1,0 +1,76 @@
+import { WeekData } from './kpi-types';
+
+const STORAGE_KEY = 'kpi-data';
+const FILENAME_KEY = 'kpi-filename';
+
+/** Get the currently loaded filename */
+export function getLoadedFilename(): string | null {
+  return localStorage.getItem(FILENAME_KEY);
+}
+
+/** Check if a data file is currently loaded */
+export function hasLoadedFile(): boolean {
+  return !!localStorage.getItem(FILENAME_KEY);
+}
+
+/** Open a JSON file from disk and load into localStorage */
+export function openFile(): Promise<{ filename: string; weekCount: number }> {
+  return new Promise((resolve, reject) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) { reject(new Error('Geen bestand geselecteerd')); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const text = reader.result as string;
+          const parsed = JSON.parse(text) as Record<string, WeekData>;
+          if (typeof parsed !== 'object' || Array.isArray(parsed)) {
+            throw new Error('Ongeldig formaat');
+          }
+          localStorage.setItem(STORAGE_KEY, text);
+          localStorage.setItem(FILENAME_KEY, file.name);
+          resolve({ filename: file.name, weekCount: Object.keys(parsed).length });
+        } catch {
+          reject(new Error('Ongeldig JSON-bestand'));
+        }
+      };
+      reader.onerror = () => reject(new Error('Kan bestand niet lezen'));
+      reader.readAsText(file);
+    };
+    input.click();
+  });
+}
+
+/** Save current data to a downloadable JSON file */
+export function saveFile(filename?: string): void {
+  const raw = localStorage.getItem(STORAGE_KEY) || '{}';
+  const name = filename || localStorage.getItem(FILENAME_KEY) || `agf-data-${new Date().toISOString().slice(0, 10)}.json`;
+  const blob = new Blob([raw], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Save as new file (prompts different name) */
+export function saveFileAs(): void {
+  const defaultName = `agf-data-${new Date().toISOString().slice(0, 10)}.json`;
+  saveFile(defaultName);
+}
+
+/** Close the current file (clear data) */
+export function closeFile(): void {
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(FILENAME_KEY);
+}
+
+/** Create a new empty data file */
+export function newFile(): void {
+  localStorage.setItem(STORAGE_KEY, '{}');
+  localStorage.setItem(FILENAME_KEY, `agf-data-${new Date().toISOString().slice(0, 10)}.json`);
+}
