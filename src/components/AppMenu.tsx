@@ -1,43 +1,35 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { Menu, PenLine, CalendarDays, Upload as UploadIcon, Download, Upload, GitCompareArrows } from 'lucide-react';
-import { exportAllData, importAllData } from '@/lib/kpi-storage';
+import { Menu, PenLine, CalendarDays, Upload as UploadIcon, Download, Save, FolderOpen, FilePlus, GitCompareArrows } from 'lucide-react';
+import { openFile, saveFile, saveFileAs, newFile, getLoadedFilename } from '@/lib/kpi-file';
 import { toast } from 'sonner';
 
 export function AppMenu() {
-  const handleExport = () => {
-    const json = exportAllData();
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `agf-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success('Backup gedownload!');
+  const handleOpen = async () => {
+    try {
+      const { filename, weekCount } = await openFile();
+      toast.success(`"${filename}" geopend (${weekCount} weken). Pagina wordt herladen...`);
+      setTimeout(() => window.location.reload(), 800);
+    } catch (err: any) {
+      toast.error(err?.message || 'Kan bestand niet openen');
+    }
   };
 
-  const handleImport = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json';
-    input.onchange = (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const count = importAllData(reader.result as string);
-          toast.success(`${count} weken geïmporteerd! Pagina wordt herladen...`);
-          setTimeout(() => window.location.reload(), 1000);
-        } catch {
-          toast.error('Ongeldig backup-bestand.');
-        }
-      };
-      reader.readAsText(file);
-    };
-    input.click();
+  const handleSave = () => {
+    saveFile();
+    toast.success('Bestand opgeslagen!');
+  };
+
+  const handleSaveAs = () => {
+    saveFileAs();
+    toast.success('Bestand opgeslagen!');
+  };
+
+  const handleNew = () => {
+    newFile();
+    toast.success('Nieuw bestand aangemaakt. Pagina wordt herladen...');
+    setTimeout(() => window.location.reload(), 800);
   };
 
   return (
@@ -47,7 +39,20 @@ export function AppMenu() {
           <Menu className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48">
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuItem onClick={handleNew} className="flex items-center gap-2">
+          <FilePlus className="h-3.5 w-3.5" /> Nieuw bestand
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={handleOpen} className="flex items-center gap-2">
+          <FolderOpen className="h-3.5 w-3.5" /> Bestand openen
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={handleSave} className="flex items-center gap-2">
+          <Save className="h-3.5 w-3.5" /> Opslaan
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={handleSaveAs} className="flex items-center gap-2">
+          <Download className="h-3.5 w-3.5" /> Opslaan als…
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link to="/periodes" className="flex items-center gap-2">
             <CalendarDays className="h-3.5 w-3.5" /> Periodes
@@ -66,14 +71,8 @@ export function AppMenu() {
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to="/import" className="flex items-center gap-2">
-            <UploadIcon className="h-3.5 w-3.5" /> Import
+            <UploadIcon className="h-3.5 w-3.5" /> Import (Excel)
           </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={handleExport} className="flex items-center gap-2">
-          <Download className="h-3.5 w-3.5" /> Backup downloaden
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={handleImport} className="flex items-center gap-2">
-          <Upload className="h-3.5 w-3.5" /> Backup inladen
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
