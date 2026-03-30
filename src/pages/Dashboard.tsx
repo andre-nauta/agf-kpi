@@ -155,10 +155,14 @@ const Dashboard = () => {
   const omzetYRange = useMemo(() => calcYRange(comparisonChartData.flatMap(d => [d.omzet, d.omzetVJ]), 1000, 2000), [comparisonChartData]);
   const klantenYRange = useMemo(() => calcYRange(comparisonChartData.flatMap(d => [d.klanten, d.klantenVJ]), 100, 200), [comparisonChartData]);
   const bestedingYRange = useMemo(() => calcYRange(comparisonChartData.flatMap(d => [d.besteding, d.bestedingVJ]), 1, 2), [comparisonChartData]);
+  const dervingEuroYRange = useMemo(() => calcYRange(comparisonChartData.flatMap(d => [d.dervingEuro, d.dervingEuroVJ]), 100, 200), [comparisonChartData]);
+  const dervingPctYRange = useMemo(() => calcYRange(comparisonChartData.flatMap(d => [d.dervingPct, d.dervingPctVJ]), 0.5, 1), [comparisonChartData]);
 
   const [omzetYDomain, setOmzetYDomain] = useState<[number, number] | null>(null);
   const [klantenYDomain, setKlantenYDomain] = useState<[number, number] | null>(null);
   const [bestedingYDomain, setBestedingYDomain] = useState<[number, number] | null>(null);
+  const [dervingEuroYDomain, setDervingEuroYDomain] = useState<[number, number] | null>(null);
+  const [dervingPctYDomain, setDervingPctYDomain] = useState<[number, number] | null>(null);
   // Generate 6 nice round tick values between min and max
   const niceTicks = (min: number, max: number, count = 6): number[] => {
     const range = max - min;
