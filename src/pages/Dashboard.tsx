@@ -210,14 +210,14 @@ const Dashboard = () => {
 
   // Sparkline data: last 8 weeks
   const sparklineData = useMemo(() => {
-    const weeks: { omzet: number; klanten: number; besteding: number }[] = [];
+    const weeks: { omzet: number; klanten: number; besteding: number; dervingEuro: number; dervingPct: number }[] = [];
     for (let w = Math.max(1, currentWeek - 7); w <= currentWeek; w++) {
       const found = yearData.find(yd => yd.week === w);
       if (found) {
         const t = weekTotals(found);
-        weeks.push({ omzet: t.omzet, klanten: t.klanten, besteding: t.besteding });
+        weeks.push({ omzet: t.omzet, klanten: t.klanten, besteding: t.besteding, dervingEuro: t.dervingEuro, dervingPct: t.dervingPercentage });
       } else {
-        weeks.push({ omzet: 0, klanten: 0, besteding: 0 });
+        weeks.push({ omzet: 0, klanten: 0, besteding: 0, dervingEuro: 0, dervingPct: 0 });
       }
     }
     return weeks;
