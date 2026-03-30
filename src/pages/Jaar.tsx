@@ -46,17 +46,25 @@ const Jaar = () => {
   }, [year, maxWeeks]);
 
   const totals = useMemo(() => {
-    const t = { prevOmzet: 0, currOmzet: 0, prevKlanten: 0, currKlanten: 0 };
+    const t = { prevOmzet: 0, currOmzet: 0, prevKlanten: 0, currKlanten: 0, prevDervingEuro: 0, currDervingEuro: 0, prevDervingPctSum: 0, currDervingPctSum: 0, prevDervingPctCount: 0, currDervingPctCount: 0 };
     for (const r of rows) {
       t.prevOmzet += r.prevOmzet;
       t.currOmzet += r.currOmzet;
       t.prevKlanten += r.prevKlanten;
       t.currKlanten += r.currKlanten;
+      t.prevDervingEuro += r.prevDervingEuro;
+      t.currDervingEuro += r.currDervingEuro;
+      if (r.prevDervingPct > 0) { t.prevDervingPctSum += r.prevDervingPct; t.prevDervingPctCount++; }
+      if (r.currDervingPct > 0) { t.currDervingPctSum += r.currDervingPct; t.currDervingPctCount++; }
     }
     return {
       ...t,
       prevBesteding: calcBesteding(t.prevOmzet, t.prevKlanten),
       currBesteding: calcBesteding(t.currOmzet, t.currKlanten),
+      prevDervingEuro: t.prevDervingEuro,
+      currDervingEuro: t.currDervingEuro,
+      prevDervingPct: t.prevDervingPctCount > 0 ? t.prevDervingPctSum / t.prevDervingPctCount : 0,
+      currDervingPct: t.currDervingPctCount > 0 ? t.currDervingPctSum / t.currDervingPctCount : 0,
     };
   }, [rows]);
 
