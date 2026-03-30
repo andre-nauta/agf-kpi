@@ -25,16 +25,24 @@ const Dashboard = () => {
 
   // YTD: all weeks 1..selectedWeek
   const ytdData = useMemo(() => {
-    let totalOmzet = 0, totalKlanten = 0;
+    let totalOmzet = 0, totalKlanten = 0, totalDervingEuro = 0, totalDervingPctSum = 0, dervingPctCount = 0;
     for (let w = 1; w <= currentWeek; w++) {
       const found = yearData.find(yd => yd.week === w);
       if (found) {
         const t = weekTotals(found);
         totalOmzet += t.omzet;
         totalKlanten += t.klanten;
+        totalDervingEuro += t.dervingEuro;
+        if (t.dervingPercentage > 0) { totalDervingPctSum += t.dervingPercentage; dervingPctCount++; }
       }
     }
-    return { omzet: totalOmzet, klanten: totalKlanten, besteding: totalKlanten > 0 ? totalOmzet / totalKlanten : 0, count: currentWeek };
+    return {
+      omzet: totalOmzet, klanten: totalKlanten,
+      besteding: totalKlanten > 0 ? totalOmzet / totalKlanten : 0,
+      dervingEuro: totalDervingEuro,
+      dervingPercentage: dervingPctCount > 0 ? totalDervingPctSum / dervingPctCount : 0,
+      count: currentWeek,
+    };
   }, [yearData, currentWeek]);
 
   // Previous year same weeks (1..selectedWeek)
