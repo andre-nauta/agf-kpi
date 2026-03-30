@@ -96,8 +96,8 @@ const Dashboard = () => {
       const w = i + 1;
       const curr = currentMap.get(w);
       const prev = prevMap.get(w);
-      const ct = curr ? weekTotals(curr) : { omzet: 0, klanten: 0, besteding: 0 };
-      const pt = prev ? weekTotals(prev) : { omzet: 0, klanten: 0, besteding: 0 };
+      const ct = curr ? weekTotals(curr) : { omzet: 0, klanten: 0, besteding: 0, dervingEuro: 0, dervingPercentage: 0 };
+      const pt = prev ? weekTotals(prev) : { omzet: 0, klanten: 0, besteding: 0, dervingEuro: 0, dervingPercentage: 0 };
 
       const dayBreakdown: Record<string, number> = {};
       const dayBreakdownKlanten: Record<string, number> = {};
@@ -111,9 +111,13 @@ const Dashboard = () => {
         omzet: ct.omzet || null,
         klanten: ct.klanten || null,
         besteding: ct.besteding || null,
+        dervingEuro: ct.dervingEuro || null,
+        dervingPct: ct.dervingPercentage || null,
         omzetVJ: pt.omzet || null,
         klantenVJ: pt.klanten || null,
         bestedingVJ: pt.besteding || null,
+        dervingEuroVJ: pt.dervingEuro || null,
+        dervingPctVJ: pt.dervingPercentage || null,
         ...dayBreakdown,
         ...dayBreakdownKlanten,
       };
