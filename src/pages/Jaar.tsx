@@ -162,7 +162,9 @@ const Jaar = () => {
             <TabsList className="flex-1">
               <TabsTrigger value="omzet" className="flex-1"><Euro className="h-3.5 w-3.5 mr-1" />Omzet</TabsTrigger>
               <TabsTrigger value="klanten" className="flex-1"><Users className="h-3.5 w-3.5 mr-1" />Klanten</TabsTrigger>
-              <TabsTrigger value="besteding" className="flex-1"><ShoppingCart className="h-3.5 w-3.5 mr-1" />Besteding</TabsTrigger>
+              <TabsTrigger value="besteding" className="flex-1"><ShoppingCart className="h-3.5 w-3.5 mr-1" />Best.</TabsTrigger>
+              <TabsTrigger value="dervingEuro" className="flex-1"><AlertTriangle className="h-3.5 w-3.5 mr-1" />Derv.€</TabsTrigger>
+              <TabsTrigger value="dervingPct" className="flex-1"><Percent className="h-3.5 w-3.5 mr-1" />Derv.%</TabsTrigger>
             </TabsList>
             <div className="flex items-center gap-0.5">
               <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setYear(y => y - 1)}>
