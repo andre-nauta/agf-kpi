@@ -24,6 +24,8 @@ const Jaar = () => {
       prevOmzet: number; currOmzet: number;
       prevKlanten: number; currKlanten: number;
       prevBesteding: number; currBesteding: number;
+      prevDervingEuro: number; currDervingEuro: number;
+      prevDervingPct: number; currDervingPct: number;
     }> = [];
 
     for (let w = 1; w <= maxWeeks; w++) {
@@ -36,6 +38,8 @@ const Jaar = () => {
         prevOmzet: pt.omzet, currOmzet: ct.omzet,
         prevKlanten: pt.klanten, currKlanten: ct.klanten,
         prevBesteding: pt.besteding, currBesteding: ct.besteding,
+        prevDervingEuro: pt.dervingEuro, currDervingEuro: ct.dervingEuro,
+        prevDervingPct: pt.dervingPercentage, currDervingPct: ct.dervingPercentage,
       });
     }
     return result;
