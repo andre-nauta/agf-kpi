@@ -380,6 +380,85 @@ const Dashboard = () => {
               </Card>
             ))}
           </div>
+
+          {/* Derving KPI Cards */}
+          <div className="grid grid-cols-2 gap-3">
+            {/* Derving € */}
+            <Card className="relative overflow-hidden">
+              <CardContent className="p-3">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Derving €</p>
+                  <TrendIcon trend={dervingEuroTrend} inverted />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-lg font-bold leading-tight">€{Math.round(currentTotals.dervingEuro).toLocaleString('nl-NL')}</p>
+                  <span className="text-[9px] text-muted-foreground">W{currentWeek}</span>
+                </div>
+                <div className="w-full h-10 mt-2">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={sparklineData.map(d => ({ v: d.dervingEuro }))} margin={{ top: 2, right: 0, left: 0, bottom: 2 }}>
+                      <defs>
+                        <linearGradient id="spark-dervingEuro" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={dervingTrendColors[dervingEuroTrend]} stopOpacity={0.3} />
+                          <stop offset="100%" stopColor={dervingTrendColors[dervingEuroTrend]} stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <YAxis domain={['dataMin', 'dataMax']} hide />
+                      <Area type="monotone" dataKey="v" stroke={dervingTrendColors[dervingEuroTrend]} strokeWidth={1.5} fill="url(#spark-dervingEuro)" dot={false} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="mt-2 space-y-1 border-t pt-2">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[10px] text-muted-foreground">Gem.</span>
+                    <span className="text-xs font-semibold">€{Math.round(avgDervingEuro).toLocaleString('nl-NL')}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-[10px] text-muted-foreground">YTD</span>
+                    <span className="text-xs font-semibold">€{Math.round(ytdData.dervingEuro).toLocaleString('nl-NL')}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Derving % */}
+            <Card className="relative overflow-hidden">
+              <CardContent className="p-3">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Derving %</p>
+                  <TrendIcon trend={dervingPctTrend} inverted />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-lg font-bold leading-tight">{currentTotals.dervingPercentage.toFixed(2)}%</p>
+                  <span className="text-[9px] text-muted-foreground">W{currentWeek}</span>
+                </div>
+                <div className="w-full h-10 mt-2">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={sparklineData.map(d => ({ v: d.dervingPct }))} margin={{ top: 2, right: 0, left: 0, bottom: 2 }}>
+                      <defs>
+                        <linearGradient id="spark-dervingPct" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={dervingTrendColors[dervingPctTrend]} stopOpacity={0.3} />
+                          <stop offset="100%" stopColor={dervingTrendColors[dervingPctTrend]} stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <YAxis domain={['dataMin', 'dataMax']} hide />
+                      <Area type="monotone" dataKey="v" stroke={dervingTrendColors[dervingPctTrend]} strokeWidth={1.5} fill="url(#spark-dervingPct)" dot={false} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="mt-2 space-y-1 border-t pt-2">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[10px] text-muted-foreground">Cum.</span>
+                    <span className={`text-xs font-semibold ${ytdData.dervingPercentage <= 2 ? 'text-accent' : 'text-destructive'}`}>{ytdData.dervingPercentage.toFixed(2)}%</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-[10px] text-muted-foreground">Doel</span>
+                    <span className="text-xs text-muted-foreground">2,00%</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </div>
 
         {/* Charts */}
