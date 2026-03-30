@@ -767,6 +767,76 @@ const Dashboard = () => {
                 </CardContent>
               </Card>
             </div>
+
+            <div className="grid grid-cols-1 gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Derving €: {year} vs {year - 1}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={comparisonChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                      <XAxis dataKey="name" fontSize={10} interval={3} />
+                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={effectiveDervingEuroDomain} allowDataOverflow={true} ticks={dervingEuroTicks} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => `€${Math.round(v).toLocaleString('nl-NL')}`} />
+                      <Legend />
+                      <Line type="linear" dataKey="dervingEuro" stroke="hsl(0 70% 50%)" strokeWidth={2} dot={false} name={`${year}`} connectNulls={false} />
+                      <Line type="linear" dataKey="dervingEuroVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} dot={false} name={`${year - 1}`} connectNulls={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                  <div className="mt-4 px-2 space-y-1">
+                    <div className="flex justify-between text-[10px] text-muted-foreground">
+                      <span>€{Math.round(effectiveDervingEuroDomain[0])}</span>
+                      <span>Y-as bereik</span>
+                      <span>€{Math.round(effectiveDervingEuroDomain[1])}</span>
+                    </div>
+                    <Slider
+                      min={dervingEuroYRange.min}
+                      max={dervingEuroYRange.max}
+                      step={50}
+                      value={[effectiveDervingEuroDomain[0], effectiveDervingEuroDomain[1]]}
+                      onValueChange={(val) => setDervingEuroYDomain([val[0], val[1]])}
+                      minStepsBetweenThumbs={1}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Derving %: {year} vs {year - 1}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={comparisonChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                      <XAxis dataKey="name" fontSize={10} interval={3} />
+                      <YAxis fontSize={12} tickFormatter={v => `${v}%`} domain={effectiveDervingPctDomain} allowDataOverflow={true} ticks={dervingPctTicks} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => `${v.toFixed(2)}%`} />
+                      <Legend />
+                      <Line type="linear" dataKey="dervingPct" stroke="hsl(25 90% 50%)" strokeWidth={2} dot={false} name={`${year}`} connectNulls={false} />
+                      <Line type="linear" dataKey="dervingPctVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} dot={false} name={`${year - 1}`} connectNulls={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                  <div className="mt-4 px-2 space-y-1">
+                    <div className="flex justify-between text-[10px] text-muted-foreground">
+                      <span>{effectiveDervingPctDomain[0].toFixed(2)}%</span>
+                      <span>Y-as bereik</span>
+                      <span>{effectiveDervingPctDomain[1].toFixed(2)}%</span>
+                    </div>
+                    <Slider
+                      min={dervingPctYRange.min}
+                      max={dervingPctYRange.max}
+                      step={0.1}
+                      value={[effectiveDervingPctDomain[0], effectiveDervingPctDomain[1]]}
+                      onValueChange={(val) => setDervingPctYDomain([val[0], val[1]])}
+                      minStepsBetweenThumbs={1}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
         </Tabs>
       </main>
