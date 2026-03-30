@@ -182,10 +182,14 @@ const Dashboard = () => {
   const effectiveOmzetDomain = omzetYDomain ?? [omzetYRange.min, omzetYRange.max];
   const effectiveKlantenDomain = klantenYDomain ?? [klantenYRange.min, klantenYRange.max];
   const effectiveBestedingDomain = bestedingYDomain ?? [bestedingYRange.min, bestedingYRange.max];
+  const effectiveDervingEuroDomain = dervingEuroYDomain ?? [dervingEuroYRange.min, dervingEuroYRange.max];
+  const effectiveDervingPctDomain = dervingPctYDomain ?? [dervingPctYRange.min, dervingPctYRange.max];
 
   const omzetTicks = niceTicks(effectiveOmzetDomain[0], effectiveOmzetDomain[1]);
   const klantenTicks = niceTicks(effectiveKlantenDomain[0], effectiveKlantenDomain[1]);
   const bestedingTicks = niceTicks(effectiveBestedingDomain[0], effectiveBestedingDomain[1]);
+  const dervingEuroTicks = niceTicks(effectiveDervingEuroDomain[0], effectiveDervingEuroDomain[1]);
+  const dervingPctTicks = niceTicks(effectiveDervingPctDomain[0], effectiveDervingPctDomain[1]);
 
   const DAY_COLORS: Record<string, string> = {
     maandag: 'hsl(220 70% 45%)',
