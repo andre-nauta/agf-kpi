@@ -623,6 +623,43 @@ const Dashboard = () => {
                 </CardContent>
               </Card>
             </div>
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Derving € per week — {year}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={weeklyChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                      <XAxis dataKey="name" fontSize={10} interval={3} />
+                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => `€${Math.round(v).toLocaleString('nl-NL')}`} />
+                      <Line type="linear" dataKey="dervingEuro" stroke="hsl(0 70% 50%)" strokeWidth={2} dot={{ r: 3 }} name="Derving €" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Derving % per week — {year}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={weeklyChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                      <XAxis dataKey="name" fontSize={10} interval={3} />
+                      <YAxis fontSize={12} tickFormatter={v => `${v}%`} domain={['auto', 'auto']} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => `${v.toFixed(2)}%`} />
+                      <Line type="linear" dataKey="dervingPct" stroke="hsl(25 90% 50%)" strokeWidth={2} dot={{ r: 3 }} name="Derving %" />
+                      <Line type="linear" dataKey={() => 2} stroke="hsl(0 0% 70%)" strokeWidth={1} strokeDasharray="5 5" dot={false} name="Doel 2%" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
 
           {/* Year comparison */}
