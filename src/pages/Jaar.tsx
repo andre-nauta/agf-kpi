@@ -179,6 +179,8 @@ const Jaar = () => {
           <TabsContent value="omzet">{renderTable('omzet')}</TabsContent>
           <TabsContent value="klanten">{renderTable('klanten')}</TabsContent>
           <TabsContent value="besteding">{renderTable('besteding')}</TabsContent>
+          <TabsContent value="dervingEuro">{renderTable('dervingEuro')}</TabsContent>
+          <TabsContent value="dervingPct">{renderTable('dervingPct')}</TabsContent>
         </Tabs>
       </main>
     </div>
