@@ -237,17 +237,24 @@ const Dashboard = () => {
   const omzetTrend = getTrend(sparklineData.map(d => d.omzet));
   const klantenTrend = getTrend(sparklineData.map(d => d.klanten));
   const bestedingTrend = getTrend(sparklineData.map(d => d.besteding));
+  const dervingEuroTrend = getTrend(sparklineData.map(d => d.dervingEuro));
+  const dervingPctTrend = getTrend(sparklineData.map(d => d.dervingPct));
 
   const avgOmzet = ytdData.count > 0 ? ytdData.omzet / ytdData.count : 0;
   const avgKlanten = ytdData.count > 0 ? ytdData.klanten / ytdData.count : 0;
   const avgOmzetPrev = ytdData.count > 0 ? ytdPrev.omzet / ytdData.count : 0;
   const avgKlantenPrev = ytdData.count > 0 ? ytdPrev.klanten / ytdData.count : 0;
+  const avgDervingEuro = ytdData.count > 0 ? ytdData.dervingEuro / ytdData.count : 0;
+  const avgDervingEuroPrev = ytdData.count > 0 ? ytdPrev.dervingEuro / ytdData.count : 0;
 
   const trendColors = { up: 'hsl(160 60% 42%)', down: 'hsl(350 65% 55%)', flat: 'hsl(220 10% 60%)' };
-  const TrendIcon = ({ trend }: { trend: 'up' | 'down' | 'flat' }) => {
-    if (trend === 'up') return <TrendingUp className="h-3 w-3" style={{ color: trendColors.up }} />;
-    if (trend === 'down') return <TrendingDown className="h-3 w-3" style={{ color: trendColors.down }} />;
-    return <Minus className="h-3 w-3" style={{ color: trendColors.flat }} />;
+  // For derving: lower is better, so invert trend colors
+  const dervingTrendColors = { up: 'hsl(350 65% 55%)', down: 'hsl(160 60% 42%)', flat: 'hsl(220 10% 60%)' };
+  const TrendIcon = ({ trend, inverted }: { trend: 'up' | 'down' | 'flat'; inverted?: boolean }) => {
+    const colors = inverted ? dervingTrendColors : trendColors;
+    if (trend === 'up') return <TrendingUp className="h-3 w-3" style={{ color: colors.up }} />;
+    if (trend === 'down') return <TrendingDown className="h-3 w-3" style={{ color: colors.down }} />;
+    return <Minus className="h-3 w-3" style={{ color: colors.flat }} />;
   };
 
   const kpiCards = [
