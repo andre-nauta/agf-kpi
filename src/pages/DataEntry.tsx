@@ -158,6 +158,43 @@ const DataEntry = () => {
             </tbody>
           </table>
         </div>
+
+        {/* Derving inputs */}
+        <div className="mt-6 rounded-xl bg-card shadow-sm p-4">
+          <h3 className="text-sm font-semibold mb-3 text-muted-foreground">Derving</h3>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Derving (€)</label>
+              <Input
+                type="number"
+                min="0"
+                step="1"
+                value={data.dervingEuro || ''}
+                onChange={e => {
+                  const num = e.target.value === '' ? 0 : parseInt(e.target.value, 10);
+                  if (!isNaN(num)) setData(prev => ({ ...prev, dervingEuro: num }));
+                }}
+                className="text-center font-mono text-sm"
+                placeholder="0"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Derving (%)</label>
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                value={data.dervingPercentage || ''}
+                onChange={e => {
+                  const num = e.target.value === '' ? 0 : parseFloat(e.target.value);
+                  if (!isNaN(num)) setData(prev => ({ ...prev, dervingPercentage: num }));
+                }}
+                className="text-center font-mono text-sm"
+                placeholder="0.00"
+              />
+            </div>
+          </div>
+        </div>
       </main>
     </div>
   );

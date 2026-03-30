@@ -76,6 +76,23 @@ export function parseExcelData(
       }
     }
 
+    // Optional 14th value: dervingEuro
+    if (cells.length >= 14 && cells[13]?.toLowerCase() !== 'x') {
+      const dervingEuro = parseInt(cells[13] || '0', 10);
+      if (!isNaN(dervingEuro) && dervingEuro > 0) {
+        weekData.dervingEuro = dervingEuro;
+      }
+    }
+
+    // Optional 15th value: dervingPercentage
+    if (cells.length >= 15 && cells[14]?.toLowerCase() !== 'x') {
+      const dervingPctStr = cells[14]?.replace(',', '.') || '0';
+      const dervingPct = parseFloat(dervingPctStr);
+      if (!isNaN(dervingPct) && dervingPct > 0) {
+        weekData.dervingPercentage = dervingPct;
+      }
+    }
+
     weeks.push(weekData);
     weekNum++;
   }

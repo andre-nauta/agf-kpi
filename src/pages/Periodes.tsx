@@ -21,13 +21,22 @@ function calcPeriodTotals(year: number, period: number) {
   const weeks = getPeriodWeeks(period);
   let omzet = 0;
   let klanten = 0;
+  let dervingEuro = 0;
+  let dervingPctSum = 0;
+  let dervingPctCount = 0;
   for (const w of weeks) {
     const data = getWeekData(year, w);
     const t = weekTotals(data);
     omzet += t.omzet;
     klanten += t.klanten;
+    dervingEuro += t.dervingEuro;
+    if (t.dervingPercentage > 0) { dervingPctSum += t.dervingPercentage; dervingPctCount++; }
   }
-  return { omzet, klanten, besteding: klanten > 0 ? omzet / klanten : 0 };
+  return {
+    omzet, klanten, besteding: klanten > 0 ? omzet / klanten : 0,
+    dervingEuro,
+    dervingPct: dervingPctCount > 0 ? dervingPctSum / dervingPctCount : 0,
+  };
 }
 
 const Periodes = () => {

@@ -6,9 +6,9 @@ import { AppMenu } from '@/components/AppMenu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, Euro, Users, ShoppingCart } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Euro, Users, ShoppingCart, AlertTriangle, Percent } from 'lucide-react';
 
-type KpiType = 'omzet' | 'klanten' | 'besteding';
+type KpiType = 'omzet' | 'klanten' | 'besteding' | 'dervingEuro' | 'dervingPct';
 
 const Jaar = () => {
   const now = new Date();
@@ -24,6 +24,8 @@ const Jaar = () => {
       prevOmzet: number; currOmzet: number;
       prevKlanten: number; currKlanten: number;
       prevBesteding: number; currBesteding: number;
+      prevDervingEuro: number; currDervingEuro: number;
+      prevDervingPct: number; currDervingPct: number;
     }> = [];
 
     for (let w = 1; w <= maxWeeks; w++) {
@@ -36,41 +38,57 @@ const Jaar = () => {
         prevOmzet: pt.omzet, currOmzet: ct.omzet,
         prevKlanten: pt.klanten, currKlanten: ct.klanten,
         prevBesteding: pt.besteding, currBesteding: ct.besteding,
+        prevDervingEuro: pt.dervingEuro, currDervingEuro: ct.dervingEuro,
+        prevDervingPct: pt.dervingPercentage, currDervingPct: ct.dervingPercentage,
       });
     }
     return result;
   }, [year, maxWeeks]);
 
   const totals = useMemo(() => {
-    const t = { prevOmzet: 0, currOmzet: 0, prevKlanten: 0, currKlanten: 0 };
+    const t = { prevOmzet: 0, currOmzet: 0, prevKlanten: 0, currKlanten: 0, prevDervingEuro: 0, currDervingEuro: 0, prevDervingPctSum: 0, currDervingPctSum: 0, prevDervingPctCount: 0, currDervingPctCount: 0 };
     for (const r of rows) {
       t.prevOmzet += r.prevOmzet;
       t.currOmzet += r.currOmzet;
       t.prevKlanten += r.prevKlanten;
       t.currKlanten += r.currKlanten;
+      t.prevDervingEuro += r.prevDervingEuro;
+      t.currDervingEuro += r.currDervingEuro;
+      if (r.prevDervingPct > 0) { t.prevDervingPctSum += r.prevDervingPct; t.prevDervingPctCount++; }
+      if (r.currDervingPct > 0) { t.currDervingPctSum += r.currDervingPct; t.currDervingPctCount++; }
     }
     return {
       ...t,
       prevBesteding: calcBesteding(t.prevOmzet, t.prevKlanten),
       currBesteding: calcBesteding(t.currOmzet, t.currKlanten),
+      prevDervingEuro: t.prevDervingEuro,
+      currDervingEuro: t.currDervingEuro,
+      prevDervingPct: t.prevDervingPctCount > 0 ? t.prevDervingPctSum / t.prevDervingPctCount : 0,
+      currDervingPct: t.currDervingPctCount > 0 ? t.currDervingPctSum / t.currDervingPctCount : 0,
     };
   }, [rows]);
 
   const fmt = (v: number, type: KpiType) => {
     if (type === 'besteding') return `€${v.toFixed(2)}`;
     if (type === 'omzet') return `€${v.toLocaleString('nl-NL', { minimumFractionDigits: 0 })}`;
+    if (type === 'dervingEuro') return `€${Math.round(v).toLocaleString('nl-NL')}`;
+    if (type === 'dervingPct') return `${v.toFixed(2)}%`;
     return v.toLocaleString('nl-NL');
   };
 
   const getValues = (row: typeof rows[0], type: KpiType) => {
     if (type === 'omzet') return { prev: row.prevOmzet, curr: row.currOmzet };
     if (type === 'klanten') return { prev: row.prevKlanten, curr: row.currKlanten };
+    if (type === 'dervingEuro') return { prev: row.prevDervingEuro, curr: row.currDervingEuro };
+    if (type === 'dervingPct') return { prev: row.prevDervingPct, curr: row.currDervingPct };
     return { prev: row.prevBesteding, curr: row.currBesteding };
   };
 
   const getTotals = (type: KpiType) => {
     if (type === 'omzet') return { prev: totals.prevOmzet, curr: totals.currOmzet };
     if (type === 'klanten') return { prev: totals.prevKlanten, curr: totals.currKlanten };
+    if (type === 'dervingEuro') return { prev: totals.prevDervingEuro, curr: totals.currDervingEuro };
+    if (type === 'dervingPct') return { prev: totals.prevDervingPct, curr: totals.currDervingPct };
     return { prev: totals.prevBesteding, curr: totals.currBesteding };
   };
 
@@ -144,7 +162,9 @@ const Jaar = () => {
             <TabsList className="flex-1">
               <TabsTrigger value="omzet" className="flex-1"><Euro className="h-3.5 w-3.5 mr-1" />Omzet</TabsTrigger>
               <TabsTrigger value="klanten" className="flex-1"><Users className="h-3.5 w-3.5 mr-1" />Klanten</TabsTrigger>
-              <TabsTrigger value="besteding" className="flex-1"><ShoppingCart className="h-3.5 w-3.5 mr-1" />Besteding</TabsTrigger>
+              <TabsTrigger value="besteding" className="flex-1"><ShoppingCart className="h-3.5 w-3.5 mr-1" />Best.</TabsTrigger>
+              <TabsTrigger value="dervingEuro" className="flex-1"><AlertTriangle className="h-3.5 w-3.5 mr-1" />Derv.€</TabsTrigger>
+              <TabsTrigger value="dervingPct" className="flex-1"><Percent className="h-3.5 w-3.5 mr-1" />Derv.%</TabsTrigger>
             </TabsList>
             <div className="flex items-center gap-0.5">
               <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setYear(y => y - 1)}>
@@ -159,6 +179,8 @@ const Jaar = () => {
           <TabsContent value="omzet">{renderTable('omzet')}</TabsContent>
           <TabsContent value="klanten">{renderTable('klanten')}</TabsContent>
           <TabsContent value="besteding">{renderTable('besteding')}</TabsContent>
+          <TabsContent value="dervingEuro">{renderTable('dervingEuro')}</TabsContent>
+          <TabsContent value="dervingPct">{renderTable('dervingPct')}</TabsContent>
         </Tabs>
       </main>
     </div>

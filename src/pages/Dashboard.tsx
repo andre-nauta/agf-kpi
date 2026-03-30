@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, AreaChart, Area } from 'recharts';
-import { Users, ShoppingCart, Euro, ChevronLeft, ChevronRight, Home, TrendingUp, TrendingDown, Minus, CalendarDays, Layers, LineChart as LineChartIcon, GitCompareArrows } from 'lucide-react';
+import { Users, ShoppingCart, Euro, ChevronLeft, ChevronRight, Home, TrendingUp, TrendingDown, Minus, CalendarDays, Layers, LineChart as LineChartIcon, GitCompareArrows, AlertTriangle, Percent } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
 import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
@@ -25,30 +25,45 @@ const Dashboard = () => {
 
   // YTD: all weeks 1..selectedWeek
   const ytdData = useMemo(() => {
-    let totalOmzet = 0, totalKlanten = 0;
+    let totalOmzet = 0, totalKlanten = 0, totalDervingEuro = 0, totalDervingPctSum = 0, dervingPctCount = 0;
     for (let w = 1; w <= currentWeek; w++) {
       const found = yearData.find(yd => yd.week === w);
       if (found) {
         const t = weekTotals(found);
         totalOmzet += t.omzet;
         totalKlanten += t.klanten;
+        totalDervingEuro += t.dervingEuro;
+        if (t.dervingPercentage > 0) { totalDervingPctSum += t.dervingPercentage; dervingPctCount++; }
       }
     }
-    return { omzet: totalOmzet, klanten: totalKlanten, besteding: totalKlanten > 0 ? totalOmzet / totalKlanten : 0, count: currentWeek };
+    return {
+      omzet: totalOmzet, klanten: totalKlanten,
+      besteding: totalKlanten > 0 ? totalOmzet / totalKlanten : 0,
+      dervingEuro: totalDervingEuro,
+      dervingPercentage: dervingPctCount > 0 ? totalDervingPctSum / dervingPctCount : 0,
+      count: currentWeek,
+    };
   }, [yearData, currentWeek]);
 
   // Previous year same weeks (1..selectedWeek)
   const ytdPrev = useMemo(() => {
-    let totalOmzet = 0, totalKlanten = 0;
+    let totalOmzet = 0, totalKlanten = 0, totalDervingEuro = 0, totalDervingPctSum = 0, dervingPctCount = 0;
     for (let w = 1; w <= currentWeek; w++) {
       const found = prevYearData.find(pw => pw.week === w);
       if (found) {
         const t = weekTotals(found);
         totalOmzet += t.omzet;
         totalKlanten += t.klanten;
+        totalDervingEuro += t.dervingEuro;
+        if (t.dervingPercentage > 0) { totalDervingPctSum += t.dervingPercentage; dervingPctCount++; }
       }
     }
-    return { omzet: totalOmzet, klanten: totalKlanten, besteding: totalKlanten > 0 ? totalOmzet / totalKlanten : 0 };
+    return {
+      omzet: totalOmzet, klanten: totalKlanten,
+      besteding: totalKlanten > 0 ? totalOmzet / totalKlanten : 0,
+      dervingEuro: totalDervingEuro,
+      dervingPercentage: dervingPctCount > 0 ? totalDervingPctSum / dervingPctCount : 0,
+    };
   }, [prevYearData, currentWeek]);
 
   const formatCurrency = (n: number) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n);
@@ -81,8 +96,8 @@ const Dashboard = () => {
       const w = i + 1;
       const curr = currentMap.get(w);
       const prev = prevMap.get(w);
-      const ct = curr ? weekTotals(curr) : { omzet: 0, klanten: 0, besteding: 0 };
-      const pt = prev ? weekTotals(prev) : { omzet: 0, klanten: 0, besteding: 0 };
+      const ct = curr ? weekTotals(curr) : { omzet: 0, klanten: 0, besteding: 0, dervingEuro: 0, dervingPercentage: 0 };
+      const pt = prev ? weekTotals(prev) : { omzet: 0, klanten: 0, besteding: 0, dervingEuro: 0, dervingPercentage: 0 };
 
       const dayBreakdown: Record<string, number> = {};
       const dayBreakdownKlanten: Record<string, number> = {};
@@ -96,9 +111,13 @@ const Dashboard = () => {
         omzet: ct.omzet || null,
         klanten: ct.klanten || null,
         besteding: ct.besteding || null,
+        dervingEuro: ct.dervingEuro || null,
+        dervingPct: ct.dervingPercentage || null,
         omzetVJ: pt.omzet || null,
         klantenVJ: pt.klanten || null,
         bestedingVJ: pt.besteding || null,
+        dervingEuroVJ: pt.dervingEuro || null,
+        dervingPctVJ: pt.dervingPercentage || null,
         ...dayBreakdown,
         ...dayBreakdownKlanten,
       };
@@ -136,10 +155,14 @@ const Dashboard = () => {
   const omzetYRange = useMemo(() => calcYRange(comparisonChartData.flatMap(d => [d.omzet, d.omzetVJ]), 1000, 2000), [comparisonChartData]);
   const klantenYRange = useMemo(() => calcYRange(comparisonChartData.flatMap(d => [d.klanten, d.klantenVJ]), 100, 200), [comparisonChartData]);
   const bestedingYRange = useMemo(() => calcYRange(comparisonChartData.flatMap(d => [d.besteding, d.bestedingVJ]), 1, 2), [comparisonChartData]);
+  const dervingEuroYRange = useMemo(() => calcYRange(comparisonChartData.flatMap(d => [d.dervingEuro, d.dervingEuroVJ]), 100, 200), [comparisonChartData]);
+  const dervingPctYRange = useMemo(() => calcYRange(comparisonChartData.flatMap(d => [d.dervingPct, d.dervingPctVJ]), 0.5, 1), [comparisonChartData]);
 
   const [omzetYDomain, setOmzetYDomain] = useState<[number, number] | null>(null);
   const [klantenYDomain, setKlantenYDomain] = useState<[number, number] | null>(null);
   const [bestedingYDomain, setBestedingYDomain] = useState<[number, number] | null>(null);
+  const [dervingEuroYDomain, setDervingEuroYDomain] = useState<[number, number] | null>(null);
+  const [dervingPctYDomain, setDervingPctYDomain] = useState<[number, number] | null>(null);
   // Generate 6 nice round tick values between min and max
   const niceTicks = (min: number, max: number, count = 6): number[] => {
     const range = max - min;
@@ -159,10 +182,14 @@ const Dashboard = () => {
   const effectiveOmzetDomain = omzetYDomain ?? [omzetYRange.min, omzetYRange.max];
   const effectiveKlantenDomain = klantenYDomain ?? [klantenYRange.min, klantenYRange.max];
   const effectiveBestedingDomain = bestedingYDomain ?? [bestedingYRange.min, bestedingYRange.max];
+  const effectiveDervingEuroDomain = dervingEuroYDomain ?? [dervingEuroYRange.min, dervingEuroYRange.max];
+  const effectiveDervingPctDomain = dervingPctYDomain ?? [dervingPctYRange.min, dervingPctYRange.max];
 
   const omzetTicks = niceTicks(effectiveOmzetDomain[0], effectiveOmzetDomain[1]);
   const klantenTicks = niceTicks(effectiveKlantenDomain[0], effectiveKlantenDomain[1]);
   const bestedingTicks = niceTicks(effectiveBestedingDomain[0], effectiveBestedingDomain[1]);
+  const dervingEuroTicks = niceTicks(effectiveDervingEuroDomain[0], effectiveDervingEuroDomain[1]);
+  const dervingPctTicks = niceTicks(effectiveDervingPctDomain[0], effectiveDervingPctDomain[1]);
 
   const DAY_COLORS: Record<string, string> = {
     maandag: 'hsl(220 70% 45%)',
@@ -183,14 +210,14 @@ const Dashboard = () => {
 
   // Sparkline data: last 8 weeks
   const sparklineData = useMemo(() => {
-    const weeks: { omzet: number; klanten: number; besteding: number }[] = [];
+    const weeks: { omzet: number; klanten: number; besteding: number; dervingEuro: number; dervingPct: number }[] = [];
     for (let w = Math.max(1, currentWeek - 7); w <= currentWeek; w++) {
       const found = yearData.find(yd => yd.week === w);
       if (found) {
         const t = weekTotals(found);
-        weeks.push({ omzet: t.omzet, klanten: t.klanten, besteding: t.besteding });
+        weeks.push({ omzet: t.omzet, klanten: t.klanten, besteding: t.besteding, dervingEuro: t.dervingEuro, dervingPct: t.dervingPercentage });
       } else {
-        weeks.push({ omzet: 0, klanten: 0, besteding: 0 });
+        weeks.push({ omzet: 0, klanten: 0, besteding: 0, dervingEuro: 0, dervingPct: 0 });
       }
     }
     return weeks;
@@ -210,17 +237,24 @@ const Dashboard = () => {
   const omzetTrend = getTrend(sparklineData.map(d => d.omzet));
   const klantenTrend = getTrend(sparklineData.map(d => d.klanten));
   const bestedingTrend = getTrend(sparklineData.map(d => d.besteding));
+  const dervingEuroTrend = getTrend(sparklineData.map(d => d.dervingEuro));
+  const dervingPctTrend = getTrend(sparklineData.map(d => d.dervingPct));
 
   const avgOmzet = ytdData.count > 0 ? ytdData.omzet / ytdData.count : 0;
   const avgKlanten = ytdData.count > 0 ? ytdData.klanten / ytdData.count : 0;
   const avgOmzetPrev = ytdData.count > 0 ? ytdPrev.omzet / ytdData.count : 0;
   const avgKlantenPrev = ytdData.count > 0 ? ytdPrev.klanten / ytdData.count : 0;
+  const avgDervingEuro = ytdData.count > 0 ? ytdData.dervingEuro / ytdData.count : 0;
+  const avgDervingEuroPrev = ytdData.count > 0 ? ytdPrev.dervingEuro / ytdData.count : 0;
 
   const trendColors = { up: 'hsl(160 60% 42%)', down: 'hsl(350 65% 55%)', flat: 'hsl(220 10% 60%)' };
-  const TrendIcon = ({ trend }: { trend: 'up' | 'down' | 'flat' }) => {
-    if (trend === 'up') return <TrendingUp className="h-3 w-3" style={{ color: trendColors.up }} />;
-    if (trend === 'down') return <TrendingDown className="h-3 w-3" style={{ color: trendColors.down }} />;
-    return <Minus className="h-3 w-3" style={{ color: trendColors.flat }} />;
+  // For derving: lower is better, so invert trend colors
+  const dervingTrendColors = { up: 'hsl(350 65% 55%)', down: 'hsl(160 60% 42%)', flat: 'hsl(220 10% 60%)' };
+  const TrendIcon = ({ trend, inverted }: { trend: 'up' | 'down' | 'flat'; inverted?: boolean }) => {
+    const colors = inverted ? dervingTrendColors : trendColors;
+    if (trend === 'up') return <TrendingUp className="h-3 w-3" style={{ color: colors.up }} />;
+    if (trend === 'down') return <TrendingDown className="h-3 w-3" style={{ color: colors.down }} />;
+    return <Minus className="h-3 w-3" style={{ color: colors.flat }} />;
   };
 
   const kpiCards = [
@@ -345,6 +379,85 @@ const Dashboard = () => {
                 </CardContent>
               </Card>
             ))}
+          </div>
+
+          {/* Derving KPI Cards */}
+          <div className="grid grid-cols-2 gap-3">
+            {/* Derving € */}
+            <Card className="relative overflow-hidden">
+              <CardContent className="p-3">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Derving €</p>
+                  <TrendIcon trend={dervingEuroTrend} inverted />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-lg font-bold leading-tight">€{Math.round(currentTotals.dervingEuro).toLocaleString('nl-NL')}</p>
+                  <span className="text-[9px] text-muted-foreground">W{currentWeek}</span>
+                </div>
+                <div className="w-full h-10 mt-2">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={sparklineData.map(d => ({ v: d.dervingEuro }))} margin={{ top: 2, right: 0, left: 0, bottom: 2 }}>
+                      <defs>
+                        <linearGradient id="spark-dervingEuro" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={dervingTrendColors[dervingEuroTrend]} stopOpacity={0.3} />
+                          <stop offset="100%" stopColor={dervingTrendColors[dervingEuroTrend]} stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <YAxis domain={['dataMin', 'dataMax']} hide />
+                      <Area type="monotone" dataKey="v" stroke={dervingTrendColors[dervingEuroTrend]} strokeWidth={1.5} fill="url(#spark-dervingEuro)" dot={false} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="mt-2 space-y-1 border-t pt-2">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[10px] text-muted-foreground">Gem.</span>
+                    <span className="text-xs font-semibold">€{Math.round(avgDervingEuro).toLocaleString('nl-NL')}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-[10px] text-muted-foreground">YTD</span>
+                    <span className="text-xs font-semibold">€{Math.round(ytdData.dervingEuro).toLocaleString('nl-NL')}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Derving % */}
+            <Card className="relative overflow-hidden">
+              <CardContent className="p-3">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Derving %</p>
+                  <TrendIcon trend={dervingPctTrend} inverted />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-lg font-bold leading-tight">{currentTotals.dervingPercentage.toFixed(2)}%</p>
+                  <span className="text-[9px] text-muted-foreground">W{currentWeek}</span>
+                </div>
+                <div className="w-full h-10 mt-2">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={sparklineData.map(d => ({ v: d.dervingPct }))} margin={{ top: 2, right: 0, left: 0, bottom: 2 }}>
+                      <defs>
+                        <linearGradient id="spark-dervingPct" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={dervingTrendColors[dervingPctTrend]} stopOpacity={0.3} />
+                          <stop offset="100%" stopColor={dervingTrendColors[dervingPctTrend]} stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <YAxis domain={['dataMin', 'dataMax']} hide />
+                      <Area type="monotone" dataKey="v" stroke={dervingTrendColors[dervingPctTrend]} strokeWidth={1.5} fill="url(#spark-dervingPct)" dot={false} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="mt-2 space-y-1 border-t pt-2">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[10px] text-muted-foreground">Cum.</span>
+                    <span className={`text-xs font-semibold ${ytdData.dervingPercentage <= 2 ? 'text-accent' : 'text-destructive'}`}>{ytdData.dervingPercentage.toFixed(2)}%</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-[10px] text-muted-foreground">Doel</span>
+                    <span className="text-xs text-muted-foreground">2,00%</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </div>
 
@@ -510,6 +623,43 @@ const Dashboard = () => {
                 </CardContent>
               </Card>
             </div>
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Derving € per week — {year}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={weeklyChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                      <XAxis dataKey="name" fontSize={10} interval={3} />
+                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={['auto', 'auto']} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => `€${Math.round(v).toLocaleString('nl-NL')}`} />
+                      <Line type="linear" dataKey="dervingEuro" stroke="hsl(0 70% 50%)" strokeWidth={2} dot={{ r: 3 }} name="Derving €" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Derving % per week — {year}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={weeklyChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                      <XAxis dataKey="name" fontSize={10} interval={3} />
+                      <YAxis fontSize={12} tickFormatter={v => `${v}%`} domain={['auto', 'auto']} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => `${v.toFixed(2)}%`} />
+                      <Line type="linear" dataKey="dervingPct" stroke="hsl(25 90% 50%)" strokeWidth={2} dot={{ r: 3 }} name="Derving %" />
+                      <Line type="linear" dataKey={() => 2} stroke="hsl(0 0% 70%)" strokeWidth={1} strokeDasharray="5 5" dot={false} name="Doel 2%" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
 
           {/* Year comparison */}
@@ -611,6 +761,76 @@ const Dashboard = () => {
                       step={0.5}
                       value={[effectiveBestedingDomain[0], effectiveBestedingDomain[1]]}
                       onValueChange={(val) => setBestedingYDomain([val[0], val[1]])}
+                      minStepsBetweenThumbs={1}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Derving €: {year} vs {year - 1}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={comparisonChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                      <XAxis dataKey="name" fontSize={10} interval={3} />
+                      <YAxis fontSize={12} tickFormatter={v => `€${v}`} domain={effectiveDervingEuroDomain} allowDataOverflow={true} ticks={dervingEuroTicks} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => `€${Math.round(v).toLocaleString('nl-NL')}`} />
+                      <Legend />
+                      <Line type="linear" dataKey="dervingEuro" stroke="hsl(0 70% 50%)" strokeWidth={2} dot={false} name={`${year}`} connectNulls={false} />
+                      <Line type="linear" dataKey="dervingEuroVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} dot={false} name={`${year - 1}`} connectNulls={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                  <div className="mt-4 px-2 space-y-1">
+                    <div className="flex justify-between text-[10px] text-muted-foreground">
+                      <span>€{Math.round(effectiveDervingEuroDomain[0])}</span>
+                      <span>Y-as bereik</span>
+                      <span>€{Math.round(effectiveDervingEuroDomain[1])}</span>
+                    </div>
+                    <Slider
+                      min={dervingEuroYRange.min}
+                      max={dervingEuroYRange.max}
+                      step={50}
+                      value={[effectiveDervingEuroDomain[0], effectiveDervingEuroDomain[1]]}
+                      onValueChange={(val) => setDervingEuroYDomain([val[0], val[1]])}
+                      minStepsBetweenThumbs={1}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Derving %: {year} vs {year - 1}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={comparisonChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 15% 90%)" />
+                      <XAxis dataKey="name" fontSize={10} interval={3} />
+                      <YAxis fontSize={12} tickFormatter={v => `${v}%`} domain={effectiveDervingPctDomain} allowDataOverflow={true} ticks={dervingPctTicks} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => `${v.toFixed(2)}%`} />
+                      <Legend />
+                      <Line type="linear" dataKey="dervingPct" stroke="hsl(25 90% 50%)" strokeWidth={2} dot={false} name={`${year}`} connectNulls={false} />
+                      <Line type="linear" dataKey="dervingPctVJ" stroke="hsl(220 15% 70%)" strokeWidth={1} dot={false} name={`${year - 1}`} connectNulls={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                  <div className="mt-4 px-2 space-y-1">
+                    <div className="flex justify-between text-[10px] text-muted-foreground">
+                      <span>{effectiveDervingPctDomain[0].toFixed(2)}%</span>
+                      <span>Y-as bereik</span>
+                      <span>{effectiveDervingPctDomain[1].toFixed(2)}%</span>
+                    </div>
+                    <Slider
+                      min={dervingPctYRange.min}
+                      max={dervingPctYRange.max}
+                      step={0.1}
+                      value={[effectiveDervingPctDomain[0], effectiveDervingPctDomain[1]]}
+                      onValueChange={(val) => setDervingPctYDomain([val[0], val[1]])}
                       minStepsBetweenThumbs={1}
                     />
                   </div>

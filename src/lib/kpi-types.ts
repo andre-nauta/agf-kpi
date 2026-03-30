@@ -20,6 +20,8 @@ export interface WeekData {
   week: number; // 1-53
   days: Record<Day, DayData>;
   weekOmzet?: number; // Manually entered week total (overrides sum of days)
+  dervingEuro?: number; // Derving in euros (whole number)
+  dervingPercentage?: number; // Derving percentage (2 decimals)
 }
 
 export function getEmptyWeekData(year: number, week: number): WeekData {
@@ -48,6 +50,8 @@ export function weekTotals(week: WeekData) {
     omzet: totalOmzet,
     klanten: totalKlanten,
     besteding: calcBesteding(totalOmzet, totalKlanten),
+    dervingEuro: week.dervingEuro ?? 0,
+    dervingPercentage: week.dervingPercentage ?? 0,
   };
 }
 
