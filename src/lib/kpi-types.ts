@@ -50,6 +50,8 @@ export function weekTotals(week: WeekData) {
     omzet: totalOmzet,
     klanten: totalKlanten,
     besteding: calcBesteding(totalOmzet, totalKlanten),
+    dervingEuro: week.dervingEuro ?? 0,
+    dervingPercentage: week.dervingPercentage ?? 0,
   };
 }
 
