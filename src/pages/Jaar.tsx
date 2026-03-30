@@ -63,18 +63,24 @@ const Jaar = () => {
   const fmt = (v: number, type: KpiType) => {
     if (type === 'besteding') return `€${v.toFixed(2)}`;
     if (type === 'omzet') return `€${v.toLocaleString('nl-NL', { minimumFractionDigits: 0 })}`;
+    if (type === 'dervingEuro') return `€${Math.round(v).toLocaleString('nl-NL')}`;
+    if (type === 'dervingPct') return `${v.toFixed(2)}%`;
     return v.toLocaleString('nl-NL');
   };
 
   const getValues = (row: typeof rows[0], type: KpiType) => {
     if (type === 'omzet') return { prev: row.prevOmzet, curr: row.currOmzet };
     if (type === 'klanten') return { prev: row.prevKlanten, curr: row.currKlanten };
+    if (type === 'dervingEuro') return { prev: row.prevDervingEuro, curr: row.currDervingEuro };
+    if (type === 'dervingPct') return { prev: row.prevDervingPct, curr: row.currDervingPct };
     return { prev: row.prevBesteding, curr: row.currBesteding };
   };
 
   const getTotals = (type: KpiType) => {
     if (type === 'omzet') return { prev: totals.prevOmzet, curr: totals.currOmzet };
     if (type === 'klanten') return { prev: totals.prevKlanten, curr: totals.currKlanten };
+    if (type === 'dervingEuro') return { prev: totals.prevDervingEuro, curr: totals.currDervingEuro };
+    if (type === 'dervingPct') return { prev: totals.prevDervingPct, curr: totals.currDervingPct };
     return { prev: totals.prevBesteding, curr: totals.currBesteding };
   };
 
