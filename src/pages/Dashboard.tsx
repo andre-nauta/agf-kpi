@@ -9,7 +9,7 @@ import { Users, ShoppingCart, Euro, ChevronLeft, ChevronRight, Home, TrendingUp,
 import { Slider } from '@/components/ui/slider';
 import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
-import agfHeader from '@/assets/agf-header.png';
+import { LogoBanner } from '@/components/LogoBanner';
 
 const Dashboard = () => {
   const now = new Date();
