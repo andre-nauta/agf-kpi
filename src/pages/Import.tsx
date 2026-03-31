@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
+import { LogoBanner } from '@/components/LogoBanner';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
