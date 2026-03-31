@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
+import { LogoBanner } from '@/components/LogoBanner';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
@@ -52,6 +53,7 @@ const Import = () => {
           <NavBar />
           <AppMenu />
         </div>
+        <LogoBanner />
       </header>
 
       <main className="container mx-auto px-4 py-8 space-y-6">

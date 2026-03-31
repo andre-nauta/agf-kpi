@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
+import { LogoBanner } from '@/components/LogoBanner';
 import { DAYS, DAY_LABELS, WeekData, calcBesteding, weekTotals, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
 import { getWeekData, saveWeekData } from '@/lib/kpi-storage';
 import { Button } from '@/components/ui/button';
@@ -59,6 +60,7 @@ const DataEntry = () => {
           <NavBar />
           <AppMenu />
         </div>
+        <LogoBanner />
       </header>
 
       <main className="container mx-auto px-4 py-8">

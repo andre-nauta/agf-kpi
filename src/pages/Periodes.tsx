@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
+import { LogoBanner } from '@/components/LogoBanner';
 import { getWeekData } from '@/lib/kpi-storage';
 import { weekTotals, getWeeksInYear } from '@/lib/kpi-types';
 import { Button } from '@/components/ui/button';
@@ -124,6 +125,7 @@ const Periodes = () => {
           <NavBar />
           <AppMenu />
         </div>
+        <LogoBanner />
       </header>
 
       <main className="container mx-auto px-4 py-8">

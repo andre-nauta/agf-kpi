@@ -9,7 +9,7 @@ import { Users, ShoppingCart, Euro, ChevronLeft, ChevronRight, Home, TrendingUp,
 import { Slider } from '@/components/ui/slider';
 import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
-import agfHeader from '@/assets/agf-header.png';
+import { LogoBanner } from '@/components/LogoBanner';
 
 const Dashboard = () => {
   const now = new Date();
@@ -309,13 +309,13 @@ const Dashboard = () => {
           <NavBar />
           <AppMenu />
         </div>
+        <LogoBanner />
       </header>
 
       <main className="container mx-auto px-4 py-8 space-y-8">
         {/* Title + Week selector + KPI Cards */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h1 className="text-xl md:text-2xl font-bold">AGF KPI's</h1>
+          <div className="flex items-center justify-end">
             <div className="flex items-center gap-0.5">
               <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
                 if (selectedWeek > 1) setSelectedWeek(w => w - 1);

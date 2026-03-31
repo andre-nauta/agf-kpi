@@ -3,6 +3,7 @@ import { getWeeksInYear, getISOWeek, weekTotals, calcBesteding } from '@/lib/kpi
 import { getYearData, getWeekData } from '@/lib/kpi-storage';
 import { NavBar } from '@/components/NavBar';
 import { AppMenu } from '@/components/AppMenu';
+import { LogoBanner } from '@/components/LogoBanner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -154,6 +155,7 @@ const Jaar = () => {
           <NavBar />
           <AppMenu />
         </div>
+        <LogoBanner />
       </header>
 
       <main className="container mx-auto px-4 py-4">
