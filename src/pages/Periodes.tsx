@@ -125,6 +125,7 @@ const Periodes = () => {
           <NavBar />
           <AppMenu />
         </div>
+        <LogoBanner />
       </header>
 
       <main className="container mx-auto px-4 py-8">
