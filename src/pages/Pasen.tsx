@@ -157,14 +157,16 @@ function ComparisonTable({ title, subtitle, rows, col1Label, col2Label }: {
 
 import React from 'react';
 
-function KpiSummaryCard({ label, icon: Icon, value1, value2, prefix }: {
-  label: string; icon: React.ElementType; value1: number; value2: number; prefix?: string;
+function KpiSummaryCard({ label, icon: Icon, value1, value2, prefix, decimals }: {
+  label: string; icon: React.ElementType; value1: number; value2: number; prefix?: string; decimals?: boolean;
 }) {
   const change = pctChange(value2, value1);
   const isUp = change >= 0;
   const TrendIcon = isUp ? TrendingUp : TrendingDown;
   const color = isUp ? 'text-green-600' : 'text-red-600';
   const bgColor = isUp ? 'bg-green-50 dark:bg-green-950/30' : 'bg-red-50 dark:bg-red-950/30';
+  const display = decimals ? fmtDec(value2) : fmt(value2);
+  const displayPrev = decimals ? fmtDec(value1) : fmt(value1);
 
   return (
     <Card className={`${bgColor} border-0`}>
@@ -177,13 +179,13 @@ function KpiSummaryCard({ label, icon: Icon, value1, value2, prefix }: {
           <TrendIcon className={`h-3.5 w-3.5 ${color}`} />
         </div>
         <div className="flex items-baseline gap-2">
-          <span className="text-lg font-bold">{prefix}{fmt(value2)}</span>
+          <span className="text-lg font-bold">{prefix}{display}</span>
           <span className={`text-xs font-semibold ${color}`}>
             {isUp ? '+' : ''}{change.toFixed(1)}%
           </span>
         </div>
         <p className="text-[9px] text-muted-foreground mt-0.5">
-          was {prefix}{fmt(value1)}
+          was {prefix}{displayPrev}
         </p>
       </CardContent>
     </Card>
@@ -244,9 +246,10 @@ const Pasen = () => {
             <KpiSummaryCard
               label="Besteding"
               icon={CreditCard}
-              value1={Math.round(besteding1)}
-              value2={Math.round(besteding2)}
+              value1={besteding1}
+              value2={besteding2}
               prefix="€"
+              decimals
             />
           </div>
         </div>
