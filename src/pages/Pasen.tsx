@@ -2,11 +2,11 @@ import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { DAYS, DAY_LABELS, calcBesteding } from '@/lib/kpi-types';
+import { DAYS, calcBesteding } from '@/lib/kpi-types';
 import { getWeekData } from '@/lib/kpi-storage';
-import { Egg } from 'lucide-react';
+import { Egg, TrendingUp, TrendingDown, Users, ShoppingCart, CreditCard } from 'lucide-react';
 
-const DAY_FULL: Record<string, string> = {
+const DAY_SHORT: Record<string, string> = {
   maandag: 'Ma', dinsdag: 'Di', woensdag: 'Wo',
   donderdag: 'Do', vrijdag: 'Vr', zaterdag: 'Za',
 };
@@ -40,6 +40,10 @@ function fmtDec(v: number) {
   return v === 0 ? '-' : v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function fmtEuro(v: number) {
+  return v === 0 ? '-' : '€' + v.toLocaleString('nl-NL', { maximumFractionDigits: 0 });
+}
+
 function index(cur: number, prev: number) {
   if (prev === 0) return '-';
   return ((cur / prev) * 100).toFixed(1);
@@ -61,7 +65,15 @@ function indexColor(cur: number, prev: number) {
   return 'text-red-600 font-bold';
 }
 
-function ComparisonTable({ title, subtitle, rows }: { title: string; subtitle: string; rows: WeekCompRow[] }) {
+function pctChange(cur: number, prev: number) {
+  if (prev === 0) return 0;
+  return ((cur - prev) / prev) * 100;
+}
+
+function ComparisonTable({ title, subtitle, rows, col1Label, col2Label }: {
+  title: string; subtitle: string; rows: WeekCompRow[];
+  col1Label: string; col2Label: string;
+}) {
   const totals = rows.reduce(
     (acc, r) => ({
       omzet1: acc.omzet1 + r.omzet1, omzet2: acc.omzet2 + r.omzet2,
@@ -92,38 +104,34 @@ function ComparisonTable({ title, subtitle, rows }: { title: string; subtitle: s
               </tr>
               <tr className="border-b bg-muted/30 text-[9px]">
                 <th className="px-1 py-0.5"></th>
-                {['Omzet', 'Klanten', 'Besteding'].map((_, gi) => (
-                  <>{[gi > 0 && null,
-                    <th key={`${gi}a`} className={`px-1 py-0.5 text-center ${gi === 0 ? 'border-l' : ''}`}>VJ</th>,
-                    <th key={`${gi}b`} className="px-1 py-0.5 text-center">HJ</th>,
-                    <th key={`${gi}c`} className="px-1 py-0.5 text-center">+/-</th>,
-                    <th key={`${gi}d`} className="px-1 py-0.5 text-center">Idx</th>,
-                  ].filter(Boolean)}</>
+                {[0, 1, 2].map(gi => (
+                  <React.Fragment key={gi}>
+                    <th className={`px-1 py-0.5 text-center ${gi === 0 ? 'border-l' : 'border-l'}`}>{col1Label}</th>
+                    <th className="px-1 py-0.5 text-center">{col2Label}</th>
+                    <th className="px-1 py-0.5 text-center">+/-</th>
+                    <th className="px-1 py-0.5 text-center">Idx</th>
+                  </React.Fragment>
                 ))}
               </tr>
             </thead>
             <tbody>
               {rows.map(r => (
                 <tr key={r.day} className="border-b">
-                  <td className="px-1 py-0.5 font-medium">{DAY_FULL[r.day]}</td>
-                  {/* Omzet */}
+                  <td className="px-1 py-0.5 font-medium">{DAY_SHORT[r.day]}</td>
                   <td className="px-1 py-0.5 text-center font-mono border-l">{fmt(r.omzet1)}</td>
                   <td className="px-1 py-0.5 text-center font-mono">{fmt(r.omzet2)}</td>
                   <td className="px-1 py-0.5 text-center font-mono">{diff(r.omzet2, r.omzet1)}</td>
                   <td className={`px-1 py-0.5 text-center font-mono ${indexColor(r.omzet2, r.omzet1)}`}>{index(r.omzet2, r.omzet1)}</td>
-                  {/* Klanten */}
                   <td className="px-1 py-0.5 text-center font-mono border-l">{fmt(r.klanten1)}</td>
                   <td className="px-1 py-0.5 text-center font-mono">{fmt(r.klanten2)}</td>
                   <td className="px-1 py-0.5 text-center font-mono">{diff(r.klanten2, r.klanten1)}</td>
                   <td className={`px-1 py-0.5 text-center font-mono ${indexColor(r.klanten2, r.klanten1)}`}>{index(r.klanten2, r.klanten1)}</td>
-                  {/* Besteding */}
                   <td className="px-1 py-0.5 text-center font-mono border-l">{fmtDec(r.besteding1)}</td>
                   <td className="px-1 py-0.5 text-center font-mono">{fmtDec(r.besteding2)}</td>
                   <td className="px-1 py-0.5 text-center font-mono">{diff(Math.round(r.besteding2), Math.round(r.besteding1))}</td>
                   <td className={`px-1 py-0.5 text-center font-mono ${indexColor(r.besteding2, r.besteding1)}`}>{index(r.besteding2, r.besteding1)}</td>
                 </tr>
               ))}
-              {/* Totaal */}
               <tr className="border-t-2 bg-muted/50 font-bold">
                 <td className="px-1 py-1 font-bold">Tot.</td>
                 <td className="px-1 py-1 text-center font-mono border-l">{fmt(totals.omzet1)}</td>
@@ -147,11 +155,60 @@ function ComparisonTable({ title, subtitle, rows }: { title: string; subtitle: s
   );
 }
 
+import React from 'react';
+
+function KpiSummaryCard({ label, icon: Icon, value1, value2, prefix }: {
+  label: string; icon: React.ElementType; value1: number; value2: number; prefix?: string;
+}) {
+  const change = pctChange(value2, value1);
+  const isUp = change >= 0;
+  const TrendIcon = isUp ? TrendingUp : TrendingDown;
+  const color = isUp ? 'text-green-600' : 'text-red-600';
+  const bgColor = isUp ? 'bg-green-50 dark:bg-green-950/30' : 'bg-red-50 dark:bg-red-950/30';
+
+  return (
+    <Card className={`${bgColor} border-0`}>
+      <CardContent className="p-3">
+        <div className="flex items-center justify-between mb-1">
+          <div className="flex items-center gap-1.5">
+            <Icon className="h-3.5 w-3.5 text-muted-foreground" />
+            <span className="text-[10px] font-medium text-muted-foreground">{label}</span>
+          </div>
+          <TrendIcon className={`h-3.5 w-3.5 ${color}`} />
+        </div>
+        <div className="flex items-baseline gap-2">
+          <span className="text-lg font-bold">{prefix}{fmt(value2)}</span>
+          <span className={`text-xs font-semibold ${color}`}>
+            {isUp ? '+' : ''}{change.toFixed(1)}%
+          </span>
+        </div>
+        <p className="text-[9px] text-muted-foreground mt-0.5">
+          was {prefix}{fmt(value1)}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
 const Pasen = () => {
-  // Easter weeks
+  // Paasweek vergelijking: 2025 vs 2026
   const easterRows = buildRows(2025, 16, 2026, 14);
-  // Pre-Easter weeks
-  const preEasterRows = buildRows(2025, 15, 2026, 13);
+
+  // Week vóór pasen vs paasweek — 2026
+  const pre2026Rows = buildRows(2026, 13, 2026, 14);
+  // Week vóór pasen vs paasweek — 2025
+  const pre2025Rows = buildRows(2025, 15, 2025, 16);
+
+  // Totals for KPI summary (easter week comparison 2025 vs 2026)
+  const easterTotals = easterRows.reduce(
+    (acc, r) => ({
+      omzet1: acc.omzet1 + r.omzet1, omzet2: acc.omzet2 + r.omzet2,
+      klanten1: acc.klanten1 + r.klanten1, klanten2: acc.klanten2 + r.klanten2,
+    }),
+    { omzet1: 0, omzet2: 0, klanten1: 0, klanten2: 0 }
+  );
+  const besteding1 = calcBesteding(easterTotals.omzet1, easterTotals.klanten1);
+  const besteding2 = calcBesteding(easterTotals.omzet2, easterTotals.klanten2);
 
   return (
     <div className="min-h-screen bg-background">
@@ -164,15 +221,60 @@ const Pasen = () => {
       </header>
 
       <main className="container mx-auto px-4 py-6 space-y-6">
+        {/* KPI Summary Cards */}
+        <div>
+          <h2 className="text-sm font-semibold mb-2 flex items-center gap-1.5">
+            <Egg className="h-4 w-4 text-primary" /> Paasweek samenvatting — 2025 vs 2026
+          </h2>
+          <div className="grid grid-cols-3 gap-2">
+            <KpiSummaryCard
+              label="Omzet"
+              icon={ShoppingCart}
+              value1={easterTotals.omzet1}
+              value2={easterTotals.omzet2}
+              prefix="€"
+            />
+            <KpiSummaryCard
+              label="Klanten"
+              icon={Users}
+              value1={easterTotals.klanten1}
+              value2={easterTotals.klanten2}
+            />
+            <KpiSummaryCard
+              label="Besteding"
+              icon={CreditCard}
+              value1={Math.round(besteding1)}
+              value2={Math.round(besteding2)}
+              prefix="€"
+            />
+          </div>
+        </div>
+
+        {/* Table 1: Easter week 2025 vs 2026 */}
         <ComparisonTable
-          title="Paasweek vergelijking"
-          subtitle="2025 week 16 (VJ) vs 2026 week 14 (HJ)"
+          title="Paasweek — 2025 vs 2026"
+          subtitle="2025 week 16 vs 2026 week 14"
           rows={easterRows}
+          col1Label="2025"
+          col2Label="2026"
         />
+
+        {/* Table 2: Week before vs easter week 2026 */}
         <ComparisonTable
-          title="Week vóór Pasen"
-          subtitle="2025 week 15 (VJ) vs 2026 week 13 (HJ)"
-          rows={preEasterRows}
+          title="Pasen 2026 — week ervoor vs paasweek"
+          subtitle="Week 13 vs week 14 (2026)"
+          rows={pre2026Rows}
+          col1Label="W13"
+          col2Label="W14"
+        />
+
+        {/* Table 3: Week before vs easter week 2025 */}
+        <ComparisonTable
+          title="Pasen 2025 — week ervoor vs paasweek"
+          subtitle="Week 15 vs week 16 (2025)"
+          rows={pre2025Rows}
+          col1Label="W15"
+          col2Label="W16"
         />
       </main>
     </div>
