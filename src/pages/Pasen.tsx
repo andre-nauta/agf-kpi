@@ -244,9 +244,10 @@ const Pasen = () => {
             <KpiSummaryCard
               label="Besteding"
               icon={CreditCard}
-              value1={Math.round(besteding1)}
-              value2={Math.round(besteding2)}
+              value1={besteding1}
+              value2={besteding2}
               prefix="€"
+              decimals
             />
           </div>
         </div>
