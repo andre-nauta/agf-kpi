@@ -199,8 +199,9 @@ const Pasen = () => {
   // Week vóór pasen vs paasweek — 2025
   const pre2025Rows = buildRows(2025, 15, 2025, 16);
 
-  // Totals for KPI summary (easter week comparison 2025 vs 2026)
-  const easterTotals = easterRows.reduce(
+  // Only use days where current year (col2) has data for KPI summary
+  const activeDays = easterRows.filter(r => r.omzet2 > 0 || r.klanten2 > 0);
+  const easterTotals = activeDays.reduce(
     (acc, r) => ({
       omzet1: acc.omzet1 + r.omzet1, omzet2: acc.omzet2 + r.omzet2,
       klanten1: acc.klanten1 + r.klanten1, klanten2: acc.klanten2 + r.klanten2,
