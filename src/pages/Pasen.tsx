@@ -170,8 +170,6 @@ function KpiSummaryCard({ label, icon: Icon, value1, value2, prefix, decimals }:
   const idx = value1 === 0 ? 0 : (value2 / value1) * 100;
   const isUp = idx >= 100;
   const TrendIcon = isUp ? TrendingUp : TrendingDown;
-  const color = isUp ? 'text-green-600' : 'text-red-600';
-  const bgColor = isUp ? 'bg-green-50 dark:bg-green-950/30' : 'bg-red-50 dark:bg-red-950/30';
   const display = decimals ? fmtDec(value2) : fmt(value2);
   const displayPrev = decimals ? fmtDec(value1) : fmt(value1);
   const d = value2 - value1;
@@ -180,24 +178,33 @@ function KpiSummaryCard({ label, icon: Icon, value1, value2, prefix, decimals }:
     : (d >= 0 ? '+' : '') + d.toLocaleString('nl-NL', { maximumFractionDigits: 0 });
 
   return (
-    <Card className={`${bgColor} border-0`}>
+    <Card className="relative overflow-hidden">
       <CardContent className="p-3">
-        <div className="flex items-center justify-between mb-1">
-          <div className="flex items-center gap-1.5">
-            <Icon className="h-3.5 w-3.5 text-muted-foreground" />
-            <span className="text-[10px] font-medium text-muted-foreground">{label}</span>
+        <div className="flex items-center justify-between mb-2">
+          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
+          <TrendIcon className="h-3.5 w-3.5 text-muted-foreground" />
+        </div>
+        <div className="flex items-center gap-1.5">
+          <p className="text-lg font-bold leading-tight">{prefix}{display}</p>
+          <span className="text-[9px] text-muted-foreground">HJ</span>
+        </div>
+        <div className="mt-2 space-y-1 border-t pt-2">
+          <div className="flex justify-between items-center">
+            <span className="text-[10px] text-muted-foreground">Verschil</span>
+            <span className="text-xs font-semibold">{prefix}{diffDisplay}</span>
           </div>
-          <TrendIcon className={`h-3.5 w-3.5 ${color}`} />
+          <div className="flex justify-between items-center">
+            <span className="text-[10px] text-muted-foreground">VJ</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs">{prefix}{displayPrev}</span>
+              <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                idx >= 100 ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
+              }`}>
+                {idx.toFixed(1)}
+              </span>
+            </div>
+          </div>
         </div>
-        <div className="flex items-baseline gap-2">
-          <span className="text-lg font-bold">{prefix}{display}</span>
-          <span className={`text-xs font-semibold ${color}`}>
-            idx {idx.toFixed(1)}
-          </span>
-        </div>
-        <p className="text-[9px] text-muted-foreground mt-0.5">
-          {prefix}{diffDisplay} · was {prefix}{displayPrev}
-        </p>
       </CardContent>
     </Card>
   );
