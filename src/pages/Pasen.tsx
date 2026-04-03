@@ -128,7 +128,7 @@ function ComparisonTable({ title, subtitle, rows, col1Label, col2Label }: {
                   <td className={`px-1 py-0.5 text-center font-mono ${indexColor(r.klanten2, r.klanten1)}`}>{index(r.klanten2, r.klanten1)}</td>
                   <td className="px-1 py-0.5 text-center font-mono border-l">{fmtDec(r.besteding1)}</td>
                   <td className="px-1 py-0.5 text-center font-mono">{fmtDec(r.besteding2)}</td>
-                  <td className="px-1 py-0.5 text-center font-mono">{diff(Math.round(r.besteding2), Math.round(r.besteding1))}</td>
+                  <td className="px-1 py-0.5 text-center font-mono">{diffDec(r.besteding2, r.besteding1)}</td>
                   <td className={`px-1 py-0.5 text-center font-mono ${indexColor(r.besteding2, r.besteding1)}`}>{index(r.besteding2, r.besteding1)}</td>
                 </tr>
               ))}
