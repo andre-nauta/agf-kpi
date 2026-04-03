@@ -144,7 +144,7 @@ function ComparisonTable({ title, subtitle, rows, col1Label, col2Label }: {
                 <td className={`px-1 py-1 text-center font-mono ${indexColor(totals.klanten2, totals.klanten1)}`}>{index(totals.klanten2, totals.klanten1)}</td>
                 <td className="px-1 py-1 text-center font-mono border-l">{fmtDec(totBest1)}</td>
                 <td className="px-1 py-1 text-center font-mono">{fmtDec(totBest2)}</td>
-                <td className="px-1 py-1 text-center font-mono">{diff(Math.round(totBest2), Math.round(totBest1))}</td>
+                <td className="px-1 py-1 text-center font-mono">{diffDec(totBest2, totBest1)}</td>
                 <td className={`px-1 py-1 text-center font-mono ${indexColor(totBest2, totBest1)}`}>{index(totBest2, totBest1)}</td>
               </tr>
             </tbody>
