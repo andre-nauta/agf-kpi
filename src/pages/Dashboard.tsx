@@ -399,12 +399,14 @@ const Dashboard = () => {
             <Card className="relative overflow-hidden">
               <CardContent className="p-3">
                 <div className="flex items-center justify-between mb-2">
-                  <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Derving €</p>
+                  <div className="flex items-center gap-1">
+                    <AlertTriangle className="h-3 w-3 text-muted-foreground" />
+                    <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Derving €</p>
+                  </div>
                   <TrendIcon trend={dervingEuroTrend} inverted />
                 </div>
                 <div className="flex items-center gap-1.5">
                   <p className="text-lg font-bold leading-tight">€{Math.round(currentTotals.dervingEuro).toLocaleString('nl-NL')}</p>
-                  <span className="text-[9px] text-muted-foreground">W{currentWeek}</span>
                 </div>
                 <div className="w-full h-10 mt-2">
                   <ResponsiveContainer width="100%" height="100%">
