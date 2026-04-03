@@ -160,13 +160,17 @@ import React from 'react';
 function KpiSummaryCard({ label, icon: Icon, value1, value2, prefix, decimals }: {
   label: string; icon: React.ElementType; value1: number; value2: number; prefix?: string; decimals?: boolean;
 }) {
-  const change = pctChange(value2, value1);
-  const isUp = change >= 0;
+  const idx = value1 === 0 ? 0 : (value2 / value1) * 100;
+  const isUp = idx >= 100;
   const TrendIcon = isUp ? TrendingUp : TrendingDown;
   const color = isUp ? 'text-green-600' : 'text-red-600';
   const bgColor = isUp ? 'bg-green-50 dark:bg-green-950/30' : 'bg-red-50 dark:bg-red-950/30';
   const display = decimals ? fmtDec(value2) : fmt(value2);
   const displayPrev = decimals ? fmtDec(value1) : fmt(value1);
+  const d = value2 - value1;
+  const diffDisplay = decimals
+    ? (d >= 0 ? '+' : '') + d.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : (d >= 0 ? '+' : '') + d.toLocaleString('nl-NL', { maximumFractionDigits: 0 });
 
   return (
     <Card className={`${bgColor} border-0`}>
@@ -181,11 +185,11 @@ function KpiSummaryCard({ label, icon: Icon, value1, value2, prefix, decimals }:
         <div className="flex items-baseline gap-2">
           <span className="text-lg font-bold">{prefix}{display}</span>
           <span className={`text-xs font-semibold ${color}`}>
-            {isUp ? '+' : ''}{change.toFixed(1)}%
+            idx {idx.toFixed(1)}
           </span>
         </div>
         <p className="text-[9px] text-muted-foreground mt-0.5">
-          was {prefix}{displayPrev}
+          {prefix}{diffDisplay} · was {prefix}{displayPrev}
         </p>
       </CardContent>
     </Card>
