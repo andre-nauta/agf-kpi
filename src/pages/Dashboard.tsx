@@ -334,16 +334,27 @@ const Dashboard = () => {
           </div>
 
           <div className="grid grid-cols-3 gap-3">
-            {kpiCards.map(kpi => (
-              <Card key={kpi.title} className="relative overflow-hidden">
+            {kpiCards.map(kpi => {
+              const isUp = kpi.index >= 100;
+              const bgClass = kpi.index >= 100 ? 'bg-accent/5 border-accent/20' : 'bg-destructive/5 border-destructive/20';
+              const trendColor = kpi.trend === 'up' ? 'text-accent' : kpi.trend === 'down' ? 'text-destructive' : 'text-muted-foreground';
+              const KpiIcon = kpi.icon;
+              const pctChange = kpi.index - 100;
+              const pctDisplay = (pctChange >= 0 ? '+' : '') + pctChange.toFixed(1) + '%';
+              const pctColor = pctChange >= 0 ? 'text-accent' : 'text-destructive';
+              return (
+              <Card key={kpi.title} className={`relative overflow-hidden ${bgClass}`}>
                 <CardContent className="p-3">
                   <div className="flex items-center justify-between mb-2">
-                    <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{kpi.title}</p>
+                    <div className="flex items-center gap-1">
+                      <KpiIcon className="h-3 w-3 text-muted-foreground" />
+                      <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{kpi.title}</p>
+                    </div>
                     <TrendIcon trend={kpi.trend} />
                   </div>
                   <div className="flex items-center gap-1.5">
                     <p className="text-lg font-bold leading-tight">{kpi.weekValue}</p>
-                    <span className="text-[9px] text-muted-foreground">W{currentWeek}</span>
+                    <span className={`text-[10px] font-semibold ${pctColor}`}>{pctDisplay}</span>
                   </div>
                   <div className="w-full h-10 mt-2">
                     <ResponsiveContainer width="100%" height="100%">
@@ -378,7 +389,8 @@ const Dashboard = () => {
                   </div>
                 </CardContent>
               </Card>
-            ))}
+              );
+            })}
           </div>
 
           {/* Derving KPI Cards */}

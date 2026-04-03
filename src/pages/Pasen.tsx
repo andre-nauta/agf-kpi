@@ -170,28 +170,35 @@ function KpiSummaryCard({ label, icon: Icon, value1, value2, prefix, decimals }:
   const idx = value1 === 0 ? 0 : (value2 / value1) * 100;
   const isUp = idx >= 100;
   const TrendIcon = isUp ? TrendingUp : TrendingDown;
+  const trendColor = isUp ? 'text-accent' : 'text-destructive';
+  const bgClass = isUp ? 'bg-accent/5 border-accent/20' : 'bg-destructive/5 border-destructive/20';
   const display = decimals ? fmtDec(value2) : fmt(value2);
   const displayPrev = decimals ? fmtDec(value1) : fmt(value1);
+  const pctChange = idx - 100;
+  const pctDisplay = (pctChange >= 0 ? '+' : '') + pctChange.toFixed(1) + '%';
   const d = value2 - value1;
   const diffDisplay = decimals
     ? (d >= 0 ? '+' : '') + d.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     : (d >= 0 ? '+' : '') + d.toLocaleString('nl-NL', { maximumFractionDigits: 0 });
 
   return (
-    <Card className="relative overflow-hidden">
+    <Card className={`relative overflow-hidden ${bgClass}`}>
       <CardContent className="p-3">
         <div className="flex items-center justify-between mb-2">
-          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
-          <TrendIcon className="h-3.5 w-3.5 text-muted-foreground" />
+          <div className="flex items-center gap-1">
+            <Icon className="h-3 w-3 text-muted-foreground" />
+            <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
+          </div>
+          <TrendIcon className={`h-3.5 w-3.5 ${trendColor}`} />
         </div>
         <div className="flex items-center gap-1.5">
           <p className="text-lg font-bold leading-tight">{prefix}{display}</p>
-          <span className="text-[9px] text-muted-foreground">HJ</span>
+          <span className={`text-[10px] font-semibold ${trendColor}`}>{pctDisplay}</span>
         </div>
         <div className="mt-2 space-y-1 border-t pt-2">
           <div className="flex justify-between items-center">
             <span className="text-[10px] text-muted-foreground">Verschil</span>
-            <span className="text-xs font-semibold">{prefix}{diffDisplay}</span>
+            <span className={`text-xs font-semibold ${trendColor}`}>{prefix}{diffDisplay}</span>
           </div>
           <div className="flex justify-between items-center">
             <span className="text-[10px] text-muted-foreground">VJ</span>
