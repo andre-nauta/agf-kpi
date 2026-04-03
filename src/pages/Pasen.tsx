@@ -56,6 +56,13 @@ function diff(cur: number, prev: number) {
   return prefix + d.toLocaleString('nl-NL', { maximumFractionDigits: 0 });
 }
 
+function diffDec(cur: number, prev: number) {
+  const d = cur - prev;
+  if (d === 0 && cur === 0) return '-';
+  const prefix = d > 0 ? '+' : '';
+  return prefix + d.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 function indexColor(cur: number, prev: number) {
   if (prev === 0) return '';
   const idx = (cur / prev) * 100;
