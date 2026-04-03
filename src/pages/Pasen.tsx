@@ -56,6 +56,13 @@ function diff(cur: number, prev: number) {
   return prefix + d.toLocaleString('nl-NL', { maximumFractionDigits: 0 });
 }
 
+function diffDec(cur: number, prev: number) {
+  const d = cur - prev;
+  if (d === 0 && cur === 0) return '-';
+  const prefix = d > 0 ? '+' : '';
+  return prefix + d.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 function indexColor(cur: number, prev: number) {
   if (prev === 0) return '';
   const idx = (cur / prev) * 100;
@@ -128,7 +135,7 @@ function ComparisonTable({ title, subtitle, rows, col1Label, col2Label }: {
                   <td className={`px-1 py-0.5 text-center font-mono ${indexColor(r.klanten2, r.klanten1)}`}>{index(r.klanten2, r.klanten1)}</td>
                   <td className="px-1 py-0.5 text-center font-mono border-l">{fmtDec(r.besteding1)}</td>
                   <td className="px-1 py-0.5 text-center font-mono">{fmtDec(r.besteding2)}</td>
-                  <td className="px-1 py-0.5 text-center font-mono">{diff(Math.round(r.besteding2), Math.round(r.besteding1))}</td>
+                  <td className="px-1 py-0.5 text-center font-mono">{diffDec(r.besteding2, r.besteding1)}</td>
                   <td className={`px-1 py-0.5 text-center font-mono ${indexColor(r.besteding2, r.besteding1)}`}>{index(r.besteding2, r.besteding1)}</td>
                 </tr>
               ))}
@@ -144,7 +151,7 @@ function ComparisonTable({ title, subtitle, rows, col1Label, col2Label }: {
                 <td className={`px-1 py-1 text-center font-mono ${indexColor(totals.klanten2, totals.klanten1)}`}>{index(totals.klanten2, totals.klanten1)}</td>
                 <td className="px-1 py-1 text-center font-mono border-l">{fmtDec(totBest1)}</td>
                 <td className="px-1 py-1 text-center font-mono">{fmtDec(totBest2)}</td>
-                <td className="px-1 py-1 text-center font-mono">{diff(Math.round(totBest2), Math.round(totBest1))}</td>
+                <td className="px-1 py-1 text-center font-mono">{diffDec(totBest2, totBest1)}</td>
                 <td className={`px-1 py-1 text-center font-mono ${indexColor(totBest2, totBest1)}`}>{index(totBest2, totBest1)}</td>
               </tr>
             </tbody>
@@ -160,13 +167,17 @@ import React from 'react';
 function KpiSummaryCard({ label, icon: Icon, value1, value2, prefix, decimals }: {
   label: string; icon: React.ElementType; value1: number; value2: number; prefix?: string; decimals?: boolean;
 }) {
-  const change = pctChange(value2, value1);
-  const isUp = change >= 0;
+  const idx = value1 === 0 ? 0 : (value2 / value1) * 100;
+  const isUp = idx >= 100;
   const TrendIcon = isUp ? TrendingUp : TrendingDown;
   const color = isUp ? 'text-green-600' : 'text-red-600';
   const bgColor = isUp ? 'bg-green-50 dark:bg-green-950/30' : 'bg-red-50 dark:bg-red-950/30';
   const display = decimals ? fmtDec(value2) : fmt(value2);
   const displayPrev = decimals ? fmtDec(value1) : fmt(value1);
+  const d = value2 - value1;
+  const diffDisplay = decimals
+    ? (d >= 0 ? '+' : '') + d.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : (d >= 0 ? '+' : '') + d.toLocaleString('nl-NL', { maximumFractionDigits: 0 });
 
   return (
     <Card className={`${bgColor} border-0`}>
@@ -181,11 +192,11 @@ function KpiSummaryCard({ label, icon: Icon, value1, value2, prefix, decimals }:
         <div className="flex items-baseline gap-2">
           <span className="text-lg font-bold">{prefix}{display}</span>
           <span className={`text-xs font-semibold ${color}`}>
-            {isUp ? '+' : ''}{change.toFixed(1)}%
+            idx {idx.toFixed(1)}
           </span>
         </div>
         <p className="text-[9px] text-muted-foreground mt-0.5">
-          was {prefix}{displayPrev}
+          {prefix}{diffDisplay} · was {prefix}{displayPrev}
         </p>
       </CardContent>
     </Card>
