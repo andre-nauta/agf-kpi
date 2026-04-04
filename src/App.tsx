@@ -12,6 +12,7 @@ import Omzet from "./pages/Omzet";
 import Besteding from "./pages/Besteding";
 import Jaar from "./pages/Jaar";
 import Pasen from "./pages/Pasen";
+import Pinksteren from "./pages/Pinksteren";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -32,6 +33,7 @@ const App = () => (
           <Route path="/besteding" element={<Besteding />} />
           <Route path="/jaar" element={<Jaar />} />
           <Route path="/pasen" element={<Pasen />} />
+          <Route path="/pinksteren" element={<Pinksteren />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
