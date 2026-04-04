@@ -68,6 +68,11 @@ export function AppMenu() {
             <Egg className="h-3.5 w-3.5" /> Pasen
           </Link>
         </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/pinksteren" className="flex items-center gap-2">
+            <Flame className="h-3.5 w-3.5" /> Pinksteren
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link to="/invoer" className="flex items-center gap-2">
