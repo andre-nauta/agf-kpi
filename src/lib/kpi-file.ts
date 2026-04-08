@@ -84,5 +84,6 @@ export function closeFile(): void {
 /** Create a new empty data file */
 export function newFile(): void {
   localStorage.setItem(STORAGE_KEY, '{}');
+  localStorage.setItem(ARTICLE_STORAGE_KEY, '{}');
   localStorage.setItem(FILENAME_KEY, `agf-data-${new Date().toISOString().slice(0, 10)}.json`);
 }
