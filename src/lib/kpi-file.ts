@@ -55,9 +55,11 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
 
 /** Save current data to a downloadable JSON file */
 export function saveFile(filename?: string): void {
-  const raw = localStorage.getItem(STORAGE_KEY) || '{}';
+  const weekData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+  const articleData = JSON.parse(localStorage.getItem(ARTICLE_STORAGE_KEY) || '{}');
+  const combined = { weekData, articleData };
   const name = filename || localStorage.getItem(FILENAME_KEY) || `agf-data-${new Date().toISOString().slice(0, 10)}.json`;
-  const blob = new Blob([raw], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(combined)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
