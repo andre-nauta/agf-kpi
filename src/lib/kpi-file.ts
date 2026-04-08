@@ -27,13 +27,21 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
       reader.onload = () => {
         try {
           const text = reader.result as string;
-          const parsed = JSON.parse(text) as Record<string, WeekData>;
-          if (typeof parsed !== 'object' || Array.isArray(parsed)) {
+          const parsed = JSON.parse(text);
+          // Support both old format (just weekData) and new format (with articles)
+          if (parsed.weekData && parsed.articleData) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed.weekData));
+            localStorage.setItem(ARTICLE_STORAGE_KEY, JSON.stringify(parsed.articleData));
+            localStorage.setItem(FILENAME_KEY, file.name);
+            const weekCount = Object.keys(parsed.weekData).length;
+            resolve({ filename: file.name, weekCount });
+          } else if (typeof parsed === 'object' && !Array.isArray(parsed)) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+            localStorage.setItem(FILENAME_KEY, file.name);
+            resolve({ filename: file.name, weekCount: Object.keys(parsed).length });
+          } else {
             throw new Error('Ongeldig formaat');
           }
-          localStorage.setItem(STORAGE_KEY, text);
-          localStorage.setItem(FILENAME_KEY, file.name);
-          resolve({ filename: file.name, weekCount: Object.keys(parsed).length });
         } catch {
           reject(new Error('Ongeldig JSON-bestand'));
         }
