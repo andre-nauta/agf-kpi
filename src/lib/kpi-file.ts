@@ -1,6 +1,7 @@
 import { WeekData } from './kpi-types';
 
 const STORAGE_KEY = 'kpi-data';
+const ARTICLE_STORAGE_KEY = 'kpi-article-data';
 const FILENAME_KEY = 'kpi-filename';
 
 /** Get the currently loaded filename */
@@ -26,13 +27,21 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
       reader.onload = () => {
         try {
           const text = reader.result as string;
-          const parsed = JSON.parse(text) as Record<string, WeekData>;
-          if (typeof parsed !== 'object' || Array.isArray(parsed)) {
+          const parsed = JSON.parse(text);
+          // Support both old format (just weekData) and new format (with articles)
+          if (parsed.weekData && parsed.articleData) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed.weekData));
+            localStorage.setItem(ARTICLE_STORAGE_KEY, JSON.stringify(parsed.articleData));
+            localStorage.setItem(FILENAME_KEY, file.name);
+            const weekCount = Object.keys(parsed.weekData).length;
+            resolve({ filename: file.name, weekCount });
+          } else if (typeof parsed === 'object' && !Array.isArray(parsed)) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+            localStorage.setItem(FILENAME_KEY, file.name);
+            resolve({ filename: file.name, weekCount: Object.keys(parsed).length });
+          } else {
             throw new Error('Ongeldig formaat');
           }
-          localStorage.setItem(STORAGE_KEY, text);
-          localStorage.setItem(FILENAME_KEY, file.name);
-          resolve({ filename: file.name, weekCount: Object.keys(parsed).length });
         } catch {
           reject(new Error('Ongeldig JSON-bestand'));
         }
@@ -46,9 +55,11 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
 
 /** Save current data to a downloadable JSON file */
 export function saveFile(filename?: string): void {
-  const raw = localStorage.getItem(STORAGE_KEY) || '{}';
+  const weekData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+  const articleData = JSON.parse(localStorage.getItem(ARTICLE_STORAGE_KEY) || '{}');
+  const combined = { weekData, articleData };
   const name = filename || localStorage.getItem(FILENAME_KEY) || `agf-data-${new Date().toISOString().slice(0, 10)}.json`;
-  const blob = new Blob([raw], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(combined)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -66,11 +77,13 @@ export function saveFileAs(): void {
 /** Close the current file (clear data) */
 export function closeFile(): void {
   localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(ARTICLE_STORAGE_KEY);
   localStorage.removeItem(FILENAME_KEY);
 }
 
 /** Create a new empty data file */
 export function newFile(): void {
   localStorage.setItem(STORAGE_KEY, '{}');
+  localStorage.setItem(ARTICLE_STORAGE_KEY, '{}');
   localStorage.setItem(FILENAME_KEY, `agf-data-${new Date().toISOString().slice(0, 10)}.json`);
 }
