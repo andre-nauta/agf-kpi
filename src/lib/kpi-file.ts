@@ -1,6 +1,7 @@
 import { WeekData } from './kpi-types';
 
 const STORAGE_KEY = 'kpi-data';
+const ARTICLE_STORAGE_KEY = 'kpi-article-data';
 const FILENAME_KEY = 'kpi-filename';
 
 /** Get the currently loaded filename */
