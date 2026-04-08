@@ -13,6 +13,7 @@ import Besteding from "./pages/Besteding";
 import Jaar from "./pages/Jaar";
 import Pasen from "./pages/Pasen";
 import Pinksteren from "./pages/Pinksteren";
+import Verkoop from "./pages/Verkoop";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
