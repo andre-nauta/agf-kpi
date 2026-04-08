@@ -35,6 +35,7 @@ const App = () => (
           <Route path="/jaar" element={<Jaar />} />
           <Route path="/pasen" element={<Pasen />} />
           <Route path="/pinksteren" element={<Pinksteren />} />
+          <Route path="/verkoop" element={<Verkoop />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

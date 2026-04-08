@@ -73,6 +73,11 @@ export function AppMenu() {
             <Flame className="h-3.5 w-3.5" /> Pinksteren
           </Link>
         </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/verkoop" className="flex items-center gap-2">
+            <ShoppingBasket className="h-3.5 w-3.5" /> Verkoop per artikel
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link to="/invoer" className="flex items-center gap-2">
