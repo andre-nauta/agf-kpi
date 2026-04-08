@@ -77,6 +77,7 @@ export function saveFileAs(): void {
 /** Close the current file (clear data) */
 export function closeFile(): void {
   localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(ARTICLE_STORAGE_KEY);
   localStorage.removeItem(FILENAME_KEY);
 }
 
