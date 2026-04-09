@@ -223,14 +223,14 @@ export default function Verkoop() {
                         <div className="flex items-center gap-1 justify-end">Prijs <SortIcon field="prijs" /></div>
                       </TableHead>
                       {SALE_DAYS.map(day => (
-                        <TableHead key={day} className="cursor-pointer text-right w-12" onClick={() => toggleSort(`dag_${day}` as SortField)}>
+                        <TableHead key={day} className="cursor-pointer text-right w-16" onClick={() => toggleSort(`dag_${day}` as SortField)}>
                           <div className="flex items-center gap-0.5 justify-end">
                             {SALE_DAY_LABELS[day]}
                             <SortIcon field={`dag_${day}` as SortField} />
                           </div>
                         </TableHead>
                       ))}
-                      <TableHead className="cursor-pointer text-right w-14 font-bold" onClick={() => toggleSort('totaalAantal')}>
+                      <TableHead className="cursor-pointer text-right w-20 font-bold" onClick={() => toggleSort('totaalAantal')}>
                         <div className="flex items-center gap-1 justify-end">Totaal <SortIcon field="totaalAantal" /></div>
                       </TableHead>
                       <TableHead className="cursor-pointer text-right w-16" onClick={() => toggleSort('totaalOmzet')}>
