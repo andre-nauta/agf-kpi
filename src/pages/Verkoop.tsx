@@ -27,6 +27,17 @@ export default function Verkoop() {
 
   const availableWeeks = useMemo(() => getAvailableArticleWeeks(), [weekData]);
 
+  // Load most recent week on mount
+  useEffect(() => {
+    const weeks = getAvailableArticleWeeks();
+    if (weeks.length > 0 && !selectedWeek) {
+      const last = weeks[weeks.length - 1];
+      const key = `${last.year}-W${String(last.week).padStart(2, '0')}`;
+      setSelectedWeek(key);
+      setWeekData(getArticleWeekData(last.year, last.week));
+    }
+  }, []);
+
   const handleUpload = async () => {
     const input = document.createElement('input');
     input.type = 'file';
