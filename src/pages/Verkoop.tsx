@@ -140,7 +140,13 @@ export default function Verkoop() {
 
   return (
     <div className="min-h-screen bg-background">
-      <NavBar />
+      <header className="border-b bg-card">
+        <LogoBanner />
+        <div className="container mx-auto px-4 py-2 flex items-center justify-between">
+          <NavBar />
+          <AppMenu />
+        </div>
+      </header>
       <main className="max-w-[1400px] mx-auto p-3 space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={handleUpload} disabled={loading} size="sm" className="gap-1.5">
