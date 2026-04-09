@@ -1,9 +1,9 @@
-export const SALE_DAYS = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'] as const;
+export const SALE_DAYS = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'] as const;
 export type SaleDay = typeof SALE_DAYS[number];
 
 export const SALE_DAY_LABELS: Record<SaleDay, string> = {
   maandag: 'Ma', dinsdag: 'Di', woensdag: 'Wo',
-  donderdag: 'Do', vrijdag: 'Vr', zaterdag: 'Za', zondag: 'Zo',
+  donderdag: 'Do', vrijdag: 'Vr', zaterdag: 'Za',
 };
 
 export interface ArticleDaySales {
