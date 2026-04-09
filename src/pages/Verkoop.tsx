@@ -1,5 +1,7 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { NavBar } from '@/components/NavBar';
+import { LogoBanner } from '@/components/LogoBanner';
+import { AppMenu } from '@/components/AppMenu';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -24,6 +26,17 @@ export default function Verkoop() {
   const [compareData, setCompareData] = useState<WeekArticleData | null>(null);
 
   const availableWeeks = useMemo(() => getAvailableArticleWeeks(), [weekData]);
+
+  // Load most recent week on mount
+  useEffect(() => {
+    const weeks = getAvailableArticleWeeks();
+    if (weeks.length > 0 && !selectedWeek) {
+      const last = weeks[weeks.length - 1];
+      const key = `${last.year}-W${String(last.week).padStart(2, '0')}`;
+      setSelectedWeek(key);
+      setWeekData(getArticleWeekData(last.year, last.week));
+    }
+  }, []);
 
   const handleUpload = async () => {
     const input = document.createElement('input');
@@ -138,7 +151,13 @@ export default function Verkoop() {
 
   return (
     <div className="min-h-screen bg-background">
-      <NavBar />
+      <header className="border-b bg-card">
+        <LogoBanner />
+        <div className="container mx-auto px-4 py-2 flex items-center justify-between">
+          <NavBar />
+          <AppMenu />
+        </div>
+      </header>
       <main className="max-w-[1400px] mx-auto p-3 space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={handleUpload} disabled={loading} size="sm" className="gap-1.5">
