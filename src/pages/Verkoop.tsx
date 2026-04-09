@@ -230,7 +230,7 @@ export default function Verkoop() {
                           </div>
                         </TableHead>
                       ))}
-                      <TableHead className="cursor-pointer text-right w-14 font-bold" onClick={() => toggleSort('totaalAantal')}>
+                      <TableHead className="cursor-pointer text-right w-20 font-bold" onClick={() => toggleSort('totaalAantal')}>
                         <div className="flex items-center gap-1 justify-end">Totaal <SortIcon field="totaalAantal" /></div>
                       </TableHead>
                       <TableHead className="cursor-pointer text-right w-16" onClick={() => toggleSort('totaalOmzet')}>
