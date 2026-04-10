@@ -267,11 +267,9 @@ export async function parseArticlePdf(file: File): Promise<WeekArticleData> {
     let currentItems: PosTextItem[] | null = null;
 
     for (const lineItems of lines) {
-      const sorted = [...lineItems].sort((a, b) => a.x - b.x);
-      const firstItem = sorted[0];
-      const isArticleStart = firstItem &&
-        /^\d{5,10}$/.test(firstItem.str) &&
-        firstItem.x < 75;
+      // Use text-line check for article detection (proven reliable)
+      const text = lineToString(lineItems);
+      const isArticleStart = /^\d{5,10}\s/.test(text);
 
       if (isArticleStart) {
         // Parse previous block
@@ -284,7 +282,6 @@ export async function parseArticlePdf(file: File): Promise<WeekArticleData> {
         currentItems = [...lineItems];
       } else if (currentItems) {
         // Skip header/footer lines
-        const text = lineToString(lineItems);
         if (/^(Maandag|Artikel nr|Afgedrukt|Classificatie|Van datum|Rapport|Boon|Marijke|NL\s)/i.test(text)) continue;
         currentItems.push(...lineItems);
       }
