@@ -24,9 +24,9 @@ async function extractPositionedItems(file: File): Promise<PosTextItem[][]> {
     const page = await pdf.getPage(p);
     const content = await page.getTextContent();
     const items: PosTextItem[] = content.items
-      .filter((item: any) => item.str !== undefined)
+      .filter((item: any) => item.str !== undefined && item.str.trim() !== '')
       .map((item: any) => ({
-        str: item.str,
+        str: item.str.trim(),
         x: item.transform[4],
         y: item.transform[5],
         width: item.width || 0,
