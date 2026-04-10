@@ -85,7 +85,6 @@ function parseDateRange(pages: PosTextItem[][]): { dateRange: string; year: numb
       }
     }
   }
-  // Also check constructed lines
   for (const pageItems of pages) {
     const lines = groupIntoLines(pageItems);
     for (const lineItems of lines) {
@@ -109,57 +108,109 @@ function parseNum(s: string): number {
   return parseFloat(s.replace(/\./g, '').replace(',', '.')) || 0;
 }
 
+// ─── Column-based extraction ───────────────────────────────────────────
+// Approximate X centers for the 25 numeric columns:
+// [0]=prijs, [1..3]=Ma(#,W,O), [4..6]=Di, [7..9]=Wo, [10..12]=Do,
+// [13..15]=Vr, [16..18]=Za, [19..21]=Zo, [22..24]=Tot
+const NUM_COL_CENTERS = [
+  290, 311, 328, 349,
+  375, 392, 413,
+  439, 457, 478,
+  504, 521, 541,
+  568, 585, 607,
+  632, 650, 670,
+  699, 714, 738,
+  761, 778, 799,
+];
+
+function nearestNumColumn(x: number): number {
+  let minDist = Infinity;
+  let minIdx = 0;
+  for (let i = 0; i < NUM_COL_CENTERS.length; i++) {
+    const dist = Math.abs(x - NUM_COL_CENTERS[i]);
+    if (dist < minDist) { minDist = dist; minIdx = i; }
+  }
+  return minIdx;
+}
+
 /**
- * Parse a single article line. The line (after article header) contains:
- * artikelNr merk omschrijving... inhoud eenheid classificatie prijs [7×(# gewicht omzet)] totaal(# gewicht omzet)
+ * Parse an article from a block of PosTextItems (may span multiple PDF lines).
+ * Uses X-position to assign items to semantic columns, handling overflow and
+ * multi-word brands correctly.
  */
-function parseArticleLine(line: string): ArticleRow | null {
-  // Split on whitespace but keep structure: first split by tab, then by spaces
-  // Use a regex approach to extract known patterns
+function parseArticleBlock(items: PosTextItem[]): ArticleRow | null {
+  // Find classification code
+  const classItem = items.find(i => /^\d{2}\.\d{3}\.\d{4}$/.test(i.str));
+  if (!classItem) return null;
 
-  // Match classificatie pattern XX.XXX.XXXX to anchor the line
-  const classMatch = line.match(/(\d{2}\.\d{3}\.\d{4})/);
-  if (!classMatch) return null;
+  // Find artikelNr
+  const artItem = items.find(i => /^\d{5,10}$/.test(i.str) && i.x < 75);
+  if (!artItem) return null;
+  const mainY = artItem.y;
 
-  const classIdx = line.indexOf(classMatch[1]);
-  const beforeClass = line.substring(0, classIdx).trim();
-  const afterClass = line.substring(classIdx + classMatch[1].length).trim();
+  // MERK: items in X range [75, 125) on main line
+  const merkTokens = items
+    .filter(i => i.x >= 75 && i.x < 125 && Math.abs(i.y - mainY) < 4)
+    .sort((a, b) => a.x - b.x)
+    .map(i => i.str);
+  const merk = merkTokens.join(' ') || '';
 
-  // Parse beforeClass: artikelNr merk omschrijving inhoud eenheid
-  // artikelNr is first token (5-10 digits)
-  const artMatch = beforeClass.match(/^(\d{5,10})\s+/);
-  if (!artMatch) return null;
+  // OMSCHRIJVING: items in X range [125, 200) on main line
+  const descTokens = items
+    .filter(i => i.x >= 125 && i.x < 200 && Math.abs(i.y - mainY) < 4)
+    .sort((a, b) => a.x - b.x)
+    .map(i => i.str);
 
-  const artikelNr = artMatch[1];
-  let rest = beforeClass.substring(artMatch[0].length).trim();
+  // Continuation text: non-numeric items on non-main lines before classification X
+  const contTextTokens = items
+    .filter(i => {
+      if (Math.abs(i.y - mainY) < 4) return false;
+      if (i.x >= classItem.x) return false;
+      if (/^[\d,.]+$/.test(i.str)) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      // Sort by Y (descending because PDF y=0 is bottom → higher Y = higher on page)
+      if (Math.abs(a.y - b.y) > 3) return b.y - a.y; // different lines
+      return a.x - b.x; // same line, sort by X
+    })
+    .map(i => i.str);
 
-  // Find inhoud + eenheid at end: pattern like "100 gr", "1 St", "1,000 gr", "500 gr"
-  const inhoudMatch = rest.match(/\s+([\d,.]+)\s+(gr|St|kg|ml|lt|cl|ltr)\s*$/i);
-  let inhoud = '';
-  let descPart = rest;
-  if (inhoudMatch) {
-    inhoud = inhoudMatch[1] + ' ' + inhoudMatch[2];
-    descPart = rest.substring(0, rest.length - inhoudMatch[0].length).trim();
+  const omschrijving = [...descTokens, ...contTextTokens].join(' ') || merk;
+
+  // INHOUD + EENHEID
+  const inhoudTokens = items
+    .filter(i => i.x >= 200 && i.x < 218 && Math.abs(i.y - mainY) < 4)
+    .sort((a, b) => a.x - b.x)
+    .map(i => i.str);
+  const eenheidTokens = items
+    .filter(i => i.x >= 218 && i.x < 237 && Math.abs(i.y - mainY) < 4)
+    .map(i => i.str);
+  const inhoud = inhoudTokens.length && eenheidTokens.length
+    ? `${inhoudTokens.join('')} ${eenheidTokens.join('')}`
+    : '';
+
+  // NUMERIC DATA: items after classification, assign to nearest column
+  const numItems = items.filter(i =>
+    i.x > classItem.x + (classItem.width || 30) &&
+    /^[\d,.\-]+$/.test(i.str.trim()) &&
+    i.str.trim().length > 0
+  );
+
+  // Assign each item to its nearest column and concatenate fragments
+  const columns: string[][] = Array.from({ length: 25 }, () => []);
+  for (const item of numItems) {
+    const col = nearestNumColumn(item.x);
+    columns[col].push(item.str);
   }
 
-  // descPart = "merk omschrijving..."
-  // First word is usually the merk (AGF, Bio+, BIO, etc.)
-  const merkMatch = descPart.match(/^(\S+)\s+(.*)/);
-  const merk = merkMatch ? merkMatch[1] : descPart;
-  const omschrijving = merkMatch ? merkMatch[2].trim() : '';
-
-  // afterClass: prijs followed by 24 numbers (7 days × 3 + totaal × 3)
-  // Split all number-like tokens
-  const numTokens = afterClass.match(/[\d,.]+/g) || [];
-  const nums = numTokens.map(parseNum);
-
-  if (nums.length < 2) return null;
+  // Parse each column value
+  const nums = columns.map(col => parseNum(col.join('')));
+  if (nums.every(n => n === 0)) return null;
 
   const prijs = nums[0];
+  const dayNums = nums.slice(1); // 24 values: 7 days × 3 + totaal × 3
 
-  // Remaining nums[1..] are the day data: 7 × (# gewicht omzet) + totaal (# gewicht omzet)
-  const dayNums = nums.slice(1);
-  
   // Pad to 24
   while (dayNums.length < 24) dayNums.push(0);
 
@@ -170,8 +221,9 @@ function parseArticleLine(line: string): ArticleRow | null {
   }
   const isWeighed = hasWeight && /gr|kg/i.test(inhoud);
 
+  // Build dagen for ma-za (SALE_DAYS has 6 entries, skip zondag at index 6)
   const dagen: Record<SaleDay, ArticleDaySales> = {} as any;
-  for (let d = 0; d < 7; d++) {
+  for (let d = 0; d < SALE_DAYS.length; d++) {
     const idx = d * 3;
     const aantal = isWeighed ? dayNums[idx + 1] : dayNums[idx];
     const omzet = dayNums[idx + 2];
@@ -181,6 +233,7 @@ function parseArticleLine(line: string): ArticleRow | null {
     };
   }
 
+  // Totaal is after all 7 days (index 21)
   const totIdx = 21;
   const totaalAantal = isWeighed
     ? Math.round(dayNums[totIdx + 1] * 10) / 10
@@ -188,9 +241,9 @@ function parseArticleLine(line: string): ArticleRow | null {
   const totaalOmzet = Math.round(dayNums[totIdx + 2] * 100) / 100;
 
   return {
-    artikelNr,
+    artikelNr: artItem.str,
     merk,
-    omschrijving: omschrijving || merk,
+    omschrijving,
     inhoud,
     isWeighed,
     prijs,
@@ -211,17 +264,38 @@ export async function parseArticlePdf(file: File): Promise<WeekArticleData> {
 
   for (const pageItems of pages) {
     const lines = groupIntoLines(pageItems);
+    let currentItems: PosTextItem[] | null = null;
+
     for (const lineItems of lines) {
-      const text = lineToString(lineItems);
-      // Check if line starts with an article number (5-10 digits)
-      if (!/^\d{5,10}\s/.test(text)) continue;
-      
-      try {
-        const article = parseArticleLine(text);
-        if (article) articles.push(article);
-      } catch {
-        // Skip unparseable lines
+      const sorted = [...lineItems].sort((a, b) => a.x - b.x);
+      const firstItem = sorted[0];
+      const isArticleStart = firstItem &&
+        /^\d{5,10}$/.test(firstItem.str) &&
+        firstItem.x < 75;
+
+      if (isArticleStart) {
+        // Parse previous block
+        if (currentItems) {
+          try {
+            const article = parseArticleBlock(currentItems);
+            if (article) articles.push(article);
+          } catch { /* skip */ }
+        }
+        currentItems = [...lineItems];
+      } else if (currentItems) {
+        // Skip header/footer lines
+        const text = lineToString(lineItems);
+        if (/^(Maandag|Artikel nr|Afgedrukt|Classificatie|Van datum|Rapport|Boon|Marijke|NL\s)/i.test(text)) continue;
+        currentItems.push(...lineItems);
       }
+    }
+
+    // Last block on page
+    if (currentItems) {
+      try {
+        const article = parseArticleBlock(currentItems);
+        if (article) articles.push(article);
+      } catch { /* skip */ }
     }
   }
 
