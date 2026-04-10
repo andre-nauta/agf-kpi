@@ -141,11 +141,18 @@ function nearestNumColumn(x: number): number {
 function parseArticleBlock(items: PosTextItem[]): ArticleRow | null {
   // Find classification code
   const classItem = items.find(i => /^\d{2}\.\d{3}\.\d{4}$/.test(i.str));
-  if (!classItem) return null;
+  if (!classItem) {
+    // Try to find classification by combining adjacent items
+    console.log('[DEBUG] No classItem found. Sample items:', items.slice(0, 10).map(i => `"${i.str}" x=${i.x.toFixed(0)}`));
+    return null;
+  }
 
   // Find artikelNr
   const artItem = items.find(i => /^\d{5,10}$/.test(i.str) && i.x < 75);
-  if (!artItem) return null;
+  if (!artItem) {
+    console.log('[DEBUG] No artItem found. Items x<75:', items.filter(i => i.x < 75).map(i => `"${i.str}" x=${i.x.toFixed(0)}`));
+    return null;
+  }
   const mainY = artItem.y;
 
   // MERK: items in X range [75, 125) on main line
