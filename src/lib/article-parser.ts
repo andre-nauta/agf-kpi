@@ -305,5 +305,10 @@ export async function parseArticlePdf(file: File): Promise<WeekArticleData> {
     }
   }
 
+  console.log(`[DEBUG] Blocks found: ${blocksFound}, Articles parsed: ${articles.length}`);
+  if (blocksFound > 0 && articles.length === 0) {
+    console.log('[DEBUG] All blocks failed to parse. Check classItem/artItem detection.');
+  }
+
   return { year, week, dateRange, articles };
 }
