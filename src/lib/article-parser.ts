@@ -24,9 +24,9 @@ async function extractPositionedItems(file: File): Promise<PosTextItem[][]> {
     const page = await pdf.getPage(p);
     const content = await page.getTextContent();
     const items: PosTextItem[] = content.items
-      .filter((item: any) => item.str !== undefined)
+      .filter((item: any) => item.str !== undefined && item.str.trim() !== '')
       .map((item: any) => ({
-        str: item.str,
+        str: item.str.trim(),
         x: item.transform[4],
         y: item.transform[5],
         width: item.width || 0,
@@ -141,11 +141,18 @@ function nearestNumColumn(x: number): number {
 function parseArticleBlock(items: PosTextItem[]): ArticleRow | null {
   // Find classification code
   const classItem = items.find(i => /^\d{2}\.\d{3}\.\d{4}$/.test(i.str));
-  if (!classItem) return null;
+  if (!classItem) {
+    // Try to find classification by combining adjacent items
+    console.log('[DEBUG] No classItem found. Sample items:', items.slice(0, 10).map(i => `"${i.str}" x=${i.x.toFixed(0)}`));
+    return null;
+  }
 
   // Find artikelNr
   const artItem = items.find(i => /^\d{5,10}$/.test(i.str) && i.x < 75);
-  if (!artItem) return null;
+  if (!artItem) {
+    console.log('[DEBUG] No artItem found. Items x<75:', items.filter(i => i.x < 75).map(i => `"${i.str}" x=${i.x.toFixed(0)}`));
+    return null;
+  }
   const mainY = artItem.y;
 
   // MERK: items in X range [75, 125) on main line
@@ -261,19 +268,19 @@ export async function parseArticlePdf(file: File): Promise<WeekArticleData> {
   const { dateRange, year, week } = parseDateRange(pages);
 
   const articles: ArticleRow[] = [];
+  let blocksFound = 0;
 
   for (const pageItems of pages) {
     const lines = groupIntoLines(pageItems);
     let currentItems: PosTextItem[] | null = null;
 
     for (const lineItems of lines) {
-      const sorted = [...lineItems].sort((a, b) => a.x - b.x);
-      const firstItem = sorted[0];
-      const isArticleStart = firstItem &&
-        /^\d{5,10}$/.test(firstItem.str) &&
-        firstItem.x < 75;
+      // Use text-line check for article detection (proven reliable)
+      const text = lineToString(lineItems);
+      const isArticleStart = /^\d{5,10}\s/.test(text);
 
       if (isArticleStart) {
+        blocksFound++;
         // Parse previous block
         if (currentItems) {
           try {
@@ -284,7 +291,6 @@ export async function parseArticlePdf(file: File): Promise<WeekArticleData> {
         currentItems = [...lineItems];
       } else if (currentItems) {
         // Skip header/footer lines
-        const text = lineToString(lineItems);
         if (/^(Maandag|Artikel nr|Afgedrukt|Classificatie|Van datum|Rapport|Boon|Marijke|NL\s)/i.test(text)) continue;
         currentItems.push(...lineItems);
       }
@@ -297,6 +303,11 @@ export async function parseArticlePdf(file: File): Promise<WeekArticleData> {
         if (article) articles.push(article);
       } catch { /* skip */ }
     }
+  }
+
+  console.log(`[DEBUG] Blocks found: ${blocksFound}, Articles parsed: ${articles.length}`);
+  if (blocksFound > 0 && articles.length === 0) {
+    console.log('[DEBUG] All blocks failed to parse. Check classItem/artItem detection.');
   }
 
   return { year, week, dateRange, articles };
