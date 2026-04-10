@@ -280,6 +280,7 @@ export async function parseArticlePdf(file: File): Promise<WeekArticleData> {
       const isArticleStart = /^\d{5,10}\s/.test(text);
 
       if (isArticleStart) {
+        blocksFound++;
         // Parse previous block
         if (currentItems) {
           try {
