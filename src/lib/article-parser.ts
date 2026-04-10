@@ -268,6 +268,7 @@ export async function parseArticlePdf(file: File): Promise<WeekArticleData> {
   const { dateRange, year, week } = parseDateRange(pages);
 
   const articles: ArticleRow[] = [];
+  let blocksFound = 0;
 
   for (const pageItems of pages) {
     const lines = groupIntoLines(pageItems);
