@@ -5,16 +5,87 @@ import { AppMenu } from '@/components/AppMenu';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Upload, ArrowUpDown, ArrowUp, ArrowDown, BarChart3 } from 'lucide-react';
+import { Upload, ArrowUpDown, ArrowUp, ArrowDown, BarChart3, Package, Weight, TrendingUp, TrendingDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { parseArticlePdf } from '@/lib/article-parser';
 import { saveArticleWeekData, getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
-import { WeekArticleData, ArticleRow, SALE_DAYS, SALE_DAY_LABELS } from '@/lib/article-types';
+import { WeekArticleData, ArticleRow, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
 
 type SortField = 'artikelNr' | 'omschrijving' | 'merk' | 'totaalAantal' | 'totaalOmzet' | 'prijs' | SortDayField;
 type SortDayField = `dag_${'maandag' | 'dinsdag' | 'woensdag' | 'donderdag' | 'vrijdag' | 'zaterdag' | 'zondag'}`;
 type SortDir = 'asc' | 'desc';
+
+function fmtNum(n: number, isWeighed: boolean) {
+  if (n === 0) return '-';
+  if (isWeighed) return n.toFixed(1);
+  return String(Math.round(n));
+}
+
+function fmtEuro(n: number) {
+  if (n === 0) return '-';
+  return `€${n.toFixed(2).replace('.', ',')}`;
+}
+
+function fmtDiff(cur: number, prev: number, isWeighed: boolean) {
+  const d = cur - prev;
+  if (d === 0) return '-';
+  const prefix = d > 0 ? '+' : '';
+  if (isWeighed) return prefix + d.toFixed(1);
+  return prefix + String(Math.round(d));
+}
+
+function fmtPct(cur: number, prev: number) {
+  if (prev === 0) return '-';
+  const pct = ((cur - prev) / prev) * 100;
+  if (Math.abs(pct) < 0.05) return '-';
+  return (pct > 0 ? '+' : '') + pct.toFixed(0) + '%';
+}
+
+function diffColor(cur: number, prev: number) {
+  if (prev === 0 || cur === prev) return '';
+  return cur > prev ? 'text-green-600' : 'text-red-600';
+}
+
+function KpiCard({ label, icon: Icon, value, compareValue, unit }: {
+  label: string; icon: React.ElementType; value: number; compareValue?: number; unit: string;
+}) {
+  const hasCompare = compareValue !== undefined && compareValue > 0;
+  const idx = hasCompare ? (value / compareValue!) * 100 : 0;
+  const isUp = idx >= 100;
+  const TrendIcon = isUp ? TrendingUp : TrendingDown;
+  const trendColor = isUp ? 'text-accent' : 'text-destructive';
+  const bgClass = !hasCompare ? '' : isUp ? 'bg-accent/5 border-accent/20' : 'bg-destructive/5 border-destructive/20';
+  const d = hasCompare ? value - compareValue! : 0;
+  const diffDisplay = (d >= 0 ? '+' : '') + d.toLocaleString('nl-NL', { maximumFractionDigits: unit === 'kg' ? 1 : 0 });
+  const pctDisplay = hasCompare ? ((d >= 0 ? '+' : '') + ((d / compareValue!) * 100).toFixed(1) + '%') : '';
+
+  return (
+    <Card className={`relative overflow-hidden ${bgClass}`}>
+      <CardContent className="p-3">
+        <div className="flex items-center justify-between mb-1">
+          <div className="flex items-center gap-1">
+            <Icon className="h-3 w-3 text-muted-foreground" />
+            <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
+          </div>
+          {hasCompare && <TrendIcon className={`h-3.5 w-3.5 ${trendColor}`} />}
+        </div>
+        <div className="flex items-baseline gap-1.5">
+          <p className="text-lg font-bold leading-tight">
+            {value.toLocaleString('nl-NL', { maximumFractionDigits: unit === 'kg' ? 1 : 0 })}
+          </p>
+          <span className="text-[10px] text-muted-foreground">{unit}</span>
+          {hasCompare && <span className={`text-[10px] font-semibold ${trendColor}`}>{pctDisplay}</span>}
+        </div>
+        {hasCompare && (
+          <div className="mt-1 flex gap-3 text-[10px] text-muted-foreground">
+            <span>Vorig: {compareValue!.toLocaleString('nl-NL', { maximumFractionDigits: unit === 'kg' ? 1 : 0 })}</span>
+            <span className={trendColor}>{diffDisplay}</span>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function Verkoop() {
   const [loading, setLoading] = useState(false);
@@ -27,7 +98,6 @@ export default function Verkoop() {
 
   const availableWeeks = useMemo(() => getAvailableArticleWeeks(), [weekData]);
 
-  // Load most recent week on mount
   useEffect(() => {
     const weeks = getAvailableArticleWeeks();
     if (weeks.length > 0 && !selectedWeek) {
@@ -66,36 +136,26 @@ export default function Verkoop() {
   const handleSelectWeek = (key: string) => {
     setSelectedWeek(key);
     const [yearStr, weekStr] = key.split('-W');
-    const data = getArticleWeekData(parseInt(yearStr), parseInt(weekStr));
-    setWeekData(data);
+    setWeekData(getArticleWeekData(parseInt(yearStr), parseInt(weekStr)));
   };
 
   const handleSelectCompare = (key: string) => {
-    if (key === 'none') {
-      setCompareWeek('');
-      setCompareData(null);
-      return;
-    }
+    if (key === 'none') { setCompareWeek(''); setCompareData(null); return; }
     setCompareWeek(key);
     const [yearStr, weekStr] = key.split('-W');
     setCompareData(getArticleWeekData(parseInt(yearStr), parseInt(weekStr)));
   };
 
   const toggleSort = (field: SortField) => {
-    if (sortField === field) {
-      setSortDir(d => d === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortField(field);
-      setSortDir(field === 'omschrijving' || field === 'artikelNr' || field === 'merk' ? 'asc' : 'desc');
-    }
+    if (sortField === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else { setSortField(field); setSortDir(field === 'omschrijving' || field === 'artikelNr' || field === 'merk' ? 'asc' : 'desc'); }
   };
 
   const SortIcon = ({ field }: { field: SortField }) => {
-    if (sortField !== field) return <ArrowUpDown className="h-3 w-3 opacity-30" />;
-    return sortDir === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
+    if (sortField !== field) return <ArrowUpDown className="h-2.5 w-2.5 opacity-30" />;
+    return sortDir === 'asc' ? <ArrowUp className="h-2.5 w-2.5" /> : <ArrowDown className="h-2.5 w-2.5" />;
   };
 
-  // Build comparison map
   const compareMap = useMemo(() => {
     if (!compareData) return null;
     const map = new Map<string, ArticleRow>();
@@ -110,44 +170,36 @@ export default function Verkoop() {
       let va: any, vb: any;
       if (sortField.startsWith('dag_')) {
         const day = sortField.replace('dag_', '') as any;
-        va = a.dagen[day]?.aantal ?? 0;
-        vb = b.dagen[day]?.aantal ?? 0;
-      } else {
-        va = (a as any)[sortField];
-        vb = (b as any)[sortField];
-      }
-      if (typeof va === 'string') {
-        const cmp = va.localeCompare(vb);
-        return sortDir === 'asc' ? cmp : -cmp;
-      }
+        va = a.dagen[day]?.aantal ?? 0; vb = b.dagen[day]?.aantal ?? 0;
+      } else { va = (a as any)[sortField]; vb = (b as any)[sortField]; }
+      if (typeof va === 'string') { const cmp = va.localeCompare(vb); return sortDir === 'asc' ? cmp : -cmp; }
       return sortDir === 'asc' ? va - vb : vb - va;
     });
     return arr;
   }, [weekData, sortField, sortDir]);
 
-  const fmt = (n: number, isWeighed: boolean) => {
-    if (n === 0) return '-';
-    if (isWeighed) return n.toFixed(1);
-    return String(Math.round(n));
-  };
+  // KPI totals
+  const kpiTotals = useMemo(() => {
+    if (!weekData) return { stuks: 0, gewicht: 0 };
+    let stuks = 0, gewicht = 0;
+    for (const a of weekData.articles) {
+      if (a.isWeighed) gewicht += a.totaalAantal;
+      else stuks += a.totaalAantal;
+    }
+    return { stuks, gewicht };
+  }, [weekData]);
 
-  const fmtEuro = (n: number) => {
-    if (n === 0) return '-';
-    return `€${n.toFixed(2).replace('.', ',')}`;
-  };
+  const kpiCompare = useMemo(() => {
+    if (!compareData) return null;
+    let stuks = 0, gewicht = 0;
+    for (const a of compareData.articles) {
+      if (a.isWeighed) gewicht += a.totaalAantal;
+      else stuks += a.totaalAantal;
+    }
+    return { stuks, gewicht };
+  }, [compareData]);
 
-  const DiffBadge = ({ current, previous, isWeighed }: { current: number; previous: number | undefined; isWeighed: boolean }) => {
-    if (previous === undefined) return null;
-    const diff = current - previous;
-    if (diff === 0) return null;
-    const color = diff > 0 ? 'text-accent' : 'text-destructive';
-    const prefix = diff > 0 ? '+' : '';
-    return (
-      <span className={`text-[9px] ${color} block`}>
-        {prefix}{isWeighed ? diff.toFixed(1) : Math.round(diff)}
-      </span>
-    );
-  };
+  const hasCompare = !!compareMap;
 
   return (
     <div className="min-h-screen bg-background">
@@ -158,18 +210,16 @@ export default function Verkoop() {
           <AppMenu />
         </div>
       </header>
-      <main className="max-w-[1400px] mx-auto p-3 space-y-4">
+      <main className="max-w-[1400px] mx-auto p-3 space-y-3">
+        {/* Controls */}
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={handleUpload} disabled={loading} size="sm" className="gap-1.5">
-            <Upload className="h-3.5 w-3.5" />
+          <Button onClick={handleUpload} disabled={loading} size="sm" className="gap-1.5 h-7 text-xs">
+            <Upload className="h-3 w-3" />
             {loading ? 'Verwerken…' : 'PDF Uploaden'}
           </Button>
-
           {availableWeeks.length > 0 && (
             <Select value={selectedWeek} onValueChange={handleSelectWeek}>
-              <SelectTrigger className="w-36 h-8 text-xs">
-                <SelectValue placeholder="Kies week" />
-              </SelectTrigger>
+              <SelectTrigger className="w-36 h-7 text-xs"><SelectValue placeholder="Kies week" /></SelectTrigger>
               <SelectContent>
                 {availableWeeks.map(w => {
                   const key = `${w.year}-W${String(w.week).padStart(2, '0')}`;
@@ -178,12 +228,9 @@ export default function Verkoop() {
               </SelectContent>
             </Select>
           )}
-
           {availableWeeks.length > 1 && selectedWeek && (
             <Select value={compareWeek || 'none'} onValueChange={handleSelectCompare}>
-              <SelectTrigger className="w-44 h-8 text-xs">
-                <SelectValue placeholder="Vergelijk met…" />
-              </SelectTrigger>
+              <SelectTrigger className="w-44 h-7 text-xs"><SelectValue placeholder="Vergelijk met…" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">Geen vergelijking</SelectItem>
                 {availableWeeks
@@ -197,86 +244,142 @@ export default function Verkoop() {
           )}
         </div>
 
+        {/* KPI Cards */}
+        {weekData && (
+          <div className="grid grid-cols-2 gap-3">
+            <KpiCard label="Stuks artikelen" icon={Package} value={kpiTotals.stuks} compareValue={kpiCompare?.stuks} unit="st" />
+            <KpiCard label="Gewicht artikelen" icon={Weight} value={kpiTotals.gewicht} compareValue={kpiCompare?.gewicht} unit="kg" />
+          </div>
+        )}
+
+        {/* Article Table */}
         {weekData && (
           <Card>
-            <CardHeader className="pb-2 pt-3 px-3">
-              <CardTitle className="text-sm flex items-center gap-1.5">
-                <BarChart3 className="h-4 w-4" />
+            <CardHeader className="py-2 px-2">
+              <CardTitle className="text-xs flex items-center gap-1.5">
+                <BarChart3 className="h-3.5 w-3.5 text-primary" />
                 Verkoop Week {weekData.week} — {weekData.year}
-                <span className="text-xs text-muted-foreground font-normal ml-2">
+                <span className="text-[10px] text-muted-foreground font-normal ml-1">
                   ({weekData.dateRange}) · {weekData.articles.length} artikelen
                 </span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="px-0 pb-2">
+            <CardContent className="p-0">
               <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="text-[10px]">
-                      <TableHead className="w-20 cursor-pointer whitespace-nowrap" onClick={() => toggleSort('artikelNr')}>
-                        <div className="flex items-center gap-1">Art.nr <SortIcon field="artikelNr" /></div>
-                      </TableHead>
-                      <TableHead className="cursor-pointer min-w-[120px]" onClick={() => toggleSort('omschrijving')}>
-                        <div className="flex items-center gap-1">Product <SortIcon field="omschrijving" /></div>
-                      </TableHead>
-                      <TableHead className="cursor-pointer w-14 text-right" onClick={() => toggleSort('prijs')}>
-                        <div className="flex items-center gap-1 justify-end">Prijs <SortIcon field="prijs" /></div>
-                      </TableHead>
+                <table className="w-full text-[10px]" style={{ borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr className="border-b bg-muted/50">
+                      <th className="px-1 py-1 text-left font-semibold cursor-pointer whitespace-nowrap" onClick={() => toggleSort('artikelNr')}>
+                        <span className="flex items-center gap-0.5">Art.nr <SortIcon field="artikelNr" /></span>
+                      </th>
+                      <th className="px-1 py-1 text-left font-semibold cursor-pointer" onClick={() => toggleSort('omschrijving')}>
+                        <span className="flex items-center gap-0.5">Product <SortIcon field="omschrijving" /></span>
+                      </th>
+                      <th className="px-1 py-1 text-right font-semibold cursor-pointer" onClick={() => toggleSort('prijs')}>
+                        <span className="flex items-center gap-0.5 justify-end">Prijs <SortIcon field="prijs" /></span>
+                      </th>
                       {SALE_DAYS.map(day => (
-                        <TableHead key={day} className="cursor-pointer text-right w-16" onClick={() => toggleSort(`dag_${day}` as SortField)}>
-                          <div className="flex items-center gap-0.5 justify-end">
-                            {SALE_DAY_LABELS[day]}
-                            <SortIcon field={`dag_${day}` as SortField} />
-                          </div>
-                        </TableHead>
+                        <th key={day} className="px-1 py-1 text-right font-semibold cursor-pointer border-l" onClick={() => toggleSort(`dag_${day}` as SortField)}>
+                          <span className="flex items-center gap-0.5 justify-end">
+                            {SALE_DAY_LABELS[day]} <SortIcon field={`dag_${day}` as SortField} />
+                          </span>
+                        </th>
                       ))}
-                      <TableHead className="cursor-pointer text-right w-20 font-bold" onClick={() => toggleSort('totaalAantal')}>
-                        <div className="flex items-center gap-1 justify-end">Totaal <SortIcon field="totaalAantal" /></div>
-                      </TableHead>
-                      <TableHead className="cursor-pointer text-right w-16" onClick={() => toggleSort('totaalOmzet')}>
-                        <div className="flex items-center gap-1 justify-end">Omzet <SortIcon field="totaalOmzet" /></div>
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                      <th className="px-1 py-1 text-right font-bold cursor-pointer border-l" onClick={() => toggleSort('totaalAantal')}>
+                        <span className="flex items-center gap-0.5 justify-end">Totaal <SortIcon field="totaalAantal" /></span>
+                      </th>
+                      <th className="px-1 py-1 text-right font-semibold cursor-pointer border-l" onClick={() => toggleSort('totaalOmzet')}>
+                        <span className="flex items-center gap-0.5 justify-end">Omzet <SortIcon field="totaalOmzet" /></span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
                     {sortedArticles.map((article) => {
                       const cmp = compareMap?.get(article.artikelNr);
                       return (
-                        <TableRow key={article.artikelNr} className="text-xs">
-                          <TableCell className="py-1 font-mono text-[10px] text-muted-foreground">{article.artikelNr}</TableCell>
-                          <TableCell className="py-1">
+                        <tr key={article.artikelNr} className="border-b hover:bg-muted/30">
+                          {/* Art.nr - spans rows */}
+                          <td className="px-1 py-0.5 font-mono text-[9px] text-muted-foreground align-top">
+                            {article.artikelNr}
+                          </td>
+                          {/* Product */}
+                          <td className="px-1 py-0.5 align-top">
                             <div className="leading-tight">
                               <span className="font-medium">{article.omschrijving}</span>
-                              <span className="text-[10px] text-muted-foreground ml-1">{article.inhoud}</span>
+                              <span className="text-[9px] text-muted-foreground ml-0.5">{article.inhoud}</span>
                             </div>
-                          </TableCell>
-                          <TableCell className="py-1 text-right text-muted-foreground">{fmtEuro(article.prijs)}</TableCell>
-                          {SALE_DAYS.map(day => (
-                            <TableCell key={day} className="py-1 text-right tabular-nums">
-                              {fmt(article.dagen[day].aantal, article.isWeighed)}
-                              <DiffBadge
-                                current={article.dagen[day].aantal}
-                                previous={cmp?.dagen[day]?.aantal}
-                                isWeighed={article.isWeighed}
-                              />
-                            </TableCell>
-                          ))}
-                          <TableCell className="py-1 text-right font-semibold tabular-nums">
-                            {fmt(article.totaalAantal, article.isWeighed)}
-                            <DiffBadge
-                              current={article.totaalAantal}
-                              previous={cmp?.totaalAantal}
-                              isWeighed={article.isWeighed}
-                            />
-                          </TableCell>
-                          <TableCell className="py-1 text-right tabular-nums text-muted-foreground">
-                            {fmtEuro(article.totaalOmzet)}
-                          </TableCell>
-                        </TableRow>
+                          </td>
+                          {/* Prijs */}
+                          <td className="px-1 py-0.5 text-right text-muted-foreground align-top tabular-nums">
+                            {fmtEuro(article.prijs)}
+                          </td>
+                          {/* Day columns */}
+                          {SALE_DAYS.map(day => {
+                            const val = article.dagen[day].aantal;
+                            const cmpVal = cmp?.dagen[day]?.aantal;
+                            return (
+                              <td key={day} className="px-1 py-0.5 text-right tabular-nums border-l align-top">
+                                <div className="leading-tight">
+                                  <div className="font-medium">{fmtNum(val, article.isWeighed)}</div>
+                                  {hasCompare && (
+                                    <div className="text-[9px] text-muted-foreground">
+                                      {cmpVal !== undefined ? fmtNum(cmpVal, article.isWeighed) : '-'}
+                                    </div>
+                                  )}
+                                  {hasCompare && cmpVal !== undefined && (
+                                    <div className="flex gap-1 justify-end">
+                                      <span className={`text-[8px] ${diffColor(val, cmpVal)}`}>
+                                        {fmtDiff(val, cmpVal, article.isWeighed)}
+                                      </span>
+                                      <span className={`text-[8px] ${diffColor(val, cmpVal)}`}>
+                                        {fmtPct(val, cmpVal)}
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              </td>
+                            );
+                          })}
+                          {/* Totaal */}
+                          <td className="px-1 py-0.5 text-right tabular-nums border-l align-top">
+                            <div className="leading-tight">
+                              <div className="font-bold">{fmtNum(article.totaalAantal, article.isWeighed)}</div>
+                              {hasCompare && (
+                                <div className="text-[9px] text-muted-foreground">
+                                  {cmp ? fmtNum(cmp.totaalAantal, article.isWeighed) : '-'}
+                                </div>
+                              )}
+                              {hasCompare && cmp && (
+                                <div className="flex gap-1 justify-end">
+                                  <span className={`text-[8px] font-semibold ${diffColor(article.totaalAantal, cmp.totaalAantal)}`}>
+                                    {fmtDiff(article.totaalAantal, cmp.totaalAantal, article.isWeighed)}
+                                  </span>
+                                  <span className={`text-[8px] font-semibold ${diffColor(article.totaalAantal, cmp.totaalAantal)}`}>
+                                    {fmtPct(article.totaalAantal, cmp.totaalAantal)}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                          {/* Omzet */}
+                          <td className="px-1 py-0.5 text-right tabular-nums text-muted-foreground border-l align-top">
+                            <div className="leading-tight">
+                              <div>{fmtEuro(article.totaalOmzet)}</div>
+                              {hasCompare && cmp && (
+                                <>
+                                  <div className="text-[9px]">{fmtEuro(cmp.totaalOmzet)}</div>
+                                  <div className={`text-[8px] ${diffColor(article.totaalOmzet, cmp.totaalOmzet)}`}>
+                                    {fmtPct(article.totaalOmzet, cmp.totaalOmzet)}
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
                       );
                     })}
-                  </TableBody>
-                </Table>
+                  </tbody>
+                </table>
               </div>
             </CardContent>
           </Card>
