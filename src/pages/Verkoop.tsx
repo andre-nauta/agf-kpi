@@ -46,8 +46,9 @@ function diffColor(cur: number, prev: number) {
   return cur > prev ? 'text-green-600' : 'text-red-600';
 }
 
-function KpiCard({ label, icon: Icon, value, compareValue, unit }: {
+function KpiCard({ label, icon: Icon, value, compareValue, unit, active, onClick }: {
   label: string; icon: React.ElementType; value: number; compareValue?: number; unit: string;
+  active?: boolean; onClick?: () => void;
 }) {
   const hasCompare = compareValue !== undefined && compareValue > 0;
   const idx = hasCompare ? (value / compareValue!) * 100 : 0;
@@ -60,7 +61,7 @@ function KpiCard({ label, icon: Icon, value, compareValue, unit }: {
   const pctDisplay = hasCompare ? ((d >= 0 ? '+' : '') + ((d / compareValue!) * 100).toFixed(1) + '%') : '';
 
   return (
-    <Card className={`relative overflow-hidden ${bgClass}`}>
+    <Card className={`relative overflow-hidden cursor-pointer transition-all ${bgClass} ${active ? 'ring-2 ring-primary' : ''}`} onClick={onClick}>
       <CardContent className="p-3">
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-1">
@@ -95,6 +96,7 @@ export default function Verkoop() {
   const [compareWeek, setCompareWeek] = useState<string>('');
   const [weekData, setWeekData] = useState<WeekArticleData | null>(null);
   const [compareData, setCompareData] = useState<WeekArticleData | null>(null);
+  const [filterType, setFilterType] = useState<'all' | 'stuks' | 'gewicht'>('all');
 
   const availableWeeks = useMemo(() => getAvailableArticleWeeks(), [weekData]);
 
@@ -165,7 +167,9 @@ export default function Verkoop() {
 
   const sortedArticles = useMemo(() => {
     if (!weekData) return [];
-    const arr = [...weekData.articles];
+    let arr = [...weekData.articles];
+    if (filterType === 'stuks') arr = arr.filter(a => !a.isWeighed);
+    if (filterType === 'gewicht') arr = arr.filter(a => a.isWeighed);
     arr.sort((a, b) => {
       let va: any, vb: any;
       if (sortField.startsWith('dag_')) {
@@ -176,7 +180,7 @@ export default function Verkoop() {
       return sortDir === 'asc' ? va - vb : vb - va;
     });
     return arr;
-  }, [weekData, sortField, sortDir]);
+  }, [weekData, sortField, sortDir, filterType]);
 
   // KPI totals
   const kpiTotals = useMemo(() => {
@@ -247,8 +251,8 @@ export default function Verkoop() {
         {/* KPI Cards */}
         {weekData && (
           <div className="grid grid-cols-2 gap-3">
-            <KpiCard label="Stuks artikelen" icon={Package} value={kpiTotals.stuks} compareValue={kpiCompare?.stuks} unit="st" />
-            <KpiCard label="Gewicht artikelen" icon={Weight} value={kpiTotals.gewicht} compareValue={kpiCompare?.gewicht} unit="kg" />
+            <KpiCard label="Stuks artikelen" icon={Package} value={kpiTotals.stuks} compareValue={kpiCompare?.stuks} unit="st" active={filterType === 'stuks'} onClick={() => setFilterType(f => f === 'stuks' ? 'all' : 'stuks')} />
+            <KpiCard label="Gewicht artikelen" icon={Weight} value={kpiTotals.gewicht} compareValue={kpiCompare?.gewicht} unit="kg" active={filterType === 'gewicht'} onClick={() => setFilterType(f => f === 'gewicht' ? 'all' : 'gewicht')} />
           </div>
         )}
 
