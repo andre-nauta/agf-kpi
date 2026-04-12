@@ -279,7 +279,10 @@ export default function Verkoop() {
                       <th className="px-1 py-1 text-left font-semibold cursor-pointer" onClick={() => toggleSort('omschrijving')}>
                         <span className="flex items-center gap-0.5">Product <SortIcon field="omschrijving" /></span>
                       </th>
-                      <th className="px-1 py-1 text-right font-semibold cursor-pointer" onClick={() => toggleSort('prijs')}>
+                      <th className="px-1 py-1 text-right font-bold cursor-pointer border-l" onClick={() => toggleSort('totaalAantal')}>
+                        <span className="flex items-center gap-0.5 justify-end">Totaal <SortIcon field="totaalAantal" /></span>
+                      </th>
+                      <th className="px-1 py-1 text-right font-semibold cursor-pointer border-l" onClick={() => toggleSort('prijs')}>
                         <span className="flex items-center gap-0.5 justify-end">Prijs <SortIcon field="prijs" /></span>
                       </th>
                       {SALE_DAYS.map(day => (
@@ -289,20 +292,25 @@ export default function Verkoop() {
                           </span>
                         </th>
                       ))}
-                      <th className="px-1 py-1 text-right font-bold cursor-pointer border-l" onClick={() => toggleSort('totaalAantal')}>
-                        <span className="flex items-center gap-0.5 justify-end">Totaal <SortIcon field="totaalAantal" /></span>
-                      </th>
                       <th className="px-1 py-1 text-right font-semibold cursor-pointer border-l" onClick={() => toggleSort('totaalOmzet')}>
                         <span className="flex items-center gap-0.5 justify-end">Omzet <SortIcon field="totaalOmzet" /></span>
+                      </th>
+                      <th className="px-1 py-1 text-right font-semibold border-l whitespace-nowrap">
+                        <span className="flex items-center gap-0.5 justify-end">Gem. prijs</span>
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     {sortedArticles.map((article) => {
                       const cmp = compareMap?.get(article.artikelNr);
+                      // Bereken gemiddelde verkoopprijs
+                      const gemPrijs = article.totaalAantal > 0 ? article.totaalOmzet / article.totaalAantal : 0;
+                      // Artikel is in aanbieding als gem. prijs meer dan 3 cent lager is dan de normale prijs
+                      const isAanbieding = gemPrijs > 0 && article.prijs > 0 && (article.prijs - gemPrijs) > 0.03;
+                      
                       return (
-                        <tr key={article.artikelNr} className="border-b hover:bg-muted/30">
-                          {/* Art.nr - spans rows */}
+                        <tr key={article.artikelNr} className={`border-b hover:bg-muted/30 ${isAanbieding ? 'bg-red-50 dark:bg-red-950/30' : ''}`}>
+                          {/* Art.nr */}
                           <td className="px-1 py-0.5 font-mono text-[9px] text-muted-foreground align-top">
                             {article.artikelNr}
                           </td>
@@ -313,8 +321,29 @@ export default function Verkoop() {
                               <span className="text-[9px] text-muted-foreground ml-0.5">{article.inhoud}</span>
                             </div>
                           </td>
+                          {/* Totaal (verplaatst naar rechts van Product) */}
+                          <td className="px-1 py-0.5 text-right tabular-nums border-l align-top">
+                            <div className="leading-tight">
+                              <div className="font-bold">{fmtNum(article.totaalAantal, article.isWeighed)}</div>
+                              {hasCompare && (
+                                <div className="text-[9px] text-muted-foreground">
+                                  {cmp ? fmtNum(cmp.totaalAantal, article.isWeighed) : '-'}
+                                </div>
+                              )}
+                              {hasCompare && cmp && (
+                                <div className="flex gap-1 justify-end">
+                                  <span className={`text-[8px] font-semibold ${diffColor(article.totaalAantal, cmp.totaalAantal)}`}>
+                                    {fmtDiff(article.totaalAantal, cmp.totaalAantal, article.isWeighed)}
+                                  </span>
+                                  <span className={`text-[8px] font-semibold ${diffColor(article.totaalAantal, cmp.totaalAantal)}`}>
+                                    {fmtPct(article.totaalAantal, cmp.totaalAantal)}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          </td>
                           {/* Prijs */}
-                          <td className="px-1 py-0.5 text-right text-muted-foreground align-top tabular-nums">
+                          <td className="px-1 py-0.5 text-right text-muted-foreground align-top tabular-nums border-l">
                             {fmtEuro(article.prijs)}
                           </td>
                           {/* Day columns */}
@@ -344,27 +373,6 @@ export default function Verkoop() {
                               </td>
                             );
                           })}
-                          {/* Totaal */}
-                          <td className="px-1 py-0.5 text-right tabular-nums border-l align-top">
-                            <div className="leading-tight">
-                              <div className="font-bold">{fmtNum(article.totaalAantal, article.isWeighed)}</div>
-                              {hasCompare && (
-                                <div className="text-[9px] text-muted-foreground">
-                                  {cmp ? fmtNum(cmp.totaalAantal, article.isWeighed) : '-'}
-                                </div>
-                              )}
-                              {hasCompare && cmp && (
-                                <div className="flex gap-1 justify-end">
-                                  <span className={`text-[8px] font-semibold ${diffColor(article.totaalAantal, cmp.totaalAantal)}`}>
-                                    {fmtDiff(article.totaalAantal, cmp.totaalAantal, article.isWeighed)}
-                                  </span>
-                                  <span className={`text-[8px] font-semibold ${diffColor(article.totaalAantal, cmp.totaalAantal)}`}>
-                                    {fmtPct(article.totaalAantal, cmp.totaalAantal)}
-                                  </span>
-                                </div>
-                              )}
-                            </div>
-                          </td>
                           {/* Omzet */}
                           <td className="px-1 py-0.5 text-right tabular-nums text-muted-foreground border-l align-top">
                             <div className="leading-tight">
@@ -378,6 +386,10 @@ export default function Verkoop() {
                                 </>
                               )}
                             </div>
+                          </td>
+                          {/* Gemiddelde prijs */}
+                          <td className={`px-1 py-0.5 text-right tabular-nums border-l align-top ${isAanbieding ? 'text-red-600 font-medium' : 'text-muted-foreground'}`}>
+                            {gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}
                           </td>
                         </tr>
                       );
