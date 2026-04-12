@@ -5,7 +5,7 @@ import { AppMenu } from '@/components/AppMenu';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Upload, ArrowUpDown, ArrowUp, ArrowDown, BarChart3, Package, Weight, TrendingUp, TrendingDown } from 'lucide-react';
+import { Upload, ArrowUpDown, ArrowUp, ArrowDown, BarChart3, Package, Weight, TrendingUp, TrendingDown, Percent } from 'lucide-react';
 import { toast } from 'sonner';
 import { parseArticlePdf } from '@/lib/article-parser';
 import { saveArticleWeekData, getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
