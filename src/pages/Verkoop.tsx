@@ -305,8 +305,8 @@ export default function Verkoop() {
                       const cmp = compareMap?.get(article.artikelNr);
                       // Bereken gemiddelde verkoopprijs
                       const gemPrijs = article.totaalAantal > 0 ? article.totaalOmzet / article.totaalAantal : 0;
-                      // Artikel is in aanbieding als gem. prijs meer dan 3 cent lager is dan de normale prijs
-                      const isAanbieding = gemPrijs > 0 && article.prijs > 0 && (article.prijs - gemPrijs) > 0.03;
+                      // Artikel is in aanbieding als gem. prijs meer dan 20 cent lager is dan de normale prijs
+                      const isAanbieding = gemPrijs > 0 && article.prijs > 0 && (article.prijs - gemPrijs) > 0.20;
                       
                       return (
                         <tr key={article.artikelNr} className={`border-b hover:bg-muted/30 ${isAanbieding ? 'bg-red-50 dark:bg-red-950/30' : ''}`}>
