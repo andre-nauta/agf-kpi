@@ -269,37 +269,39 @@ export default function Verkoop() {
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <table className="w-full text-[10px]" style={{ borderCollapse: 'collapse' }}>
-                  <thead>
-                    <tr className="border-b bg-muted/50">
-                      <th className="px-1 py-1 text-left font-semibold cursor-pointer whitespace-nowrap" onClick={() => toggleSort('artikelNr')}>
-                        <span className="flex items-center gap-0.5">Art.nr <SortIcon field="artikelNr" /></span>
-                      </th>
-                      <th className="px-1 py-1 text-left font-semibold cursor-pointer" onClick={() => toggleSort('omschrijving')}>
-                        <span className="flex items-center gap-0.5">Product <SortIcon field="omschrijving" /></span>
-                      </th>
-                      <th className="px-1 py-1 text-right font-bold cursor-pointer border-l" onClick={() => toggleSort('totaalAantal')}>
-                        <span className="flex items-center gap-0.5 justify-end">Totaal <SortIcon field="totaalAantal" /></span>
-                      </th>
-                      <th className="px-1 py-1 text-right font-semibold cursor-pointer border-l" onClick={() => toggleSort('prijs')}>
-                        <span className="flex items-center gap-0.5 justify-end">Prijs <SortIcon field="prijs" /></span>
-                      </th>
-                      {SALE_DAYS.map(day => (
-                        <th key={day} className="px-1 py-1 text-right font-semibold cursor-pointer border-l" onClick={() => toggleSort(`dag_${day}` as SortField)}>
-                          <span className="flex items-center gap-0.5 justify-end">
-                            {SALE_DAY_LABELS[day]} <SortIcon field={`dag_${day}` as SortField} />
-                          </span>
-                        </th>
-                      ))}
-                      <th className="px-1 py-1 text-right font-semibold cursor-pointer border-l" onClick={() => toggleSort('totaalOmzet')}>
-                        <span className="flex items-center gap-0.5 justify-end">Omzet <SortIcon field="totaalOmzet" /></span>
-                      </th>
-                      <th className="px-1 py-1 text-right font-semibold border-l whitespace-nowrap">
-                        <span className="flex items-center gap-0.5 justify-end">Gem. prijs</span>
-                      </th>
-                    </tr>
-                  </thead>
+              <div className="overflow-auto max-h-[70vh]"> 
+{/* 'max-h-[70vh]' zorgt ervoor dat de tabel na een bepaalde hoogte gaat scrollen binnen de kaart */}
+                <table className="w-full text-[10px] border-separate border-spacing-0">
+  <thead>
+    <tr className="bg-muted/50">
+      {/* Voeg 'sticky top-0 z-10' toe aan elke 'th' en zorg voor een achtergrondkleur */}
+      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-left font-semibold cursor-pointer whitespace-nowrap border-b" onClick={() => toggleSort('artikelNr')}>
+        <span className="flex items-center gap-0.5">Art.nr <SortIcon field="artikelNr" /></span>
+      </th>
+      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-left font-semibold cursor-pointer border-b" onClick={() => toggleSort('omschrijving')}>
+        <span className="flex items-center gap-0.5">Product <SortIcon field="omschrijving" /></span>
+      </th>
+      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-bold cursor-pointer border-l border-b" onClick={() => toggleSort('totaalAantal')}>
+        <span className="flex items-center gap-0.5 justify-end">Totaal <SortIcon field="totaalAantal" /></span>
+      </th>
+      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l border-b" onClick={() => toggleSort('prijs')}>
+        <span className="flex items-center gap-0.5 justify-end">Prijs <SortIcon field="prijs" /></span>
+      </th>
+      {SALE_DAYS.map(day => (
+        <th key={day} className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l border-b" onClick={() => toggleSort(`dag_${day}` as SortField)}>
+          <span className="flex items-center gap-0.5 justify-end">
+            {SALE_DAY_LABELS[day]} <SortIcon field={`dag_${day}` as SortField} />
+          </span>
+        </th>
+      ))}
+      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l border-b" onClick={() => toggleSort('totaalOmzet')}>
+        <span className="flex items-center gap-0.5 justify-end">Omzet <SortIcon field="totaalOmzet" /></span>
+      </th>
+      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-semibold border-l border-b whitespace-nowrap">
+        <span className="flex items-center gap-0.5 justify-end">Gem. prijs</span>
+      </th>
+    </tr>
+  </thead>
                   <tbody>
                     {sortedArticles.map((article) => {
                       const cmp = compareMap?.get(article.artikelNr);
