@@ -300,6 +300,7 @@ export default function Verkoop() {
           </div>
         )}
 
+        {/* Verkoopdetails */}
 {selectedArticleNr && articleHistory.length > 0 && (
   <Card className="border-primary/50 shadow-md">
     <CardHeader className="py-2 px-3 bg-primary/5 flex flex-row items-center justify-between">
@@ -315,6 +316,7 @@ export default function Verkoop() {
             <th className="px-2 py-1 text-left">Week</th>
             <th className="px-2 py-1 text-right border-l">Totaal</th>
             <th className="px-2 py-1 text-right border-l">Prijs</th>
+            <th className="px-2 py-1 text-right border-l">Gem. Prijs</th>
             {SALE_DAYS.map(day => (
               <th key={day} className="px-2 py-1 text-right border-l">{SALE_DAY_LABELS[day]}</th>
             ))}
@@ -333,6 +335,8 @@ export default function Verkoop() {
                 <td className="px-2 py-1 font-medium">W{h.week} - {h.year}</td>
                 <td className="px-2 py-1 text-right font-bold border-l">{fmtNum(art.totaalAantal, art.isWeighed)}</td>
                 <td className="px-2 py-1 text-right border-l text-muted-foreground">{fmtEuro(art.prijs)}</td>
+                <td className={`px-2 py-1 text-right border-l ${isActie ? 'text-red-600 font-medium' : 'text-muted-foreground'}`}></td>
+                
                 {SALE_DAYS.map(day => (
                   <td key={day} className="px-2 py-1 text-right border-l">{fmtNum(art.dagen[day].aantal, art.isWeighed)}</td>
                 ))}
