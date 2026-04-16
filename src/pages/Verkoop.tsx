@@ -335,7 +335,7 @@ export default function Verkoop() {
                 <td className="px-2 py-1 font-medium">W{h.week} - {h.year}</td>
                 <td className="px-2 py-1 text-right font-bold border-l">{fmtNum(art.totaalAantal, art.isWeighed)}</td>
                 <td className="px-2 py-1 text-right border-l text-muted-foreground">{fmtEuro(art.prijs)}</td>
-                <td className={`px-2 py-1 text-right border-l ${isActie ? 'text-red-600 font-medium' : 'text-muted-foreground'}`}></td>
+                <td className={`px-2 py-1 text-right border-l ${isActie ? 'text-red-600 font-medium' : 'text-muted-foreground'}`}>{gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}</td>
                 
                 {SALE_DAYS.map(day => (
                   <td key={day} className="px-2 py-1 text-right border-l">{fmtNum(art.dagen[day].aantal, art.isWeighed)}</td>
