@@ -97,6 +97,7 @@ export default function Verkoop() {
   const [weekData, setWeekData] = useState<WeekArticleData | null>(null);
   const [compareData, setCompareData] = useState<WeekArticleData | null>(null);
   const [filterType, setFilterType] = useState<'all' | 'stuks' | 'gewicht'>('all');
+  const [searchTerm, setSearchTerm] = useState('');
 
   const availableWeeks = useMemo(() => getAvailableArticleWeeks(), [weekData]);
 
@@ -166,21 +167,43 @@ export default function Verkoop() {
   }, [compareData]);
 
   const sortedArticles = useMemo(() => {
-    if (!weekData) return [];
-    let arr = [...weekData.articles];
-    if (filterType === 'stuks') arr = arr.filter(a => !a.isWeighed);
-    if (filterType === 'gewicht') arr = arr.filter(a => a.isWeighed);
-    arr.sort((a, b) => {
-      let va: any, vb: any;
-      if (sortField.startsWith('dag_')) {
-        const day = sortField.replace('dag_', '') as any;
-        va = a.dagen[day]?.aantal ?? 0; vb = b.dagen[day]?.aantal ?? 0;
-      } else { va = (a as any)[sortField]; vb = (b as any)[sortField]; }
-      if (typeof va === 'string') { const cmp = va.localeCompare(vb); return sortDir === 'asc' ? cmp : -cmp; }
-      return sortDir === 'asc' ? va - vb : vb - va;
-    });
-    return arr;
-  }, [weekData, sortField, sortDir, filterType]);
+  if (!weekData) return [];
+  
+  let arr = [...weekData.articles];
+  
+  // 1. Filter op type (Stuks/Gewicht)
+  if (filterType === 'stuks') arr = arr.filter(a => !a.isWeighed);
+  if (filterType === 'gewicht') arr = arr.filter(a => a.isWeighed);
+  
+  // 2. NIEUW: Filter op zoekterm (omschrijving of artikelnummer)
+  if (searchTerm) {
+    const term = searchTerm.toLowerCase();
+    arr = arr.filter(a => 
+      a.omschrijving.toLowerCase().includes(term) || 
+      a.artikelNr.toLowerCase().includes(term)
+    );
+  }
+
+  // 3. Sorteren
+  arr.sort((a, b) => {
+    // ... bestaande sorteer logica ...
+    let va: any, vb: any;
+    if (sortField.startsWith('dag_')) {
+      const day = sortField.replace('dag_', '') as any;
+      va = a.dagen[day]?.aantal ?? 0; vb = b.dagen[day]?.aantal ?? 0;
+    } else { 
+      va = (a as any)[sortField]; vb = (b as any)[sortField]; 
+    }
+    
+    if (typeof va === 'string') {
+      const cmp = va.localeCompare(vb);
+      return sortDir === 'asc' ? cmp : -cmp;
+    }
+    return sortDir === 'asc' ? va - vb : vb - va;
+  });
+  
+  return arr;
+}, [weekData, sortField, sortDir, filterType, searchTerm]); // Voeg searchTerm toe aan dependency array
 
   // KPI totals
   const kpiTotals = useMemo(() => {
@@ -256,6 +279,27 @@ export default function Verkoop() {
           </div>
         )}
 
+{/* Product Filter */}
+{weekData && (
+  <div className="relative">
+    <input
+      type="text"
+      placeholder="Zoek op productnaam of artikelnummer..."
+      className="w-full h-9 px-3 text-xs rounded-md border border-input bg-background ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+      value={searchTerm}
+      onChange={(e) => setSearchTerm(e.target.value)}
+    />
+    {searchTerm && (
+      <button 
+        className="absolute right-2 top-2 text-muted-foreground hover:text-foreground text-[10px]"
+        onClick={() => setSearchTerm('')}
+      >
+        Wissen
+      </button>
+    )}
+  </div>
+)}
+        
         {/* Article Table */}
         {weekData && (
           <Card>
