@@ -98,6 +98,7 @@ export default function Verkoop() {
   const [compareData, setCompareData] = useState<WeekArticleData | null>(null);
   const [filterType, setFilterType] = useState<'all' | 'stuks' | 'gewicht'>('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
 
   const availableWeeks = useMemo(() => getAvailableArticleWeeks(), [weekData]);
 
@@ -205,6 +206,26 @@ export default function Verkoop() {
   return arr;
 }, [weekData, sortField, sortDir, filterType, searchTerm]); // Voeg searchTerm toe aan dependency array
 
+  const articleHistory = useMemo(() => {
+  if (!selectedArticleNr) return [];
+  
+  // Haal alle beschikbare weken op [cite: 30]
+  const weeks = getAvailableArticleWeeks();
+  
+  return weeks.map(w => {
+    const data = getArticleWeekData(w.year, w.week);
+    const article = data?.articles.find(a => a.artikelNr === selectedArticleNr);
+    return {
+      year: w.year,
+      week: w.week,
+      dateRange: data?.dateRange,
+      article: article
+    };
+  }).filter(h => h.article !== undefined) // Alleen weken tonen waarin het artikel bestond
+    .reverse(); // Nieuwste weken bovenaan
+}, [selectedArticleNr]);
+  
+  
   // KPI totals
   const kpiTotals = useMemo(() => {
     if (!weekData) return { stuks: 0, gewicht: 0 };
@@ -279,6 +300,53 @@ export default function Verkoop() {
           </div>
         )}
 
+{selectedArticleNr && articleHistory.length > 0 && (
+  <Card className="border-primary/50 shadow-md">
+    <CardHeader className="py-2 px-3 bg-primary/5 flex flex-row items-center justify-between">
+      <CardTitle className="text-sm">
+        Verkoophistorie: {articleHistory[0].article?.omschrijving} ({selectedArticleNr})
+      </CardTitle>
+      <Button variant="ghost" size="sm" onClick={() => setSelectedArticleNr(null)} className="h-6 text-[10px]">Sluiten</Button>
+    </CardHeader>
+    <CardContent className="p-0 overflow-x-auto">
+      <table className="w-full text-[10px] border-collapse">
+        <thead>
+          <tr className="bg-muted border-b">
+            <th className="px-2 py-1 text-left">Week</th>
+            <th className="px-2 py-1 text-right border-l">Totaal</th>
+            <th className="px-2 py-1 text-right border-l">Prijs</th>
+            {SALE_DAYS.map(day => (
+              <th key={day} className="px-2 py-1 text-right border-l">{SALE_DAY_LABELS[day]}</th>
+            ))}
+            <th className="px-2 py-1 text-right border-l">Omzet</th>
+          </tr>
+        </thead>
+        <tbody>
+          {articleHistory.map((h) => {
+            const art = h.article!;
+            const gemPrijs = art.totaalAantal > 0 ? art.totaalOmzet / art.totaalAantal : 0;
+            // Gebruik je nieuwe 20 cent drempel [cite: 70, 97]
+            const isActie = art.prijs > 0 && (art.prijs - gemPrijs) > 0.20;
+
+            return (
+              <tr key={`${h.year}-${h.week}`} className={`border-b ${isActie ? 'bg-red-50 dark:bg-red-950/30' : ''}`}>
+                <td className="px-2 py-1 font-medium">W{h.week} - {h.year}</td>
+                <td className="px-2 py-1 text-right font-bold border-l">{fmtNum(art.totaalAantal, art.isWeighed)}</td>
+                <td className="px-2 py-1 text-right border-l text-muted-foreground">{fmtEuro(art.prijs)}</td>
+                {SALE_DAYS.map(day => (
+                  <td key={day} className="px-2 py-1 text-right border-l">{fmtNum(art.dagen[day].aantal, art.isWeighed)}</td>
+                ))}
+                <td className="px-2 py-1 text-right border-l text-muted-foreground">{fmtEuro(art.totaalOmzet)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </CardContent>
+  </Card>
+)}
+
+        
 {/* Product Filter */}
 {weekData && (
   <div className="relative">
@@ -355,7 +423,10 @@ export default function Verkoop() {
                       const isAanbieding = gemPrijs > 0 && article.prijs > 0 && (article.prijs - gemPrijs) > 0.20;
                       
                       return (
-                        <tr key={article.artikelNr} className={`border-b hover:bg-muted/30 ${isAanbieding ? 'bg-red-50 dark:bg-red-950/30' : ''}`}>
+                        <tr key={article.artikelNr} 
+                          className={`border-b hover:bg-muted/30 cursor-pointer ${isAanbieding ? 'bg-red-50 dark:bg-red-950/30' : ''} ${selectedArticleNr === article.artikelNr ? 'ring-2 ring-primary ring-inset' : ''}`}
+                          onClick={() => setSelectedArticleNr(article.artikelNr === selectedArticleNr ? null : article.artikelNr)}
+                          >
                           {/* Art.nr */}
                           <td className="px-1 py-0.5 font-mono text-[9px] text-muted-foreground align-top">
                             {article.artikelNr}
