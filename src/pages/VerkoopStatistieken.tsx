@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts';
-import { BarChart3, Package, Weight, TrendingUp, Trophy } from 'lucide-react';
+import { BarChart3, Package, Weight, TrendingUp, Trophy, Flame } from 'lucide-react';
 import { getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
 import { WeekArticleData, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
 
@@ -19,13 +19,14 @@ const DAY_FULL_LABELS: Record<SaleDay, string> = {
   zaterdag: 'Zaterdag',
 };
 
-// Chart colors - computed values, not CSS variables
+// Chart colors
 const CHART_COLORS = {
   primary: '#2563eb',      // blue-600
   secondary: '#9333ea',    // purple-600
   muted: '#94a3b8',        // slate-400
   accent: '#16a34a',       // green-600
   destructive: '#dc2626',  // red-600
+  warning: '#f59e0b',      // amber-500 (voor acties)
 };
 
 function aggregateByDay(data: WeekArticleData | null) {
@@ -68,16 +69,25 @@ function getTop10Articles(data: WeekArticleData | null, type: 'stuks' | 'gewicht
 }
 
 function getWeekOverWeekData(weeks: { year: number; week: number }[], type: 'stuks' | 'gewicht') {
-  const result: { week: string; weekNum: number; value: number }[] = [];
+  const result: { week: string; weekNum: number; value: number; actieValue: number }[] = [];
   
   for (const w of weeks.slice(-8)) {
     const data = getArticleWeekData(w.year, w.week);
     if (!data) continue;
     
     let total = 0;
+    let actieTotal = 0;
     for (const article of data.articles) {
-      if ((type === 'gewicht' && article.isWeighed) || (type === 'stuks' && !article.isWeighed)) {
+      const isTargetType = (type === 'gewicht' && article.isWeighed) || (type === 'stuks' && !article.isWeighed);
+      if (isTargetType) {
         total += article.totaalAantal;
+        
+        // Actie logic (consistent met Verkoop.tsx)
+        const gemPrijs = article.totaalAantal > 0 ? article.totaalOmzet / article.totaalAantal : 0;
+        const isActie = gemPrijs > 0 && article.prijs > 0 && (article.prijs - gemPrijs) > 0.20;
+        if (isActie) {
+          actieTotal += article.totaalAantal;
+        }
       }
     }
     
@@ -85,6 +95,7 @@ function getWeekOverWeekData(weeks: { year: number; week: number }[], type: 'stu
       week: `W${w.week}`,
       weekNum: w.week,
       value: type === 'gewicht' ? parseFloat(total.toFixed(1)) : Math.round(total),
+      actieValue: type === 'gewicht' ? parseFloat(actieTotal.toFixed(1)) : Math.round(actieTotal),
     });
   }
   
@@ -154,8 +165,14 @@ export default function VerkoopStatistieken() {
     gewicht_compare: { label: 'Vergelijk', color: CHART_COLORS.muted },
   };
 
-  const chartConfigLine = {
+  const chartConfigLineStuks = {
     value: { label: 'Totaal', color: CHART_COLORS.primary },
+    actieValue: { label: 'Actie', color: CHART_COLORS.warning },
+  };
+
+  const chartConfigLineGewicht = {
+    value: { label: 'Totaal', color: CHART_COLORS.accent },
+    actieValue: { label: 'Actie', color: CHART_COLORS.warning },
   };
 
   const chartConfigTop10 = {
@@ -176,7 +193,6 @@ export default function VerkoopStatistieken() {
       </header>
 
       <main className="max-w-[1400px] mx-auto p-4 space-y-4">
-        {/* Header Controls */}
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <BarChart3 className="h-5 w-5 text-primary" />
@@ -228,19 +244,12 @@ export default function VerkoopStatistieken() {
 
         {hasData && (
           <>
-            {/* Daily Bar Charts - Stuks and Gewicht */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {/* Stuks per Dag */}
               <Card>
                 <CardHeader className="py-3 pb-2">
                   <CardTitle className="text-sm font-semibold flex items-center gap-2">
                     <Package className="h-4 w-4 text-primary" />
                     Stuks per Dag
-                    {weekData && (
-                      <span className="text-xs text-muted-foreground font-normal">
-                        Week {weekData.week} ({weekData.dateRange})
-                      </span>
-                    )}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -254,23 +263,16 @@ export default function VerkoopStatistieken() {
                         <Bar dataKey="stuks_compare" fill={CHART_COLORS.muted} radius={[4, 4, 0, 0]} name="Vergelijk" />
                       )}
                       <Bar dataKey="stuks" fill={CHART_COLORS.primary} radius={[4, 4, 0, 0]} name="Stuks" />
-                      {hasCompare && <ChartLegend content={<ChartLegendContent />} />}
                     </BarChart>
                   </ChartContainer>
                 </CardContent>
               </Card>
 
-              {/* Gewicht per Dag */}
               <Card>
                 <CardHeader className="py-3 pb-2">
                   <CardTitle className="text-sm font-semibold flex items-center gap-2">
                     <Weight className="h-4 w-4 text-accent" />
                     Gewicht per Dag (kg)
-                    {weekData && (
-                      <span className="text-xs text-muted-foreground font-normal">
-                        Week {weekData.week} ({weekData.dateRange})
-                      </span>
-                    )}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -284,69 +286,53 @@ export default function VerkoopStatistieken() {
                         <Bar dataKey="gewicht_compare" fill={CHART_COLORS.muted} radius={[4, 4, 0, 0]} name="Vergelijk" />
                       )}
                       <Bar dataKey="gewicht" fill={CHART_COLORS.accent} radius={[4, 4, 0, 0]} name="Gewicht" />
-                      {hasCompare && <ChartLegend content={<ChartLegendContent />} />}
                     </BarChart>
                   </ChartContainer>
                 </CardContent>
               </Card>
             </div>
 
-            {/* Week over Week Line Charts */}
             {availableWeeks.length > 1 && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {/* Week over Week - Stuks */}
                 <Card>
                   <CardHeader className="py-3 pb-2">
                     <CardTitle className="text-sm font-semibold flex items-center gap-2">
                       <TrendingUp className="h-4 w-4 text-primary" />
-                      Stuks per Week (laatste 8 weken)
+                      Stuks per Week (incl. Actie trend)
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <ChartContainer config={chartConfigLine} className="h-[250px] w-full">
+                    <ChartContainer config={chartConfigLineStuks} className="h-[250px] w-full">
                       <LineChart data={weekOverWeekStuks} margin={{ top: 10, right: 10, bottom: 20, left: 10 }}>
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis dataKey="week" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                         <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={50} />
                         <ChartTooltip content={<ChartTooltipContent />} />
-                        <Line
-                          type="monotone"
-                          dataKey="value"
-                          stroke={CHART_COLORS.primary}
-                          strokeWidth={2}
-                          dot={{ fill: CHART_COLORS.primary, r: 4 }}
-                          activeDot={{ r: 6 }}
-                          name="Totaal stuks"
-                        />
+                        <ChartLegend content={<ChartLegendContent />} />
+                        <Line type="monotone" dataKey="value" stroke={CHART_COLORS.primary} strokeWidth={2} dot={{ r: 4 }} name="Totaal" />
+                        <Line type="monotone" dataKey="actieValue" stroke={CHART_COLORS.warning} strokeWidth={2} dot={{ r: 4 }} name="Actie" />
                       </LineChart>
                     </ChartContainer>
                   </CardContent>
                 </Card>
 
-                {/* Week over Week - Gewicht */}
                 <Card>
                   <CardHeader className="py-3 pb-2">
                     <CardTitle className="text-sm font-semibold flex items-center gap-2">
                       <TrendingUp className="h-4 w-4 text-accent" />
-                      Gewicht per Week (laatste 8 weken)
+                      Gewicht per Week (incl. Actie trend)
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <ChartContainer config={chartConfigLine} className="h-[250px] w-full">
+                    <ChartContainer config={chartConfigLineGewicht} className="h-[250px] w-full">
                       <LineChart data={weekOverWeekGewicht} margin={{ top: 10, right: 10, bottom: 20, left: 10 }}>
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis dataKey="week" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                         <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={50} />
                         <ChartTooltip content={<ChartTooltipContent />} />
-                        <Line
-                          type="monotone"
-                          dataKey="value"
-                          stroke={CHART_COLORS.accent}
-                          strokeWidth={2}
-                          dot={{ fill: CHART_COLORS.accent, r: 4 }}
-                          activeDot={{ r: 6 }}
-                          name="Totaal kg"
-                        />
+                        <ChartLegend content={<ChartLegendContent />} />
+                        <Line type="monotone" dataKey="value" stroke={CHART_COLORS.accent} strokeWidth={2} dot={{ r: 4 }} name="Totaal" />
+                        <Line type="monotone" dataKey="actieValue" stroke={CHART_COLORS.warning} strokeWidth={2} dot={{ r: 4 }} name="Actie" />
                       </LineChart>
                     </ChartContainer>
                   </CardContent>
@@ -354,9 +340,7 @@ export default function VerkoopStatistieken() {
               </div>
             )}
 
-            {/* Top 10 Articles */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {/* Top 10 Stuks */}
               <Card>
                 <CardHeader className="py-3 pb-2">
                   <CardTitle className="text-sm font-semibold flex items-center gap-2">
@@ -367,21 +351,10 @@ export default function VerkoopStatistieken() {
                 <CardContent>
                   {top10Stuks.length > 0 ? (
                     <ChartContainer config={chartConfigTop10} className="h-[320px] w-full">
-                      <BarChart
-                        data={top10Stuks}
-                        layout="vertical"
-                        margin={{ top: 5, right: 30, bottom: 5, left: 100 }}
-                      >
+                      <BarChart data={top10Stuks} layout="vertical" margin={{ top: 5, right: 30, bottom: 5, left: 100 }}>
                         <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} />
                         <XAxis type="number" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
-                        <YAxis
-                          type="category"
-                          dataKey="name"
-                          tick={{ fontSize: 10 }}
-                          tickLine={false}
-                          axisLine={false}
-                          width={95}
-                        />
+                        <YAxis type="category" dataKey="name" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} width={95} />
                         <ChartTooltip
                           content={({ active, payload }) => {
                             if (active && payload && payload.length) {
@@ -406,7 +379,6 @@ export default function VerkoopStatistieken() {
                 </CardContent>
               </Card>
 
-              {/* Top 10 Gewicht */}
               <Card>
                 <CardHeader className="py-3 pb-2">
                   <CardTitle className="text-sm font-semibold flex items-center gap-2">
@@ -417,21 +389,10 @@ export default function VerkoopStatistieken() {
                 <CardContent>
                   {top10Gewicht.length > 0 ? (
                     <ChartContainer config={chartConfigTop10} className="h-[320px] w-full">
-                      <BarChart
-                        data={top10Gewicht}
-                        layout="vertical"
-                        margin={{ top: 5, right: 30, bottom: 5, left: 100 }}
-                      >
+                      <BarChart data={top10Gewicht} layout="vertical" margin={{ top: 5, right: 30, bottom: 5, left: 100 }}>
                         <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} />
                         <XAxis type="number" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
-                        <YAxis
-                          type="category"
-                          dataKey="name"
-                          tick={{ fontSize: 10 }}
-                          tickLine={false}
-                          axisLine={false}
-                          width={95}
-                        />
+                        <YAxis type="category" dataKey="name" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} width={95} />
                         <ChartTooltip
                           content={({ active, payload }) => {
                             if (active && payload && payload.length) {
