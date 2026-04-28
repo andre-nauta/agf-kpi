@@ -71,7 +71,10 @@ function getTop10Articles(data: WeekArticleData | null, type: 'stuks' | 'gewicht
 function getWeekOverWeekData(weeks: { year: number; week: number }[], type: 'stuks' | 'gewicht') {
   const result: { week: string; weekNum: number; value: number; actieValue: number }[] = [];
   
-  for (const w of weeks.slice(-8)) {
+  // Filter for weeks from 2026 onwards
+  const relevantWeeks = weeks.filter(w => w.year >= 2026);
+  
+  for (const w of relevantWeeks) {
     const data = getArticleWeekData(w.year, w.week);
     if (!data) continue;
     
