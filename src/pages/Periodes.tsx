@@ -246,32 +246,38 @@ const Periodes = () => {
 
                       {/* Voeg de "Cumulatief" rij in direct na de laatste 'past' periode */}
                       {index === pastTotals.lastPastIndex && (
-                        <TableRow className={`border-t-2 font-bold ${pastTotals.indexOmzet >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
-                          <TableCell className={`px-2 py-1.5 border-r border-border font-bold ${pastTotals.indexOmzet >= 100 ? 'text-accent' : 'text-destructive'}`}>
+                        <TableRow className="border-t-2 font-bold">
+                          <TableCell className="px-2 py-1.5 border-r border-border font-bold text-foreground">
                             Cumulatief
                             <div className="text-[9px] font-normal text-muted-foreground">P1–P{pastTotals.count}</div>
                           </TableCell>
-                          <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
+                          
+                          {/* Omzet Cells */}
+                          <TableCell className={`text-right font-mono px-2 py-1.5 tabular-nums ${pastTotals.indexOmzet >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
                             <div className={`leading-tight ${pastTotals.indexOmzet >= 100 ? 'text-accent' : 'text-destructive'}`}>{formatOmzet(pastTotals.curr.omzet)}</div>
                             <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatOmzet(pastTotals.prev.omzet)}</div>
                           </TableCell>
-                          <TableCell className="text-right px-2 py-1.5 border-r border-border">
+                          <TableCell className={`text-right px-2 py-1.5 border-r border-border ${pastTotals.indexOmzet >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
                             <div className="leading-tight"><DiffCell value={pastTotals.curr.omzet - pastTotals.prev.omzet} type="omzet" /></div>
                             <div className="leading-tight mt-0.5"><IndexBadge value={pastTotals.indexOmzet} /></div>
                           </TableCell>
-                          <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
-                            <div className={`leading-tight ${pastTotals.indexOmzet >= 100 ? 'text-accent' : 'text-destructive'}`}>{pastTotals.curr.klanten.toLocaleString('nl-NL')}</div>
+                          
+                          {/* Klanten Cells */}
+                          <TableCell className={`text-right font-mono px-2 py-1.5 tabular-nums ${pastTotals.indexKlanten >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                            <div className={`leading-tight ${pastTotals.indexKlanten >= 100 ? 'text-accent' : 'text-destructive'}`}>{pastTotals.curr.klanten.toLocaleString('nl-NL')}</div>
                             <div className="text-[9px] text-muted-foreground leading-tight font-normal">{pastTotals.prev.klanten.toLocaleString('nl-NL')}</div>
                           </TableCell>
-                          <TableCell className="text-right px-2 py-1.5 border-r border-border">
+                          <TableCell className={`text-right px-2 py-1.5 border-r border-border ${pastTotals.indexKlanten >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
                             <div className="leading-tight"><DiffCell value={pastTotals.curr.klanten - pastTotals.prev.klanten} /></div>
                             <div className="leading-tight mt-0.5"><IndexBadge value={pastTotals.indexKlanten} /></div>
                           </TableCell>
-                          <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
-                            <div className={`leading-tight ${pastTotals.indexOmzet >= 100 ? 'text-accent' : 'text-destructive'}`}>{formatBesteding(pastTotals.curr.besteding)}</div>
+                          
+                          {/* Besteding Cells */}
+                          <TableCell className={`text-right font-mono px-2 py-1.5 tabular-nums ${pastTotals.indexBesteding >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                            <div className={`leading-tight ${pastTotals.indexBesteding >= 100 ? 'text-accent' : 'text-destructive'}`}>{formatBesteding(pastTotals.curr.besteding)}</div>
                             <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatBesteding(pastTotals.prev.besteding)}</div>
                           </TableCell>
-                          <TableCell className="text-right px-2 py-1.5">
+                          <TableCell className={`text-right px-2 py-1.5 ${pastTotals.indexBesteding >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
                             <div className="leading-tight"><DiffCell value={pastTotals.curr.besteding - pastTotals.prev.besteding} type="besteding" /></div>
                             <div className="leading-tight mt-0.5"><IndexBadge value={pastTotals.indexBesteding} /></div>
                           </TableCell>
