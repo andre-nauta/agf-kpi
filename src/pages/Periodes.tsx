@@ -3,13 +3,11 @@ import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
 import { getWeekData } from '@/lib/kpi-storage';
-import { weekTotals, getWeeksInYear } from '@/lib/kpi-types';
-import { Button } from '@/components/ui/button';
+import { weekTotals, getISOWeek } from '@/lib/kpi-types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { CalendarDays, TrendingUp, Users, ShoppingCart } from 'lucide-react';
-
+import { CalendarDays, TrendingUp, Users, ShoppingCart, CheckCircle2, Clock, Timer } from 'lucide-react';
 
 const PERIODS = 13;
 
@@ -22,27 +20,31 @@ function calcPeriodTotals(year: number, period: number) {
   const weeks = getPeriodWeeks(period);
   let omzet = 0;
   let klanten = 0;
-  let dervingEuro = 0;
-  let dervingPctSum = 0;
-  let dervingPctCount = 0;
+  let weeksWithData = 0;
+  
   for (const w of weeks) {
     const data = getWeekData(year, w);
     const t = weekTotals(data);
-    omzet += t.omzet;
-    klanten += t.klanten;
-    dervingEuro += t.dervingEuro;
-    if (t.dervingPercentage > 0) { dervingPctSum += t.dervingPercentage; dervingPctCount++; }
+    if (t.omzet > 0) {
+      weeksWithData++;
+      omzet += t.omzet;
+      klanten += t.klanten;
+    }
   }
+  
   return {
-    omzet, klanten, besteding: klanten > 0 ? omzet / klanten : 0,
-    dervingEuro,
-    dervingPct: dervingPctCount > 0 ? dervingPctSum / dervingPctCount : 0,
+    omzet, 
+    klanten, 
+    besteding: klanten > 0 ? omzet / klanten : 0,
+    weeksWithData
   };
 }
 
 const Periodes = () => {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
+  const currentWeek = getISOWeek(now);
+  const isCurrentYear = year === now.getFullYear();
 
   const formatOmzet = (n: number) =>
     (n / 1000).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -73,19 +75,31 @@ const Periodes = () => {
   const data = useMemo(() => {
     return Array.from({ length: PERIODS }, (_, i) => {
       const period = i + 1;
+      const weeks = getPeriodWeeks(period);
       const curr = calcPeriodTotals(year, period);
       const prev = calcPeriodTotals(year - 1, period);
+      
+      let status: 'past' | 'current' | 'future' = 'future';
+      if (!isCurrentYear) {
+        status = year < now.getFullYear() ? 'past' : 'future';
+      } else {
+        if (weeks[3] < currentWeek) status = 'past';
+        else if (weeks[0] <= currentWeek && weeks[3] >= currentWeek) status = 'current';
+        else status = 'future';
+      }
+
       return {
         period,
-        weeks: getPeriodWeeks(period),
+        weeks,
         curr,
         prev,
+        status,
         indexOmzet: calcIndex(curr.omzet, prev.omzet),
         indexKlanten: calcIndex(curr.klanten, prev.klanten),
         indexBesteding: calcIndex(curr.besteding, prev.besteding),
       };
     });
-  }, [year]);
+  }, [year, currentWeek]);
 
   const totals = useMemo(() => {
     const curr = data.reduce((acc, d) => ({ omzet: acc.omzet + d.curr.omzet, klanten: acc.klanten + d.curr.klanten }), { omzet: 0, klanten: 0 });
@@ -146,7 +160,7 @@ const Periodes = () => {
               <Table className="text-[10px] border-collapse">
                 <TableHeader>
                   <TableRow className="bg-muted/50">
-                    <TableHead className="w-14 px-2 py-1 border-r border-border h-auto">
+                    <TableHead className="w-20 px-2 py-1 border-r border-border h-auto">
                       <div className="font-semibold text-foreground">Periode</div>
                       <div className="text-[9px] font-normal text-muted-foreground">week</div>
                     </TableHead>
@@ -160,10 +174,27 @@ const Periodes = () => {
                 </TableHeader>
                 <TableBody>
                   {data.map(d => (
-                    <TableRow key={d.period} className="hover:bg-muted/30">
+                    <TableRow 
+                      key={d.period} 
+                      className={`
+                        hover:bg-muted/30 transition-colors
+                        ${d.status === 'current' ? 'bg-primary/5 ring-1 ring-primary/20 relative z-10' : ''}
+                        ${d.status === 'future' ? 'opacity-40 grayscale-[50%]' : ''}
+                      `}
+                    >
                       <TableCell className="font-semibold px-2 py-1 border-r border-border align-top">
-                        <div className="leading-tight">P{d.period}</div>
-                        <div className="text-[9px] text-muted-foreground font-normal leading-tight">{d.weeks[0]}–{d.weeks[3]}</div>
+                        <div className="flex items-center gap-1.5 mb-0.5">
+                          {d.status === 'past' && <CheckCircle2 className="h-3 w-3 text-accent" />}
+                          {d.status === 'current' && <Timer className="h-3 w-3 text-primary animate-pulse" />}
+                          {d.status === 'future' && <Clock className="h-3 w-3 text-muted-foreground" />}
+                          <span className="leading-tight">P{d.period}</span>
+                        </div>
+                        <div className="text-[9px] text-muted-foreground font-normal leading-tight flex items-center gap-1">
+                          {d.weeks[0]}–{d.weeks[3]}
+                          <span className={`ml-auto font-medium ${d.curr.weeksWithData < 4 && d.status !== 'future' ? 'text-orange-500' : ''}`}>
+                            ({d.curr.weeksWithData}/4)
+                          </span>
+                        </div>
                       </TableCell>
                       <TableCell className="text-right font-mono px-2 py-1 align-top tabular-nums">
                         <div className="leading-tight">{formatOmzet(d.curr.omzet)}</div>
