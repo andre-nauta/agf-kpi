@@ -23,6 +23,7 @@ export default function ArtikelenJaar() {
     const map = new Map<string, { 
       artikelNr: string, 
       omschrijving: string, 
+      inhoud: string,
       isWeighed: boolean, 
       weeks: Record<number, number> 
     }>();
@@ -36,6 +37,7 @@ export default function ArtikelenJaar() {
           map.set(art.artikelNr, {
             artikelNr: art.artikelNr,
             omschrijving: art.omschrijving,
+            inhoud: art.inhoud,
             isWeighed: art.isWeighed,
             weeks: {}
           });
@@ -132,7 +134,10 @@ export default function ArtikelenJaar() {
                         {art.artikelNr}
                       </td>
                       <td className="sticky left-[60px] z-30 bg-card border-b border-r px-2 py-2 font-medium min-w-[180px] text-[11px] leading-tight">
-                        {art.omschrijving}
+                        <div>
+                          <span>{art.omschrijving}</span>
+                          <span className="text-[9px] text-muted-foreground ml-1 font-normal">{art.inhoud}</span>
+                        </div>
                       </td>
                       {Array.from({ length: weeksInYear }, (_, i) => {
                         const w = i + 1;
