@@ -26,8 +26,9 @@ export default function ArtikelenJaar() {
       artikelNr: string, 
       omschrijving: string, 
       inhoud: string,
-      isWeighed: boolean, 
-      weeks: Record<number, number> 
+      isWeighed: boolean,
+      basePrice: number,
+      weeks: Record<number, { aantal: number, avgPrice: number }> 
     }>();
 
     for (let w = 1; w <= weeksInYear; w++) {
@@ -41,10 +42,18 @@ export default function ArtikelenJaar() {
             omschrijving: art.omschrijving,
             inhoud: art.inhoud,
             isWeighed: art.isWeighed,
+            basePrice: art.prijs, // We nemen de prijs van de laatst gevonden week als referentie
             weeks: {}
           });
         }
-        map.get(art.artikelNr)!.weeks[w] = art.totaalAantal;
+        
+        const entry = map.get(art.artikelNr)!;
+        entry.weeks[w] = {
+          aantal: art.totaalAantal,
+          avgPrice: art.totaalAantal > 0 ? art.totaalOmzet / art.totaalAantal : 0
+        };
+        // Update basePrice naar de meest recente (niet-actie) prijs indien mogelijk
+        if (art.prijs > 0) entry.basePrice = art.prijs;
       }
     }
     return Array.from(map.values()).sort((a, b) => a.omschrijving.localeCompare(b.omschrijving));
@@ -79,7 +88,6 @@ export default function ArtikelenJaar() {
       </header>
 
       <main className="max-w-[100vw] overflow-x-hidden p-4 space-y-4">
-        {/* Selected Article Grid */}
         {selectedArticle && (
           <WeeklyHistoryGrid 
             article={selectedArticle} 
@@ -163,7 +171,7 @@ export default function ArtikelenJaar() {
                       </td>
                       {Array.from({ length: weeksInYear }, (_, i) => {
                         const w = i + 1;
-                        const val = art.weeks[w];
+                        const val = art.weeks[w]?.aantal;
                         return (
                           <td key={w} className={cn(
                             "text-center px-1 py-2 border-b border-r tabular-nums min-w-[45px]",
@@ -177,11 +185,6 @@ export default function ArtikelenJaar() {
                   ))}
                 </tbody>
               </table>
-              {filteredArticles.length === 0 && (
-                <div className="py-20 text-center text-muted-foreground text-sm">
-                  Geen artikelen gevonden voor dit jaar.
-                </div>
-              )}
             </div>
           </CardContent>
         </Card>
