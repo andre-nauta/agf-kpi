@@ -53,12 +53,20 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
   });
 }
 
+function getDefaultName() {
+  const now = new Date();
+  const dateStr = now.toISOString().slice(0, 10);
+  const hours = String(now.getHours()).padStart(2, '0');
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  return `agf-data-${dateStr}-${hours}${minutes}.json`;
+}
+
 /** Save current data to a downloadable JSON file */
 export function saveFile(filename?: string): void {
   const weekData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
   const articleData = JSON.parse(localStorage.getItem(ARTICLE_STORAGE_KEY) || '{}');
   const combined = { weekData, articleData };
-  const name = filename || localStorage.getItem(FILENAME_KEY) || `agf-data-${new Date().toISOString().slice(0, 10)}.json`;
+  const name = filename || localStorage.getItem(FILENAME_KEY) || getDefaultName();
   const blob = new Blob([JSON.stringify(combined)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -70,8 +78,7 @@ export function saveFile(filename?: string): void {
 
 /** Save as new file (prompts different name) */
 export function saveFileAs(): void {
-  const defaultName = `agf-data-${new Date().toISOString().slice(0, 10)}.json`;
-  saveFile(defaultName);
+  saveFile(getDefaultName());
 }
 
 /** Close the current file (clear data) */
@@ -85,5 +92,5 @@ export function closeFile(): void {
 export function newFile(): void {
   localStorage.setItem(STORAGE_KEY, '{}');
   localStorage.setItem(ARTICLE_STORAGE_KEY, '{}');
-  localStorage.setItem(FILENAME_KEY, `agf-data-${new Date().toISOString().slice(0, 10)}.json`);
+  localStorage.setItem(FILENAME_KEY, getDefaultName());
 }

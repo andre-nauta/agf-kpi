@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Menu, PenLine, CalendarDays, Upload as UploadIcon, Download, Save, FolderOpen, FilePlus, GitCompareArrows, Egg, Flame, ShoppingBasket, BarChart3 } from 'lucide-react';
-import { openFile, saveFile, saveFileAs, newFile, getLoadedFilename } from '@/lib/kpi-file';
+import { openFile, saveFileAs, newFile, getLoadedFilename } from '@/lib/kpi-file';
 import { toast } from 'sonner';
 
 export function AppMenu() {
@@ -14,11 +14,6 @@ export function AppMenu() {
     } catch (err: any) {
       toast.error(err?.message || 'Kan bestand niet openen');
     }
-  };
-
-  const handleSave = () => {
-    saveFile();
-    toast.success('Bestand opgeslagen!');
   };
 
   const handleSaveAs = () => {
@@ -45,9 +40,6 @@ export function AppMenu() {
         </DropdownMenuItem>
         <DropdownMenuItem onClick={handleOpen} className="flex items-center gap-2">
           <FolderOpen className="h-3.5 w-3.5" /> Bestand openen
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={handleSave} className="flex items-center gap-2">
-          <Save className="h-3.5 w-3.5" /> Opslaan
         </DropdownMenuItem>
         <DropdownMenuItem onClick={handleSaveAs} className="flex items-center gap-2">
           <Download className="h-3.5 w-3.5" /> Opslaan als…
