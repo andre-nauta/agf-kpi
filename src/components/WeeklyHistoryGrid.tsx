@@ -42,24 +42,6 @@ export const WeeklyHistoryGrid = ({ article, weeksInYear, onClose }: WeeklyHisto
 
   const avgPerWeek = stats.count > 0 ? stats.total / stats.count : 0;
 
-  const getCellStyles = (wNum: number) => {
-    const data = article.weeks[wNum];
-    if (!data || data.aantal === 0) return "bg-card";
-
-    // Check voor actie (gemiddelde prijs meer dan 0.20 onder basisprijs)
-    const isPromo = article.basePrice > 0 && data.avgPrice > 0 && (article.basePrice - data.avgPrice) > 0.20;
-    
-    if (isPromo) return "bg-destructive/15 border-destructive/30";
-
-    // Heatmap op basis van volume
-    const ratio = stats.max > 0 ? data.aantal / stats.max : 0;
-    if (ratio > 0.7) return "bg-primary/20 border-primary/30";
-    if (ratio > 0.4) return "bg-primary/10 border-primary/20";
-    if (ratio > 0) return "bg-primary/5 border-primary/10";
-    
-    return "bg-card";
-  };
-
   const weekIndices = Array.from({ length: 53 }, (_, i) => i + 1); // W1 t/m W53
 
   return (
@@ -78,24 +60,32 @@ export const WeeklyHistoryGrid = ({ article, weeksInYear, onClose }: WeeklyHisto
           {weekIndices.map((w) => {
             const hasData = w <= weeksInYear;
             const data = article.weeks[w];
+            
+            // Check voor actie (gemiddelde prijs meer dan 0.20 onder basisprijs)
+            const isPromo = article.basePrice > 0 && data?.avgPrice > 0 && (article.basePrice - data.avgPrice) > 0.20;
+
             return (
               <div 
                 key={w} 
                 className={cn(
                   "p-1 text-center flex flex-col items-center justify-center min-h-[45px] transition-colors border-r border-b",
-                  getCellStyles(w),
+                  isPromo ? "bg-destructive/15 border-destructive/30" : "bg-card",
                   !hasData && "opacity-20 bg-muted/20"
                 )}
               >
                 <div className="text-[8px] uppercase tracking-tighter text-muted-foreground font-bold">W{w}</div>
                 <div className={cn(
                   "text-[11px] font-mono tabular-nums leading-none",
-                  data?.aantal ? 'font-bold text-foreground' : 'text-muted-foreground/30'
+                  data?.aantal ? 'font-bold' : 'text-muted-foreground/30',
+                  isPromo ? 'text-destructive' : 'text-foreground'
                 )}>
                   {hasData ? fmtNum(data?.aantal) : ''}
                 </div>
                 {data?.aantal > 0 && (
-                  <div className="text-[8px] text-muted-foreground mt-0.5 font-medium">
+                  <div className={cn(
+                    "text-[8px] mt-0.5 font-medium",
+                    isPromo ? 'text-destructive' : 'text-muted-foreground'
+                  )}>
                     {fmtEuro(data.avgPrice)}
                   </div>
                 )}
@@ -103,7 +93,7 @@ export const WeeklyHistoryGrid = ({ article, weeksInYear, onClose }: WeeklyHisto
             );
           })}
           
-          {/* Samengevoegde cel voor gemiddelde (beslaat resterende 3 plekken in de 8-koloms grid) */}
+          {/* Samengevoegde cel voor gemiddelde */}
           <div className="col-span-3 bg-primary/5 p-2 flex flex-col items-center justify-center border-b border-muted">
             <div className="flex items-center gap-1.5 mb-1">
               <TrendingUp className="h-3 w-3 text-primary" />
