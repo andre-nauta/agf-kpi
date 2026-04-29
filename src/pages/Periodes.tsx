@@ -101,6 +101,23 @@ const Periodes = () => {
     });
   }, [year, currentWeek]);
 
+  const pastTotals = useMemo(() => {
+    const pastData = data.filter(d => d.status === 'past');
+    const curr = pastData.reduce((acc, d) => ({ omzet: acc.omzet + d.curr.omzet, klanten: acc.klanten + d.curr.klanten }), { omzet: 0, klanten: 0 });
+    const prev = pastData.reduce((acc, d) => ({ omzet: acc.omzet + d.prev.omzet, klanten: acc.klanten + d.prev.klanten }), { omzet: 0, klanten: 0 });
+    return {
+      count: pastData.length,
+      curr: { ...curr, besteding: curr.klanten > 0 ? curr.omzet / curr.klanten : 0 },
+      prev: { ...prev, besteding: prev.klanten > 0 ? prev.omzet / prev.klanten : 0 },
+      indexOmzet: calcIndex(curr.omzet, prev.omzet),
+      indexKlanten: calcIndex(curr.klanten, prev.klanten),
+      indexBesteding: calcIndex(
+        curr.klanten > 0 ? curr.omzet / curr.klanten : 0,
+        prev.klanten > 0 ? prev.omzet / prev.klanten : 0
+      ),
+    };
+  }, [data]);
+
   const totals = useMemo(() => {
     const curr = data.reduce((acc, d) => ({ omzet: acc.omzet + d.curr.omzet, klanten: acc.klanten + d.curr.klanten }), { omzet: 0, klanten: 0 });
     const prev = data.reduce((acc, d) => ({ omzet: acc.omzet + d.prev.omzet, klanten: acc.klanten + d.prev.klanten }), { omzet: 0, klanten: 0 });
@@ -222,8 +239,42 @@ const Periodes = () => {
                       </TableCell>
                     </TableRow>
                   ))}
+                  
+                  {pastTotals.count > 0 && pastTotals.count < PERIODS && (
+                    <TableRow className="border-t-2 font-bold bg-accent/5">
+                      <TableCell className="px-2 py-1.5 border-r border-border font-bold text-accent">
+                        Totaal Voltooid
+                        <div className="text-[9px] font-normal text-muted-foreground">P1–P{pastTotals.count}</div>
+                      </TableCell>
+                      <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
+                        <div className="leading-tight text-accent">{formatOmzet(pastTotals.curr.omzet)}</div>
+                        <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatOmzet(pastTotals.prev.omzet)}</div>
+                      </TableCell>
+                      <TableCell className="text-right px-2 py-1.5 border-r border-border">
+                        <div className="leading-tight"><DiffCell value={pastTotals.curr.omzet - pastTotals.prev.omzet} type="omzet" /></div>
+                        <div className="leading-tight mt-0.5"><IndexBadge value={pastTotals.indexOmzet} /></div>
+                      </TableCell>
+                      <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
+                        <div className="leading-tight text-accent">{pastTotals.curr.klanten.toLocaleString('nl-NL')}</div>
+                        <div className="text-[9px] text-muted-foreground leading-tight font-normal">{pastTotals.prev.klanten.toLocaleString('nl-NL')}</div>
+                      </TableCell>
+                      <TableCell className="text-right px-2 py-1.5 border-r border-border">
+                        <div className="leading-tight"><DiffCell value={pastTotals.curr.klanten - pastTotals.prev.klanten} /></div>
+                        <div className="leading-tight mt-0.5"><IndexBadge value={pastTotals.indexKlanten} /></div>
+                      </TableCell>
+                      <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
+                        <div className="leading-tight text-accent">{formatBesteding(pastTotals.curr.besteding)}</div>
+                        <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatBesteding(pastTotals.prev.besteding)}</div>
+                      </TableCell>
+                      <TableCell className="text-right px-2 py-1.5">
+                        <div className="leading-tight"><DiffCell value={pastTotals.curr.besteding - pastTotals.prev.besteding} type="besteding" /></div>
+                        <div className="leading-tight mt-0.5"><IndexBadge value={pastTotals.indexBesteding} /></div>
+                      </TableCell>
+                    </TableRow>
+                  )}
+
                   <TableRow className="border-t-2 font-bold bg-muted/50">
-                    <TableCell className="px-2 py-1.5 border-r border-border font-bold">Totaal</TableCell>
+                    <TableCell className="px-2 py-1.5 border-r border-border font-bold">Jaar Totaal</TableCell>
                     <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
                       <div className="leading-tight">{formatOmzet(totals.curr.omzet)}</div>
                       <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatOmzet(totals.prev.omzet)}</div>
