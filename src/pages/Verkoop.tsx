@@ -421,7 +421,7 @@ export default function Verkoop() {
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-auto max-h-[70vh]"> 
-                <table className="w-full text-[10px] border-separate border-spacing-0">
+                <table className="w-full text-[10px] border-collapse">
                   <thead>
                     <tr className="bg-muted/50">
                       <th className="sticky top-0 z-10 bg-card px-1 py-1 text-left font-semibold cursor-pointer whitespace-nowrap border-b" onClick={() => toggleSort('artikelNr')}>
