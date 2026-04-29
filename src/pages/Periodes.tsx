@@ -103,7 +103,7 @@ const Periodes = () => {
   }, [data]);
 
   const IndexBadge = ({ value }: { value: number }) => (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
+    <span className={`inline-flex items-center rounded-full px-1.5 py-0 text-[10px] font-semibold ${
       value >= 100 ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
     }`}>
       {value.toFixed(1)}
@@ -111,24 +111,22 @@ const Periodes = () => {
   );
 
   const DiffCell = ({ value, type }: { value: number; type?: 'omzet' | 'besteding' }) => (
-    <span className={`font-mono text-[10px] md:text-sm ${value > 0 ? 'text-accent' : value < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
+    <span className={`font-mono text-[9px] md:text-[10px] ${value > 0 ? 'text-accent' : value < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
       {type === 'omzet' ? formatDiffOmzet(value) : type === 'besteding' ? formatDiffBesteding(value) : formatDiff(value)}
     </span>
   );
 
-  const shortYear = (y: number) => `'${String(y).slice(2)}`;
-
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
+        <LogoBanner />
         <div className="container mx-auto px-4 py-2 flex items-center justify-between">
           <NavBar />
           <AppMenu />
         </div>
-        <LogoBanner />
       </header>
 
-      <main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-4 py-6">
         <Card>
           <CardHeader className="py-2 flex flex-row items-center justify-between">
             <CardTitle className="text-sm font-semibold flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-primary" />Periodes {year}</CardTitle>
@@ -145,76 +143,79 @@ const Periodes = () => {
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <Table className="text-[10px] md:text-sm">
+              <Table className="text-[10px] border-collapse">
                 <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-14 md:w-20 px-1 md:px-4 border-r border-border">Periode</TableHead>
-                    <TableHead className="text-right px-1 md:px-4"><span className="inline-flex items-center gap-1 justify-end"><TrendingUp className="h-3 w-3 text-primary hidden md:inline" />Omzet</span></TableHead>
-                    <TableHead className="text-right px-1 md:px-4 border-r border-border">Verschil</TableHead>
-                    <TableHead className="text-right px-1 md:px-4"><span className="inline-flex items-center gap-1 justify-end"><Users className="h-3 w-3 text-primary hidden md:inline" />Klanten</span></TableHead>
-                    <TableHead className="text-right px-1 md:px-4 border-r border-border">Verschil</TableHead>
-                    <TableHead className="text-right px-1 md:px-4"><span className="inline-flex items-center gap-1 justify-end"><ShoppingCart className="h-3 w-3 text-primary hidden md:inline" />Besteding</span></TableHead>
-                    <TableHead className="text-right px-1 md:px-4">Verschil</TableHead>
+                  <TableRow className="bg-muted/50">
+                    <TableHead className="w-14 px-2 py-1 border-r border-border h-auto">
+                      <div className="font-semibold text-foreground">Periode</div>
+                      <div className="text-[9px] font-normal text-muted-foreground">week</div>
+                    </TableHead>
+                    <TableHead className="text-right px-2 py-1 h-auto"><span className="inline-flex items-center gap-1 justify-end font-semibold text-foreground"><TrendingUp className="h-3 w-3 text-primary hidden md:inline" />Omzet</span></TableHead>
+                    <TableHead className="text-right px-2 py-1 h-auto border-r border-border font-semibold text-foreground">Verschil</TableHead>
+                    <TableHead className="text-right px-2 py-1 h-auto"><span className="inline-flex items-center gap-1 justify-end font-semibold text-foreground"><Users className="h-3 w-3 text-primary hidden md:inline" />Klanten</span></TableHead>
+                    <TableHead className="text-right px-2 py-1 h-auto border-r border-border font-semibold text-foreground">Verschil</TableHead>
+                    <TableHead className="text-right px-2 py-1 h-auto"><span className="inline-flex items-center gap-1 justify-end font-semibold text-foreground"><ShoppingCart className="h-3 w-3 text-primary hidden md:inline" />Besteding</span></TableHead>
+                    <TableHead className="text-right px-2 py-1 h-auto font-semibold text-foreground">Verschil</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {data.map(d => (
-                    <TableRow key={d.period}>
-                      <TableCell className="font-semibold px-1 md:px-4 border-r border-border">
-                        <div>P{d.period}</div>
-                        <div className="text-[9px] md:text-xs text-muted-foreground font-normal">wk {d.weeks[0]}–{d.weeks[3]}</div>
+                    <TableRow key={d.period} className="hover:bg-muted/30">
+                      <TableCell className="font-semibold px-2 py-1 border-r border-border align-top">
+                        <div className="leading-tight">P{d.period}</div>
+                        <div className="text-[9px] text-muted-foreground font-normal leading-tight">{d.weeks[0]}–{d.weeks[3]}</div>
                       </TableCell>
-                      <TableCell className="text-right font-mono px-1 md:px-4">
-                        <div>{formatOmzet(d.curr.omzet)}</div>
-                        <div className="text-muted-foreground">{formatOmzet(d.prev.omzet)}</div>
+                      <TableCell className="text-right font-mono px-2 py-1 align-top tabular-nums">
+                        <div className="leading-tight">{formatOmzet(d.curr.omzet)}</div>
+                        <div className="text-[9px] text-muted-foreground leading-tight">{formatOmzet(d.prev.omzet)}</div>
                       </TableCell>
-                      <TableCell className="text-right px-1 md:px-4 border-r border-border">
-                        <div><DiffCell value={d.curr.omzet - d.prev.omzet} type="omzet" /></div>
-                        <div><IndexBadge value={d.indexOmzet} /></div>
+                      <TableCell className="text-right px-2 py-1 border-r border-border align-top">
+                        <div className="leading-tight"><DiffCell value={d.curr.omzet - d.prev.omzet} type="omzet" /></div>
+                        <div className="leading-tight mt-0.5"><IndexBadge value={d.indexOmzet} /></div>
                       </TableCell>
-                      <TableCell className="text-right font-mono px-1 md:px-4">
-                        <div>{d.curr.klanten.toLocaleString('nl-NL')}</div>
-                        <div className="text-muted-foreground">{d.prev.klanten.toLocaleString('nl-NL')}</div>
+                      <TableCell className="text-right font-mono px-2 py-1 align-top tabular-nums">
+                        <div className="leading-tight">{d.curr.klanten.toLocaleString('nl-NL')}</div>
+                        <div className="text-[9px] text-muted-foreground leading-tight">{d.prev.klanten.toLocaleString('nl-NL')}</div>
                       </TableCell>
-                      <TableCell className="text-right px-1 md:px-4 border-r border-border">
-                        <div><DiffCell value={d.curr.klanten - d.prev.klanten} /></div>
-                        <div><IndexBadge value={d.indexKlanten} /></div>
+                      <TableCell className="text-right px-2 py-1 border-r border-border align-top">
+                        <div className="leading-tight"><DiffCell value={d.curr.klanten - d.prev.klanten} /></div>
+                        <div className="leading-tight mt-0.5"><IndexBadge value={d.indexKlanten} /></div>
                       </TableCell>
-                      <TableCell className="text-right font-mono px-1 md:px-4">
-                        <div>{formatBesteding(d.curr.besteding)}</div>
-                        <div className="text-muted-foreground">{formatBesteding(d.prev.besteding)}</div>
+                      <TableCell className="text-right font-mono px-2 py-1 align-top tabular-nums">
+                        <div className="leading-tight">{formatBesteding(d.curr.besteding)}</div>
+                        <div className="text-[9px] text-muted-foreground leading-tight">{formatBesteding(d.prev.besteding)}</div>
                       </TableCell>
-                      <TableCell className="text-right px-1 md:px-4">
-                        <div><DiffCell value={d.curr.besteding - d.prev.besteding} type="besteding" /></div>
-                        <div><IndexBadge value={d.indexBesteding} /></div>
+                      <TableCell className="text-right px-2 py-1 align-top">
+                        <div className="leading-tight"><DiffCell value={d.curr.besteding - d.prev.besteding} type="besteding" /></div>
+                        <div className="leading-tight mt-0.5"><IndexBadge value={d.indexBesteding} /></div>
                       </TableCell>
                     </TableRow>
                   ))}
                   <TableRow className="border-t-2 font-bold bg-muted/50">
-                    <TableCell className="px-1 md:px-4 border-r border-border">Totaal</TableCell>
-                    <TableCell className="text-right font-mono px-1 md:px-4">
-                      <div>{formatOmzet(totals.curr.omzet)}</div>
-                      <div className="text-muted-foreground">{formatOmzet(totals.prev.omzet)}</div>
+                    <TableCell className="px-2 py-1.5 border-r border-border font-bold">Totaal</TableCell>
+                    <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
+                      <div className="leading-tight">{formatOmzet(totals.curr.omzet)}</div>
+                      <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatOmzet(totals.prev.omzet)}</div>
                     </TableCell>
-                    <TableCell className="text-right px-1 md:px-4 border-r border-border">
-                      <div><DiffCell value={totals.curr.omzet - totals.prev.omzet} type="omzet" /></div>
-                      <div><IndexBadge value={totals.indexOmzet} /></div>
+                    <TableCell className="text-right px-2 py-1.5 border-r border-border">
+                      <div className="leading-tight"><DiffCell value={totals.curr.omzet - totals.prev.omzet} type="omzet" /></div>
+                      <div className="leading-tight mt-0.5"><IndexBadge value={totals.indexOmzet} /></div>
                     </TableCell>
-                    <TableCell className="text-right font-mono px-1 md:px-4">
-                      <div>{totals.curr.klanten.toLocaleString('nl-NL')}</div>
-                      <div className="text-muted-foreground">{totals.prev.klanten.toLocaleString('nl-NL')}</div>
+                    <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
+                      <div className="leading-tight">{totals.curr.klanten.toLocaleString('nl-NL')}</div>
+                      <div className="text-[9px] text-muted-foreground leading-tight font-normal">{totals.prev.klanten.toLocaleString('nl-NL')}</div>
                     </TableCell>
-                    <TableCell className="text-right px-1 md:px-4 border-r border-border">
-                      <div><DiffCell value={totals.curr.klanten - totals.prev.klanten} /></div>
-                      <div><IndexBadge value={totals.indexKlanten} /></div>
+                    <TableCell className="text-right px-2 py-1.5 border-r border-border">
+                      <div className="leading-tight"><DiffCell value={totals.curr.klanten - totals.prev.klanten} /></div>
+                      <div className="leading-tight mt-0.5"><IndexBadge value={totals.indexKlanten} /></div>
                     </TableCell>
-                    <TableCell className="text-right font-mono px-1 md:px-4">
-                      <div>{formatBesteding(totals.curr.besteding)}</div>
-                      <div className="text-muted-foreground">{formatBesteding(totals.prev.besteding)}</div>
+                    <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
+                      <div className="leading-tight">{formatBesteding(totals.curr.besteding)}</div>
+                      <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatBesteding(totals.prev.besteding)}</div>
                     </TableCell>
-                    <TableCell className="text-right px-1 md:px-4">
-                      <div><DiffCell value={totals.curr.besteding - totals.prev.besteding} type="besteding" /></div>
-                      <div><IndexBadge value={totals.indexBesteding} /></div>
+                    <TableCell className="text-right px-2 py-1.5">
+                      <div className="leading-tight"><DiffCell value={totals.curr.besteding - totals.prev.besteding} type="besteding" /></div>
+                      <div className="leading-tight mt-0.5"><IndexBadge value={totals.indexBesteding} /></div>
                     </TableCell>
                   </TableRow>
                 </TableBody>
