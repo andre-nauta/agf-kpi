@@ -105,8 +105,13 @@ const Periodes = () => {
     const pastData = data.filter(d => d.status === 'past');
     const curr = pastData.reduce((acc, d) => ({ omzet: acc.omzet + d.curr.omzet, klanten: acc.klanten + d.curr.klanten }), { omzet: 0, klanten: 0 });
     const prev = pastData.reduce((acc, d) => ({ omzet: acc.omzet + d.prev.omzet, klanten: acc.klanten + d.prev.klanten }), { omzet: 0, klanten: 0 });
+    
+    // Vind de index van de laatste 'past' periode
+    const lastPastIndex = data.reduce((acc, d, idx) => d.status === 'past' ? idx : acc, -1);
+
     return {
       count: pastData.length,
+      lastPastIndex,
       curr: { ...curr, besteding: curr.klanten > 0 ? curr.omzet / curr.klanten : 0 },
       prev: { ...prev, besteding: prev.klanten > 0 ? prev.omzet / prev.klanten : 0 },
       indexOmzet: calcIndex(curr.omzet, prev.omzet),
@@ -190,88 +195,90 @@ const Periodes = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {data.map(d => (
-                    <TableRow 
-                      key={d.period} 
-                      className={`
-                        hover:bg-muted/30 transition-colors
-                        ${d.status === 'current' ? 'bg-primary/5 ring-1 ring-primary/20 relative z-10' : ''}
-                        ${d.status === 'future' ? 'opacity-40 grayscale-[50%]' : ''}
-                      `}
-                    >
-                      <TableCell className="font-semibold px-2 py-1 border-r border-border align-top">
-                        <div className="flex items-center gap-1.5 mb-0.5">
-                          {d.status === 'past' && <CheckCircle2 className="h-3 w-3 text-accent" />}
-                          {d.status === 'current' && <Timer className="h-3 w-3 text-primary animate-pulse" />}
-                          {d.status === 'future' && <Clock className="h-3 w-3 text-muted-foreground" />}
-                          <span className="leading-tight">P{d.period}</span>
-                        </div>
-                        <div className="text-[9px] text-muted-foreground font-normal leading-tight flex items-center gap-1">
-                          {d.weeks[0]}–{d.weeks[3]}
-                          <span className={`ml-auto font-medium ${d.curr.weeksWithData < 4 && d.status !== 'future' ? 'text-orange-500' : ''}`}>
-                            ({d.curr.weeksWithData}/4)
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right font-mono px-2 py-1 align-top tabular-nums">
-                        <div className="leading-tight">{formatOmzet(d.curr.omzet)}</div>
-                        <div className="text-[9px] text-muted-foreground leading-tight">{formatOmzet(d.prev.omzet)}</div>
-                      </TableCell>
-                      <TableCell className="text-right px-2 py-1 border-r border-border align-top">
-                        <div className="leading-tight"><DiffCell value={d.curr.omzet - d.prev.omzet} type="omzet" /></div>
-                        <div className="leading-tight mt-0.5"><IndexBadge value={d.indexOmzet} /></div>
-                      </TableCell>
-                      <TableCell className="text-right font-mono px-2 py-1 align-top tabular-nums">
-                        <div className="leading-tight">{d.curr.klanten.toLocaleString('nl-NL')}</div>
-                        <div className="text-[9px] text-muted-foreground leading-tight">{d.prev.klanten.toLocaleString('nl-NL')}</div>
-                      </TableCell>
-                      <TableCell className="text-right px-2 py-1 border-r border-border align-top">
-                        <div className="leading-tight"><DiffCell value={d.curr.klanten - d.prev.klanten} /></div>
-                        <div className="leading-tight mt-0.5"><IndexBadge value={d.indexKlanten} /></div>
-                      </TableCell>
-                      <TableCell className="text-right font-mono px-2 py-1 align-top tabular-nums">
-                        <div className="leading-tight">{formatBesteding(d.curr.besteding)}</div>
-                        <div className="text-[9px] text-muted-foreground leading-tight">{formatBesteding(d.prev.besteding)}</div>
-                      </TableCell>
-                      <TableCell className="text-right px-2 py-1 align-top">
-                        <div className="leading-tight"><DiffCell value={d.curr.besteding - d.prev.besteding} type="besteding" /></div>
-                        <div className="leading-tight mt-0.5"><IndexBadge value={d.indexBesteding} /></div>
-                      </TableCell>
-                    </TableRow>
+                  {data.map((d, index) => (
+                    <React.Fragment key={d.period}>
+                      <TableRow 
+                        className={`
+                          hover:bg-muted/30 transition-colors
+                          ${d.status === 'current' ? 'bg-primary/5 ring-1 ring-primary/20 relative z-10' : ''}
+                          ${d.status === 'future' ? 'opacity-40 grayscale-[50%]' : ''}
+                        `}
+                      >
+                        <TableCell className="font-semibold px-2 py-1 border-r border-border align-top">
+                          <div className="flex items-center gap-1.5 mb-0.5">
+                            {d.status === 'past' && <CheckCircle2 className="h-3 w-3 text-accent" />}
+                            {d.status === 'current' && <Timer className="h-3 w-3 text-primary animate-pulse" />}
+                            {d.status === 'future' && <Clock className="h-3 w-3 text-muted-foreground" />}
+                            <span className="leading-tight">P{d.period}</span>
+                          </div>
+                          <div className="text-[9px] text-muted-foreground font-normal leading-tight flex items-center gap-1">
+                            {d.weeks[0]}–{d.weeks[3]}
+                            <span className={`ml-auto font-medium ${d.curr.weeksWithData < 4 && d.status !== 'future' ? 'text-orange-500' : ''}`}>
+                              ({d.curr.weeksWithData}/4)
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right font-mono px-2 py-1 align-top tabular-nums">
+                          <div className="leading-tight">{formatOmzet(d.curr.omzet)}</div>
+                          <div className="text-[9px] text-muted-foreground leading-tight">{formatOmzet(d.prev.omzet)}</div>
+                        </TableCell>
+                        <TableCell className="text-right px-2 py-1 border-r border-border align-top">
+                          <div className="leading-tight"><DiffCell value={d.curr.omzet - d.prev.omzet} type="omzet" /></div>
+                          <div className="leading-tight mt-0.5"><IndexBadge value={d.indexOmzet} /></div>
+                        </TableCell>
+                        <TableCell className="text-right font-mono px-2 py-1 align-top tabular-nums">
+                          <div className="leading-tight">{d.curr.klanten.toLocaleString('nl-NL')}</div>
+                          <div className="text-[9px] text-muted-foreground leading-tight">{d.prev.klanten.toLocaleString('nl-NL')}</div>
+                        </TableCell>
+                        <TableCell className="text-right px-2 py-1 border-r border-border align-top">
+                          <div className="leading-tight"><DiffCell value={d.curr.klanten - d.prev.klanten} /></div>
+                          <div className="leading-tight mt-0.5"><IndexBadge value={d.indexKlanten} /></div>
+                        </TableCell>
+                        <TableCell className="text-right font-mono px-2 py-1 align-top tabular-nums">
+                          <div className="leading-tight">{formatBesteding(d.curr.besteding)}</div>
+                          <div className="text-[9px] text-muted-foreground leading-tight">{formatBesteding(d.prev.besteding)}</div>
+                        </TableCell>
+                        <TableCell className="text-right px-2 py-1 align-top">
+                          <div className="leading-tight"><DiffCell value={d.curr.besteding - d.prev.besteding} type="besteding" /></div>
+                          <div className="leading-tight mt-0.5"><IndexBadge value={d.indexBesteding} /></div>
+                        </TableCell>
+                      </TableRow>
+
+                      {/* Voeg de "Totaal Voltooid" rij in direct na de laatste 'past' periode */}
+                      {index === pastTotals.lastPastIndex && (
+                        <TableRow className="border-t-2 font-bold bg-accent/5">
+                          <TableCell className="px-2 py-1.5 border-r border-border font-bold text-accent">
+                            Totaal Voltooid
+                            <div className="text-[9px] font-normal text-muted-foreground">P1–P{pastTotals.count}</div>
+                          </TableCell>
+                          <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
+                            <div className="leading-tight text-accent">{formatOmzet(pastTotals.curr.omzet)}</div>
+                            <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatOmzet(pastTotals.prev.omzet)}</div>
+                          </TableCell>
+                          <TableCell className="text-right px-2 py-1.5 border-r border-border">
+                            <div className="leading-tight"><DiffCell value={pastTotals.curr.omzet - pastTotals.prev.omzet} type="omzet" /></div>
+                            <div className="leading-tight mt-0.5"><IndexBadge value={pastTotals.indexOmzet} /></div>
+                          </TableCell>
+                          <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
+                            <div className="leading-tight text-accent">{pastTotals.curr.klanten.toLocaleString('nl-NL')}</div>
+                            <div className="text-[9px] text-muted-foreground leading-tight font-normal">{pastTotals.prev.klanten.toLocaleString('nl-NL')}</div>
+                          </TableCell>
+                          <TableCell className="text-right px-2 py-1.5 border-r border-border">
+                            <div className="leading-tight"><DiffCell value={pastTotals.curr.klanten - pastTotals.prev.klanten} /></div>
+                            <div className="leading-tight mt-0.5"><IndexBadge value={pastTotals.indexKlanten} /></div>
+                          </TableCell>
+                          <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
+                            <div className="leading-tight text-accent">{formatBesteding(pastTotals.curr.besteding)}</div>
+                            <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatBesteding(pastTotals.prev.besteding)}</div>
+                          </TableCell>
+                          <TableCell className="text-right px-2 py-1.5">
+                            <div className="leading-tight"><DiffCell value={pastTotals.curr.besteding - pastTotals.prev.besteding} type="besteding" /></div>
+                            <div className="leading-tight mt-0.5"><IndexBadge value={pastTotals.indexBesteding} /></div>
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </React.Fragment>
                   ))}
-                  
-                  {pastTotals.count > 0 && pastTotals.count < PERIODS && (
-                    <TableRow className="border-t-2 font-bold bg-accent/5">
-                      <TableCell className="px-2 py-1.5 border-r border-border font-bold text-accent">
-                        Totaal Voltooid
-                        <div className="text-[9px] font-normal text-muted-foreground">P1–P{pastTotals.count}</div>
-                      </TableCell>
-                      <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
-                        <div className="leading-tight text-accent">{formatOmzet(pastTotals.curr.omzet)}</div>
-                        <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatOmzet(pastTotals.prev.omzet)}</div>
-                      </TableCell>
-                      <TableCell className="text-right px-2 py-1.5 border-r border-border">
-                        <div className="leading-tight"><DiffCell value={pastTotals.curr.omzet - pastTotals.prev.omzet} type="omzet" /></div>
-                        <div className="leading-tight mt-0.5"><IndexBadge value={pastTotals.indexOmzet} /></div>
-                      </TableCell>
-                      <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
-                        <div className="leading-tight text-accent">{pastTotals.curr.klanten.toLocaleString('nl-NL')}</div>
-                        <div className="text-[9px] text-muted-foreground leading-tight font-normal">{pastTotals.prev.klanten.toLocaleString('nl-NL')}</div>
-                      </TableCell>
-                      <TableCell className="text-right px-2 py-1.5 border-r border-border">
-                        <div className="leading-tight"><DiffCell value={pastTotals.curr.klanten - pastTotals.prev.klanten} /></div>
-                        <div className="leading-tight mt-0.5"><IndexBadge value={pastTotals.indexKlanten} /></div>
-                      </TableCell>
-                      <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
-                        <div className="leading-tight text-accent">{formatBesteding(pastTotals.curr.besteding)}</div>
-                        <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatBesteding(pastTotals.prev.besteding)}</div>
-                      </TableCell>
-                      <TableCell className="text-right px-2 py-1.5">
-                        <div className="leading-tight"><DiffCell value={pastTotals.curr.besteding - pastTotals.prev.besteding} type="besteding" /></div>
-                        <div className="leading-tight mt-0.5"><IndexBadge value={pastTotals.indexBesteding} /></div>
-                      </TableCell>
-                    </TableRow>
-                  )}
 
                   <TableRow className="border-t-2 font-bold bg-muted/50">
                     <TableCell className="px-2 py-1.5 border-r border-border font-bold">Jaar Totaal</TableCell>
@@ -309,5 +316,7 @@ const Periodes = () => {
     </div>
   );
 };
+
+import React from 'react';
 
 export default Periodes;
