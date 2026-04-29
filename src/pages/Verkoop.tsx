@@ -111,7 +111,7 @@ export default function Verkoop() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
 
-  const availableWeeks = useMemo(() => getAvailableArticleWeeks(), [weekData]);
+  const availableWeeks = useMemo(() => getAvailableArticleWeeks().reverse(), [weekData]);
 
   useEffect(() => {
     const weeks = getAvailableArticleWeeks();

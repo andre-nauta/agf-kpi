@@ -111,7 +111,7 @@ export default function VerkoopStatistieken() {
   const [weekData, setWeekData] = useState<WeekArticleData | null>(null);
   const [compareData, setCompareData] = useState<WeekArticleData | null>(null);
 
-  const availableWeeks = useMemo(() => getAvailableArticleWeeks(), [weekData]);
+  const availableWeeks = useMemo(() => getAvailableArticleWeeks().reverse(), [weekData]);
 
   useEffect(() => {
     const weeks = getAvailableArticleWeeks();
@@ -155,8 +155,8 @@ export default function VerkoopStatistieken() {
   const top10Stuks = useMemo(() => getTop10Articles(weekData, 'stuks'), [weekData]);
   const top10Gewicht = useMemo(() => getTop10Articles(weekData, 'gewicht'), [weekData]);
   
-  const weekOverWeekStuks = useMemo(() => getWeekOverWeekData(availableWeeks, 'stuks'), [availableWeeks]);
-  const weekOverWeekGewicht = useMemo(() => getWeekOverWeekData(availableWeeks, 'gewicht'), [availableWeeks]);
+  const weekOverWeekStuks = useMemo(() => getWeekOverWeekData(getAvailableArticleWeeks(), 'stuks'), [availableWeeks]);
+  const weekOverWeekGewicht = useMemo(() => getWeekOverWeekData(getAvailableArticleWeeks(), 'gewicht'), [availableWeeks]);
 
   const chartConfigStuks = {
     stuks: { label: 'Stuks', color: CHART_COLORS.primary },
