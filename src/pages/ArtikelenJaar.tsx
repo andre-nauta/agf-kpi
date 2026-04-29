@@ -9,7 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { getWeeksInYear } from '@/lib/kpi-types';
 import { getArticleWeekData } from '@/lib/article-storage';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Search, Package, Calendar } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -103,65 +102,59 @@ export default function ArtikelenJaar() {
         </div>
 
         <Card>
-          <CardHeader className="py-3">
+          <CardHeader className="py-3 px-4">
             <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
               Jaaroverzicht {year} · {filteredArticles.length} Artikelen
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="overflow-auto max-h-[70vh] border rounded-md relative">
-              <Table className="text-[10px] border-separate border-spacing-0 w-full">
-                <TableHeader>
-                  <TableRow>
-                    {/* Corner cells: sticky top AND left */}
-                    <TableHead className="sticky top-0 left-0 z-50 bg-muted border-b border-r w-[60px] min-w-[60px] px-2 h-10 text-foreground font-bold flex items-center">
+            <div className="overflow-auto max-h-[75vh] border rounded-md">
+              <table className="w-full text-[10px] border-separate border-spacing-0">
+                <thead>
+                  <tr className="bg-muted">
+                    <th className="sticky top-0 left-0 z-50 bg-muted border-b border-r px-2 py-2 text-left font-bold w-[60px] min-w-[60px]">
                       Nr.
-                    </TableHead>
-                    <TableHead className="sticky top-0 left-[60px] z-50 bg-muted border-b border-r min-w-[180px] w-[180px] px-2 h-10 text-foreground font-bold flex items-center">
+                    </th>
+                    <th className="sticky top-0 left-[60px] z-50 bg-muted border-b border-r px-2 py-2 text-left font-bold min-w-[180px]">
                       Product
-                    </TableHead>
-                    {/* Header cells: sticky top ONLY */}
+                    </th>
                     {Array.from({ length: weeksInYear }, (_, i) => (
-                      <TableHead key={i + 1} className="sticky top-0 z-40 bg-muted border-b border-r text-center px-1 min-w-[45px] h-10 text-foreground font-bold tabular-nums">
+                      <th key={i + 1} className="sticky top-0 z-40 bg-muted border-b border-r px-1 py-2 text-center font-bold min-w-[45px] tabular-nums">
                         W{i + 1}
-                      </TableHead>
+                      </th>
                     ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+                  </tr>
+                </thead>
+                <tbody>
                   {filteredArticles.map((art) => (
-                    <TableRow key={art.artikelNr} className="hover:bg-muted/30">
-                      {/* Left columns: sticky left ONLY */}
-                      <TableCell className="sticky left-0 z-30 bg-card border-r border-b px-2 py-2 font-mono text-[9px] text-muted-foreground whitespace-nowrap">
+                    <tr key={art.artikelNr} className="hover:bg-muted/30">
+                      <td className="sticky left-0 z-30 bg-card border-b border-r px-2 py-2 font-mono text-[9px] text-muted-foreground whitespace-nowrap">
                         {art.artikelNr}
-                      </TableCell>
-                      <TableCell className="sticky left-[60px] z-30 bg-card border-r border-b px-2 py-2 font-medium min-w-[180px] text-[11px] leading-tight">
+                      </td>
+                      <td className="sticky left-[60px] z-30 bg-card border-b border-r px-2 py-2 font-medium min-w-[180px] text-[11px] leading-tight">
                         {art.omschrijving}
-                      </TableCell>
-                      {/* Regular cells */}
+                      </td>
                       {Array.from({ length: weeksInYear }, (_, i) => {
                         const w = i + 1;
                         const val = art.weeks[w];
                         return (
-                          <TableCell key={w} className={cn(
-                            "text-center px-1 py-2 border-r border-b tabular-nums min-w-[45px]",
+                          <td key={w} className={cn(
+                            "text-center px-1 py-2 border-b border-r tabular-nums min-w-[45px]",
                             val ? "font-semibold text-foreground" : "text-muted-foreground/30 font-normal"
                           )}>
                             {fmtNum(val, art.isWeighed)}
-                          </TableCell>
+                          </td>
                         );
                       })}
-                    </TableRow>
+                    </tr>
                   ))}
-                  {filteredArticles.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={weeksInYear + 2} className="h-24 text-center text-muted-foreground">
-                        Geen artikelen gevonden voor dit jaar.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
+                </tbody>
+              </table>
+              {filteredArticles.length === 0 && (
+                <div className="py-20 text-center text-muted-foreground text-sm">
+                  Geen artikelen gevonden voor dit jaar.
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
