@@ -11,11 +11,13 @@ import { getWeeksInYear } from '@/lib/kpi-types';
 import { getArticleWeekData } from '@/lib/article-storage';
 import { Search, Package, Calendar } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
 
 export default function ArtikelenJaar() {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
 
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   
@@ -57,6 +59,10 @@ export default function ArtikelenJaar() {
     );
   }, [articleData, searchTerm]);
 
+  const selectedArticle = useMemo(() => {
+    return articleData.find(a => a.artikelNr === selectedArticleNr) || null;
+  }, [articleData, selectedArticleNr]);
+
   const fmtNum = (n: number | undefined, isWeighed: boolean) => {
     if (n === undefined || n === 0) return '-';
     return isWeighed ? n.toFixed(1) : Math.round(n).toString();
@@ -73,6 +79,15 @@ export default function ArtikelenJaar() {
       </header>
 
       <main className="max-w-[100vw] overflow-x-hidden p-4 space-y-4">
+        {/* Selected Article Grid */}
+        {selectedArticle && (
+          <WeeklyHistoryGrid 
+            article={selectedArticle} 
+            weeksInYear={weeksInYear} 
+            onClose={() => setSelectedArticleNr(null)} 
+          />
+        )}
+
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <Package className="h-5 w-5 text-primary" />
@@ -129,7 +144,14 @@ export default function ArtikelenJaar() {
                 </thead>
                 <tbody>
                   {filteredArticles.map((art) => (
-                    <tr key={art.artikelNr} className="hover:bg-muted/30">
+                    <tr 
+                      key={art.artikelNr} 
+                      className={cn(
+                        "hover:bg-muted/30 cursor-pointer transition-colors",
+                        selectedArticleNr === art.artikelNr && "bg-primary/5 ring-1 ring-primary/30 ring-inset"
+                      )}
+                      onClick={() => setSelectedArticleNr(art.artikelNr === selectedArticleNr ? null : art.artikelNr)}
+                    >
                       <td className="sticky left-0 z-30 bg-card border-b border-r px-2 py-2 font-mono text-[9px] text-muted-foreground whitespace-nowrap">
                         {art.artikelNr}
                       </td>
