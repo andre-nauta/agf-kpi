@@ -433,6 +433,9 @@ export default function Verkoop() {
                       <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-bold cursor-pointer border-l border-b" onClick={() => toggleSort('totaalAantal')}>
                         <span className="flex items-center gap-0.5 justify-end">Totaal <SortIcon field="totaalAantal" /></span>
                       </th>
+                      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-semibold border-l border-b whitespace-nowrap">
+                        <span className="flex items-center gap-0.5 justify-end">Gem. prijs</span>
+                      </th>
                       <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l border-b" onClick={() => toggleSort('prijs')}>
                         <span className="flex items-center gap-0.5 justify-end">Prijs <SortIcon field="prijs" /></span>
                       </th>
@@ -445,9 +448,6 @@ export default function Verkoop() {
                       ))}
                       <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l border-b" onClick={() => toggleSort('totaalOmzet')}>
                         <span className="flex items-center gap-0.5 justify-end">Omzet <SortIcon field="totaalOmzet" /></span>
-                      </th>
-                      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-semibold border-l border-b whitespace-nowrap">
-                        <span className="flex items-center gap-0.5 justify-end">Gem. prijs</span>
                       </th>
                     </tr>
                   </thead>
@@ -491,6 +491,9 @@ export default function Verkoop() {
                               )}
                             </div>
                           </td>
+                          <td className={`px-1 py-0.5 text-right tabular-nums border-l align-top ${isAanbieding ? 'text-red-600 font-medium' : 'text-muted-foreground'}`}>
+                            {gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}
+                          </td>
                           <td className="px-1 py-0.5 text-right text-muted-foreground align-top tabular-nums border-l">
                             {fmtEuro(article.prijs)}
                           </td>
@@ -532,9 +535,6 @@ export default function Verkoop() {
                                 </>
                               )}
                             </div>
-                          </td>
-                          <td className={`px-1 py-0.5 text-right tabular-nums border-l align-top ${isAanbieding ? 'text-red-600 font-medium' : 'text-muted-foreground'}`}>
-                            {gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}
                           </td>
                         </tr>
                       );
