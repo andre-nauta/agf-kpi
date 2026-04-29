@@ -1,3 +1,5 @@
+"use client";
+
 import { useState, useMemo } from 'react';
 import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
@@ -9,6 +11,7 @@ import { getWeeksInYear } from '@/lib/kpi-types';
 import { getArticleWeekData } from '@/lib/article-storage';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Search, Package, Calendar } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export default function ArtikelenJaar() {
   const now = new Date();
@@ -106,14 +109,18 @@ export default function ArtikelenJaar() {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="overflow-auto max-h-[70vh]">
-              <Table className="text-[10px] border-collapse relative">
-                <TableHeader>
-                  <TableRow className="bg-muted/50">
-                    <TableHead className="sticky top-0 left-0 z-30 bg-muted border-r w-12 px-2 h-8 text-foreground font-bold">Nr.</TableHead>
-                    <TableHead className="sticky top-0 left-12 z-30 bg-muted border-r min-w-[150px] px-2 h-8 text-foreground font-bold">Product</TableHead>
+            <div className="overflow-auto max-h-[70vh] border rounded-md">
+              <Table className="text-[10px] border-separate border-spacing-0 relative w-full">
+                <TableHeader className="relative z-40">
+                  <TableRow>
+                    <TableHead className="sticky top-0 left-0 z-50 bg-muted border-b border-r w-12 px-2 h-10 text-foreground font-bold">
+                      Nr.
+                    </TableHead>
+                    <TableHead className="sticky top-0 left-12 z-50 bg-muted border-b border-r min-w-[150px] px-2 h-10 text-foreground font-bold">
+                      Product
+                    </TableHead>
                     {Array.from({ length: weeksInYear }, (_, i) => (
-                      <TableHead key={i + 1} className="sticky top-0 z-10 bg-muted text-center px-1 min-w-[32px] border-r h-8 text-foreground font-bold">
+                      <TableHead key={i + 1} className="sticky top-0 z-30 bg-muted border-b border-r text-center px-1 min-w-[40px] h-10 text-foreground font-bold tabular-nums">
                         W{i + 1}
                       </TableHead>
                     ))}
@@ -122,17 +129,20 @@ export default function ArtikelenJaar() {
                 <TableBody>
                   {filteredArticles.map((art) => (
                     <TableRow key={art.artikelNr} className="hover:bg-muted/30">
-                      <TableCell className="sticky left-0 z-10 bg-card border-r px-2 py-1.5 font-mono text-muted-foreground whitespace-nowrap">
+                      <TableCell className="sticky left-0 z-20 bg-card border-r border-b px-2 py-1.5 font-mono text-[9px] text-muted-foreground whitespace-nowrap">
                         {art.artikelNr}
                       </TableCell>
-                      <TableCell className="sticky left-12 z-10 bg-card border-r px-2 py-1.5 font-medium min-w-[150px]">
+                      <TableCell className="sticky left-12 z-20 bg-card border-r border-b px-2 py-1.5 font-medium min-w-[150px] text-[11px] leading-tight">
                         {art.omschrijving}
                       </TableCell>
                       {Array.from({ length: weeksInYear }, (_, i) => {
                         const w = i + 1;
                         const val = art.weeks[w];
                         return (
-                          <TableCell key={w} className={`text-center px-1 py-1.5 border-r tabular-nums ${val ? 'font-medium' : 'text-muted-foreground/30'}`}>
+                          <TableCell key={w} className={cn(
+                            "text-center px-1 py-1.5 border-r border-b tabular-nums",
+                            val ? "font-semibold text-foreground" : "text-muted-foreground/30 font-normal"
+                          )}>
                             {fmtNum(val, art.isWeighed)}
                           </TableCell>
                         );
