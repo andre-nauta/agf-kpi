@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { Menu, PenLine, CalendarDays, Upload as UploadIcon, Download, Save, FolderOpen, FilePlus, GitCompareArrows, Egg, Flame, ShoppingBasket, BarChart3 } from 'lucide-react';
-import { openFile, saveFileAs, newFile, getLoadedFilename } from '@/lib/kpi-file';
+import { Menu, PenLine, CalendarDays, Upload as UploadIcon, Download, FolderOpen, FilePlus, GitCompareArrows, Egg, Flame, ShoppingBasket, BarChart3, LayoutList } from 'lucide-react';
+import { openFile, saveFileAs, newFile } from '@/lib/kpi-file';
 import { toast } from 'sonner';
 
 export function AppMenu() {
@@ -65,9 +65,15 @@ export function AppMenu() {
             <Flame className="h-3.5 w-3.5" /> Pinksteren
           </Link>
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link to="/verkoop" className="flex items-center gap-2">
             <ShoppingBasket className="h-3.5 w-3.5" /> Verkoop per artikel
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/artikelen" className="flex items-center gap-2">
+            <LayoutList className="h-3.5 w-3.5" /> Artikelen jaar
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

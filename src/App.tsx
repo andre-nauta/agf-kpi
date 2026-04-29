@@ -15,6 +15,7 @@ import Pasen from "./pages/Pasen";
 import Pinksteren from "./pages/Pinksteren";
 import Verkoop from "./pages/Verkoop";
 import VerkoopStatistieken from "./pages/VerkoopStatistieken";
+import ArtikelenJaar from "./pages/ArtikelenJaar";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -38,6 +39,7 @@ const App = () => (
           <Route path="/pinksteren" element={<Pinksteren />} />
           <Route path="/verkoop" element={<Verkoop />} />
           <Route path="/verkoop-statistieken" element={<VerkoopStatistieken />} />
+          <Route path="/artikelen" element={<ArtikelenJaar />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
