@@ -7,7 +7,7 @@ import { weekTotals, getISOWeek } from '@/lib/kpi-types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { CalendarDays, TrendingUp, Users, ShoppingCart, CheckCircle2, Clock, Timer } from 'lucide-react';
+import { CalendarDays, TrendingUp, Users, ShoppingCart, CheckCircle2, Circle, Clock3, Clock6, Clock9 } from 'lucide-react';
 
 const PERIODS = 13;
 
@@ -39,6 +39,14 @@ function calcPeriodTotals(year: number, period: number) {
     weeksWithData
   };
 }
+
+const ProgressIcon = ({ weeks }: { weeks: number }) => {
+  const className = "h-3.5 w-3.5 text-primary";
+  if (weeks <= 1) return <Clock3 className={className} />;
+  if (weeks === 2) return <Clock6 className={className} />;
+  if (weeks === 3) return <Clock9 className={className} />;
+  return <CheckCircle2 className="h-3.5 w-3.5 text-accent" />;
+};
 
 const Periodes = () => {
   const now = new Date();
@@ -106,7 +114,6 @@ const Periodes = () => {
     const curr = pastData.reduce((acc, d) => ({ omzet: acc.omzet + d.curr.omzet, klanten: acc.klanten + d.curr.klanten }), { omzet: 0, klanten: 0 });
     const prev = pastData.reduce((acc, d) => ({ omzet: acc.omzet + d.prev.omzet, klanten: acc.klanten + d.prev.klanten }), { omzet: 0, klanten: 0 });
     
-    // Vind de index van de laatste 'past' periode
     const lastPastIndex = data.reduce((acc, d, idx) => d.status === 'past' ? idx : acc, -1);
 
     return {
@@ -206,16 +213,13 @@ const Periodes = () => {
                       >
                         <TableCell className="font-semibold px-2 py-1 border-r border-border align-top">
                           <div className="flex items-center gap-1.5 mb-0.5">
-                            {d.status === 'past' && <CheckCircle2 className="h-3 w-3 text-accent" />}
-                            {d.status === 'current' && <Timer className="h-3 w-3 text-primary animate-pulse" />}
-                            {d.status === 'future' && <Clock className="h-3 w-3 text-muted-foreground" />}
+                            {d.status === 'past' && <CheckCircle2 className="h-3.5 w-3.5 text-accent" />}
+                            {d.status === 'current' && <ProgressIcon weeks={d.curr.weeksWithData} />}
+                            {d.status === 'future' && <Circle className="h-3.5 w-3.5 text-muted-foreground" />}
                             <span className="leading-tight">P{d.period}</span>
                           </div>
-                          <div className="text-[9px] text-muted-foreground font-normal leading-tight flex items-center gap-1">
+                          <div className="text-[9px] text-muted-foreground font-normal leading-tight">
                             {d.weeks[0]}–{d.weeks[3]}
-                            <span className={`ml-auto font-medium ${d.curr.weeksWithData < 4 && d.status !== 'future' ? 'text-orange-500' : ''}`}>
-                              ({d.curr.weeksWithData}/4)
-                            </span>
                           </div>
                         </TableCell>
                         <TableCell className="text-right font-mono px-2 py-1 align-top tabular-nums">
@@ -244,15 +248,12 @@ const Periodes = () => {
                         </TableCell>
                       </TableRow>
 
-                      {/* Voeg de "Cumulatief" rij in direct na de laatste 'past' periode */}
                       {index === pastTotals.lastPastIndex && (
                         <TableRow className="border-t-2 font-bold">
                           <TableCell className="px-2 py-1.5 border-r border-border font-bold text-foreground">
                             Cumulatief
                             <div className="text-[9px] font-normal text-muted-foreground">P1–P{pastTotals.count}</div>
                           </TableCell>
-                          
-                          {/* Omzet Cells */}
                           <TableCell className={`text-right font-mono px-2 py-1.5 tabular-nums ${pastTotals.indexOmzet >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
                             <div className={`leading-tight ${pastTotals.indexOmzet >= 100 ? 'text-accent' : 'text-destructive'}`}>{formatOmzet(pastTotals.curr.omzet)}</div>
                             <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatOmzet(pastTotals.prev.omzet)}</div>
@@ -261,8 +262,6 @@ const Periodes = () => {
                             <div className="leading-tight"><DiffCell value={pastTotals.curr.omzet - pastTotals.prev.omzet} type="omzet" /></div>
                             <div className="leading-tight mt-0.5"><IndexBadge value={pastTotals.indexOmzet} /></div>
                           </TableCell>
-                          
-                          {/* Klanten Cells */}
                           <TableCell className={`text-right font-mono px-2 py-1.5 tabular-nums ${pastTotals.indexKlanten >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
                             <div className={`leading-tight ${pastTotals.indexKlanten >= 100 ? 'text-accent' : 'text-destructive'}`}>{pastTotals.curr.klanten.toLocaleString('nl-NL')}</div>
                             <div className="text-[9px] text-muted-foreground leading-tight font-normal">{pastTotals.prev.klanten.toLocaleString('nl-NL')}</div>
@@ -271,8 +270,6 @@ const Periodes = () => {
                             <div className="leading-tight"><DiffCell value={pastTotals.curr.klanten - pastTotals.prev.klanten} /></div>
                             <div className="leading-tight mt-0.5"><IndexBadge value={pastTotals.indexKlanten} /></div>
                           </TableCell>
-                          
-                          {/* Besteding Cells */}
                           <TableCell className={`text-right font-mono px-2 py-1.5 tabular-nums ${pastTotals.indexBesteding >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
                             <div className={`leading-tight ${pastTotals.indexBesteding >= 100 ? 'text-accent' : 'text-destructive'}`}>{formatBesteding(pastTotals.curr.besteding)}</div>
                             <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatBesteding(pastTotals.prev.besteding)}</div>
