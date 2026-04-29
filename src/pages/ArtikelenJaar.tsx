@@ -17,7 +17,6 @@ export default function ArtikelenJaar() {
 
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   
-  // Aggregate all articles and their weekly data for the year
   const articleData = useMemo(() => {
     const map = new Map<string, { 
       artikelNr: string, 
@@ -107,14 +106,14 @@ export default function ArtikelenJaar() {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="overflow-auto max-h-[75vh]">
+            <div className="overflow-auto max-h-[70vh]">
               <Table className="text-[10px] border-collapse relative">
                 <TableHeader>
                   <TableRow className="bg-muted/50">
-                    <TableHead className="sticky left-0 z-20 bg-muted/50 border-r w-12 px-2 h-8">Nr.</TableHead>
-                    <TableHead className="sticky left-12 z-20 bg-muted/50 border-r min-w-[150px] px-2 h-8">Product</TableHead>
+                    <TableHead className="sticky top-0 left-0 z-30 bg-muted border-r w-12 px-2 h-8 text-foreground font-bold">Nr.</TableHead>
+                    <TableHead className="sticky top-0 left-12 z-30 bg-muted border-r min-w-[150px] px-2 h-8 text-foreground font-bold">Product</TableHead>
                     {Array.from({ length: weeksInYear }, (_, i) => (
-                      <TableHead key={i + 1} className="text-center px-1 min-w-[32px] border-r h-8">
+                      <TableHead key={i + 1} className="sticky top-0 z-10 bg-muted text-center px-1 min-w-[32px] border-r h-8 text-foreground font-bold">
                         W{i + 1}
                       </TableHead>
                     ))}
