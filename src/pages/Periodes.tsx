@@ -244,15 +244,15 @@ const Periodes = () => {
                         </TableCell>
                       </TableRow>
 
-                      {/* Voeg de "Totaal Voltooid" rij in direct na de laatste 'past' periode */}
+                      {/* Voeg de "Cumulatief" rij in direct na de laatste 'past' periode */}
                       {index === pastTotals.lastPastIndex && (
-                        <TableRow className="border-t-2 font-bold bg-accent/5">
-                          <TableCell className="px-2 py-1.5 border-r border-border font-bold text-accent">
-                            Totaal Voltooid
+                        <TableRow className={`border-t-2 font-bold ${pastTotals.indexOmzet >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                          <TableCell className={`px-2 py-1.5 border-r border-border font-bold ${pastTotals.indexOmzet >= 100 ? 'text-accent' : 'text-destructive'}`}>
+                            Cumulatief
                             <div className="text-[9px] font-normal text-muted-foreground">P1–P{pastTotals.count}</div>
                           </TableCell>
                           <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
-                            <div className="leading-tight text-accent">{formatOmzet(pastTotals.curr.omzet)}</div>
+                            <div className={`leading-tight ${pastTotals.indexOmzet >= 100 ? 'text-accent' : 'text-destructive'}`}>{formatOmzet(pastTotals.curr.omzet)}</div>
                             <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatOmzet(pastTotals.prev.omzet)}</div>
                           </TableCell>
                           <TableCell className="text-right px-2 py-1.5 border-r border-border">
@@ -260,7 +260,7 @@ const Periodes = () => {
                             <div className="leading-tight mt-0.5"><IndexBadge value={pastTotals.indexOmzet} /></div>
                           </TableCell>
                           <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
-                            <div className="leading-tight text-accent">{pastTotals.curr.klanten.toLocaleString('nl-NL')}</div>
+                            <div className={`leading-tight ${pastTotals.indexOmzet >= 100 ? 'text-accent' : 'text-destructive'}`}>{pastTotals.curr.klanten.toLocaleString('nl-NL')}</div>
                             <div className="text-[9px] text-muted-foreground leading-tight font-normal">{pastTotals.prev.klanten.toLocaleString('nl-NL')}</div>
                           </TableCell>
                           <TableCell className="text-right px-2 py-1.5 border-r border-border">
@@ -268,7 +268,7 @@ const Periodes = () => {
                             <div className="leading-tight mt-0.5"><IndexBadge value={pastTotals.indexKlanten} /></div>
                           </TableCell>
                           <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
-                            <div className="leading-tight text-accent">{formatBesteding(pastTotals.curr.besteding)}</div>
+                            <div className={`leading-tight ${pastTotals.indexOmzet >= 100 ? 'text-accent' : 'text-destructive'}`}>{formatBesteding(pastTotals.curr.besteding)}</div>
                             <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatBesteding(pastTotals.prev.besteding)}</div>
                           </TableCell>
                           <TableCell className="text-right px-2 py-1.5">
