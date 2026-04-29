@@ -11,7 +11,7 @@ import { parseArticlePdf } from '@/lib/article-parser';
 import { saveArticleWeekData, getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
 import { WeekArticleData, ArticleRow, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
 
-type SortField = 'artikelNr' | 'omschrijving' | 'merk' | 'totaalAantal' | 'totaalOmzet' | 'prijs' | SortDayField;
+type SortField = 'artikelNr' | 'omschrijving' | 'merk' | 'totaalAantal' | 'totaalOmzet' | 'prijs' | 'gemPrijs' | SortDayField;
 type SortDayField = `dag_${'maandag' | 'dinsdag' | 'woensdag' | 'donderdag' | 'vrijdag' | 'zaterdag' | 'zondag'}`;
 type SortDir = 'asc' | 'desc';
 
@@ -207,6 +207,9 @@ export default function Verkoop() {
       if (sortField.startsWith('dag_')) {
         const day = sortField.replace('dag_', '') as any;
         va = a.dagen[day]?.aantal ?? 0; vb = b.dagen[day]?.aantal ?? 0;
+      } else if (sortField === 'gemPrijs') {
+        va = a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
+        vb = b.totaalAantal > 0 ? b.totaalOmzet / b.totaalAantal : 0;
       } else { 
         va = (a as any)[sortField]; vb = (b as any)[sortField]; 
       }
@@ -433,8 +436,8 @@ export default function Verkoop() {
                       <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-bold cursor-pointer border-l border-b" onClick={() => toggleSort('totaalAantal')}>
                         <span className="flex items-center gap-0.5 justify-end">Totaal <SortIcon field="totaalAantal" /></span>
                       </th>
-                      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-semibold border-l border-b whitespace-nowrap">
-                        <span className="flex items-center gap-0.5 justify-end">Gem. prijs</span>
+                      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-semibold border-l border-b whitespace-nowrap cursor-pointer" onClick={() => toggleSort('gemPrijs')}>
+                        <span className="flex items-center gap-0.5 justify-end">Gem. prijs <SortIcon field="gemPrijs" /></span>
                       </th>
                       <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l border-b" onClick={() => toggleSort('prijs')}>
                         <span className="flex items-center gap-0.5 justify-end">Prijs <SortIcon field="prijs" /></span>
