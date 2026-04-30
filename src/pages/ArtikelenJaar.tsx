@@ -9,11 +9,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { getWeeksInYear } from '@/lib/kpi-types';
 import { getArticleWeekData } from '@/lib/article-storage';
-import { Search, Package, Calendar, BarChart3 } from 'lucide-react';
+import { Search, Package, Calendar, BarChart3, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart, LabelList, Legend } from 'recharts';
 import { LoadingScreen } from '@/components/LoadingScreen';
 
 interface AggregatedArticle {
@@ -35,11 +35,8 @@ export default function ArtikelenJaar() {
 
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   
-  // Voer de zware berekening uit in een effect zodat het laadscherm eerst kan renderen
   useEffect(() => {
     setIsLoading(true);
-    
-    // Gebruik een kleine timeout om de browser de kans te geven de loader te tonen
     const timer = setTimeout(() => {
       const map = new Map<string, AggregatedArticle>();
 
@@ -95,6 +92,7 @@ export default function ArtikelenJaar() {
       .map(([week, data]) => ({
         week: `W${week}`,
         aantal: data.aantal,
+        avgPrice: data.avgPrice > 0 ? parseFloat(data.avgPrice.toFixed(2)) : null,
       }))
       .sort((a, b) => parseInt(a.week.slice(1)) - parseInt(b.week.slice(1)));
   }, [selectedArticle]);
@@ -102,6 +100,11 @@ export default function ArtikelenJaar() {
   const fmtNum = (n: number | undefined, isWeighed: boolean) => {
     if (n === undefined || n === 0) return '-';
     return isWeighed ? n.toFixed(1) : Math.round(n).toString();
+  };
+
+  const chartConfig = {
+    aantal: { label: selectedArticle?.isWeighed ? "Gewicht (kg)" : "Aantal (st)", color: "hsl(var(--primary))" },
+    avgPrice: { label: "Gem. Prijs (€)", color: "hsl(var(--accent))" }
   };
 
   return (
@@ -127,28 +130,77 @@ export default function ArtikelenJaar() {
         )}
 
         {selectedArticle && chartData.length > 0 && (
-          <Card>
-            <CardHeader className="py-3 px-4">
+          <Card className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+            <CardHeader className="py-3 px-4 flex flex-row items-center justify-between">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
                 <BarChart3 className="h-4 w-4 text-primary" />
-                Verkoop per Week: {selectedArticle.omschrijving}
+                Trends: {selectedArticle.omschrijving}
               </CardTitle>
+              <div className="flex items-center gap-4 text-[10px] text-muted-foreground">
+                <div className="flex items-center gap-1">
+                  <div className="w-2 h-2 bg-primary rounded-full"></div> Verkoop
+                </div>
+                <div className="flex items-center gap-1">
+                  <div className="w-2 h-0.5 bg-accent"></div> Gem. Prijs
+                </div>
+              </div>
             </CardHeader>
             <CardContent>
-              <ChartContainer config={{}} className="h-[300px] w-full">
-                <BarChart data={chartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <ChartContainer config={chartConfig} className="h-[350px] w-full">
+                <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 10, bottom: 20 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
                   <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
-                  <YAxis tick={{ fontSize: 10 }} tickLine={false} axisLine={false} 
+                  
+                  {/* Linker Y-as: Volume */}
+                  <YAxis 
+                    yAxisId="left"
+                    tick={{ fontSize: 10 }} 
+                    tickLine={false} 
+                    axisLine={false} 
                     tickFormatter={(v) => selectedArticle.isWeighed ? `${v}` : `${Math.round(v)}`}
                   />
+                  
+                  {/* Rechter Y-as: Prijs */}
+                  <YAxis 
+                    yAxisId="right"
+                    orientation="right"
+                    tick={{ fontSize: 10, fill: 'hsl(var(--accent))' }} 
+                    tickLine={false} 
+                    axisLine={false} 
+                    tickFormatter={(v) => `€${v.toFixed(2)}`}
+                  />
+
                   <ChartTooltip 
                     content={<ChartTooltipContent 
-                      formatter={(value) => fmtNum(Number(value), selectedArticle.isWeighed)} 
+                      formatter={(value, name) => {
+                        if (name === 'avgPrice') return `€${Number(value).toFixed(2)}`;
+                        return fmtNum(Number(value), selectedArticle.isWeighed);
+                      }} 
                     />} 
                   />
-                  <Bar dataKey="aantal" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                </BarChart>
+                  
+                  <Bar yAxisId="left" dataKey="aantal" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} opacity={0.8}>
+                    <LabelList 
+                      dataKey="aantal" 
+                      position="insideBottom" 
+                      offset={10} 
+                      style={{ fontSize: '9px', fontWeight: 'bold', fill: 'white' }}
+                      formatter={(v) => fmtNum(Number(v), selectedArticle.isWeighed)}
+                    />
+                  </Bar>
+                  
+                  <Line 
+                    yAxisId="right"
+                    type="monotone" 
+                    dataKey="avgPrice" 
+                    stroke="hsl(var(--accent))" 
+                    strokeWidth={2} 
+                    dot={{ r: 3, fill: 'hsl(var(--accent))', strokeWidth: 0 }} 
+                    activeDot={{ r: 5 }}
+                    name="avgPrice"
+                    connectNulls
+                  />
+                </ComposedChart>
               </ChartContainer>
             </CardContent>
           </Card>
