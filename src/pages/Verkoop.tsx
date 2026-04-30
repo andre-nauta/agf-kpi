@@ -300,10 +300,8 @@ export default function Verkoop() {
               <SelectTrigger className="w-36 h-7 text-xs"><SelectValue placeholder="Kies week" /></SelectTrigger>
               <SelectContent>
                 {availableWeeks.map(w => {
-                  const key = `${w.year}-W${String(last.week).padStart(2, '0')}`;
-                  // Fixed potential error in map: use correct iteration variable w
-                  const keyFixed = `${w.year}-W${String(w.week).padStart(2, '0')}`;
-                  return <SelectItem key={keyFixed} value={keyFixed}>{w.year} Week {w.week}</SelectItem>;
+                  const key = `${w.year}-W${String(w.week).padStart(2, '0')}`;
+                  return <SelectItem key={key} value={key}>{w.year} Week {w.week}</SelectItem>;
                 })}
               </SelectContent>
             </Select>
