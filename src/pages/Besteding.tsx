@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
@@ -10,6 +10,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/
 import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { ShoppingCart } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
+import { cn } from '@/lib/utils';
 
 const DAY_FULL_LABELS: Record<string, string> = {
   maandag: 'Maandag', dinsdag: 'Dinsdag', woensdag: 'Woensdag',
@@ -48,33 +49,42 @@ const Besteding = () => {
   const currentYearData = getYearWeeklyData(year, year === now.getFullYear() ? currentWeek : undefined);
   const prevYearData = getYearWeeklyData(year - 1);
 
-  const dayStats: Record<string, { min: number; max: number }> = {};
-  for (const key of [...DAYS, 'total'] as string[]) {
-    const values = currentYearData
-      .map(r => (key === 'total' ? r.total : r[key]) as number)
-      .filter(v => v > 0);
-    dayStats[key] = values.length > 0
-      ? { min: Math.min(...values), max: Math.max(...values) }
-      : { min: 0, max: 0 };
-  }
+  const dayStats = useMemo(() => {
+    const stats: Record<string, { min: number; max: number; avg: number }> = {};
+    for (const key of [...DAYS, 'total'] as string[]) {
+      const values = currentYearData
+        .map(r => (key === 'total' ? r.total : r[key]) as number)
+        .filter(v => v > 0);
+      
+      const sum = values.reduce((a, b) => a + b, 0);
+      stats[key] = values.length > 0
+        ? { 
+            min: Math.min(...values), 
+            max: Math.max(...values), 
+            avg: sum / values.length 
+          }
+        : { min: 0, max: 0, avg: 0 };
+    }
+    return stats;
+  }, [currentYearData]);
 
   const getCellColor = (key: string, value: number) => {
     const s = dayStats[key];
-    if (!s || s.min === s.max || value <= 0) return '';
-    const ratio = (value - s.min) / (s.max - s.min);
-    if (ratio <= 0.5) {
-      const t = ratio / 0.5;
-      const r = 255;
-      const g = Math.round(180 + 75 * t);
-      const b = Math.round(180 + 75 * t);
-      return `rgb(${r},${g},${b})`;
-    } else {
-      const t = (ratio - 0.5) / 0.5;
-      const r = Math.round(255 - 111 * t);
-      const g = Math.round(255 - 17 * t);
-      const b = Math.round(255 - 111 * t);
-      return `rgb(${r},${g},${b})`;
+    if (!s || value <= 0 || s.avg === 0) return '';
+
+    if (value < s.avg) {
+      const range = s.avg - s.min;
+      const intensity = range > 0 ? (s.avg - value) / range : 0;
+      const gb = Math.round(255 - 135 * intensity);
+      return `rgb(255, ${gb}, ${gb})`;
+    } else if (value > s.avg) {
+      const range = s.max - s.avg;
+      const intensity = range > 0 ? (value - s.avg) / range : 0;
+      const rb = Math.round(255 - 135 * intensity);
+      return `rgb(${rb}, 255, ${rb})`;
     }
+    
+    return '';
   };
 
   const chartConfig = {
@@ -140,36 +150,47 @@ const Besteding = () => {
                       <td className="px-1.5 py-0.5 font-medium">{row.week}</td>
                       {DAYS.map(day => {
                         const val = row[day] as number;
+                        const s = dayStats[day];
+
                         return (
-                          <td key={day} className="px-1 py-0.5 text-center font-mono" style={{ backgroundColor: val > 0 ? getCellColor(day, val) : '' }}>
+                          <td 
+                            key={day} 
+                            className={cn(
+                              "px-1 py-0.5 text-center font-mono",
+                              val > 0 && val === s.min ? "text-red-700 font-bold" : "",
+                              val > 0 && val === s.max ? "text-green-700 font-bold" : ""
+                            )}
+                            style={{ backgroundColor: getCellColor(day, val) }}
+                          >
                             {val > 0 ? formatCurrency(val) : '-'}
                           </td>
                         );
                       })}
-                      <td className="px-1 py-0.5 text-center font-mono font-bold" style={{ backgroundColor: row.total > 0 ? getCellColor('total', row.total) : '' }}>
+                      <td 
+                        className={cn(
+                          "px-1 py-0.5 text-center font-mono font-bold",
+                          row.total > 0 && row.total === dayStats.total.min ? "text-red-700" : "",
+                          row.total > 0 && row.total === dayStats.total.max ? "text-green-700" : ""
+                        )}
+                        style={{ backgroundColor: getCellColor('total', row.total) }}
+                      >
                         {row.total > 0 ? formatCurrency(row.total) : '-'}
                       </td>
                     </tr>
                   ))}
                   {(() => {
-                    const filledRows = currentYearData.filter(r => r.total > 0);
-                    const count = filledRows.length;
-                    if (count === 0) return null;
-                    const avgPerDay: Record<string, number> = {};
-                    for (const day of DAYS) {
-                      const vals = filledRows.filter(r => (r[day] as number) > 0);
-                      avgPerDay[day] = vals.length > 0 ? vals.reduce((s, r) => s + (r[day] as number), 0) / vals.length : 0;
-                    }
-                    const avgTotal = filledRows.reduce((s, r) => s + r.total, 0) / count;
+                    const hasData = dayStats.total.avg > 0;
+                    if (!hasData) return null;
+
                     return (
                       <tr className="border-t-2 bg-muted/50 font-bold">
                         <td className="px-1.5 py-1 font-bold">Gem.</td>
                         {DAYS.map(day => (
                           <td key={day} className="px-1 py-1 text-center font-mono font-bold">
-                            {avgPerDay[day] > 0 ? formatCurrency(avgPerDay[day]) : '-'}
+                            {dayStats[day].avg > 0 ? formatCurrency(dayStats[day].avg) : '-'}
                           </td>
                         ))}
-                        <td className="px-1 py-1 text-center font-mono font-bold">{avgTotal > 0 ? formatCurrency(avgTotal) : '-'}</td>
+                        <td className="px-1 py-1 text-center font-mono font-bold">{dayStats.total.avg > 0 ? formatCurrency(dayStats.total.avg) : '-'}</td>
                       </tr>
                     );
                   })()}
@@ -200,29 +221,50 @@ const Besteding = () => {
                     const maxPerKey: Record<string, number> = {};
                     const pctPerKey: Record<string, number[]> = {};
                     for (const key of [...DAYS, 'total'] as string[]) {
-                      const values = currentYearData.map(r => (key === 'total' ? r.total : r[key]) as number).filter(v => v > 0);
+                      const values = currentYearData
+                        .map(r => (key === 'total' ? r.total : r[key]) as number)
+                        .filter(v => v > 0);
                       maxPerKey[key] = values.length > 0 ? Math.max(...values) : 0;
                       pctPerKey[key] = values.length > 0 ? values.map(v => Math.round((v / maxPerKey[key]) * 100)) : [];
                     }
+                    
                     const minPctPerKey: Record<string, number> = {};
                     const maxPctPerKey: Record<string, number> = {};
+                    const avgPctPerKey: Record<string, number> = {};
+                    
                     for (const key of [...DAYS, 'total'] as string[]) {
-                      minPctPerKey[key] = pctPerKey[key].length > 0 ? Math.min(...pctPerKey[key]) : 0;
-                      maxPctPerKey[key] = pctPerKey[key].length > 0 ? Math.max(...pctPerKey[key]) : 100;
+                      const pcts = pctPerKey[key];
+                      if (pcts.length > 0) {
+                        minPctPerKey[key] = Math.min(...pcts);
+                        maxPctPerKey[key] = Math.max(...pcts);
+                        avgPctPerKey[key] = pcts.reduce((a, b) => a + b, 0) / pcts.length;
+                      } else {
+                        minPctPerKey[key] = 0;
+                        maxPctPerKey[key] = 100;
+                        avgPctPerKey[key] = 0;
+                      }
                     }
+
                     const getPctColor = (pct: number, key: string) => {
                       if (pct <= 0) return '';
+                      const avg = avgPctPerKey[key];
                       const lo = minPctPerKey[key];
                       const hi = maxPctPerKey[key];
-                      const ratio = hi > lo ? (pct - lo) / (hi - lo) : 1;
-                      if (ratio <= 0.5) {
-                        const t = ratio / 0.5;
-                        return `rgb(255,${Math.round(180 + 75 * t)},${Math.round(180 + 75 * t)})`;
-                      } else {
-                        const t = (ratio - 0.5) / 0.5;
-                        return `rgb(${Math.round(255 - 111 * t)},${Math.round(255 - 17 * t)},${Math.round(255 - 111 * t)})`;
+
+                      if (pct < avg) {
+                        const range = avg - lo;
+                        const intensity = range > 0 ? (avg - pct) / range : 0;
+                        const gb = Math.round(255 - 135 * intensity);
+                        return `rgb(255, ${gb}, ${gb})`;
+                      } else if (pct > avg) {
+                        const range = hi - avg;
+                        const intensity = range > 0 ? (pct - avg) / range : 0;
+                        const rb = Math.round(255 - 135 * intensity);
+                        return `rgb(${rb}, 255, ${rb})`;
                       }
+                      return '';
                     };
+
                     return currentYearData.map(row => {
                       const totalPct = maxPerKey['total'] > 0 && row.total > 0 ? Math.round((row.total / maxPerKey['total']) * 100) : 0;
                       return (
