@@ -70,17 +70,13 @@ const Omzet = () => {
     if (!s || value <= 0 || s.avg === 0) return '';
 
     if (value < s.avg) {
-      // Verlopen naar rood (hoe lager, hoe roder)
       const range = s.avg - s.min;
       const intensity = range > 0 ? (s.avg - value) / range : 0;
-      // We gaan van wit (255,255,255) naar zacht rood (255, 120, 120)
       const gb = Math.round(255 - 135 * intensity);
       return `rgb(255, ${gb}, ${gb})`;
     } else if (value > s.avg) {
-      // Verlopen naar groen (hoe hoger, hoe groener)
       const range = s.max - s.avg;
       const intensity = range > 0 ? (value - s.avg) / range : 0;
-      // We gaan van wit (255,255,255) naar zacht groen (120, 255, 120)
       const rb = Math.round(255 - 135 * intensity);
       return `rgb(${rb}, 255, ${rb})`;
     }
@@ -203,7 +199,6 @@ const Omzet = () => {
           </CardContent>
         </Card>
 
-        {/* Resterende secties (Omzet % en Grafieken) blijven onveranderd voor consistentie */}
         <Card>
           <CardHeader className="py-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-1.5"><TrendingUp className="h-4 w-4 text-primary" />Omzet % {year}</CardTitle>
@@ -231,32 +226,42 @@ const Omzet = () => {
                       maxPerKey[key] = values.length > 0 ? Math.max(...values) : 0;
                       pctPerKey[key] = values.length > 0 ? values.map(v => Math.round((v / maxPerKey[key]) * 100)) : [];
                     }
+                    
                     const minPctPerKey: Record<string, number> = {};
                     const maxPctPerKey: Record<string, number> = {};
+                    const avgPctPerKey: Record<string, number> = {};
+                    
                     for (const key of [...DAYS, 'total'] as string[]) {
                       const pcts = pctPerKey[key];
-                      minPctPerKey[key] = pcts.length > 0 ? Math.min(...pcts) : 0;
-                      maxPctPerKey[key] = pcts.length > 0 ? Math.max(...pcts) : 100;
+                      if (pcts.length > 0) {
+                        minPctPerKey[key] = Math.min(...pcts);
+                        maxPctPerKey[key] = Math.max(...pcts);
+                        avgPctPerKey[key] = pcts.reduce((a, b) => a + b, 0) / pcts.length;
+                      } else {
+                        minPctPerKey[key] = 0;
+                        maxPctPerKey[key] = 100;
+                        avgPctPerKey[key] = 0;
+                      }
                     }
 
                     const getPctColor = (pct: number, key: string) => {
                       if (pct <= 0) return '';
+                      const avg = avgPctPerKey[key];
                       const lo = minPctPerKey[key];
                       const hi = maxPctPerKey[key];
-                      const ratio = hi > lo ? (pct - lo) / (hi - lo) : 1;
-                      if (ratio <= 0.5) {
-                        const t = ratio / 0.5;
-                        const r = 255;
-                        const g = Math.round(180 + 75 * t);
-                        const b = Math.round(180 + 75 * t);
-                        return `rgb(${r},${g},${b})`;
-                      } else {
-                        const t = (ratio - 0.5) / 0.5;
-                        const r = Math.round(255 - 111 * t);
-                        const g = Math.round(255 - 17 * t);
-                        const b = Math.round(255 - 111 * t);
-                        return `rgb(${r},${g},${b})`;
+
+                      if (pct < avg) {
+                        const range = avg - lo;
+                        const intensity = range > 0 ? (avg - pct) / range : 0;
+                        const gb = Math.round(255 - 135 * intensity);
+                        return `rgb(255, ${gb}, ${gb})`;
+                      } else if (pct > avg) {
+                        const range = hi - avg;
+                        const intensity = range > 0 ? (pct - avg) / range : 0;
+                        const rb = Math.round(255 - 135 * intensity);
+                        return `rgb(${rb}, 255, ${rb})`;
                       }
+                      return '';
                     };
 
                     return currentYearData.map(row => {
