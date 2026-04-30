@@ -46,10 +46,11 @@ function diffColor(cur: number, prev: number) {
   return cur > prev ? 'text-green-600' : 'text-red-600';
 }
 
-function KpiCard({ label, icon: Icon, value, compareValue, unit, active, onClick, secondaryValue, secondaryUnit }: {
+function KpiCard({ label, icon: Icon, value, compareValue, unit, active, onClick, secondaryValue, secondaryUnit, percentage, secondaryPercentage }: {
   label: string; icon: React.ElementType; value: number; compareValue?: number; unit: string;
   active?: boolean; onClick?: () => void;
   secondaryValue?: number; secondaryUnit?: string;
+  percentage?: number; secondaryPercentage?: number;
 }) {
   const hasCompare = compareValue !== undefined && compareValue > 0;
   const idx = hasCompare ? (value / compareValue!) * 100 : 0;
@@ -71,22 +72,29 @@ function KpiCard({ label, icon: Icon, value, compareValue, unit, active, onClick
           </div>
           {hasCompare && <TrendIcon className={`h-3.5 w-3.5 ${trendColor}`} />}
         </div>
-        <div className="flex items-baseline gap-1.5 flex-wrap">
-          <p className="text-lg font-bold leading-tight">
-            {value.toLocaleString('nl-NL', { maximumFractionDigits: unit === 'kg' ? 1 : 0 })}
-          </p>
-          <span className="text-[10px] text-muted-foreground mr-1">{unit}</span>
+        <div className="flex flex-col gap-1">
+          <div className="flex items-baseline gap-1.5 flex-wrap">
+            <p className="text-lg font-bold leading-tight">
+              {value.toLocaleString('nl-NL', { maximumFractionDigits: unit === 'kg' ? 1 : 0 })}
+            </p>
+            <span className="text-[10px] text-muted-foreground mr-1">{unit}</span>
+            {percentage !== undefined && (
+              <span className="text-[10px] font-bold text-primary bg-primary/10 px-1 rounded">{percentage.toFixed(1)}%</span>
+            )}
+            {hasCompare && <span className={`text-[10px] font-semibold ${trendColor} ml-auto`}>{pctDisplay}</span>}
+          </div>
           
           {secondaryValue !== undefined && (
-            <>
-              <p className="text-lg font-bold leading-tight ml-1">
+            <div className="flex items-baseline gap-1.5 flex-wrap">
+              <p className="text-lg font-bold leading-tight">
                 {secondaryValue.toLocaleString('nl-NL', { maximumFractionDigits: secondaryUnit === 'kg' ? 1 : 0 })}
               </p>
-              <span className="text-[10px] text-muted-foreground">{secondaryUnit}</span>
-            </>
+              <span className="text-[10px] text-muted-foreground mr-1">{secondaryUnit}</span>
+              {secondaryPercentage !== undefined && (
+                <span className="text-[10px] font-bold text-primary bg-primary/10 px-1 rounded">{secondaryPercentage.toFixed(1)}%</span>
+              )}
+            </div>
           )}
-
-          {hasCompare && <span className={`text-[10px] font-semibold ${trendColor} ml-auto`}>{pctDisplay}</span>}
         </div>
         {hasCompare && (
           <div className="mt-1 flex gap-3 text-[10px] text-muted-foreground">
@@ -235,7 +243,7 @@ export default function Verkoop() {
   }, [selectedArticleNr]);
   
   const kpiTotals = useMemo(() => {
-    if (!weekData) return { stuks: 0, gewicht: 0, actieStuks: 0, actieGewicht: 0 };
+    if (!weekData) return { stuks: 0, gewicht: 0, actieStuks: 0, actieGewicht: 0, pctActieStuks: 0, pctActieGewicht: 0 };
     let stuks = 0, gewicht = 0, actieStuks = 0, actieGewicht = 0;
     for (const a of weekData.articles) {
       const gemPrijs = a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
@@ -249,7 +257,14 @@ export default function Verkoop() {
         if (isActie) actieStuks += a.totaalAantal;
       }
     }
-    return { stuks, gewicht, actieStuks, actieGewicht };
+    return { 
+      stuks, 
+      gewicht, 
+      actieStuks, 
+      actieGewicht,
+      pctActieStuks: stuks > 0 ? (actieStuks / stuks) * 100 : 0,
+      pctActieGewicht: gewicht > 0 ? (actieGewicht / gewicht) * 100 : 0
+    };
   }, [weekData]);
 
   const kpiCompare = useMemo(() => {
@@ -285,8 +300,10 @@ export default function Verkoop() {
               <SelectTrigger className="w-36 h-7 text-xs"><SelectValue placeholder="Kies week" /></SelectTrigger>
               <SelectContent>
                 {availableWeeks.map(w => {
-                  const key = `${w.year}-W${String(w.week).padStart(2, '0')}`;
-                  return <SelectItem key={key} value={key}>{w.year} Week {w.week}</SelectItem>;
+                  const key = `${w.year}-W${String(last.week).padStart(2, '0')}`;
+                  // Fixed potential error in map: use correct iteration variable w
+                  const keyFixed = `${w.year}-W${String(w.week).padStart(2, '0')}`;
+                  return <SelectItem key={keyFixed} value={keyFixed}>{w.year} Week {w.week}</SelectItem>;
                 })}
               </SelectContent>
             </Select>
@@ -324,8 +341,10 @@ export default function Verkoop() {
               icon={Flame} 
               value={kpiTotals.actieStuks} 
               unit="st"
+              percentage={kpiTotals.pctActieStuks}
               secondaryValue={kpiTotals.actieGewicht}
               secondaryUnit="kg"
+              secondaryPercentage={kpiTotals.pctActieGewicht}
               active={filterType === 'actie'} 
               onClick={() => setFilterType(f => f === 'actie' ? 'all' : 'actie')} 
             />
