@@ -9,9 +9,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { getWeeksInYear } from '@/lib/kpi-types';
 import { getArticleWeekData } from '@/lib/article-storage';
-import { Search, Package, Calendar } from 'lucide-react';
+import { Search, Package, Calendar, BarChart3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts';
 
 export default function ArtikelenJaar() {
   const now = new Date();
@@ -42,7 +44,7 @@ export default function ArtikelenJaar() {
             omschrijving: art.omschrijving,
             inhoud: art.inhoud,
             isWeighed: art.isWeighed,
-            basePrice: art.prijs, // We nemen de prijs van de laatst gevonden week als referentie
+            basePrice: art.prijs,
             weeks: {}
           });
         }
@@ -52,7 +54,6 @@ export default function ArtikelenJaar() {
           aantal: art.totaalAantal,
           avgPrice: art.totaalAantal > 0 ? art.totaalOmzet / art.totaalAantal : 0
         };
-        // Update basePrice naar de meest recente (niet-actie) prijs indien mogelijk
         if (art.prijs > 0) entry.basePrice = art.prijs;
       }
     }
@@ -71,6 +72,17 @@ export default function ArtikelenJaar() {
   const selectedArticle = useMemo(() => {
     return articleData.find(a => a.artikelNr === selectedArticleNr) || null;
   }, [articleData, selectedArticleNr]);
+
+  // Data for the bar chart
+  const chartData = useMemo(() => {
+    if (!selectedArticle) return [];
+    return Object.entries(selectedArticle.weeks)
+      .map(([week, data]) => ({
+        week: `W${week}`,
+        aantal: data.aantal,
+      }))
+      .sort((a, b) => parseInt(a.week.slice(1)) - parseInt(b.week.slice(1)));
+  }, [selectedArticle]);
 
   const fmtNum = (n: number | undefined, isWeighed: boolean) => {
     if (n === undefined || n === 0) return '-';
@@ -92,8 +104,38 @@ export default function ArtikelenJaar() {
           <WeeklyHistoryGrid 
             article={selectedArticle} 
             weeksInYear={weeksInYear} 
+            year={year} 
             onClose={() => setSelectedArticleNr(null)} 
           />
+        )}
+
+        {/* Bar Chart for Weekly Sales */}
+        {selectedArticle && chartData.length > 0 && (
+          <Card>
+            <CardHeader className="py-3 px-4">
+              <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-primary" />
+                Verkoop per Week: {selectedArticle.omschrijving}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ChartContainer config={{}} className="h-[300px] w-full">
+                <BarChart data={chartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
+                  <YAxis tick={{ fontSize: 10 }} tickLine={false} axisLine={false} 
+                    tickFormatter={(v) => selectedArticle.isWeighed ? `${v}` : `${Math.round(v)}`}
+                  />
+                  <ChartTooltip 
+                    content={<ChartTooltipContent 
+                      formatter={(value) => fmtNum(Number(value), selectedArticle.isWeighed)} 
+                    />} 
+                  />
+                  <Bar dataKey="aantal" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ChartContainer>
+            </CardContent>
+          </Card>
         )}
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
