@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
 import { AppMenu } from '@/components/AppMenu';
@@ -13,51 +13,67 @@ import { Search, Package, Calendar, BarChart3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { LoadingScreen } from '@/components/LoadingScreen';
+
+interface AggregatedArticle {
+  artikelNr: string;
+  omschrijving: string;
+  inhoud: string;
+  isWeighed: boolean;
+  basePrice: number;
+  weeks: Record<number, { aantal: number, avgPrice: number }>;
+}
 
 export default function ArtikelenJaar() {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [articleData, setArticleData] = useState<AggregatedArticle[]>([]);
 
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   
-  const articleData = useMemo(() => {
-    const map = new Map<string, { 
-      artikelNr: string, 
-      omschrijving: string, 
-      inhoud: string,
-      isWeighed: boolean,
-      basePrice: number,
-      weeks: Record<number, { aantal: number, avgPrice: number }> 
-    }>();
+  // Voer de zware berekening uit in een effect zodat het laadscherm eerst kan renderen
+  useEffect(() => {
+    setIsLoading(true);
+    
+    // Gebruik een kleine timeout om de browser de kans te geven de loader te tonen
+    const timer = setTimeout(() => {
+      const map = new Map<string, AggregatedArticle>();
 
-    for (let w = 1; w <= weeksInYear; w++) {
-      const data = getArticleWeekData(year, w);
-      if (!data) continue;
+      for (let w = 1; w <= weeksInYear; w++) {
+        const data = getArticleWeekData(year, w);
+        if (!data) continue;
 
-      for (const art of data.articles) {
-        if (!map.has(art.artikelNr)) {
-          map.set(art.artikelNr, {
-            artikelNr: art.artikelNr,
-            omschrijving: art.omschrijving,
-            inhoud: art.inhoud,
-            isWeighed: art.isWeighed,
-            basePrice: art.prijs,
-            weeks: {}
-          });
+        for (const art of data.articles) {
+          if (!map.has(art.artikelNr)) {
+            map.set(art.artikelNr, {
+              artikelNr: art.artikelNr,
+              omschrijving: art.omschrijving,
+              inhoud: art.inhoud,
+              isWeighed: art.isWeighed,
+              basePrice: art.prijs,
+              weeks: {}
+            });
+          }
+          
+          const entry = map.get(art.artikelNr)!;
+          entry.weeks[w] = {
+            aantal: art.totaalAantal,
+            avgPrice: art.totaalAantal > 0 ? art.totaalOmzet / art.totaalAantal : 0
+          };
+          if (art.prijs > 0) entry.basePrice = art.prijs;
         }
-        
-        const entry = map.get(art.artikelNr)!;
-        entry.weeks[w] = {
-          aantal: art.totaalAantal,
-          avgPrice: art.totaalAantal > 0 ? art.totaalOmzet / art.totaalAantal : 0
-        };
-        if (art.prijs > 0) entry.basePrice = art.prijs;
       }
-    }
-    return Array.from(map.values()).sort((a, b) => a.omschrijving.localeCompare(b.omschrijving));
+      
+      const sorted = Array.from(map.values()).sort((a, b) => a.omschrijving.localeCompare(b.omschrijving));
+      setArticleData(sorted);
+      setIsLoading(false);
+    }, 100);
+
+    return () => clearTimeout(timer);
   }, [year, weeksInYear]);
 
   const filteredArticles = useMemo(() => {
@@ -73,7 +89,6 @@ export default function ArtikelenJaar() {
     return articleData.find(a => a.artikelNr === selectedArticleNr) || null;
   }, [articleData, selectedArticleNr]);
 
-  // Data for the bar chart
   const chartData = useMemo(() => {
     if (!selectedArticle) return [];
     return Object.entries(selectedArticle.weeks)
@@ -91,6 +106,8 @@ export default function ArtikelenJaar() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      {isLoading && <LoadingScreen />}
+      
       <header className="border-b bg-card">
         <LogoBanner />
         <div className="container mx-auto px-4 py-2 flex items-center justify-between">
@@ -109,7 +126,6 @@ export default function ArtikelenJaar() {
           />
         )}
 
-        {/* Bar Chart for Weekly Sales */}
         {selectedArticle && chartData.length > 0 && (
           <Card>
             <CardHeader className="py-3 px-4">
