@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
@@ -46,41 +46,45 @@ const Omzet = () => {
   const currentYearData = getYearWeeklyData(year, year === now.getFullYear() ? currentWeek : undefined);
   const prevYearData = getYearWeeklyData(year - 1);
 
-  const dayStats: Record<string, { min: number; max: number }> = {};
-  for (const key of [...DAYS, 'total'] as string[]) {
-    const values = currentYearData
-      .map(r => (key === 'total' ? r.total : r[key]) as number)
-      .filter(v => v > 0);
-    dayStats[key] = values.length > 0
-      ? { min: Math.min(...values), max: Math.max(...values) }
-      : { min: 0, max: 0 };
-  };
-
-  const getCellColor = (key: string, value: number, avg: number) => {
-    // Guard – if there is no data or the value is empty, keep no background
-    if (!dayStats[key] || value <= 0) return '';
-
-    // Determine colour based on distance from the day-average
-    const lowerThreshold = avg * 0.9;   // below 90 % of avg → red
-    const upperThreshold = avg * 1.1;   // above 110 % of avg → green
-
-    if (value <= lowerThreshold) {
-      // The lower the value, the darker the red (linear mapping)
-      const intensity = 1 - value / lowerThreshold; // 0 → 1
-      const r = 255;
-      const g = Math.round(180 + 75 * intensity);
-      const b = Math.round(180 + 75 * intensity);
-      return `rgb(${r},${g},${b})`;
+  const dayStats = useMemo(() => {
+    const stats: Record<string, { min: number; max: number; avg: number }> = {};
+    for (const key of [...DAYS, 'total'] as string[]) {
+      const values = currentYearData
+        .map(r => (key === 'total' ? r.total : r[key]) as number)
+        .filter(v => v > 0);
+      
+      const sum = values.reduce((a, b) => a + b, 0);
+      stats[key] = values.length > 0
+        ? { 
+            min: Math.min(...values), 
+            max: Math.max(...values), 
+            avg: sum / values.length 
+          }
+        : { min: 0, max: 0, avg: 0 };
     }
-    if (value >= upperThreshold) {
-      // The higher the value, the darker the green (linear mapping)
-      const intensity = (value - upperThreshold) / (dayStats[key].max - upperThreshold);
-      const r = Math.round(255 - 111 * intensity);
-      const g = Math.round(255 - 17 * intensity);
-      const b = Math.round(255 - 111 * intensity);
-      return `rgb(${r},${g},${b})`;
+    return stats;
+  }, [currentYearData]);
+
+  const getCellColor = (key: string, value: number) => {
+    const s = dayStats[key];
+    if (!s || value <= 0 || s.avg === 0) return '';
+
+    if (value < s.avg) {
+      // Verlopen naar rood (hoe lager, hoe roder)
+      const range = s.avg - s.min;
+      const intensity = range > 0 ? (s.avg - value) / range : 0;
+      // We gaan van wit (255,255,255) naar zacht rood (255, 120, 120)
+      const gb = Math.round(255 - 135 * intensity);
+      return `rgb(255, ${gb}, ${gb})`;
+    } else if (value > s.avg) {
+      // Verlopen naar groen (hoe hoger, hoe groener)
+      const range = s.max - s.avg;
+      const intensity = range > 0 ? (value - s.avg) / range : 0;
+      // We gaan van wit (255,255,255) naar zacht groen (120, 255, 120)
+      const rb = Math.round(255 - 135 * intensity);
+      return `rgb(${rb}, 255, ${rb})`;
     }
-    // Values inside the 90‑110 % band stay neutral (no extra class)
+    
     return '';
   };
 
@@ -142,85 +146,54 @@ const Omzet = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {currentYearData.map(row => {
-                    // Calculate day averages for this row
-                    const dayAverages: Record<string, number> = {};
-                    for (const day of DAYS) {
-                      const dayValues = currentYearData
-                        .map(r => (r[day] as number))
-                        .filter(v => v > 0);
-                      dayAverages[day] = dayValues.length > 0 
-                        ? dayValues.reduce((a, b) => a + b, 0) / dayValues.length 
-                        : 0;
-                    }
-                    const totalValues = currentYearData
-                      .map(r => r.total as number)
-                      .filter(v => v > 0);
-                    dayAverages.total = totalValues.length > 0 
-                      ? totalValues.reduce((a, b) => a + b, 0) / totalValues.length 
-                      : 0;
+                  {currentYearData.map(row => (
+                    <tr key={row.week} className="border-b">
+                      <td className="px-1.5 py-0.5 font-medium">{row.week}</td>
+                      {DAYS.map(day => {
+                        const val = row[day] as number;
+                        const s = dayStats[day];
 
-                    return (
-                      <tr key={row.week} className="border-b">
-                        <td className="px-1.5 py-0.5 font-medium">{row.week}</td>
-                        {DAYS.map(day => {
-                          const val = row[day] as number;
-                          const avg = dayAverages[day];
-                          const dayValues = currentYearData
-                            .map(r => (r[day] as number))
-                            .filter(v => v > 0);
-                          const minVal = dayValues.length > 0 ? Math.min(...dayValues) : 0;
-                          const maxVal = dayValues.length > 0 ? Math.max(...dayValues) : 0;
-
-                          return (
-                            <td 
-                              key={day} 
-                              className={cn(
-                                "px-1 py-0.5 text-center font-mono",
-                                val > 0 && val === minVal ? "text-red-600 font-medium" : "",
-                                val > 0 && val === maxVal ? "text-green-600 font-medium" : ""
-                              )}
-                              style={{ backgroundColor: val > 0 ? getCellColor(day, val, avg) : '' }}
-                            >
-                              {val > 0 ? formatCurrency(val) : '-'}
-                            </td>
-                          );
-                        })}
-                        <td 
-                          className={cn(
-                            "px-1 py-0.5 text-center font-mono font-bold",
-                            row.total > 0 && row.total === Math.min(...totalValues) ? "text-red-600 font-medium" : "",
-                            row.total > 0 && row.total === Math.max(...totalValues) ? "text-green-600 font-medium" : ""
-                          )}
-                          style={{ backgroundColor: row.total > 0 ? getCellColor('total', row.total, dayAverages.total) : '' }}
-                        >
-                          {row.total > 0 ? formatCurrency(row.total) : '-'}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                        return (
+                          <td 
+                            key={day} 
+                            className={cn(
+                              "px-1 py-0.5 text-center font-mono",
+                              val > 0 && val === s.min ? "text-red-700 font-bold" : "",
+                              val > 0 && val === s.max ? "text-green-700 font-bold" : ""
+                            )}
+                            style={{ backgroundColor: getCellColor(day, val) }}
+                          >
+                            {val > 0 ? formatCurrency(val) : '-'}
+                          </td>
+                        );
+                      })}
+                      <td 
+                        className={cn(
+                          "px-1 py-0.5 text-center font-mono font-bold",
+                          row.total > 0 && row.total === dayStats.total.min ? "text-red-700" : "",
+                          row.total > 0 && row.total === dayStats.total.max ? "text-green-700" : ""
+                        )}
+                        style={{ backgroundColor: getCellColor('total', row.total) }}
+                      >
+                        {row.total > 0 ? formatCurrency(row.total) : '-'}
+                      </td>
+                    </tr>
+                  ))}
                   {(() => {
-                    const filledRows = currentYearData.filter(r => r.total > 0);
-                    const count = filledRows.length;
-                    if (count === 0) return null;
-                    
-                    // Calculate averages for the footer
-                    const avgPerDay: Record<string, number> = {};
-                    for (const day of DAYS) {
-                      const vals = filledRows.filter(r => (r[day] as number) > 0);
-                      avgPerDay[day] = vals.length > 0 ? vals.reduce((s, r) => s + (r[day] as number), 0) / vals.length : 0;
-                    }
-                    const avgTotal = filledRows.reduce((s, r) => s + r.total, 0) / count;
+                    const hasData = dayStats.total.avg > 0;
+                    if (!hasData) return null;
 
                     return (
                       <tr className="border-t-2 bg-muted/50 font-bold">
                         <td className="px-1.5 py-1 font-bold">Gem.</td>
                         {DAYS.map(day => (
                           <td key={day} className="px-1 py-1 text-center font-mono font-bold">
-                            {avgPerDay[day] > 0 ? formatCurrency(avgPerDay[day]) : '-'}
+                            {dayStats[day].avg > 0 ? formatCurrency(dayStats[day].avg) : '-'}
                           </td>
                         ))}
-                        <td className="px-1 py-1 text-center font-mono font-bold">{avgTotal > 0 ? formatCurrency(avgTotal) : '-'}</td>
+                        <td className="px-1 py-1 text-center font-mono font-bold">
+                          {dayStats.total.avg > 0 ? formatCurrency(dayStats.total.avg) : '-'}
+                        </td>
                       </tr>
                     );
                   })()}
@@ -230,6 +203,7 @@ const Omzet = () => {
           </CardContent>
         </Card>
 
+        {/* Resterende secties (Omzet % en Grafieken) blijven onveranderd voor consistentie */}
         <Card>
           <CardHeader className="py-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-1.5"><TrendingUp className="h-4 w-4 text-primary" />Omzet % {year}</CardTitle>
