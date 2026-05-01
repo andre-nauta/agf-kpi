@@ -230,40 +230,56 @@ export default function DervingJaar() {
                   <tr className="bg-muted">
                     <th className="sticky top-0 left-0 z-50 bg-muted border-b border-r px-2 py-2 text-left font-bold w-[60px]">Nr.</th>
                     <th className="sticky top-0 left-[60px] z-50 bg-muted border-b border-r px-2 py-2 text-left font-bold min-w-[180px]">Product</th>
+                    <th className="sticky top-0 left-[240px] z-50 bg-muted border-b border-r px-2 py-2 text-center font-bold min-w-[65px]">
+                      {mode === 'pct' ? 'Gem.' : 'Totaal'}
+                    </th>
                     {Array.from({ length: weeksInYear }, (_, i) => (
                       <th key={i + 1} className="sticky top-0 z-40 bg-muted border-b border-r px-1 py-2 text-center font-bold min-w-[45px] tabular-nums">W{i + 1}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredArticles.map((art) => (
-                    <tr 
-                      key={art.artikelNr} 
-                      className={cn(
-                        "hover:bg-muted/30 cursor-pointer transition-colors",
-                        selectedArticleNr === art.artikelNr && "bg-destructive/5 ring-1 ring-destructive/20 ring-inset"
-                      )}
-                      onClick={() => setSelectedArticleNr(art.artikelNr === selectedArticleNr ? null : art.artikelNr)}
-                    >
-                      <td className="sticky left-0 z-30 bg-card border-b border-r px-2 py-2 font-mono text-[9px] text-muted-foreground">{art.artikelNr}</td>
-                      <td className="sticky left-[60px] z-30 bg-card border-b border-r px-2 py-2 font-medium min-w-[180px] text-[11px]">
-                        {art.omschrijving} <span className="text-[9px] text-muted-foreground ml-1">{art.inhoud}</span>
-                      </td>
-                      {Array.from({ length: weeksInYear }, (_, i) => {
-                        const w = i + 1;
-                        const data = art.weeks[w];
-                        const val = data ? (mode === 'euro' ? data.euro : (mode === 'pct' ? data.pct : data.stuks)) : 0;
-                        return (
-                          <td key={w} className={cn(
-                            "text-center px-1 py-2 border-b border-r tabular-nums min-w-[45px]",
-                            val > 0 ? "font-semibold text-foreground" : "text-muted-foreground/20"
-                          )}>
-                            {fmtCell(data ? val : undefined)}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
+                  {filteredArticles.map((art) => {
+                    const weekValues = Object.values(art.weeks).map(w => mode === 'euro' ? w.euro : (mode === 'pct' ? w.pct : w.stuks)).filter(v => v > 0);
+                    let displayTotal = 0;
+                    if (mode === 'pct') {
+                      displayTotal = weekValues.length > 0 ? weekValues.reduce((a, b) => a + b, 0) / weekValues.length : 0;
+                    } else {
+                      displayTotal = weekValues.reduce((a, b) => a + b, 0);
+                    }
+
+                    return (
+                      <tr 
+                        key={art.artikelNr} 
+                        className={cn(
+                          "hover:bg-muted/30 cursor-pointer transition-colors",
+                          selectedArticleNr === art.artikelNr && "bg-destructive/5 ring-1 ring-destructive/20 ring-inset"
+                        )}
+                        onClick={() => setSelectedArticleNr(art.artikelNr === selectedArticleNr ? null : art.artikelNr)}
+                      >
+                        <td className="sticky left-0 z-30 bg-card border-b border-r px-2 py-2 font-mono text-[9px] text-muted-foreground">{art.artikelNr}</td>
+                        <td className="sticky left-[60px] z-30 bg-card border-b border-r px-2 py-2 font-medium min-w-[180px] text-[11px]">
+                          {art.omschrijving} <span className="text-[9px] text-muted-foreground ml-1">{art.inhoud}</span>
+                        </td>
+                        <td className="sticky left-[240px] z-30 bg-card border-b border-r px-2 py-2 font-bold text-center min-w-[65px] tabular-nums">
+                          {fmtCell(displayTotal)}
+                        </td>
+                        {Array.from({ length: weeksInYear }, (_, i) => {
+                          const w = i + 1;
+                          const data = art.weeks[w];
+                          const val = data ? (mode === 'euro' ? data.euro : (mode === 'pct' ? data.pct : data.stuks)) : 0;
+                          return (
+                            <td key={w} className={cn(
+                              "text-center px-1 py-2 border-b border-r tabular-nums min-w-[45px]",
+                              val > 0 ? "font-semibold text-foreground" : "text-muted-foreground/20"
+                            )}>
+                              {fmtCell(data ? val : undefined)}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
