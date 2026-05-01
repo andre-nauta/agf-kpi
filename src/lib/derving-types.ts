@@ -11,13 +11,14 @@ export interface DervingArticleRow {
   artikelNr: string;
   merk: string;
   omschrijving: string;
+  inhoud: string;             // Nieuw: toegevoegd voor consistentie
   inkoopprijs: number;
   verkoopprijs: number;
-  dagen: Record<DervDay, number>; // derving in stuks per dag
-  dervingStuks: number;       // totaal derving in stuks
-  omzetStuks: number;         // verkoop in stuks van die week
-  dervingPercentage: number;  // % stuks
-  totaalDervingExclBtw: number; // euro's
+  dagen: Record<DervDay, number>; 
+  dervingStuks: number;       
+  omzetStuks: number;         
+  dervingPercentage: number;  
+  totaalDervingExclBtw: number; 
 }
 
 export interface WeekDervingData {

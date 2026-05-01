@@ -44,14 +44,6 @@ async function extractItems(file: File): Promise<PItem[][]> {
 
 function parseDateRange(pages: PItem[][]): { dateRange: string; year: number; week: number } {
   for (const items of pages) {
-    for (const it of items) {
-      const m = it.s.match(/Van datum:\s*(\d{2}-\d{2}-(\d{4}))\s*Tot\s*(\d{2}-\d{2}-\d{4})/);
-      if (m) {
-        const [d, mo, y] = m[1].split('-').map(Number);
-        return { dateRange: `${m[1]} Tot ${m[3]}`, year: parseInt(m[2]), week: getISOWeek(new Date(y, mo - 1, d)) };
-      }
-    }
-    // Try concatenated tokens
     const joined = items.map(i => i.s).join(' ');
     const m = joined.match(/Van datum:\s*(\d{2}-\d{2}-(\d{4}))\s*Tot\s*(\d{2}-\d{2}-\d{4})/);
     if (m) {
@@ -130,13 +122,27 @@ function parseBlock(items: PItem[], mainY: number): DervingArticleRow | null {
   const artikelNr = main.find(i => i.x > 80 && i.x < 110 && /^\d{5,10}$/.test(i.s))?.s || '';
   if (!artikelNr) return null;
 
-  const merkMain = main.filter(i => i.x >= 115 && i.x < 145).sort((a, b) => a.x - b.x).map(i => i.s).join(' ');
-  const merkCont = cont.filter(i => i.x >= 115 && i.x < 145).sort((a, b) => b.y - a.y || a.x - b.x).map(i => i.s).join(' ');
-  const merk = (merkMain + ' ' + merkCont).trim();
-
-  const descMain = main.filter(i => i.x >= 145 && i.x < 210).sort((a, b) => a.x - b.x).map(i => i.s).join(' ');
-  const descCont = cont.filter(i => i.x >= 145 && i.x < 210).sort((a, b) => b.y - a.y || a.x - b.x).map(i => i.s).join(' ');
-  const omschrijving = (descMain + ' ' + descCont).trim();
+  // Combine Brand (Merk) and Description, handling broken words
+  const textTokens = items
+    .filter(i => i.x >= 115 && i.x < 210)
+    .sort((a, b) => b.y - a.y || a.x - b.x);
+  
+  let omschrijving = '';
+  let lastX = 0;
+  let lastY = 0;
+  for (const t of textTokens) {
+    // If the gap is very small on the same line, don't add a space (merging broken words)
+    const gap = t.x - lastX;
+    const sameLine = Math.abs(t.y - lastY) < 3;
+    if (omschrijving.length > 0) {
+      if (sameLine && gap < 4) omschrijving += t.s;
+      else omschrijving += ' ' + t.s;
+    } else {
+      omschrijving = t.s;
+    }
+    lastX = t.x + t.w;
+    lastY = t.y;
+  }
 
   const inkoopprijs = pNum(main.filter(i => i.x >= 210 && i.x < 240).sort((a, b) => a.x - b.x).map(i => i.s).join(''));
   const verkoopprijs = pNum(main.filter(i => i.x >= 240 && i.x < 270).sort((a, b) => a.x - b.x).map(i => i.s).join(''));
@@ -160,7 +166,8 @@ function parseBlock(items: PItem[], mainY: number): DervingArticleRow | null {
   if (totaalDervingExclBtw === 0 && dervingStuks === 0) return null;
 
   return {
-    classificatie, artikelNr, merk, omschrijving,
+    classificatie, artikelNr, merk: '', omschrijving: omschrijving.trim(),
+    inhoud: '', // Wordt verrijkt bij laden
     inkoopprijs, verkoopprijs, dagen,
     dervingStuks, omzetStuks, dervingPercentage, totaalDervingExclBtw,
   };

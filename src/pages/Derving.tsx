@@ -9,12 +9,13 @@ import { Upload, ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle, Euro, Percent, 
 import { toast } from 'sonner';
 import { parseDervingPdf } from '@/lib/derving-parser';
 import { saveDervingWeek, getDervingWeek, getAvailableDervingWeeks } from '@/lib/derving-storage';
+import { getArticleWeekData } from '@/lib/article-storage';
 import { getWeekData, saveWeekData } from '@/lib/kpi-storage';
 import { weekTotals } from '@/lib/kpi-types';
 import { WeekDervingData, DervingArticleRow, DERV_DAYS, DERV_DAY_LABELS } from '@/lib/derving-types';
 import { cn } from '@/lib/utils';
 
-type SortField = 'artikelNr' | 'omschrijving' | 'merk' | 'dervingStuks' | 'totaalDervingExclBtw' | 'dervingPercentage' | 'omzetStuks' | 'verkoopprijs' | `dag_${string}`;
+type SortField = 'artikelNr' | 'omschrijving' | 'inhoud' | 'dervingStuks' | 'totaalDervingExclBtw' | 'dervingPercentage' | 'omzetStuks' | 'verkoopprijs' | `dag_${string}`;
 type SortDir = 'asc' | 'desc';
 
 function fmtEuro(n: number) { if (n === 0) return '-'; return `€${n.toFixed(2).replace('.', ',')}`; }
@@ -37,9 +38,25 @@ export default function Derving() {
       const last = weeks[weeks.length - 1];
       const key = `${last.year}-W${String(last.week).padStart(2, '0')}`;
       setSelectedWeek(key);
-      setWeekData(getDervingWeek(last.year, last.week));
+      loadAndEnrich(last.year, last.week);
     }
   }, []);
+
+  const loadAndEnrich = (y: number, w: number) => {
+    const data = getDervingWeek(y, w);
+    if (!data) { setWeekData(null); return; }
+    
+    // Verrijk met inhoud uit verkoopdata
+    const artData = getArticleWeekData(y, w);
+    if (artData) {
+      const artMap = new Map(artData.articles.map(a => [a.artikelNr, a]));
+      data.articles = data.articles.map(d => {
+        const matching = artMap.get(d.artikelNr);
+        return matching ? { ...d, inhoud: matching.inhoud } : d;
+      });
+    }
+    setWeekData(data);
+  };
 
   const syncToKpi = (data: WeekDervingData) => {
     const wd = getWeekData(data.year, data.week);
@@ -66,11 +83,11 @@ export default function Derving() {
         }
         saveDervingWeek(data);
         syncToKpi(data);
-        setWeekData(data);
+        loadAndEnrich(data.year, data.week);
         const key = `${data.year}-W${String(data.week).padStart(2, '0')}`;
         setSelectedWeek(key);
         setRefreshTick(t => t + 1);
-        toast.success(`${data.articles.length} dervingsregels geladen voor week ${data.week} (€${data.totaalDervingEuro.toFixed(2).replace('.', ',')})`);
+        toast.success(`${data.articles.length} dervingsregels geladen voor week ${data.week}`);
       } catch (err: any) {
         console.error(err);
         toast.error('Fout bij verwerken PDF: ' + (err?.message || ''));
@@ -82,12 +99,12 @@ export default function Derving() {
   const handleSelectWeek = (key: string) => {
     setSelectedWeek(key);
     const [y, w] = key.split('-W');
-    setWeekData(getDervingWeek(parseInt(y), parseInt(w)));
+    loadAndEnrich(parseInt(y), parseInt(w));
   };
 
   const toggleSort = (f: SortField) => {
     if (sortField === f) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
-    else { setSortField(f); setSortDir(f === 'omschrijving' || f === 'artikelNr' || f === 'merk' ? 'asc' : 'desc'); }
+    else { setSortField(f); setSortDir(f === 'omschrijving' || f === 'artikelNr' ? 'asc' : 'desc'); }
   };
 
   const SortIcon = ({ f }: { f: SortField }) => {
@@ -124,7 +141,6 @@ export default function Derving() {
   const getEuroColor = (value: number) => {
     const s = euroStats;
     if (!s || value <= 0 || s.avg === 0) return '';
-    // In derving context: high is bad (red), low is good (green)
     if (value > s.avg) {
       const range = s.max - s.avg;
       const intensity = range > 0 ? (value - s.avg) / range : 0;
@@ -248,6 +264,9 @@ export default function Derving() {
                       <th className="px-1 py-1 text-left font-semibold cursor-pointer" onClick={() => toggleSort('omschrijving')}>
                         <span className="flex items-center gap-0.5">Product <SortIcon f="omschrijving" /></span>
                       </th>
+                      <th className="px-1 py-1 text-left font-semibold cursor-pointer border-l" onClick={() => toggleSort('inhoud')}>
+                        <span className="flex items-center gap-0.5">Inhoud <SortIcon f="inhoud" /></span>
+                      </th>
                       <th className="px-1 py-1 text-right font-bold cursor-pointer border-l" onClick={() => toggleSort('dervingStuks')}>
                         <span className="flex items-center gap-0.5 justify-end">Derv. <SortIcon f="dervingStuks" /></span>
                       </th>
@@ -275,7 +294,9 @@ export default function Derving() {
                         <td className="px-1 py-0.5 font-mono text-[9px] text-muted-foreground">{a.artikelNr}</td>
                         <td className="px-1 py-0.5">
                           <span className="font-medium">{a.omschrijving}</span>
-                          <span className="text-[9px] text-muted-foreground ml-1">{a.merk}</span>
+                        </td>
+                        <td className="px-1 py-0.5 border-l text-muted-foreground">
+                          {a.inhoud || '-'}
                         </td>
                         <td className="px-1 py-0.5 text-right tabular-nums border-l font-bold">{fmtInt(a.dervingStuks)}</td>
                         <td className={cn(
@@ -296,7 +317,7 @@ export default function Derving() {
                   </tbody>
                   <tfoot>
                     <tr className="border-t-2 bg-muted/30 font-bold">
-                      <td className="px-1 py-1" colSpan={2}>Totaal</td>
+                      <td className="px-1 py-1" colSpan={3}>Totaal</td>
                       <td className="px-1 py-1 text-right tabular-nums border-l">{fmtInt(weekData.totaalDervingStuks)}</td>
                       <td className="px-1 py-1 text-right tabular-nums border-l">{linkedKpi && linkedKpi.pct > 0 ? fmtPct(linkedKpi.pct) : '-'}</td>
                       <td className="px-1 py-1 text-right tabular-nums border-l">{fmtInt(weekData.totaalOmzetStuks)}</td>
@@ -318,7 +339,7 @@ export default function Derving() {
             <CardContent className="py-12 text-center">
               <Upload className="h-8 w-8 mx-auto mb-3 text-muted-foreground" />
               <p className="text-sm text-muted-foreground">Upload een dervings-PDF om te beginnen.</p>
-              <p className="text-[11px] text-muted-foreground mt-2">Het totaal van de week wordt automatisch toegepast op het dashboard.</p>
+              <p className="text-[11px] text-muted-foreground mt-2">De 'Inhoud' wordt automatisch opgehaald uit je geüploade verkoopgegevens.</p>
             </CardContent>
           </Card>
         )}
