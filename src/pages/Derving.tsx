@@ -12,6 +12,7 @@ import { saveDervingWeek, getDervingWeek, getAvailableDervingWeeks } from '@/lib
 import { getWeekData, saveWeekData } from '@/lib/kpi-storage';
 import { weekTotals } from '@/lib/kpi-types';
 import { WeekDervingData, DervingArticleRow, DERV_DAYS, DERV_DAY_LABELS } from '@/lib/derving-types';
+import { cn } from '@/lib/utils';
 
 type SortField = 'artikelNr' | 'omschrijving' | 'merk' | 'dervingStuks' | 'totaalDervingExclBtw' | 'dervingPercentage' | 'omzetStuks' | 'verkoopprijs' | `dag_${string}`;
 type SortDir = 'asc' | 'desc';
@@ -40,7 +41,6 @@ export default function Derving() {
     }
   }, []);
 
-  // Sync week-totals into KPI weekData (override manual derving)
   const syncToKpi = (data: WeekDervingData) => {
     const wd = getWeekData(data.year, data.week);
     const totals = weekTotals(wd);
@@ -110,16 +110,44 @@ export default function Derving() {
     return arr;
   }, [weekData, sortField, sortDir]);
 
-  // KPI: link to weekomzet om percentage te tonen
+  const euroStats = useMemo(() => {
+    if (sorted.length === 0) return { min: 0, max: 0, avg: 0 };
+    const values = sorted.map(a => a.totaalDervingExclBtw).filter(v => v > 0);
+    if (values.length === 0) return { min: 0, max: 0, avg: 0 };
+    return {
+      min: Math.min(...values),
+      max: Math.max(...values),
+      avg: values.reduce((a, b) => a + b, 0) / values.length
+    };
+  }, [sorted]);
+
+  const getEuroColor = (value: number) => {
+    const s = euroStats;
+    if (!s || value <= 0 || s.avg === 0) return '';
+    // In derving context: high is bad (red), low is good (green)
+    if (value > s.avg) {
+      const range = s.max - s.avg;
+      const intensity = range > 0 ? (value - s.avg) / range : 0;
+      const gb = Math.round(255 - 135 * intensity);
+      return `rgb(255, ${gb}, ${gb})`;
+    } else if (value < s.avg) {
+      const range = s.avg - s.min;
+      const intensity = range > 0 ? (s.avg - value) / range : 0;
+      const rb = Math.round(255 - 135 * intensity);
+      return `rgb(${rb}, 255, ${rb})`;
+    }
+    return '';
+  };
+
   const linkedKpi = useMemo(() => {
     if (!weekData) return null;
     const wd = getWeekData(weekData.year, weekData.week);
     const totals = weekTotals(wd);
-    const pct = totals.omzet > 0 ? (weekData.totaalDervingEuro / totals.omzet) * 100 : 0;
-    return { weekOmzet: totals.omzet, pct };
+    const omzet = totals.omzet;
+    const pct = omzet > 0 ? (weekData.totaalDervingEuro / omzet) * 100 : 0;
+    return { weekOmzet: omzet, pct };
   }, [weekData, refreshTick]);
 
-  // Color for derving % vs target 2%
   const pctColor = (p: number) => p === 0 ? 'bg-muted/30 border-border' : p <= 2 ? 'bg-accent/5 border-accent/20' : 'bg-destructive/5 border-destructive/20';
   const pctText = (p: number) => p === 0 ? 'text-muted-foreground' : p <= 2 ? 'text-accent' : 'text-destructive';
 
@@ -220,8 +248,17 @@ export default function Derving() {
                       <th className="px-1 py-1 text-left font-semibold cursor-pointer" onClick={() => toggleSort('omschrijving')}>
                         <span className="flex items-center gap-0.5">Product <SortIcon f="omschrijving" /></span>
                       </th>
-                      <th className="px-1 py-1 text-right font-semibold cursor-pointer" onClick={() => toggleSort('verkoopprijs')}>
-                        <span className="flex items-center gap-0.5 justify-end">Prijs <SortIcon f="verkoopprijs" /></span>
+                      <th className="px-1 py-1 text-right font-bold cursor-pointer border-l" onClick={() => toggleSort('dervingStuks')}>
+                        <span className="flex items-center gap-0.5 justify-end">Derv. <SortIcon f="dervingStuks" /></span>
+                      </th>
+                      <th className="px-1 py-1 text-right font-semibold cursor-pointer border-l" onClick={() => toggleSort('dervingPercentage')}>
+                        <span className="flex items-center gap-0.5 justify-end">% <SortIcon f="dervingPercentage" /></span>
+                      </th>
+                      <th className="px-1 py-1 text-right font-semibold cursor-pointer border-l" onClick={() => toggleSort('omzetStuks')}>
+                        <span className="flex items-center gap-0.5 justify-end">Verk. <SortIcon f="omzetStuks" /></span>
+                      </th>
+                      <th className="px-1 py-1 text-right font-bold cursor-pointer border-l" onClick={() => toggleSort('totaalDervingExclBtw')}>
+                        <span className="flex items-center gap-0.5 justify-end">€ <SortIcon f="totaalDervingExclBtw" /></span>
                       </th>
                       {DERV_DAYS.map(d => (
                         <th key={d} className="px-1 py-1 text-right font-semibold cursor-pointer border-l" onClick={() => toggleSort(`dag_${d}` as SortField)}>
@@ -230,18 +267,6 @@ export default function Derving() {
                           </span>
                         </th>
                       ))}
-                      <th className="px-1 py-1 text-right font-bold cursor-pointer border-l" onClick={() => toggleSort('dervingStuks')}>
-                        <span className="flex items-center gap-0.5 justify-end">Derv. <SortIcon f="dervingStuks" /></span>
-                      </th>
-                      <th className="px-1 py-1 text-right font-semibold cursor-pointer border-l" onClick={() => toggleSort('omzetStuks')}>
-                        <span className="flex items-center gap-0.5 justify-end">Verk. <SortIcon f="omzetStuks" /></span>
-                      </th>
-                      <th className="px-1 py-1 text-right font-semibold cursor-pointer border-l" onClick={() => toggleSort('dervingPercentage')}>
-                        <span className="flex items-center gap-0.5 justify-end">% <SortIcon f="dervingPercentage" /></span>
-                      </th>
-                      <th className="px-1 py-1 text-right font-bold cursor-pointer border-l" onClick={() => toggleSort('totaalDervingExclBtw')}>
-                        <span className="flex items-center gap-0.5 justify-end">€ <SortIcon f="totaalDervingExclBtw" /></span>
-                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -252,30 +277,34 @@ export default function Derving() {
                           <span className="font-medium">{a.omschrijving}</span>
                           <span className="text-[9px] text-muted-foreground ml-1">{a.merk}</span>
                         </td>
-                        <td className="px-1 py-0.5 text-right text-muted-foreground tabular-nums">{fmtEuro(a.verkoopprijs)}</td>
-                        {DERV_DAYS.map(d => (
-                          <td key={d} className="px-1 py-0.5 text-right tabular-nums border-l">{fmtInt(a.dagen[d])}</td>
-                        ))}
                         <td className="px-1 py-0.5 text-right tabular-nums border-l font-bold">{fmtInt(a.dervingStuks)}</td>
-                        <td className="px-1 py-0.5 text-right tabular-nums border-l text-muted-foreground">{fmtInt(a.omzetStuks)}</td>
-                        <td className={`px-1 py-0.5 text-right tabular-nums border-l ${a.dervingPercentage > 2 ? 'text-destructive font-semibold' : a.dervingPercentage > 0 ? 'text-accent' : ''}`}>
+                        <td className={cn(
+                          "px-1 py-0.5 text-right tabular-nums border-l",
+                          a.dervingPercentage >= 100 ? "text-destructive font-bold" : a.dervingPercentage > 50 ? "text-destructive" : "text-muted-foreground"
+                        )}>
                           {fmtPct(a.dervingPercentage)}
                         </td>
-                        <td className="px-1 py-0.5 text-right tabular-nums border-l font-bold">{fmtEuro(a.totaalDervingExclBtw)}</td>
+                        <td className="px-1 py-0.5 text-right tabular-nums border-l text-muted-foreground">{fmtInt(a.omzetStuks)}</td>
+                        <td className="px-1 py-0.5 text-right tabular-nums border-l font-bold" style={{ backgroundColor: getEuroColor(a.totaalDervingExclBtw) }}>
+                          {fmtEuro(a.totaalDervingExclBtw)}
+                        </td>
+                        {DERV_DAYS.map(d => (
+                          <td key={d} className="px-1 py-0.5 text-right tabular-nums border-l text-muted-foreground">{fmtInt(a.dagen[d])}</td>
+                        ))}
                       </tr>
                     ))}
                   </tbody>
                   <tfoot>
                     <tr className="border-t-2 bg-muted/30 font-bold">
-                      <td className="px-1 py-1" colSpan={3}>Totaal</td>
+                      <td className="px-1 py-1" colSpan={2}>Totaal</td>
+                      <td className="px-1 py-1 text-right tabular-nums border-l">{fmtInt(weekData.totaalDervingStuks)}</td>
+                      <td className="px-1 py-1 text-right tabular-nums border-l">{linkedKpi && linkedKpi.pct > 0 ? fmtPct(linkedKpi.pct) : '-'}</td>
+                      <td className="px-1 py-1 text-right tabular-nums border-l">{fmtInt(weekData.totaalOmzetStuks)}</td>
+                      <td className="px-1 py-1 text-right tabular-nums border-l">€{weekData.totaalDervingEuro.toFixed(2).replace('.', ',')}</td>
                       {DERV_DAYS.map(d => {
                         const tot = sorted.reduce((s, a) => s + (a.dagen[d] || 0), 0);
                         return <td key={d} className="px-1 py-1 text-right tabular-nums border-l">{fmtInt(tot)}</td>;
                       })}
-                      <td className="px-1 py-1 text-right tabular-nums border-l">{fmtInt(weekData.totaalDervingStuks)}</td>
-                      <td className="px-1 py-1 text-right tabular-nums border-l">{fmtInt(weekData.totaalOmzetStuks)}</td>
-                      <td className="px-1 py-1 text-right tabular-nums border-l">{linkedKpi && linkedKpi.pct > 0 ? fmtPct(linkedKpi.pct) : '-'}</td>
-                      <td className="px-1 py-1 text-right tabular-nums border-l">€{weekData.totaalDervingEuro.toFixed(2).replace('.', ',')}</td>
                     </tr>
                   </tfoot>
                 </table>
