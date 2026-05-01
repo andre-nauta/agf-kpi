@@ -2,6 +2,7 @@ import { WeekData } from './kpi-types';
 
 const STORAGE_KEY = 'kpi-data';
 const ARTICLE_STORAGE_KEY = 'kpi-article-data';
+const DERVING_STORAGE_KEY = 'kpi-derving-data';
 const FILENAME_KEY = 'kpi-filename';
 
 /** Get the currently loaded filename */
@@ -28,10 +29,11 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
         try {
           const text = reader.result as string;
           const parsed = JSON.parse(text);
-          // Support both old format (just weekData) and new format (with articles)
-          if (parsed.weekData && parsed.articleData) {
+          // Support old (just weekData), v2 (with articles), v3 (with derving)
+          if (parsed.weekData && (parsed.articleData || parsed.dervingData)) {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed.weekData));
-            localStorage.setItem(ARTICLE_STORAGE_KEY, JSON.stringify(parsed.articleData));
+            if (parsed.articleData) localStorage.setItem(ARTICLE_STORAGE_KEY, JSON.stringify(parsed.articleData));
+            if (parsed.dervingData) localStorage.setItem(DERVING_STORAGE_KEY, JSON.stringify(parsed.dervingData));
             localStorage.setItem(FILENAME_KEY, file.name);
             const weekCount = Object.keys(parsed.weekData).length;
             resolve({ filename: file.name, weekCount });
@@ -65,7 +67,8 @@ function getDefaultName() {
 export function saveFile(filename?: string): void {
   const weekData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
   const articleData = JSON.parse(localStorage.getItem(ARTICLE_STORAGE_KEY) || '{}');
-  const combined = { weekData, articleData };
+  const dervingData = JSON.parse(localStorage.getItem(DERVING_STORAGE_KEY) || '{}');
+  const combined = { weekData, articleData, dervingData };
   const name = filename || localStorage.getItem(FILENAME_KEY) || getDefaultName();
   const blob = new Blob([JSON.stringify(combined)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -85,6 +88,7 @@ export function saveFileAs(): void {
 export function closeFile(): void {
   localStorage.removeItem(STORAGE_KEY);
   localStorage.removeItem(ARTICLE_STORAGE_KEY);
+  localStorage.removeItem(DERVING_STORAGE_KEY);
   localStorage.removeItem(FILENAME_KEY);
 }
 
@@ -92,5 +96,6 @@ export function closeFile(): void {
 export function newFile(): void {
   localStorage.setItem(STORAGE_KEY, '{}');
   localStorage.setItem(ARTICLE_STORAGE_KEY, '{}');
+  localStorage.setItem(DERVING_STORAGE_KEY, '{}');
   localStorage.setItem(FILENAME_KEY, getDefaultName());
 }
