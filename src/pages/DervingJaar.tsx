@@ -11,17 +11,21 @@ import { Button } from '@/components/ui/button';
 import { getWeeksInYear } from '@/lib/kpi-types';
 import { getDervingWeek } from '@/lib/derving-storage';
 import { getArticleWeekData } from '@/lib/article-storage';
-import { Search, AlertTriangle, Calendar, BarChart3, Euro, Percent, Package } from 'lucide-react';
+import { Search, AlertTriangle, Calendar, BarChart3, Euro, Percent, Package, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DervingHistoryGrid } from '@/components/DervingHistoryGrid';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, LabelList } from 'recharts';
+import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { LoadingScreen } from '@/components/LoadingScreen';
+
+type SortField = 'artikelNr' | 'omschrijving' | 'displayTotal' | `week_${number}`;
+type SortDir = 'asc' | 'desc';
 
 interface AggregatedDerving {
   artikelNr: string;
   omschrijving: string;
   inhoud: string;
+  displayTotal: number;
   weeks: Record<number, { stuks: number, euro: number, pct: number }>;
 }
 
@@ -32,7 +36,9 @@ export default function DervingJaar() {
   const [mode, setMode] = useState<'euro' | 'pct' | 'stuks'>('euro');
   const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [dervingData, setDervingData] = useState<AggregatedDerving[]>([]);
+  const [articleData, setArticleData] = useState<AggregatedDerving[]>([]);
+  const [sortField, setSortField] = useState<SortField>('displayTotal');
+  const [sortDir, setSortDir] = useState<SortDir>('desc');
 
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   
@@ -45,7 +51,6 @@ export default function DervingJaar() {
         const dervData = getDervingWeek(year, w);
         if (!dervData) continue;
 
-        // Voor inhoud-verrijking
         const artData = getArticleWeekData(year, w);
         const artMap = artData ? new Map(artData.articles.map(a => [a.artikelNr, a])) : new Map();
 
@@ -56,6 +61,7 @@ export default function DervingJaar() {
               artikelNr: art.artikelNr,
               omschrijving: art.omschrijving,
               inhoud: matching?.inhoud || '',
+              displayTotal: 0,
               weeks: {}
             });
           }
@@ -72,26 +78,64 @@ export default function DervingJaar() {
         }
       }
       
-      const sorted = Array.from(map.values()).sort((a, b) => a.omschrijving.localeCompare(b.omschrijving));
-      setDervingData(sorted);
+      const result = Array.from(map.values());
+      setArticleData(result);
       setIsLoading(false);
     }, 100);
 
     return () => clearTimeout(timer);
   }, [year, weeksInYear]);
 
-  const filteredArticles = useMemo(() => {
-    if (!searchTerm) return dervingData;
-    const term = searchTerm.toLowerCase();
-    return dervingData.filter(a => 
-      a.omschrijving.toLowerCase().includes(term) || 
-      a.artikelNr.toLowerCase().includes(term)
-    );
-  }, [dervingData, searchTerm]);
+  const processedData = useMemo(() => {
+    let arr = articleData.map(art => {
+      const weekValues = Object.values(art.weeks).map(w => 
+        mode === 'euro' ? w.euro : (mode === 'pct' ? w.pct : w.stuks)
+      ).filter(v => v > 0);
+      
+      let displayTotal = 0;
+      if (mode === 'pct') {
+        displayTotal = weekValues.length > 0 ? weekValues.reduce((a, b) => a + b, 0) / weekValues.length : 0;
+      } else {
+        displayTotal = weekValues.reduce((a, b) => a + b, 0);
+      }
+      
+      return { ...art, displayTotal };
+    });
+
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase();
+      arr = arr.filter(a => 
+        a.omschrijving.toLowerCase().includes(term) || 
+        a.artikelNr.toLowerCase().includes(term)
+      );
+    }
+
+    arr.sort((a, b) => {
+      let va: any, vb: any;
+      if (sortField.startsWith('week_')) {
+        const wNum = parseInt(sortField.split('_')[1]);
+        const wa = a.weeks[wNum];
+        const wb = b.weeks[wNum];
+        va = wa ? (mode === 'euro' ? wa.euro : (mode === 'pct' ? wa.pct : wa.stuks)) : 0;
+        vb = wb ? (mode === 'euro' ? wb.euro : (mode === 'pct' ? wb.pct : wb.stuks)) : 0;
+      } else {
+        va = (a as any)[sortField];
+        vb = (b as any)[sortField];
+      }
+
+      if (typeof va === 'string') {
+        const cmp = va.localeCompare(vb);
+        return sortDir === 'asc' ? cmp : -cmp;
+      }
+      return sortDir === 'asc' ? va - vb : vb - va;
+    });
+
+    return arr;
+  }, [articleData, searchTerm, mode, sortField, sortDir]);
 
   const selectedArticle = useMemo(() => {
-    return dervingData.find(a => a.artikelNr === selectedArticleNr) || null;
-  }, [dervingData, selectedArticleNr]);
+    return articleData.find(a => a.artikelNr === selectedArticleNr) || null;
+  }, [articleData, selectedArticleNr]);
 
   const chartData = useMemo(() => {
     if (!selectedArticle) return [];
@@ -104,6 +148,19 @@ export default function DervingJaar() {
       }))
       .sort((a, b) => parseInt(a.week.slice(1)) - parseInt(b.week.slice(1)));
   }, [selectedArticle]);
+
+  const toggleSort = (field: SortField) => {
+    if (sortField === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else {
+      setSortField(field);
+      setSortDir(field === 'omschrijving' || field === 'artikelNr' ? 'asc' : 'desc');
+    }
+  };
+
+  const SortIcon = ({ field }: { field: SortField }) => {
+    if (sortField !== field) return <ArrowUpDown className="h-2.5 w-2.5 opacity-30" />;
+    return sortDir === 'asc' ? <ArrowUp className="h-2.5 w-2.5" /> : <ArrowDown className="h-2.5 w-2.5" />;
+  };
 
   const fmtCell = (val: number | undefined) => {
     if (val === undefined || val === 0) return '-';
@@ -130,7 +187,7 @@ export default function DervingJaar() {
         </div>
       </header>
 
-      <main className="max-w-[100vw] overflow-x-hidden p-4 space-y-4">
+      <main className="max-w-[100vw] overflow-x-hidden p-3 space-y-3">
         {selectedArticle && (
           <DervingHistoryGrid 
             article={selectedArticle} 
@@ -143,74 +200,74 @@ export default function DervingJaar() {
 
         {selectedArticle && chartData.length > 0 && (
           <Card className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-            <CardHeader className="py-3 px-4 flex flex-row items-center justify-between">
-              <CardTitle className="text-sm font-semibold flex items-center gap-2">
+            <CardHeader className="py-2 px-3 flex flex-row items-center justify-between">
+              <CardTitle className="text-xs font-semibold flex items-center gap-2">
                 <BarChart3 className="h-4 w-4 text-destructive" />
                 Trend: {selectedArticle.omschrijving}
               </CardTitle>
             </CardHeader>
-            <CardContent>
-              <ChartContainer config={chartConfig} className="h-[300px] w-full">
-                <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 10, bottom: 20 }}>
+            <CardContent className="p-3">
+              <ChartContainer config={chartConfig} className="h-[250px] w-full">
+                <ComposedChart data={chartData} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
                   <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
                   <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
                   <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}%`} />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar yAxisId="left" dataKey={mode === 'pct' ? 'stuks' : mode} fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} opacity={0.7} />
-                  <Line yAxisId="right" type="monotone" dataKey="pct" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 3 }} />
+                  <Bar yAxisId="left" dataKey={mode === 'pct' ? 'stuks' : mode} fill="hsl(var(--destructive))" radius={[3, 3, 0, 0]} opacity={0.7} />
+                  <Line yAxisId="right" type="monotone" dataKey="pct" stroke="hsl(var(--primary))" strokeWidth={1.5} dot={{ r: 2 }} />
                 </ComposedChart>
               </ChartContainer>
             </CardContent>
           </Card>
         )}
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-destructive" />
-            <h1 className="text-lg font-semibold">Derving Jaaroverzicht</h1>
+            <AlertTriangle className="h-4 w-4 text-destructive" />
+            <h1 className="text-sm font-semibold">Derving Jaaroverzicht</h1>
           </div>
           
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex bg-muted p-1 rounded-md">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex bg-muted p-0.5 rounded-md">
               <Button 
                 variant={mode === 'euro' ? 'secondary' : 'ghost'} 
                 size="sm" 
-                className="h-8 px-3 text-xs gap-1.5" 
+                className="h-7 px-2.5 text-[10px] gap-1" 
                 onClick={() => setMode('euro')}
               >
-                <Euro className="h-3.5 w-3.5" /> €
+                <Euro className="h-3 w-3" /> €
               </Button>
               <Button 
                 variant={mode === 'pct' ? 'secondary' : 'ghost'} 
                 size="sm" 
-                className="h-8 px-3 text-xs gap-1.5" 
+                className="h-7 px-2.5 text-[10px] gap-1" 
                 onClick={() => setMode('pct')}
               >
-                <Percent className="h-3.5 w-3.5" /> %
+                <Percent className="h-3 w-3" /> %
               </Button>
               <Button 
                 variant={mode === 'stuks' ? 'secondary' : 'ghost'} 
                 size="sm" 
-                className="h-8 px-3 text-xs gap-1.5" 
+                className="h-7 px-2.5 text-[10px] gap-1" 
                 onClick={() => setMode('stuks')}
               >
-                <Package className="h-3.5 w-3.5" /> Stuks
+                <Package className="h-3 w-3" /> Stuks
               </Button>
             </div>
 
-            <div className="relative w-full md:w-64">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <div className="relative w-full md:w-56">
+              <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
                 placeholder="Zoek artikel..."
-                className="pl-9 h-9 text-xs"
+                className="pl-8 h-7 text-[10px]"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
             <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
-              <SelectTrigger className="w-28 h-9 text-xs">
-                <Calendar className="h-3.5 w-3.5 mr-2" />
+              <SelectTrigger className="w-24 h-7 text-[10px]">
+                <Calendar className="h-3 w-3 mr-1.5" />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -224,62 +281,86 @@ export default function DervingJaar() {
 
         <Card>
           <CardContent className="p-0">
-            <div className="overflow-auto max-h-[75vh] border rounded-md">
+            <div className="overflow-auto max-h-[78vh] border rounded-md">
               <table className="w-full text-[10px] border-separate border-spacing-0">
                 <thead>
-                  <tr className="bg-muted">
-                    <th className="sticky top-0 left-0 z-50 bg-muted border-b border-r px-2 py-2 text-left font-bold w-[60px]">Nr.</th>
-                    <th className="sticky top-0 left-[60px] z-50 bg-muted border-b border-r px-2 py-2 text-left font-bold min-w-[180px]">Product</th>
-                    <th className="sticky top-0 left-[240px] z-50 bg-muted border-b border-r px-2 py-2 text-center font-bold min-w-[65px]">
-                      {mode === 'pct' ? 'Gem.' : 'Totaal'}
+                  <tr className="bg-muted/50">
+                    <th 
+                      className="sticky top-0 left-0 z-50 bg-card border-b border-r px-1.5 py-1 text-left font-semibold w-[60px] cursor-pointer hover:bg-muted/80 transition-colors"
+                      onClick={() => toggleSort('artikelNr')}
+                    >
+                      <span className="flex items-center gap-0.5">Nr. <SortIcon field="artikelNr" /></span>
                     </th>
-                    {Array.from({ length: weeksInYear }, (_, i) => (
-                      <th key={i + 1} className="sticky top-0 z-40 bg-muted border-b border-r px-1 py-2 text-center font-bold min-w-[45px] tabular-nums">W{i + 1}</th>
-                    ))}
+                    <th 
+                      className="sticky top-0 left-[60px] z-50 bg-card border-b border-r px-1.5 py-1 text-left font-semibold min-w-[160px] cursor-pointer hover:bg-muted/80 transition-colors"
+                      onClick={() => toggleSort('omschrijving')}
+                    >
+                      <span className="flex items-center gap-0.5">Product <SortIcon field="omschrijving" /></span>
+                    </th>
+                    <th 
+                      className="sticky top-0 left-[220px] z-50 bg-card border-b border-r px-1.5 py-1 text-center font-bold min-w-[55px] cursor-pointer hover:bg-muted/80 transition-colors"
+                      onClick={() => toggleSort('displayTotal')}
+                    >
+                      <span className="flex flex-col items-center leading-none">
+                        <span>{mode === 'pct' ? 'Gem.' : 'Totaal'}</span>
+                        <SortIcon field="displayTotal" />
+                      </span>
+                    </th>
+                    {Array.from({ length: weeksInYear }, (_, i) => {
+                      const wNum = i + 1;
+                      const fKey = `week_${wNum}` as SortField;
+                      return (
+                        <th 
+                          key={wNum} 
+                          className="sticky top-0 z-40 bg-card border-b border-r px-0.5 py-1 text-center font-semibold min-w-[42px] cursor-pointer hover:bg-muted/80 transition-colors tabular-nums"
+                          onClick={() => toggleSort(fKey)}
+                        >
+                          <span className="flex flex-col items-center leading-none">
+                            <span>W{wNum}</span>
+                            <SortIcon field={fKey} />
+                          </span>
+                        </th>
+                      );
+                    })}
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredArticles.map((art) => {
-                    const weekValues = Object.values(art.weeks).map(w => mode === 'euro' ? w.euro : (mode === 'pct' ? w.pct : w.stuks)).filter(v => v > 0);
-                    let displayTotal = 0;
-                    if (mode === 'pct') {
-                      displayTotal = weekValues.length > 0 ? weekValues.reduce((a, b) => a + b, 0) / weekValues.length : 0;
-                    } else {
-                      displayTotal = weekValues.reduce((a, b) => a + b, 0);
-                    }
-
-                    return (
-                      <tr 
-                        key={art.artikelNr} 
-                        className={cn(
-                          "hover:bg-muted/30 cursor-pointer transition-colors",
-                          selectedArticleNr === art.artikelNr && "bg-destructive/5 ring-1 ring-destructive/20 ring-inset"
-                        )}
-                        onClick={() => setSelectedArticleNr(art.artikelNr === selectedArticleNr ? null : art.artikelNr)}
-                      >
-                        <td className="sticky left-0 z-30 bg-card border-b border-r px-2 py-2 font-mono text-[9px] text-muted-foreground">{art.artikelNr}</td>
-                        <td className="sticky left-[60px] z-30 bg-card border-b border-r px-2 py-2 font-medium min-w-[180px] text-[11px]">
-                          {art.omschrijving} <span className="text-[9px] text-muted-foreground ml-1">{art.inhoud}</span>
-                        </td>
-                        <td className="sticky left-[240px] z-30 bg-card border-b border-r px-2 py-2 font-bold text-center min-w-[65px] tabular-nums">
-                          {fmtCell(displayTotal)}
-                        </td>
-                        {Array.from({ length: weeksInYear }, (_, i) => {
-                          const w = i + 1;
-                          const data = art.weeks[w];
-                          const val = data ? (mode === 'euro' ? data.euro : (mode === 'pct' ? data.pct : data.stuks)) : 0;
-                          return (
-                            <td key={w} className={cn(
-                              "text-center px-1 py-2 border-b border-r tabular-nums min-w-[45px]",
-                              val > 0 ? "font-semibold text-foreground" : "text-muted-foreground/20"
-                            )}>
-                              {fmtCell(data ? val : undefined)}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    );
-                  })}
+                  {processedData.map((art) => (
+                    <tr 
+                      key={art.artikelNr} 
+                      className={cn(
+                        "hover:bg-muted/30 cursor-pointer transition-colors border-b",
+                        selectedArticleNr === art.artikelNr && "bg-destructive/5 ring-1 ring-destructive/20 ring-inset"
+                      )}
+                      onClick={() => setSelectedArticleNr(art.artikelNr === selectedArticleNr ? null : art.artikelNr)}
+                    >
+                      <td className="sticky left-0 z-30 bg-card border-b border-r px-1.5 py-1 font-mono text-[9px] text-muted-foreground whitespace-nowrap">
+                        {art.artikelNr}
+                      </td>
+                      <td className="sticky left-[60px] z-30 bg-card border-b border-r px-1.5 py-1 font-medium min-w-[160px] leading-tight">
+                        <div className="flex flex-col">
+                          <span>{art.omschrijving}</span>
+                          <span className="text-[8px] text-muted-foreground font-normal">{art.inhoud}</span>
+                        </div>
+                      </td>
+                      <td className="sticky left-[220px] z-30 bg-card border-b border-r px-1 py-1 font-bold text-center min-w-[55px] tabular-nums">
+                        {fmtCell(art.displayTotal)}
+                      </td>
+                      {Array.from({ length: weeksInYear }, (_, i) => {
+                        const w = i + 1;
+                        const data = art.weeks[w];
+                        const val = data ? (mode === 'euro' ? data.euro : (mode === 'pct' ? data.pct : data.stuks)) : 0;
+                        return (
+                          <td key={w} className={cn(
+                            "text-center px-0.5 py-1 border-b border-r tabular-nums min-w-[42px]",
+                            val > 0 ? "font-semibold text-foreground" : "text-muted-foreground/20 font-normal"
+                          )}>
+                            {fmtCell(data ? val : undefined)}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
