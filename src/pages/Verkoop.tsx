@@ -11,7 +11,7 @@ import { parseArticlePdf } from '@/lib/article-parser';
 import { saveArticleWeekData, getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
 import { WeekArticleData, ArticleRow, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
 import { getWeeksInYear } from '@/lib/kpi-types';
-import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
+import { WeeklyHistoryTable } from '@/components/WeeklyHistoryTable';
 
 type SortField = 'artikelNr' | 'omschrijving' | 'merk' | 'totaalAantal' | 'totaalOmzet' | 'prijs' | 'gemPrijs' | SortDayField;
 type SortDayField = `dag_${'maandag' | 'dinsdag' | 'woensdag' | 'donderdag' | 'vrijdag' | 'zaterdag' | 'zondag'}`;
@@ -222,13 +222,13 @@ export default function Verkoop() {
     return arr;
   }, [weekData, sortField, sortDir, filterType, searchTerm]);
 
-  // Aggregated history for the selected article
   const selectedArticleHistory = useMemo(() => {
     if (!selectedArticleNr || !weekData) return null;
+    
     const currentArt = weekData.articles.find(a => a.artikelNr === selectedArticleNr);
     if (!currentArt) return null;
 
-    const history: Record<number, { aantal: number, avgPrice: number }> = {};
+    const history: Array<{ year: number; week: number; row: ArticleRow }> = [];
     const weeksInY = getWeeksInYear(weekData.year);
 
     for (let w = 1; w <= weeksInY; w++) {
@@ -236,20 +236,14 @@ export default function Verkoop() {
       if (!data) continue;
       const art = data.articles.find(a => a.artikelNr === selectedArticleNr);
       if (art) {
-        history[w] = {
-          aantal: art.totaalAantal,
-          avgPrice: art.totaalAantal > 0 ? art.totaalOmzet / art.totaalAantal : 0
-        };
+        history.push({ year: weekData.year, week: w, row: art });
       }
     }
 
     return {
       artikelNr: currentArt.artikelNr,
       omschrijving: currentArt.omschrijving,
-      inhoud: currentArt.inhoud,
-      isWeighed: currentArt.isWeighed,
-      basePrice: currentArt.prijs,
-      weeks: history
+      data: history.reverse()
     };
   }, [selectedArticleNr, weekData, refreshTick]);
 
@@ -317,12 +311,12 @@ export default function Verkoop() {
           )}
         </div>
 
-        {/* Weekly History Grid (visible when an article is selected) */}
+        {/* Weekly History Table */}
         {selectedArticleHistory && (
-          <WeeklyHistoryGrid 
-            article={selectedArticleHistory} 
-            weeksInYear={getWeeksInYear(weekData!.year)} 
-            year={weekData!.year} 
+          <WeeklyHistoryTable 
+            articleNr={selectedArticleHistory.artikelNr}
+            omschrijving={selectedArticleHistory.omschrijving}
+            history={selectedArticleHistory.data}
             onClose={() => setSelectedArticleNr(null)} 
           />
         )}
