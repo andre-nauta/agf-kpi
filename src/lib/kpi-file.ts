@@ -5,6 +5,27 @@ const ARTICLE_STORAGE_KEY = 'kpi-article-data';
 const DERVING_STORAGE_KEY = 'kpi-derving-data';
 const FILENAME_KEY = 'kpi-filename';
 
+const SLIM_DERVING_KEYS = [
+  'artikelNr', 'dagen', 'dervingStuks',
+  'omzetStuks', 'dervingPercentage', 'totaalDervingExclBtw',
+] as const;
+
+/** Strip legacy fields (merk, omschrijving, inhoud, prijzen, classificatie) from
+ *  derving articles. These are now joined on artikelNr from articleData at render time. */
+function migrateDervingData(dervingData: any): any {
+  if (!dervingData || typeof dervingData !== 'object') return dervingData;
+  for (const wkKey of Object.keys(dervingData)) {
+    const wk = dervingData[wkKey];
+    if (!wk || !Array.isArray(wk.articles)) continue;
+    wk.articles = wk.articles.map((a: any) => {
+      const slim: any = {};
+      for (const k of SLIM_DERVING_KEYS) if (k in a) slim[k] = a[k];
+      return slim;
+    });
+  }
+  return dervingData;
+}
+
 /** Get the currently loaded filename */
 export function getLoadedFilename(): string | null {
   return localStorage.getItem(FILENAME_KEY);
@@ -33,7 +54,10 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
           if (parsed.weekData && (parsed.articleData || parsed.dervingData)) {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed.weekData));
             if (parsed.articleData) localStorage.setItem(ARTICLE_STORAGE_KEY, JSON.stringify(parsed.articleData));
-            if (parsed.dervingData) localStorage.setItem(DERVING_STORAGE_KEY, JSON.stringify(parsed.dervingData));
+            if (parsed.dervingData) {
+              const migrated = migrateDervingData(parsed.dervingData);
+              localStorage.setItem(DERVING_STORAGE_KEY, JSON.stringify(migrated));
+            }
             localStorage.setItem(FILENAME_KEY, file.name);
             const weekCount = Object.keys(parsed.weekData).length;
             resolve({ filename: file.name, weekCount });
