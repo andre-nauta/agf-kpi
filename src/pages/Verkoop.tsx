@@ -5,11 +5,13 @@ import { AppMenu } from '@/components/AppMenu';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Upload, ArrowUpDown, ArrowUp, ArrowDown, BarChart3, Package, Weight, TrendingUp, TrendingDown, Flame, Trash2 } from 'lucide-react';
+import { Upload, ArrowUpDown, ArrowUp, ArrowDown, BarChart3, Package, Weight, TrendingUp, TrendingDown, Flame } from 'lucide-react';
 import { toast } from 'sonner';
 import { parseArticlePdf } from '@/lib/article-parser';
-import { saveArticleWeekData, getArticleWeekData, getAvailableArticleWeeks, deleteArticleWeekData } from '@/lib/article-storage';
+import { saveArticleWeekData, getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
 import { WeekArticleData, ArticleRow, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
+import { getWeeksInYear } from '@/lib/kpi-types';
+import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
 
 type SortField = 'artikelNr' | 'omschrijving' | 'merk' | 'totaalAantal' | 'totaalOmzet' | 'prijs' | 'gemPrijs' | SortDayField;
 type SortDayField = `dag_${'maandag' | 'dinsdag' | 'woensdag' | 'donderdag' | 'vrijdag' | 'zaterdag' | 'zondag'}`;
@@ -157,14 +159,6 @@ export default function Verkoop() {
     input.click();
   };
 
-  const handleCleanup = () => {
-    if (confirm('Weet je zeker dat je de (foutieve) verkoopdata van Week 1 2025 wilt verwijderen?')) {
-      deleteArticleWeekData(2025, 1);
-      setRefreshTick(t => t + 1);
-      toast.success('Data verwijderd.');
-    }
-  };
-
   const handleSelectWeek = (key: string) => {
     setSelectedWeek(key);
     const [yearStr, weekStr] = key.split('-W');
@@ -228,6 +222,37 @@ export default function Verkoop() {
     return arr;
   }, [weekData, sortField, sortDir, filterType, searchTerm]);
 
+  // Aggregated history for the selected article
+  const selectedArticleHistory = useMemo(() => {
+    if (!selectedArticleNr || !weekData) return null;
+    const currentArt = weekData.articles.find(a => a.artikelNr === selectedArticleNr);
+    if (!currentArt) return null;
+
+    const history: Record<number, { aantal: number, avgPrice: number }> = {};
+    const weeksInY = getWeeksInYear(weekData.year);
+
+    for (let w = 1; w <= weeksInY; w++) {
+      const data = getArticleWeekData(weekData.year, w);
+      if (!data) continue;
+      const art = data.articles.find(a => a.artikelNr === selectedArticleNr);
+      if (art) {
+        history[w] = {
+          aantal: art.totaalAantal,
+          avgPrice: art.totaalAantal > 0 ? art.totaalOmzet / art.totaalAantal : 0
+        };
+      }
+    }
+
+    return {
+      artikelNr: currentArt.artikelNr,
+      omschrijving: currentArt.omschrijving,
+      inhoud: currentArt.inhoud,
+      isWeighed: currentArt.isWeighed,
+      basePrice: currentArt.prijs,
+      weeks: history
+    };
+  }, [selectedArticleNr, weekData, refreshTick]);
+
   const kpiTotals = useMemo(() => {
     if (!weekData) return { stuks: 0, gewicht: 0, actieStuks: 0, actieGewicht: 0, pctActieStuks: 0, pctActieGewicht: 0 };
     let stuks = 0, gewicht = 0, actieStuks = 0, actieGewicht = 0;
@@ -290,11 +315,17 @@ export default function Verkoop() {
               </SelectContent>
             </Select>
           )}
-          <Button variant="outline" size="sm" onClick={handleCleanup} className="ml-auto h-7 text-xs gap-1.5 border-destructive text-destructive hover:bg-destructive/10">
-            <Trash2 className="h-3 w-3" />
-            Opschonen W1 2025
-          </Button>
         </div>
+
+        {/* Weekly History Grid (visible when an article is selected) */}
+        {selectedArticleHistory && (
+          <WeeklyHistoryGrid 
+            article={selectedArticleHistory} 
+            weeksInYear={getWeeksInYear(weekData!.year)} 
+            year={weekData!.year} 
+            onClose={() => setSelectedArticleNr(null)} 
+          />
+        )}
 
         {weekData && (
           <div className="grid grid-cols-3 gap-3">
