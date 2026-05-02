@@ -9,11 +9,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { getWeeksInYear } from '@/lib/kpi-types';
 import { getArticleWeekData } from '@/lib/article-storage';
-import { Search, Package, Calendar, BarChart3 } from 'lucide-react';
+import { Search, Package, Calendar, BarChart3, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart, LabelList } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart } from 'recharts';
 import { LoadingScreen } from '@/components/LoadingScreen';
 
 interface AggregatedArticle {
@@ -25,6 +25,9 @@ interface AggregatedArticle {
   weeks: Record<number, { aantal: number, avgPrice: number }>;
 }
 
+type SortField = 'artikelNr' | 'omschrijving' | 'totalYear' | 'activeWeeks' | 'avgWeek' | `week_${number}`;
+type SortDir = 'asc' | 'desc';
+
 export default function ArtikelenJaar() {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
@@ -32,6 +35,8 @@ export default function ArtikelenJaar() {
   const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [articleData, setArticleData] = useState<AggregatedArticle[]>([]);
+  const [sortField, setSortField] = useState<SortField>('omschrijving');
+  const [sortDir, setSortDir] = useState<SortDir>('asc');
 
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   
@@ -65,16 +70,37 @@ export default function ArtikelenJaar() {
         }
       }
       
-      const sorted = Array.from(map.values()).sort((a, b) => a.omschrijving.localeCompare(b.omschrijving));
-      setArticleData(sorted);
+      const result = Array.from(map.values());
+      setArticleData(result);
       setIsLoading(false);
     }, 100);
 
     return () => clearTimeout(timer);
   }, [year, weeksInYear]);
 
-  const filteredArticles = useMemo(() => {
-    let result = articleData;
+  const toggleSort = (field: SortField) => {
+    if (sortField === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else {
+      setSortField(field);
+      // Standaard: tekst A-Z, getallen Hoog-Laag
+      setSortDir(field === 'omschrijving' || field === 'artikelNr' ? 'asc' : 'desc');
+    }
+  };
+
+  const SortIcon = ({ field }: { field: SortField }) => {
+    if (sortField !== field) return <ArrowUpDown className="h-2.5 w-2.5 opacity-30" />;
+    return sortDir === 'asc' ? <ArrowUp className="h-2.5 w-2.5" /> : <ArrowDown className="h-2.5 w-2.5" />;
+  };
+
+  const processedArticles = useMemo(() => {
+    let result = articleData.map(art => {
+      const weekEntries = Object.values(art.weeks).filter(w => w.aantal > 0);
+      const totalYear = weekEntries.reduce((sum, w) => sum + w.aantal, 0);
+      const activeWeeks = weekEntries.length;
+      const avgWeek = activeWeeks > 0 ? totalYear / activeWeeks : 0;
+      return { ...art, totalYear, activeWeeks, avgWeek };
+    });
+
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
       result = result.filter(a => 
@@ -82,14 +108,28 @@ export default function ArtikelenJaar() {
         a.artikelNr.toLowerCase().includes(term)
       );
     }
-    return result.map(art => {
-      const weekEntries = Object.values(art.weeks).filter(w => w.aantal > 0);
-      const totalYear = weekEntries.reduce((sum, w) => sum + w.aantal, 0);
-      const activeWeeks = weekEntries.length;
-      const avgWeek = activeWeeks > 0 ? totalYear / activeWeeks : 0;
-      return { ...art, totalYear, activeWeeks, avgWeek };
+
+    result.sort((a, b) => {
+      let va: any, vb: any;
+      
+      if (sortField.startsWith('week_')) {
+        const wNum = parseInt(sortField.split('_')[1]);
+        va = a.weeks[wNum]?.aantal ?? 0;
+        vb = b.weeks[wNum]?.aantal ?? 0;
+      } else {
+        va = (a as any)[sortField];
+        vb = (b as any)[sortField];
+      }
+
+      if (typeof va === 'string') {
+        const cmp = va.localeCompare(vb);
+        return sortDir === 'asc' ? cmp : -cmp;
+      }
+      return sortDir === 'asc' ? va - vb : vb - va;
     });
-  }, [articleData, searchTerm]);
+
+    return result;
+  }, [articleData, searchTerm, sortField, sortDir]);
 
   const selectedArticle = useMemo(() => {
     return articleData.find(a => a.artikelNr === selectedArticleNr) || null;
@@ -198,30 +238,65 @@ export default function ArtikelenJaar() {
               <table className="w-full text-[10px] border-separate border-spacing-0">
                 <thead>
                   <tr className="bg-muted/50">
-                    <th className="sticky top-0 left-0 z-50 bg-card border-b border-r px-1.5 py-1 text-left font-semibold w-[60px]">
-                      Nr.
+                    <th 
+                      className="sticky top-0 left-0 z-50 bg-card border-b border-r px-1.5 py-1 text-left font-semibold w-[60px] cursor-pointer hover:bg-muted/80 transition-colors"
+                      onClick={() => toggleSort('artikelNr')}
+                    >
+                      <span className="flex items-center gap-0.5">Nr. <SortIcon field="artikelNr" /></span>
                     </th>
-                    <th className="sticky top-0 left-[60px] z-50 bg-card border-b border-r px-1.5 py-1 text-left font-semibold min-w-[160px]">
-                      Product
+                    <th 
+                      className="sticky top-0 left-[60px] z-50 bg-card border-b border-r px-1.5 py-1 text-left font-semibold min-w-[160px] cursor-pointer hover:bg-muted/80 transition-colors"
+                      onClick={() => toggleSort('omschrijving')}
+                    >
+                      <span className="flex items-center gap-0.5">Product <SortIcon field="omschrijving" /></span>
                     </th>
-                    <th className="sticky top-0 left-[220px] z-50 bg-card border-b border-r px-1 py-1 text-center font-bold min-w-[50px]">
-                      Totaal
+                    <th 
+                      className="sticky top-0 left-[220px] z-50 bg-card border-b border-r px-1 py-1 text-center font-bold min-w-[50px] cursor-pointer hover:bg-muted/80 transition-colors"
+                      onClick={() => toggleSort('totalYear')}
+                    >
+                      <span className="flex flex-col items-center leading-none">
+                        <span>Totaal</span>
+                        <SortIcon field="totalYear" />
+                      </span>
                     </th>
-                    <th className="sticky top-0 left-[270px] z-50 bg-card border-b border-r px-1 py-1 text-center font-semibold min-w-[35px]">
-                      Wkn
+                    <th 
+                      className="sticky top-0 left-[270px] z-50 bg-card border-b border-r px-1 py-1 text-center font-semibold min-w-[35px] cursor-pointer hover:bg-muted/80 transition-colors"
+                      onClick={() => toggleSort('activeWeeks')}
+                    >
+                      <span className="flex flex-col items-center leading-none">
+                        <span>Wkn</span>
+                        <SortIcon field="activeWeeks" />
+                      </span>
                     </th>
-                    <th className="sticky top-0 left-[305px] z-50 bg-card border-b border-r px-1 py-1 text-center font-semibold min-w-[45px]">
-                      Gem.
+                    <th 
+                      className="sticky top-0 left-[305px] z-50 bg-card border-b border-r px-1 py-1 text-center font-semibold min-w-[45px] cursor-pointer hover:bg-muted/80 transition-colors"
+                      onClick={() => toggleSort('avgWeek')}
+                    >
+                      <span className="flex flex-col items-center leading-none">
+                        <span>Gem.</span>
+                        <SortIcon field="avgWeek" />
+                      </span>
                     </th>
-                    {Array.from({ length: weeksInYear }, (_, i) => (
-                      <th key={i + 1} className="sticky top-0 z-40 bg-card border-b border-r px-0.5 py-1 text-center font-semibold min-w-[42px] tabular-nums">
-                        W{i + 1}
-                      </th>
-                    ))}
+                    {Array.from({ length: weeksInYear }, (_, i) => {
+                      const wNum = i + 1;
+                      const fKey = `week_${wNum}` as SortField;
+                      return (
+                        <th 
+                          key={wNum} 
+                          className="sticky top-0 z-40 bg-card border-b border-r px-0.5 py-1 text-center font-semibold min-w-[42px] cursor-pointer hover:bg-muted/80 transition-colors tabular-nums"
+                          onClick={() => toggleSort(fKey)}
+                        >
+                          <span className="flex flex-col items-center leading-none">
+                            <span>W{wNum}</span>
+                            <SortIcon field={fKey} />
+                          </span>
+                        </th>
+                      );
+                    })}
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredArticles.map((art) => (
+                  {processedArticles.map((art) => (
                     <tr 
                       key={art.artikelNr} 
                       className={cn(
@@ -250,11 +325,15 @@ export default function ArtikelenJaar() {
                       </td>
                       {Array.from({ length: weeksInYear }, (_, i) => {
                         const w = i + 1;
-                        const val = art.weeks[w]?.aantal;
+                        const data = art.weeks[w];
+                        const val = data?.aantal;
+                        const isPromo = art.basePrice > 0 && data?.avgPrice > 0 && (art.basePrice - data.avgPrice) > 0.20;
+                        
                         return (
                           <td key={w} className={cn(
                             "text-center px-0.5 py-1 border-b border-r tabular-nums min-w-[42px]",
-                            val > 0 ? "font-semibold text-foreground" : "text-muted-foreground/20 font-normal"
+                            val > 0 ? "font-semibold text-foreground" : "text-muted-foreground/20 font-normal",
+                            isPromo && "bg-destructive/15 text-destructive"
                           )}>
                             {fmtNum(val, art.isWeighed)}
                           </td>
