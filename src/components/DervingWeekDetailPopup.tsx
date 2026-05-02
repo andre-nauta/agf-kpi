@@ -4,8 +4,8 @@ import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { X, AlertTriangle } from 'lucide-react';
-import { getDervingWeek } from '@/lib/derving-storage';
-import { DERV_DAYS, DERV_DAY_LABELS, DervingArticleRow } from '@/lib/derving-types';
+import { getDervingWeek, enrichDervingArticles, EnrichedDervingArticle } from '@/lib/derving-storage';
+import { DERV_DAYS, DERV_DAY_LABELS } from '@/lib/derving-types';
 
 interface DervingWeekDetailPopupProps {
   artikelNr: string;
@@ -16,7 +16,10 @@ interface DervingWeekDetailPopupProps {
 
 export const DervingWeekDetailPopup = ({ artikelNr, year, week, onClose }: DervingWeekDetailPopupProps) => {
   const weekData = useMemo(() => getDervingWeek(year, week), [year, week]);
-  const article: DervingArticleRow | undefined = weekData?.articles.find(a => a.artikelNr === artikelNr);
+  const article: EnrichedDervingArticle | undefined = useMemo(() => {
+    if (!weekData) return undefined;
+    return enrichDervingArticles(year, week, weekData.articles).find(a => a.artikelNr === artikelNr);
+  }, [weekData, artikelNr, year, week]);
 
   const dailyData = useMemo(() => {
     if (!article) return [];

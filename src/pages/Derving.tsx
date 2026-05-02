@@ -8,11 +8,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Upload, ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle, Euro, Percent, Package } from 'lucide-react';
 import { toast } from 'sonner';
 import { parseDervingPdf } from '@/lib/derving-parser';
-import { saveDervingWeek, getDervingWeek, getAvailableDervingWeeks } from '@/lib/derving-storage';
-import { getArticleWeekData } from '@/lib/article-storage';
+import { saveDervingWeek, getDervingWeek, getAvailableDervingWeeks, enrichDervingArticles, EnrichedDervingArticle } from '@/lib/derving-storage';
 import { getWeekData, saveWeekData } from '@/lib/kpi-storage';
 import { weekTotals } from '@/lib/kpi-types';
-import { WeekDervingData, DervingArticleRow, DERV_DAYS, DERV_DAY_LABELS } from '@/lib/derving-types';
+import { WeekDervingData, DERV_DAYS, DERV_DAY_LABELS } from '@/lib/derving-types';
 import { cn } from '@/lib/utils';
 
 type SortField = 'artikelNr' | 'omschrijving' | 'inhoud' | 'dervingStuks' | 'totaalDervingExclBtw' | 'dervingPercentage' | 'omzetStuks' | 'verkoopprijs' | `dag_${string}`;
@@ -28,6 +27,7 @@ export default function Derving() {
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [selectedWeek, setSelectedWeek] = useState<string>('');
   const [weekData, setWeekData] = useState<WeekDervingData | null>(null);
+  const [enriched, setEnriched] = useState<EnrichedDervingArticle[]>([]);
   const [refreshTick, setRefreshTick] = useState(0);
 
   const availableWeeks = useMemo(() => getAvailableDervingWeeks(), [refreshTick]);
@@ -44,18 +44,9 @@ export default function Derving() {
 
   const loadAndEnrich = (y: number, w: number) => {
     const data = getDervingWeek(y, w);
-    if (!data) { setWeekData(null); return; }
-    
-    // Verrijk met inhoud uit verkoopdata
-    const artData = getArticleWeekData(y, w);
-    if (artData) {
-      const artMap = new Map(artData.articles.map(a => [a.artikelNr, a]));
-      data.articles = data.articles.map(d => {
-        const matching = artMap.get(d.artikelNr);
-        return matching ? { ...d, inhoud: matching.inhoud } : d;
-      });
-    }
+    if (!data) { setWeekData(null); setEnriched([]); return; }
     setWeekData(data);
+    setEnriched(enrichDervingArticles(y, w, data.articles));
   };
 
   const syncToKpi = (data: WeekDervingData) => {
@@ -114,7 +105,7 @@ export default function Derving() {
 
   const sorted = useMemo(() => {
     if (!weekData) return [];
-    const arr = [...weekData.articles];
+    const arr = [...enriched];
     arr.sort((a, b) => {
       let va: any, vb: any;
       if (typeof sortField === 'string' && sortField.startsWith('dag_')) {
@@ -125,7 +116,7 @@ export default function Derving() {
       return sortDir === 'asc' ? va - vb : vb - va;
     });
     return arr;
-  }, [weekData, sortField, sortDir]);
+  }, [weekData, enriched, sortField, sortDir]);
 
   const euroStats = useMemo(() => {
     if (sorted.length === 0) return { min: 0, max: 0, avg: 0 };
@@ -289,7 +280,7 @@ export default function Derving() {
                     </tr>
                   </thead>
                   <tbody>
-                    {sorted.map((a: DervingArticleRow) => (
+                    {sorted.map((a) => (
                       <tr key={a.artikelNr} className="border-b hover:bg-muted/30">
                         <td className="px-1 py-0.5 font-mono text-[9px] text-muted-foreground">{a.artikelNr}</td>
                         <td className="px-1 py-0.5">
