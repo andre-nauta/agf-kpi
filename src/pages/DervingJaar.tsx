@@ -9,8 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { getWeeksInYear } from '@/lib/kpi-types';
-import { getDervingWeek } from '@/lib/derving-storage';
-import { getArticleWeekData } from '@/lib/article-storage';
+import { getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
 import { Search, AlertTriangle, Calendar, BarChart3, Euro, Percent, Package, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DervingHistoryGrid } from '@/components/DervingHistoryGrid';
@@ -51,16 +50,14 @@ export default function DervingJaar() {
         const dervData = getDervingWeek(year, w);
         if (!dervData) continue;
 
-        const artData = getArticleWeekData(year, w);
-        const artMap = artData ? new Map(artData.articles.map(a => [a.artikelNr, a])) : new Map();
+        const enriched = enrichDervingArticles(year, w, dervData.articles);
 
-        for (const art of dervData.articles) {
+        for (const art of enriched) {
           if (!map.has(art.artikelNr)) {
-            const matching = artMap.get(art.artikelNr);
             map.set(art.artikelNr, {
               artikelNr: art.artikelNr,
               omschrijving: art.omschrijving,
-              inhoud: matching?.inhoud || '',
+              inhoud: art.inhoud,
               displayTotal: 0,
               weeks: {}
             });
@@ -72,8 +69,8 @@ export default function DervingJaar() {
             euro: art.totaalDervingExclBtw,
             pct: art.dervingPercentage
           };
-          if (!entry.inhoud && artMap.has(art.artikelNr)) {
-            entry.inhoud = artMap.get(art.artikelNr)!.inhoud;
+          if (!entry.inhoud && art.inhoud) {
+            entry.inhoud = art.inhoud;
           }
         }
       }

@@ -117,35 +117,8 @@ export async function parseDervingPdf(file: File): Promise<WeekDervingData> {
 
 function parseBlock(items: PItem[], mainY: number): DervingArticleRow | null {
   const main = items.filter(i => Math.abs(i.y - mainY) < 4);
-  const cont = items.filter(i => Math.abs(i.y - mainY) >= 4);
-  const classificatie = main.find(i => Math.abs(i.x - 48) < 5)?.s || '';
   const artikelNr = main.find(i => i.x > 80 && i.x < 110 && /^\d{5,10}$/.test(i.s))?.s || '';
   if (!artikelNr) return null;
-
-  // Combine Brand (Merk) and Description, handling broken words
-  const textTokens = items
-    .filter(i => i.x >= 115 && i.x < 210)
-    .sort((a, b) => b.y - a.y || a.x - b.x);
-  
-  let omschrijving = '';
-  let lastX = 0;
-  let lastY = 0;
-  for (const t of textTokens) {
-    // If the gap is very small on the same line, don't add a space (merging broken words)
-    const gap = t.x - lastX;
-    const sameLine = Math.abs(t.y - lastY) < 3;
-    if (omschrijving.length > 0) {
-      if (sameLine && gap < 4) omschrijving += t.s;
-      else omschrijving += ' ' + t.s;
-    } else {
-      omschrijving = t.s;
-    }
-    lastX = t.x + t.w;
-    lastY = t.y;
-  }
-
-  const inkoopprijs = pNum(main.filter(i => i.x >= 210 && i.x < 240).sort((a, b) => a.x - b.x).map(i => i.s).join(''));
-  const verkoopprijs = pNum(main.filter(i => i.x >= 240 && i.x < 270).sort((a, b) => a.x - b.x).map(i => i.s).join(''));
 
   const nums = main.filter(i => i.x >= 270 && /^[\d,.\-%]+$/.test(i.s));
   const cols: Record<string, string> = {};
@@ -166,9 +139,7 @@ function parseBlock(items: PItem[], mainY: number): DervingArticleRow | null {
   if (totaalDervingExclBtw === 0 && dervingStuks === 0) return null;
 
   return {
-    classificatie, artikelNr, merk: '', omschrijving: omschrijving.trim(),
-    inhoud: '', // Wordt verrijkt bij laden
-    inkoopprijs, verkoopprijs, dagen,
+    artikelNr, dagen,
     dervingStuks, omzetStuks, dervingPercentage, totaalDervingExclBtw,
   };
 }
