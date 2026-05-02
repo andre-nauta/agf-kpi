@@ -278,7 +278,7 @@ export default function VerkoopStatistieken() {
         <div className="pt-8 border-t flex items-center justify-between">
           <div className="flex items-center gap-2">
             <TrendingUp className="h-4 w-4 text-primary" />
-            <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Jaaroverzichten & Heat-maps</h2>
+            <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground font-sans">Jaaroverzichten & Heat-maps</h2>
           </div>
           <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
             <SelectTrigger className="w-24 h-7 text-xs"><SelectValue /></SelectTrigger>
@@ -290,9 +290,9 @@ export default function VerkoopStatistieken() {
           <>
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
               <Card>
-                <CardHeader className="py-3"><CardTitle className="text-sm font-semibold flex items-center gap-2"><Package className="h-4 w-4" /> Stuks per week (Heat-map)</CardTitle></CardHeader>
+                <CardHeader className="py-3"><CardTitle className="text-sm font-semibold flex items-center gap-2 font-sans"><Package className="h-4 w-4" /> Stuks per week (Heat-map)</CardTitle></CardHeader>
                 <CardContent className="p-0 overflow-auto">
-                  <table className="w-full text-[10px] border-collapse">
+                  <table className="w-full text-[10px] border-collapse font-sans">
                     <thead>
                       <tr className="bg-muted/50 border-b">
                         <th className="px-2 py-1 text-left font-semibold">Wk</th>
@@ -305,11 +305,11 @@ export default function VerkoopStatistieken() {
                         <tr key={w.week} className="border-b">
                           <td className="px-2 py-1 font-medium">{w.week}</td>
                           {SALE_DAYS.map(d => (
-                            <td key={d} className="px-1 py-1 text-center font-mono tabular-nums" style={{ backgroundColor: getHeatColor(w.days[d].stuks, 'stuks', d) }}>
+                            <td key={d} className="px-1 py-1 text-center tabular-nums" style={{ backgroundColor: getHeatColor(w.days[d].stuks, 'stuks', d) }}>
                               {w.days[d].stuks > 0 ? Math.round(w.days[d].stuks) : '-'}
                             </td>
                           ))}
-                          <td className="px-1 py-1 text-center font-mono font-bold tabular-nums" style={{ backgroundColor: getHeatColor(w.totalStuks, 'stuks', 'total') }}>{Math.round(w.totalStuks)}</td>
+                          <td className="px-1 py-1 text-center font-bold tabular-nums" style={{ backgroundColor: getHeatColor(w.totalStuks, 'stuks', 'total') }}>{Math.round(w.totalStuks)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -318,9 +318,9 @@ export default function VerkoopStatistieken() {
               </Card>
 
               <Card>
-                <CardHeader className="py-3"><CardTitle className="text-sm font-semibold flex items-center gap-2"><Weight className="h-4 w-4" /> Gewicht per week (Heat-map)</CardTitle></CardHeader>
+                <CardHeader className="py-3"><CardTitle className="text-sm font-semibold flex items-center gap-2 font-sans"><Weight className="h-4 w-4" /> Gewicht per week (Heat-map)</CardTitle></CardHeader>
                 <CardContent className="p-0 overflow-auto">
-                  <table className="w-full text-[10px] border-collapse">
+                  <table className="w-full text-[10px] border-collapse font-sans">
                     <thead>
                       <tr className="bg-muted/50 border-b">
                         <th className="px-2 py-1 text-left font-semibold">Wk</th>
@@ -333,11 +333,11 @@ export default function VerkoopStatistieken() {
                         <tr key={w.week} className="border-b">
                           <td className="px-2 py-1 font-medium">{w.week}</td>
                           {SALE_DAYS.map(d => (
-                            <td key={d} className="px-1 py-1 text-center font-mono tabular-nums" style={{ backgroundColor: getHeatColor(w.days[d].gewicht, 'gewicht', d) }}>
+                            <td key={d} className="px-1 py-1 text-center tabular-nums" style={{ backgroundColor: getHeatColor(w.days[d].gewicht, 'gewicht', d) }}>
                               {w.days[d].gewicht > 0 ? w.days[d].gewicht.toFixed(1) : '-'}
                             </td>
                           ))}
-                          <td className="px-1 py-1 text-center font-mono font-bold tabular-nums" style={{ backgroundColor: getHeatColor(w.totalGewicht, 'gewicht', 'total') }}>{w.totalGewicht.toFixed(1)}</td>
+                          <td className="px-1 py-1 text-center font-bold tabular-nums" style={{ backgroundColor: getHeatColor(w.totalGewicht, 'gewicht', 'total') }}>{w.totalGewicht.toFixed(1)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -347,9 +347,9 @@ export default function VerkoopStatistieken() {
             </div>
 
             <Card>
-              <CardHeader className="py-3"><CardTitle className="text-sm font-semibold flex items-center gap-2"><Users className="h-4 w-4" /> Gemiddelde aankoop per klant</CardTitle></CardHeader>
+              <CardHeader className="py-3"><CardTitle className="text-sm font-semibold flex items-center gap-2 font-sans"><Users className="h-4 w-4" /> Gemiddelde aankoop per klant</CardTitle></CardHeader>
               <CardContent className="p-0 overflow-auto">
-                <table className="w-full text-[10px] border-collapse">
+                <table className="w-full text-[10px] border-collapse font-sans">
                   <thead>
                     <tr className="bg-muted/50 border-b">
                       <th className="px-2 py-1 text-left font-semibold" rowSpan={2}>Wk</th>
@@ -369,13 +369,13 @@ export default function VerkoopStatistieken() {
                           const k = w.days[d].klanten;
                           return (
                             <React.Fragment key={d}>
-                              <td className="px-1 py-1 text-center font-mono tabular-nums border-l">{k > 0 ? (w.days[d].stuks / k).toFixed(2) : '-'}</td>
-                              <td className="px-1 py-1 text-center font-mono tabular-nums text-muted-foreground">{k > 0 ? (w.days[d].gewicht / k).toFixed(2) : '-'}</td>
+                              <td className="px-1 py-1 text-center tabular-nums border-l">{k > 0 ? (w.days[d].stuks / k).toFixed(2) : '-'}</td>
+                              <td className="px-1 py-1 text-center tabular-nums text-muted-foreground">{k > 0 ? (w.days[d].gewicht / k).toFixed(2) : '-'}</td>
                             </React.Fragment>
                           );
                         })}
-                        <td className="px-1 py-1 text-center font-mono font-bold tabular-nums border-l">{w.totalKlanten > 0 ? (w.totalStuks / w.totalKlanten).toFixed(2) : '-'}</td>
-                        <td className="px-1 py-1 text-center font-mono font-bold tabular-nums text-muted-foreground">{w.totalKlanten > 0 ? (w.totalGewicht / w.totalKlanten).toFixed(2) : '-'}</td>
+                        <td className="px-1 py-1 text-center font-bold tabular-nums border-l">{w.totalKlanten > 0 ? (w.totalStuks / w.totalKlanten).toFixed(2) : '-'}</td>
+                        <td className="px-1 py-1 text-center font-bold tabular-nums text-muted-foreground">{w.totalKlanten > 0 ? (w.totalGewicht / w.totalKlanten).toFixed(2) : '-'}</td>
                       </tr>
                     ))}
                   </tbody>
