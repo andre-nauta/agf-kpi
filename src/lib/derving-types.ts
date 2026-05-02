@@ -7,13 +7,7 @@ export const DERV_DAY_LABELS: Record<DervDay, string> = {
 };
 
 export interface DervingArticleRow {
-  classificatie: string;
   artikelNr: string;
-  merk: string;
-  omschrijving: string;
-  inhoud: string;             // Nieuw: toegevoegd voor consistentie
-  inkoopprijs: number;
-  verkoopprijs: number;
   dagen: Record<DervDay, number>; 
   dervingStuks: number;       
   omzetStuks: number;         
