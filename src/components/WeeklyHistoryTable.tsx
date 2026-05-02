@@ -48,15 +48,15 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
         <div className="overflow-x-auto">
           <table className="w-full text-[10px] border-collapse">
             <thead>
-              <tr className="bg-muted/50 border-b">
-                <th className="px-2 py-1 text-left font-semibold border-r">Week</th>
-                <th className="px-2 py-1 text-right font-bold border-r">Totaal</th>
-                <th className="px-2 py-1 text-right font-semibold border-r">Prijs</th>
-                <th className="px-2 py-1 text-right font-semibold border-r">Gem. prijs</th>
+              <tr className="bg-muted/50">
+                <th className="px-1 py-1 text-left font-semibold border-b border-r">Week</th>
+                <th className="px-1 py-1 text-right font-bold border-b border-l border-r">Totaal</th>
+                <th className="px-1 py-1 text-right font-semibold border-b border-l border-r whitespace-nowrap">Gem. prijs</th>
+                <th className="px-1 py-1 text-right font-semibold border-b border-l border-r">Prijs</th>
                 {SALE_DAYS.map(day => (
-                  <th key={day} className="px-2 py-1 text-right font-semibold border-r">{SALE_DAY_LABELS[day]}</th>
+                  <th key={day} className="px-1 py-1 text-right font-semibold border-b border-l border-r">{SALE_DAY_LABELS[day]}</th>
                 ))}
-                <th className="px-2 py-1 text-right font-semibold">Omzet</th>
+                <th className="px-1 py-1 text-right font-semibold border-b border-l">Omzet</th>
               </tr>
             </thead>
             <tbody>
@@ -66,22 +66,32 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
                 const weekLabel = `${year.toString().slice(-2)}-${week.toString().padStart(2, '0')}`;
 
                 return (
-                  <tr key={`${year}-${week}`} className="border-b hover:bg-muted/30">
-                    <td className="px-2 py-1 font-mono text-muted-foreground border-r">{weekLabel}</td>
-                    <td className="px-2 py-1 text-right font-bold tabular-nums border-r">{fmtNum(row.totaalAantal, isWeighed)}</td>
-                    <td className="px-2 py-1 text-right tabular-nums text-muted-foreground border-r">{fmtEuro(row.prijs)}</td>
+                  <tr 
+                    key={`${year}-${week}`} 
+                    className={cn(
+                      "border-b hover:bg-muted/30 cursor-pointer",
+                      isActie ? "bg-red-50 dark:bg-red-950/30" : ""
+                    )}
+                  >
+                    <td className="px-1 py-0.5 text-muted-foreground border-r align-top">{weekLabel}</td>
+                    <td className="px-1 py-0.5 text-right tabular-nums border-l border-r align-top font-bold">
+                      {fmtNum(row.totaalAantal, isWeighed)}
+                    </td>
                     <td className={cn(
-                      "px-2 py-1 text-right tabular-nums border-r",
-                      isActie ? "text-destructive font-bold" : "text-muted-foreground"
+                      "px-1 py-0.5 text-right tabular-nums border-l border-r align-top",
+                      isActie ? "text-red-600 font-medium" : "text-muted-foreground"
                     )}>
                       {gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}
                     </td>
+                    <td className="px-1 py-0.5 text-right tabular-nums text-muted-foreground border-l border-r align-top">
+                      {fmtEuro(row.prijs)}
+                    </td>
                     {SALE_DAYS.map(day => (
-                      <td key={day} className="px-2 py-1 text-right tabular-nums border-r">
+                      <td key={day} className="px-1 py-0.5 text-right tabular-nums border-l border-r align-top">
                         {fmtNum(row.dagen[day]?.aantal || 0, isWeighed)}
                       </td>
                     ))}
-                    <td className="px-2 py-1 text-right tabular-nums font-medium">
+                    <td className="px-1 py-0.5 text-right tabular-nums font-medium border-l align-top">
                       {fmtEuro(row.totaalOmzet)}
                     </td>
                   </tr>
