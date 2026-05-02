@@ -9,11 +9,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { getWeeksInYear } from '@/lib/kpi-types';
 import { getArticleWeekData } from '@/lib/article-storage';
-import { Search, Package, Calendar, BarChart3, TrendingUp } from 'lucide-react';
+import { Search, Package, Calendar, BarChart3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
-import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart, LabelList, Legend } from 'recharts';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart, LabelList } from 'recharts';
 import { LoadingScreen } from '@/components/LoadingScreen';
 
 interface AggregatedArticle {
@@ -74,12 +74,21 @@ export default function ArtikelenJaar() {
   }, [year, weeksInYear]);
 
   const filteredArticles = useMemo(() => {
-    if (!searchTerm) return articleData;
-    const term = searchTerm.toLowerCase();
-    return articleData.filter(a => 
-      a.omschrijving.toLowerCase().includes(term) || 
-      a.artikelNr.toLowerCase().includes(term)
-    );
+    let result = articleData;
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase();
+      result = result.filter(a => 
+        a.omschrijving.toLowerCase().includes(term) || 
+        a.artikelNr.toLowerCase().includes(term)
+      );
+    }
+    return result.map(art => {
+      const weekEntries = Object.values(art.weeks).filter(w => w.aantal > 0);
+      const totalYear = weekEntries.reduce((sum, w) => sum + w.aantal, 0);
+      const activeWeeks = weekEntries.length;
+      const avgWeek = activeWeeks > 0 ? totalYear / activeWeeks : 0;
+      return { ...art, totalYear, activeWeeks, avgWeek };
+    });
   }, [articleData, searchTerm]);
 
   const selectedArticle = useMemo(() => {
@@ -119,7 +128,7 @@ export default function ArtikelenJaar() {
         </div>
       </header>
 
-      <main className="max-w-[100vw] overflow-x-hidden p-4 space-y-4">
+      <main className="max-w-[100vw] overflow-x-hidden p-3 space-y-3">
         {selectedArticle && (
           <WeeklyHistoryGrid 
             article={selectedArticle} 
@@ -131,100 +140,47 @@ export default function ArtikelenJaar() {
 
         {selectedArticle && chartData.length > 0 && (
           <Card className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-            <CardHeader className="py-3 px-4 flex flex-row items-center justify-between">
-              <CardTitle className="text-sm font-semibold flex items-center gap-2">
+            <CardHeader className="py-2 px-3 flex flex-row items-center justify-between">
+              <CardTitle className="text-xs font-semibold flex items-center gap-2">
                 <BarChart3 className="h-4 w-4 text-primary" />
                 Trends: {selectedArticle.omschrijving}
               </CardTitle>
-              <div className="flex items-center gap-4 text-[10px] text-muted-foreground">
-                <div className="flex items-center gap-1">
-                  <div className="w-2 h-2 bg-primary rounded-full"></div> Verkoop
-                </div>
-                <div className="flex items-center gap-1">
-                  <div className="w-2 h-0.5 bg-accent"></div> Gem. Prijs
-                </div>
-              </div>
             </CardHeader>
-            <CardContent>
-              <ChartContainer config={chartConfig} className="h-[350px] w-full">
-                <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 10, bottom: 20 }}>
+            <CardContent className="p-3">
+              <ChartContainer config={chartConfig} className="h-[250px] w-full">
+                <ComposedChart data={chartData} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
                   <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
-                  
-                  {/* Linker Y-as: Volume */}
-                  <YAxis 
-                    yAxisId="left"
-                    tick={{ fontSize: 10 }} 
-                    tickLine={false} 
-                    axisLine={false} 
-                    tickFormatter={(v) => selectedArticle.isWeighed ? `${v}` : `${Math.round(v)}`}
-                  />
-                  
-                  {/* Rechter Y-as: Prijs */}
-                  <YAxis 
-                    yAxisId="right"
-                    orientation="right"
-                    tick={{ fontSize: 10, fill: 'hsl(var(--accent))' }} 
-                    tickLine={false} 
-                    axisLine={false} 
-                    tickFormatter={(v) => `€${v.toFixed(2)}`}
-                  />
-
-                  <ChartTooltip 
-                    content={<ChartTooltipContent 
-                      formatter={(value, name) => {
-                        if (name === 'avgPrice') return `€${Number(value).toFixed(2)}`;
-                        return fmtNum(Number(value), selectedArticle.isWeighed);
-                      }} 
-                    />} 
-                  />
-                  
-                  <Bar yAxisId="left" dataKey="aantal" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} opacity={0.8}>
-                    <LabelList 
-                      dataKey="aantal" 
-                      position="insideBottom" 
-                      offset={10} 
-                      style={{ fontSize: '9px', fontWeight: 'bold', fill: 'white' }}
-                      formatter={(v) => fmtNum(Number(v), selectedArticle.isWeighed)}
-                    />
-                  </Bar>
-                  
-                  <Line 
-                    yAxisId="right"
-                    type="monotone" 
-                    dataKey="avgPrice" 
-                    stroke="hsl(var(--accent))" 
-                    strokeWidth={2} 
-                    dot={{ r: 3, fill: 'hsl(var(--accent))', strokeWidth: 0 }} 
-                    activeDot={{ r: 5 }}
-                    name="avgPrice"
-                    connectNulls
-                  />
+                  <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
+                  <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} tickFormatter={(v) => `€${v.toFixed(2)}`} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Bar yAxisId="left" dataKey="aantal" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} opacity={0.8} />
+                  <Line yAxisId="right" type="monotone" dataKey="avgPrice" stroke="hsl(var(--accent))" strokeWidth={2} dot={{ r: 3 }} connectNulls />
                 </ComposedChart>
               </ChartContainer>
             </CardContent>
           </Card>
         )}
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Package className="h-5 w-5 text-primary" />
-            <h1 className="text-lg font-semibold">Artikelen Jaaroverzicht</h1>
+            <Package className="h-4 w-4 text-primary" />
+            <h1 className="text-sm font-semibold">Artikelen Jaaroverzicht</h1>
           </div>
           
-          <div className="flex items-center gap-3">
-            <div className="relative w-full md:w-64">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <div className="flex items-center gap-2">
+            <div className="relative w-full md:w-56">
+              <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
-                placeholder="Zoek artikel of nummer..."
-                className="pl-9 h-9 text-xs"
+                placeholder="Zoek artikel..."
+                className="pl-8 h-7 text-[10px]"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
             <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
-              <SelectTrigger className="w-28 h-9 text-xs">
-                <Calendar className="h-3.5 w-3.5 mr-2" />
+              <SelectTrigger className="w-24 h-7 text-[10px]">
+                <Calendar className="h-3 w-3 mr-1.5" />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -237,24 +193,28 @@ export default function ArtikelenJaar() {
         </div>
 
         <Card>
-          <CardHeader className="py-3 px-4">
-            <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              Jaaroverzicht {year} · {filteredArticles.length} Artikelen
-            </CardTitle>
-          </CardHeader>
           <CardContent className="p-0">
-            <div className="overflow-auto max-h-[75vh] border rounded-md">
+            <div className="overflow-auto max-h-[78vh] border rounded-md">
               <table className="w-full text-[10px] border-separate border-spacing-0">
                 <thead>
-                  <tr className="bg-muted">
-                    <th className="sticky top-0 left-0 z-50 bg-muted border-b border-r px-2 py-2 text-left font-bold w-[60px] min-w-[60px]">
+                  <tr className="bg-muted/50">
+                    <th className="sticky top-0 left-0 z-50 bg-card border-b border-r px-1.5 py-1 text-left font-semibold w-[60px]">
                       Nr.
                     </th>
-                    <th className="sticky top-0 left-[60px] z-50 bg-muted border-b border-r px-2 py-2 text-left font-bold min-w-[180px]">
+                    <th className="sticky top-0 left-[60px] z-50 bg-card border-b border-r px-1.5 py-1 text-left font-semibold min-w-[160px]">
                       Product
                     </th>
+                    <th className="sticky top-0 left-[220px] z-50 bg-card border-b border-r px-1 py-1 text-center font-bold min-w-[50px]">
+                      Totaal
+                    </th>
+                    <th className="sticky top-0 left-[270px] z-50 bg-card border-b border-r px-1 py-1 text-center font-semibold min-w-[35px]">
+                      Wkn
+                    </th>
+                    <th className="sticky top-0 left-[305px] z-50 bg-card border-b border-r px-1 py-1 text-center font-semibold min-w-[45px]">
+                      Gem.
+                    </th>
                     {Array.from({ length: weeksInYear }, (_, i) => (
-                      <th key={i + 1} className="sticky top-0 z-40 bg-muted border-b border-r px-1 py-2 text-center font-bold min-w-[45px] tabular-nums">
+                      <th key={i + 1} className="sticky top-0 z-40 bg-card border-b border-r px-0.5 py-1 text-center font-semibold min-w-[42px] tabular-nums">
                         W{i + 1}
                       </th>
                     ))}
@@ -265,27 +225,36 @@ export default function ArtikelenJaar() {
                     <tr 
                       key={art.artikelNr} 
                       className={cn(
-                        "hover:bg-muted/30 cursor-pointer transition-colors",
-                        selectedArticleNr === art.artikelNr && "bg-primary/5 ring-1 ring-primary/30 ring-inset"
+                        "hover:bg-muted/30 cursor-pointer transition-colors border-b",
+                        selectedArticleNr === art.artikelNr && "bg-primary/5 ring-1 ring-primary/20 ring-inset"
                       )}
                       onClick={() => setSelectedArticleNr(art.artikelNr === selectedArticleNr ? null : art.artikelNr)}
                     >
-                      <td className="sticky left-0 z-30 bg-card border-b border-r px-2 py-2 font-mono text-[9px] text-muted-foreground whitespace-nowrap">
+                      <td className="sticky left-0 z-30 bg-card border-b border-r px-1.5 py-0.5 font-normal text-muted-foreground whitespace-nowrap">
                         {art.artikelNr}
                       </td>
-                      <td className="sticky left-[60px] z-30 bg-card border-b border-r px-2 py-2 font-medium min-w-[180px] text-[11px] leading-tight">
-                        <div>
+                      <td className="sticky left-[60px] z-30 bg-card border-b border-r px-1.5 py-0.5 font-medium min-w-[160px] leading-tight">
+                        <div className="flex flex-col">
                           <span>{art.omschrijving}</span>
-                          <span className="text-[9px] text-muted-foreground ml-1 font-normal">{art.inhoud}</span>
+                          <span className="text-[8px] text-muted-foreground font-normal">{art.inhoud}</span>
                         </div>
+                      </td>
+                      <td className="sticky left-[220px] z-30 bg-card border-b border-r px-1 py-0.5 font-bold text-center tabular-nums">
+                        {fmtNum(art.totalYear, art.isWeighed)}
+                      </td>
+                      <td className="sticky left-[270px] z-30 bg-card border-b border-r px-1 py-0.5 text-center tabular-nums text-muted-foreground">
+                        {art.activeWeeks > 0 ? art.activeWeeks : '-'}
+                      </td>
+                      <td className="sticky left-[305px] z-30 bg-card border-b border-r px-1 py-0.5 text-center tabular-nums font-medium text-primary">
+                        {fmtNum(art.avgWeek, art.isWeighed)}
                       </td>
                       {Array.from({ length: weeksInYear }, (_, i) => {
                         const w = i + 1;
                         const val = art.weeks[w]?.aantal;
                         return (
                           <td key={w} className={cn(
-                            "text-center px-1 py-2 border-b border-r tabular-nums min-w-[45px]",
-                            val ? "font-semibold text-foreground" : "text-muted-foreground/30 font-normal"
+                            "text-center px-0.5 py-1 border-b border-r tabular-nums min-w-[42px]",
+                            val > 0 ? "font-semibold text-foreground" : "text-muted-foreground/20 font-normal"
                           )}>
                             {fmtNum(val, art.isWeighed)}
                           </td>
