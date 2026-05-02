@@ -4,9 +4,9 @@ import { LogoBanner } from '@/components/LogoBanner';
 import { AppMenu } from '@/components/AppMenu';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts';
-import { BarChart3, Package, Weight, TrendingUp, TrendingDown, Users, ShoppingCart } from 'lucide-react';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts';
+import { BarChart3, Package, Weight, TrendingUp, TrendingDown, Users } from 'lucide-react';
 import { getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
 import { getWeekData } from '@/lib/kpi-storage';
 import { WeekArticleData, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
@@ -137,7 +137,6 @@ export default function VerkoopStatistieken() {
     });
   }, [weekData, compareData]);
 
-  // Year analysis logic for tables
   const yearWeeksData = useMemo(() => {
     const weeks = getAvailableArticleWeeks().filter(w => w.year === year);
     return weeks.map(w => {
@@ -191,6 +190,13 @@ export default function VerkoopStatistieken() {
     return '';
   };
 
+  const chartConfig = {
+    stuks: { label: "Stuks", color: CHART_COLORS.primary },
+    gewicht: { label: "Gewicht", color: CHART_COLORS.secondary },
+    compareStuks: { label: "Vorig (Stuks)", color: CHART_COLORS.muted },
+    compareGewicht: { label: "Vorig (Gewicht)", color: CHART_COLORS.muted },
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
@@ -231,32 +237,36 @@ export default function VerkoopStatistieken() {
               <Card>
                 <CardHeader className="py-3"><CardTitle className="text-sm font-semibold">Stuks per dag</CardTitle></CardHeader>
                 <CardContent className="h-64">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={dayChartData}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="name" fontSize={10} />
-                      <YAxis fontSize={10} />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Bar dataKey="stuks" fill={CHART_COLORS.primary} name="Huidig" radius={[4, 4, 0, 0]} />
-                      {compareData && <Bar dataKey="compareStuks" fill={CHART_COLORS.muted} name="Vorig" radius={[4, 4, 0, 0]} />}
-                    </BarChart>
-                  </ResponsiveContainer>
+                  <ChartContainer config={chartConfig} className="h-full w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={dayChartData}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                        <XAxis dataKey="name" fontSize={10} />
+                        <YAxis fontSize={10} />
+                        <ChartTooltip content={<ChartTooltipContent />} />
+                        <Bar dataKey="stuks" fill="var(--color-stuks)" name="Huidig" radius={[4, 4, 0, 0]} />
+                        {compareData && <Bar dataKey="compareStuks" fill="var(--color-compareStuks)" name="Vorig" radius={[4, 4, 0, 0]} />}
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </ChartContainer>
                 </CardContent>
               </Card>
 
               <Card>
                 <CardHeader className="py-3"><CardTitle className="text-sm font-semibold">Gewicht per dag</CardTitle></CardHeader>
                 <CardContent className="h-64">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={dayChartData}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="name" fontSize={10} />
-                      <YAxis fontSize={10} />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Bar dataKey="gewicht" fill={CHART_COLORS.secondary} name="Huidig" radius={[4, 4, 0, 0]} />
-                      {compareData && <Bar dataKey="compareGewicht" fill={CHART_COLORS.muted} name="Vorig" radius={[4, 4, 0, 0]} />}
-                    </BarChart>
-                  </ResponsiveContainer>
+                  <ChartContainer config={chartConfig} className="h-full w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={dayChartData}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                        <XAxis dataKey="name" fontSize={10} />
+                        <YAxis fontSize={10} />
+                        <ChartTooltip content={<ChartTooltipContent />} />
+                        <Bar dataKey="gewicht" fill="var(--color-gewicht)" name="Huidig" radius={[4, 4, 0, 0]} />
+                        {compareData && <Bar dataKey="compareGewicht" fill="var(--color-compareGewicht)" name="Vorig" radius={[4, 4, 0, 0]} />}
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </ChartContainer>
                 </CardContent>
               </Card>
             </div>
