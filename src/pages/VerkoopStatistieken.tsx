@@ -6,9 +6,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts';
-import { BarChart3, Package, Weight, TrendingUp, Trophy, Flame } from 'lucide-react';
+import { BarChart3, Package, Weight, TrendingUp, Trophy, Users, ShoppingCart } from 'lucide-react';
 import { getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
+import { getWeekData } from '@/lib/kpi-storage';
+import { weekTotals } from '@/lib/kpi-types';
 import { WeekArticleData, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
+import { cn } from '@/lib/utils';
 
 const DAY_FULL_LABELS: Record<SaleDay, string> = {
   maandag: 'Maandag',
@@ -29,83 +32,9 @@ const CHART_COLORS = {
   warning: '#f59e0b',      // amber-500 (voor acties)
 };
 
-function aggregateByDay(data: WeekArticleData | null) {
-  const result: { day: string; dayLabel: string; stuks: number; gewicht: number }[] = [];
-  if (!data) return result;
-  
-  for (const day of SALE_DAYS) {
-    let stuks = 0;
-    let gewicht = 0;
-    for (const article of data.articles) {
-      const val = article.dagen[day]?.aantal ?? 0;
-      if (article.isWeighed) {
-        gewicht += val;
-      } else {
-        stuks += val;
-      }
-    }
-    result.push({
-      day,
-      dayLabel: DAY_FULL_LABELS[day],
-      stuks: Math.round(stuks),
-      gewicht: parseFloat(gewicht.toFixed(1)),
-    });
-  }
-  return result;
-}
-
-function getTop10Articles(data: WeekArticleData | null, type: 'stuks' | 'gewicht') {
-  if (!data) return [];
-  
-  const filtered = data.articles.filter(a => type === 'gewicht' ? a.isWeighed : !a.isWeighed);
-  const sorted = [...filtered].sort((a, b) => b.totaalAantal - a.totaalAantal);
-  
-  return sorted.slice(0, 10).map(a => ({
-    name: a.omschrijving.length > 20 ? a.omschrijving.substring(0, 20) + '...' : a.omschrijving,
-    fullName: a.omschrijving,
-    value: type === 'gewicht' ? parseFloat(a.totaalAantal.toFixed(1)) : Math.round(a.totaalAantal),
-    artikelNr: a.artikelNr,
-  }));
-}
-
-function getWeekOverWeekData(weeks: { year: number; week: number }[], type: 'stuks' | 'gewicht') {
-  const result: { week: string; weekNum: number; value: number; actieValue: number }[] = [];
-  
-  // Filter for weeks from 2026 onwards
-  const relevantWeeks = weeks.filter(w => w.year >= 2026);
-  
-  for (const w of relevantWeeks) {
-    const data = getArticleWeekData(w.year, w.week);
-    if (!data) continue;
-    
-    let total = 0;
-    let actieTotal = 0;
-    for (const article of data.articles) {
-      const isTargetType = (type === 'gewicht' && article.isWeighed) || (type === 'stuks' && !article.isWeighed);
-      if (isTargetType) {
-        total += article.totaalAantal;
-        
-        // Actie logic (consistent met Verkoop.tsx)
-        const gemPrijs = article.totaalAantal > 0 ? article.totaalOmzet / article.totaalAantal : 0;
-        const isActie = gemPrijs > 0 && article.prijs > 0 && (article.prijs - gemPrijs) > 0.20;
-        if (isActie) {
-          actieTotal += article.totaalAantal;
-        }
-      }
-    }
-    
-    result.push({
-      week: `W${w.week}`,
-      weekNum: w.week,
-      value: type === 'gewicht' ? parseFloat(total.toFixed(1)) : Math.round(total),
-      actieValue: type === 'gewicht' ? parseFloat(actieTotal.toFixed(1)) : Math.round(actieTotal),
-    });
-  }
-  
-  return result;
-}
-
 export default function VerkoopStatistieken() {
+  const now = new Date();
+  const [year, setYear] = useState(now.getFullYear());
   const [selectedWeek, setSelectedWeek] = useState<string>('');
   const [compareWeek, setCompareWeek] = useState<string>('');
   const [weekData, setWeekData] = useState<WeekArticleData | null>(null);
@@ -140,50 +69,84 @@ export default function VerkoopStatistieken() {
     setCompareData(getArticleWeekData(parseInt(yearStr), parseInt(weekStr)));
   };
 
-  const dailyData = useMemo(() => aggregateByDay(weekData), [weekData]);
-  const compareDailyData = useMemo(() => aggregateByDay(compareData), [compareData]);
-  
-  const combinedDailyData = useMemo(() => {
-    if (!compareData) return dailyData;
-    return dailyData.map((d, i) => ({
-      ...d,
-      stuks_compare: compareDailyData[i]?.stuks ?? 0,
-      gewicht_compare: compareDailyData[i]?.gewicht ?? 0,
-    }));
-  }, [dailyData, compareDailyData, compareData]);
+  const yearWeeksData = useMemo(() => {
+    const weeks = getAvailableArticleWeeks().filter(w => w.year === year);
+    return weeks.map(w => {
+      const art = getArticleWeekData(w.year, w.week);
+      const kpi = getWeekData(w.year, w.week);
+      
+      const dayData: Record<string, { stuks: number, gewicht: number, klanten: number }> = {};
+      let totalStuks = 0;
+      let totalGewicht = 0;
+      let totalKlanten = 0;
 
-  const top10Stuks = useMemo(() => getTop10Articles(weekData, 'stuks'), [weekData]);
-  const top10Gewicht = useMemo(() => getTop10Articles(weekData, 'gewicht'), [weekData]);
-  
-  const weekOverWeekStuks = useMemo(() => getWeekOverWeekData(getAvailableArticleWeeks(), 'stuks'), [availableWeeks]);
-  const weekOverWeekGewicht = useMemo(() => getWeekOverWeekData(getAvailableArticleWeeks(), 'gewicht'), [availableWeeks]);
+      for (const day of SALE_DAYS) {
+        let s = 0, g = 0;
+        if (art) {
+          for (const a of art.articles) {
+            const val = a.dagen[day]?.aantal ?? 0;
+            if (a.isWeighed) g += val; else s += val;
+          }
+        }
+        const k = kpi.days[day]?.klanten ?? 0;
+        dayData[day] = { stuks: s, gewicht: g, klanten: k };
+        totalStuks += s;
+        totalGewicht += g;
+        totalKlanten += k;
+      }
 
-  const chartConfigStuks = {
-    stuks: { label: 'Stuks', color: CHART_COLORS.primary },
-    stuks_compare: { label: 'Vergelijk', color: CHART_COLORS.muted },
+      return {
+        week: w.week,
+        days: dayData,
+        totalStuks,
+        totalGewicht,
+        totalKlanten
+      };
+    }).sort((a, b) => a.week - b.week);
+  }, [year, availableWeeks]);
+
+  const stats = useMemo(() => {
+    const res: Record<string, { stuks: any, gewicht: any }> = {};
+    const keys = [...SALE_DAYS, 'total'];
+
+    for (const key of keys) {
+      const stuksValues = yearWeeksData.map(w => key === 'total' ? w.totalStuks : w.days[key].stuks).filter(v => v > 0);
+      const gewichtValues = yearWeeksData.map(w => key === 'total' ? w.totalGewicht : w.days[key].gewicht).filter(v => v > 0);
+      
+      res[key] = {
+        stuks: stuksValues.length > 0 ? {
+          min: Math.min(...stuksValues),
+          max: Math.max(...stuksValues),
+          avg: stuksValues.reduce((a, b) => a + b, 0) / stuksValues.length
+        } : { min: 0, max: 0, avg: 0 },
+        gewicht: gewichtValues.length > 0 ? {
+          min: Math.min(...gewichtValues),
+          max: Math.max(...gewichtValues),
+          avg: gewichtValues.reduce((a, b) => a + b, 0) / gewichtValues.length
+        } : { min: 0, max: 0, avg: 0 }
+      };
+    }
+    return res;
+  }, [yearWeeksData]);
+
+  const getHeatColor = (val: number, type: 'stuks' | 'gewicht', key: string) => {
+    if (val <= 0) return '';
+    const s = stats[key]?.[type];
+    if (!s || s.avg === 0) return '';
+
+    if (val < s.avg) {
+      const range = s.avg - s.min;
+      const intensity = range > 0 ? (s.avg - val) / range : 0;
+      const gb = Math.round(255 - 135 * intensity);
+      return `rgb(255, ${gb}, ${gb})`;
+    } else if (val > s.avg) {
+      const range = s.max - s.avg;
+      const intensity = range > 0 ? (val - s.avg) / range : 0;
+      const rb = Math.round(255 - 135 * intensity);
+      return `rgb(${rb}, 255, ${rb})`;
+    }
+    return '';
   };
-
-  const chartConfigGewicht = {
-    gewicht: { label: 'Gewicht (kg)', color: CHART_COLORS.accent },
-    gewicht_compare: { label: 'Vergelijk', color: CHART_COLORS.muted },
-  };
-
-  const chartConfigLineStuks = {
-    value: { label: 'Totaal', color: CHART_COLORS.primary },
-    actieValue: { label: 'Actie', color: CHART_COLORS.warning },
-  };
-
-  const chartConfigLineGewicht = {
-    value: { label: 'Totaal', color: CHART_COLORS.accent },
-    actieValue: { label: 'Actie', color: CHART_COLORS.warning },
-  };
-
-  const chartConfigTop10 = {
-    value: { label: 'Aantal', color: CHART_COLORS.primary },
-  };
-
-  const hasData = weekData !== null;
-  const hasCompare = compareData !== null;
 
   return (
     <div className="min-h-screen bg-background">
@@ -195,234 +158,166 @@ export default function VerkoopStatistieken() {
         </div>
       </header>
 
-      <main className="max-w-[1400px] mx-auto p-4 space-y-4">
-        <div className="flex flex-wrap items-center gap-3">
+      <main className="max-w-[1400px] mx-auto p-4 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <BarChart3 className="h-5 w-5 text-primary" />
             <h1 className="text-lg font-semibold">Verkoop Statistieken</h1>
           </div>
           
-          {availableWeeks.length > 0 && (
-            <Select value={selectedWeek} onValueChange={handleSelectWeek}>
-              <SelectTrigger className="w-36 h-8 text-sm">
-                <SelectValue placeholder="Kies week" />
-              </SelectTrigger>
-              <SelectContent>
-                {availableWeeks.map(w => {
-                  const key = `${w.year}-W${String(w.week).padStart(2, '0')}`;
-                  return <SelectItem key={key} value={key}>{w.year} Week {w.week}</SelectItem>;
-                })}
-              </SelectContent>
-            </Select>
-          )}
-          
-          {availableWeeks.length > 1 && selectedWeek && (
-            <Select value={compareWeek || 'none'} onValueChange={handleSelectCompare}>
-              <SelectTrigger className="w-44 h-8 text-sm">
-                <SelectValue placeholder="Vergelijk met..." />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Geen vergelijking</SelectItem>
-                {availableWeeks
-                  .filter(w => `${w.year}-W${String(w.week).padStart(2, '0')}` !== selectedWeek)
-                  .map(w => {
-                    const key = `${w.year}-W${String(w.week).padStart(2, '0')}`;
-                    return <SelectItem key={key} value={key}>{w.year} Week {w.week}</SelectItem>;
-                  })}
-              </SelectContent>
-            </Select>
-          )}
+          <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
+            <SelectTrigger className="w-24 h-8 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[year - 1, year, year + 1].map(y => (
+                <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
-        {!hasData && (
+        {yearWeeksData.length === 0 ? (
           <Card className="border-dashed">
-            <CardContent className="py-12 text-center">
-              <BarChart3 className="h-10 w-10 mx-auto mb-4 text-muted-foreground" />
-              <p className="text-sm text-muted-foreground">
-                Geen verkoopdata beschikbaar. Upload eerst een PDF via de &quot;Verkoop per artikel&quot; pagina.
-              </p>
+            <CardContent className="py-12 text-center text-muted-foreground">
+              Geen data beschikbaar voor {year}.
             </CardContent>
           </Card>
-        )}
-
-        {hasData && (
+        ) : (
           <>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* Heat-map Tables */}
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
               <Card>
-                <CardHeader className="py-3 pb-2">
+                <CardHeader className="py-3">
                   <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                    <Package className="h-4 w-4 text-primary" />
-                    Stuks per Dag
+                    <Package className="h-4 w-4 text-primary" /> Verkoop Stuks (Heat-map)
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <ChartContainer config={chartConfigStuks} className="h-[280px] w-full">
-                    <BarChart data={combinedDailyData} margin={{ top: 10, right: 10, bottom: 20, left: 10 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="dayLabel" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-                      <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={45} />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      {hasCompare && (
-                        <Bar dataKey="stuks_compare" fill={CHART_COLORS.muted} radius={[4, 4, 0, 0]} name="Vergelijk" />
-                      )}
-                      <Bar dataKey="stuks" fill={CHART_COLORS.primary} radius={[4, 4, 0, 0]} name="Stuks" />
-                    </BarChart>
-                  </ChartContainer>
+                <CardContent className="p-0 overflow-auto">
+                  <table className="w-full text-[10px] border-collapse">
+                    <thead>
+                      <tr className="bg-muted/50 border-b">
+                        <th className="px-2 py-1 text-left">Wk</th>
+                        {SALE_DAYS.map(d => <th key={d} className="px-1 py-1 text-center">{SALE_DAY_LABELS[d]}</th>)}
+                        <th className="px-1 py-1 text-center font-bold">Totaal</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {yearWeeksData.map(w => (
+                        <tr key={w.week} className="border-b">
+                          <td className="px-2 py-1 font-medium">{w.week}</td>
+                          {SALE_DAYS.map(d => (
+                            <td key={d} className="px-1 py-1 text-center tabular-nums" style={{ backgroundColor: getHeatColor(w.days[d].stuks, 'stuks', d) }}>
+                              {w.days[d].stuks > 0 ? Math.round(w.days[d].stuks) : '-'}
+                            </td>
+                          ))}
+                          <td className="px-1 py-1 text-center font-bold tabular-nums" style={{ backgroundColor: getHeatColor(w.totalStuks, 'stuks', 'total') }}>
+                            {Math.round(w.totalStuks)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </CardContent>
               </Card>
 
               <Card>
-                <CardHeader className="py-3 pb-2">
+                <CardHeader className="py-3">
                   <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                    <Weight className="h-4 w-4 text-accent" />
-                    Gewicht per Dag (kg)
+                    <Weight className="h-4 w-4 text-accent" /> Verkoop Gewicht (Heat-map)
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <ChartContainer config={chartConfigGewicht} className="h-[280px] w-full">
-                    <BarChart data={combinedDailyData} margin={{ top: 10, right: 10, bottom: 20, left: 10 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="dayLabel" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-                      <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={45} />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      {hasCompare && (
-                        <Bar dataKey="gewicht_compare" fill={CHART_COLORS.muted} radius={[4, 4, 0, 0]} name="Vergelijk" />
-                      )}
-                      <Bar dataKey="gewicht" fill={CHART_COLORS.accent} radius={[4, 4, 0, 0]} name="Gewicht" />
-                    </BarChart>
-                  </ChartContainer>
-                </CardContent>
-              </Card>
-            </div>
-
-            {availableWeeks.length > 1 && (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <Card>
-                  <CardHeader className="py-3 pb-2">
-                    <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                      <TrendingUp className="h-4 w-4 text-primary" />
-                      Stuks per Week (incl. Actie trend)
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <ChartContainer config={chartConfigLineStuks} className="h-[250px] w-full">
-                      <LineChart data={weekOverWeekStuks} margin={{ top: 10, right: 10, bottom: 20, left: 10 }}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="week" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-                        <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={50} />
-                        <ChartTooltip content={<ChartTooltipContent />} />
-                        <ChartLegend content={<ChartLegendContent />} />
-                        <Line type="monotone" dataKey="value" stroke={CHART_COLORS.primary} strokeWidth={2} dot={{ r: 4 }} name="Totaal" />
-                        <Line type="monotone" dataKey="actieValue" stroke={CHART_COLORS.warning} strokeWidth={2} dot={{ r: 4 }} name="Actie" />
-                      </LineChart>
-                    </ChartContainer>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader className="py-3 pb-2">
-                    <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                      <TrendingUp className="h-4 w-4 text-accent" />
-                      Gewicht per Week (incl. Actie trend)
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <ChartContainer config={chartConfigLineGewicht} className="h-[250px] w-full">
-                      <LineChart data={weekOverWeekGewicht} margin={{ top: 10, right: 10, bottom: 20, left: 10 }}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="week" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-                        <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={50} />
-                        <ChartTooltip content={<ChartTooltipContent />} />
-                        <ChartLegend content={<ChartLegendContent />} />
-                        <Line type="monotone" dataKey="value" stroke={CHART_COLORS.accent} strokeWidth={2} dot={{ r: 4 }} name="Totaal" />
-                        <Line type="monotone" dataKey="actieValue" stroke={CHART_COLORS.warning} strokeWidth={2} dot={{ r: 4 }} name="Actie" />
-                      </LineChart>
-                    </ChartContainer>
-                  </CardContent>
-                </Card>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <Card>
-                <CardHeader className="py-3 pb-2">
-                  <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                    <Trophy className="h-4 w-4 text-amber-500" />
-                    Top 10 Artikelen (Stuks)
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {top10Stuks.length > 0 ? (
-                    <ChartContainer config={chartConfigTop10} className="h-[320px] w-full">
-                      <BarChart data={top10Stuks} layout="vertical" margin={{ top: 5, right: 30, bottom: 5, left: 100 }}>
-                        <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} />
-                        <XAxis type="number" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
-                        <YAxis type="category" dataKey="name" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} width={95} />
-                        <ChartTooltip
-                          content={({ active, payload }) => {
-                            if (active && payload && payload.length) {
-                              const data = payload[0].payload;
-                              return (
-                                <div className="bg-background border rounded-lg shadow-lg p-2 text-xs">
-                                  <p className="font-semibold">{data.fullName}</p>
-                                  <p className="text-muted-foreground">Art.nr: {data.artikelNr}</p>
-                                  <p className="text-primary font-medium">{data.value} stuks</p>
-                                </div>
-                              );
-                            }
-                            return null;
-                          }}
-                        />
-                        <Bar dataKey="value" fill={CHART_COLORS.primary} radius={[0, 4, 4, 0]} />
-                      </BarChart>
-                    </ChartContainer>
-                  ) : (
-                    <p className="text-sm text-muted-foreground text-center py-8">Geen stuks-artikelen gevonden</p>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="py-3 pb-2">
-                  <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                    <Trophy className="h-4 w-4 text-amber-500" />
-                    Top 10 Artikelen (Gewicht)
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {top10Gewicht.length > 0 ? (
-                    <ChartContainer config={chartConfigTop10} className="h-[320px] w-full">
-                      <BarChart data={top10Gewicht} layout="vertical" margin={{ top: 5, right: 30, bottom: 5, left: 100 }}>
-                        <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} />
-                        <XAxis type="number" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
-                        <YAxis type="category" dataKey="name" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} width={95} />
-                        <ChartTooltip
-                          content={({ active, payload }) => {
-                            if (active && payload && payload.length) {
-                              const data = payload[0].payload;
-                              return (
-                                <div className="bg-background border rounded-lg shadow-lg p-2 text-xs">
-                                  <p className="font-semibold">{data.fullName}</p>
-                                  <p className="text-muted-foreground">Art.nr: {data.artikelNr}</p>
-                                  <p className="text-accent font-medium">{data.value} kg</p>
-                                </div>
-                              );
-                            }
-                            return null;
-                          }}
-                        />
-                        <Bar dataKey="value" fill={CHART_COLORS.accent} radius={[0, 4, 4, 0]} />
-                      </BarChart>
-                    </ChartContainer>
-                  ) : (
-                    <p className="text-sm text-muted-foreground text-center py-8">Geen gewicht-artikelen gevonden</p>
-                  )}
+                <CardContent className="p-0 overflow-auto">
+                  <table className="w-full text-[10px] border-collapse">
+                    <thead>
+                      <tr className="bg-muted/50 border-b">
+                        <th className="px-2 py-1 text-left">Wk</th>
+                        {SALE_DAYS.map(d => <th key={d} className="px-1 py-1 text-center">{SALE_DAY_LABELS[d]}</th>)}
+                        <th className="px-1 py-1 text-center font-bold">Totaal</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {yearWeeksData.map(w => (
+                        <tr key={w.week} className="border-b">
+                          <td className="px-2 py-1 font-medium">{w.week}</td>
+                          {SALE_DAYS.map(d => (
+                            <td key={d} className="px-1 py-1 text-center tabular-nums" style={{ backgroundColor: getHeatColor(w.days[d].gewicht, 'gewicht', d) }}>
+                              {w.days[d].gewicht > 0 ? w.days[d].gewicht.toFixed(1) : '-'}
+                            </td>
+                          ))}
+                          <td className="px-1 py-1 text-center font-bold tabular-nums" style={{ backgroundColor: getHeatColor(w.totalGewicht, 'gewicht', 'total') }}>
+                            {w.totalGewicht.toFixed(1)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </CardContent>
               </Card>
             </div>
+
+            {/* Customer Average Purchase Table */}
+            <Card>
+              <CardHeader className="py-3">
+                <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                  <Users className="h-4 w-4 text-primary" /> Gemiddelde aankoop per klant
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0 overflow-auto">
+                <table className="w-full text-[10px] border-collapse">
+                  <thead>
+                    <tr className="bg-muted/50 border-b">
+                      <th className="px-2 py-1 text-left" rowSpan={2}>Wk</th>
+                      {SALE_DAYS.map(d => (
+                        <th key={d} className="px-1 py-1 text-center border-l" colSpan={2}>{SALE_DAY_LABELS[d]}</th>
+                      ))}
+                      <th className="px-1 py-1 text-center border-l font-bold" colSpan={2}>Totaal</th>
+                    </tr>
+                    <tr className="bg-muted/30 border-b text-[8px]">
+                      {SALE_DAYS.map(d => (
+                        <React.Fragment key={d}>
+                          <th className="px-0.5 py-0.5 text-center border-l">St</th>
+                          <th className="px-0.5 py-0.5 text-center">Kg</th>
+                        </React.Fragment>
+                      ))}
+                      <th className="px-0.5 py-0.5 text-center border-l font-bold">St</th>
+                      <th className="px-0.5 py-0.5 text-center font-bold">Kg</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {yearWeeksData.map(w => (
+                      <tr key={w.week} className="border-b hover:bg-muted/20">
+                        <td className="px-2 py-1 font-medium">{w.week}</td>
+                        {SALE_DAYS.map(d => {
+                          const k = w.days[d].klanten;
+                          return (
+                            <React.Fragment key={d}>
+                              <td className="px-1 py-1 text-center tabular-nums border-l">
+                                {k > 0 ? (w.days[d].stuks / k).toFixed(2) : '-'}
+                              </td>
+                              <td className="px-1 py-1 text-center tabular-nums text-muted-foreground">
+                                {k > 0 ? (w.days[d].gewicht / k).toFixed(2) : '-'}
+                              </td>
+                            </React.Fragment>
+                          );
+                        })}
+                        <td className="px-1 py-1 text-center font-bold tabular-nums border-l">
+                          {w.totalKlanten > 0 ? (w.totalStuks / w.totalKlanten).toFixed(2) : '-'}
+                        </td>
+                        <td className="px-1 py-1 text-center font-bold tabular-nums text-muted-foreground">
+                          {w.totalKlanten > 0 ? (w.totalGewicht / w.totalKlanten).toFixed(2) : '-'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </CardContent>
+            </Card>
           </>
         )}
       </main>
     </div>
   );
 }
+
+import React from 'react';
