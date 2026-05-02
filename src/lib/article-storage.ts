@@ -26,6 +26,12 @@ export function saveArticleWeekData(data: WeekArticleData): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
 }
 
+export function deleteArticleWeekData(year: number, week: number): void {
+  const all = getAllData();
+  delete all[makeKey(year, week)];
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+}
+
 export function getAvailableArticleWeeks(): { year: number; week: number }[] {
   const all = getAllData();
   return Object.values(all)

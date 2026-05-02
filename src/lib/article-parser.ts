@@ -77,25 +77,16 @@ function parseDateRange(pages: PosTextItem[][]): { dateRange: string; year: numb
       const match = item.str.match(/Van datum:\s*(\d{2}-\d{2}-(\d{4}))\s*Tot\s*(\d{2}-\d{2}-\d{4})/);
       if (match) {
         const dateRange = `${match[1]} Tot ${match[3]}`;
-        const year = parseInt(match[2]);
         const parts = match[1].split('-');
         const startDate = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
         const week = getISOWeek(startDate);
-        return { dateRange, year, week };
-      }
-    }
-  }
-  for (const pageItems of pages) {
-    const lines = groupIntoLines(pageItems);
-    for (const lineItems of lines) {
-      const text = lineToString(lineItems);
-      const match = text.match(/Van datum:\s*(\d{2}-\d{2}-(\d{4}))\s*Tot\s*(\d{2}-\d{2}-\d{4})/);
-      if (match) {
-        const dateRange = `${match[1]} Tot ${match[3]}`;
-        const year = parseInt(match[2]);
-        const parts = match[1].split('-');
-        const startDate = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
-        const week = getISOWeek(startDate);
+        
+        // Calculate correct ISO year based on the Thursday of this week
+        const d = new Date(startDate);
+        const dayNum = d.getDay() || 7;
+        d.setDate(d.getDate() + 4 - dayNum);
+        const year = d.getFullYear();
+        
         return { dateRange, year, week };
       }
     }
@@ -108,10 +99,6 @@ function parseNum(s: string): number {
   return parseFloat(s.replace(/\./g, '').replace(',', '.')) || 0;
 }
 
-// ─── Column-based extraction ───────────────────────────────────────────
-// Approximate X centers for the 25 numeric columns:
-// [0]=prijs, [1..3]=Ma(#,W,O), [4..6]=Di, [7..9]=Wo, [10..12]=Do,
-// [13..15]=Vr, [16..18]=Za, [19..21]=Zo, [22..24]=Tot
 const NUM_COL_CENTERS = [
   290, 311, 328, 349,
   375, 392, 413,
@@ -133,42 +120,25 @@ function nearestNumColumn(x: number): number {
   return minIdx;
 }
 
-/**
- * Parse an article from a block of PosTextItems (may span multiple PDF lines).
- * Uses X-position to assign items to semantic columns, handling overflow and
- * multi-word brands correctly.
- */
 function parseArticleBlock(items: PosTextItem[]): ArticleRow | null {
-  // Find classification code
   const classItem = items.find(i => /^\d{2}\.\d{3}\.\d{4}$/.test(i.str));
-  if (!classItem) {
-    // Try to find classification by combining adjacent items
-    console.log('[DEBUG] No classItem found. Sample items:', items.slice(0, 10).map(i => `"${i.str}" x=${i.x.toFixed(0)}`));
-    return null;
-  }
+  if (!classItem) return null;
 
-  // Find artikelNr
   const artItem = items.find(i => /^\d{5,10}$/.test(i.str) && i.x < 75);
-  if (!artItem) {
-    console.log('[DEBUG] No artItem found. Items x<75:', items.filter(i => i.x < 75).map(i => `"${i.str}" x=${i.x.toFixed(0)}`));
-    return null;
-  }
+  if (!artItem) return null;
   const mainY = artItem.y;
 
-  // MERK: items in X range [75, 125) on main line
   const merkTokens = items
     .filter(i => i.x >= 75 && i.x < 125 && Math.abs(i.y - mainY) < 4)
     .sort((a, b) => a.x - b.x)
     .map(i => i.str);
   const merk = merkTokens.join(' ') || '';
 
-  // OMSCHRIJVING: items in X range [125, 200) on main line
   const descTokens = items
     .filter(i => i.x >= 125 && i.x < 200 && Math.abs(i.y - mainY) < 4)
     .sort((a, b) => a.x - b.x)
     .map(i => i.str);
 
-  // Continuation text: non-numeric items on non-main lines before classification X
   const contTextTokens = items
     .filter(i => {
       if (Math.abs(i.y - mainY) < 4) return false;
@@ -177,15 +147,13 @@ function parseArticleBlock(items: PosTextItem[]): ArticleRow | null {
       return true;
     })
     .sort((a, b) => {
-      // Sort by Y (descending because PDF y=0 is bottom → higher Y = higher on page)
-      if (Math.abs(a.y - b.y) > 3) return b.y - a.y; // different lines
-      return a.x - b.x; // same line, sort by X
+      if (Math.abs(a.y - b.y) > 3) return b.y - a.y;
+      return a.x - b.x;
     })
     .map(i => i.str);
 
   const omschrijving = [...descTokens, ...contTextTokens].join(' ') || merk;
 
-  // INHOUD + EENHEID
   const inhoudTokens = items
     .filter(i => i.x >= 200 && i.x < 218 && Math.abs(i.y - mainY) < 4)
     .sort((a, b) => a.x - b.x)
@@ -197,38 +165,32 @@ function parseArticleBlock(items: PosTextItem[]): ArticleRow | null {
     ? `${inhoudTokens.join('')} ${eenheidTokens.join('')}`
     : '';
 
-  // NUMERIC DATA: items after classification, assign to nearest column
   const numItems = items.filter(i =>
     i.x > classItem.x + (classItem.width || 30) &&
     /^[\d,.\-]+$/.test(i.str.trim()) &&
     i.str.trim().length > 0
   );
 
-  // Assign each item to its nearest column and concatenate fragments
   const columns: string[][] = Array.from({ length: 25 }, () => []);
   for (const item of numItems) {
     const col = nearestNumColumn(item.x);
     columns[col].push(item.str);
   }
 
-  // Parse each column value
   const nums = columns.map(col => parseNum(col.join('')));
   if (nums.every(n => n === 0)) return null;
 
   const prijs = nums[0];
-  const dayNums = nums.slice(1); // 24 values: 7 days × 3 + totaal × 3
+  const dayNums = nums.slice(1);
 
-  // Pad to 24
   while (dayNums.length < 24) dayNums.push(0);
 
-  // Determine if weighed: check weight column (index 1 of each triplet)
   let hasWeight = false;
   for (let d = 0; d < 7; d++) {
     if (dayNums[d * 3 + 1] > 0) { hasWeight = true; break; }
   }
   const isWeighed = hasWeight && /gr|kg/i.test(inhoud);
 
-  // Build dagen for ma-za (SALE_DAYS has 6 entries, skip zondag at index 6)
   const dagen: Record<SaleDay, ArticleDaySales> = {} as any;
   for (let d = 0; d < SALE_DAYS.length; d++) {
     const idx = d * 3;
@@ -240,7 +202,6 @@ function parseArticleBlock(items: PosTextItem[]): ArticleRow | null {
     };
   }
 
-  // Totaal is after all 7 days (index 21)
   const totIdx = 21;
   const totaalAantal = isWeighed
     ? Math.round(dayNums[totIdx + 1] * 10) / 10
@@ -260,55 +221,32 @@ function parseArticleBlock(items: PosTextItem[]): ArticleRow | null {
   };
 }
 
-/**
- * Main entry point: parse a PDF file into WeekArticleData.
- */
 export async function parseArticlePdf(file: File): Promise<WeekArticleData> {
   const pages = await extractPositionedItems(file);
   const { dateRange, year, week } = parseDateRange(pages);
 
   const articles: ArticleRow[] = [];
-  let blocksFound = 0;
-
   for (const pageItems of pages) {
     const lines = groupIntoLines(pageItems);
     let currentItems: PosTextItem[] | null = null;
-
     for (const lineItems of lines) {
-      // Use text-line check for article detection (proven reliable)
       const text = lineToString(lineItems);
       const isArticleStart = /^\d{5,10}\s/.test(text);
-
       if (isArticleStart) {
-        blocksFound++;
-        // Parse previous block
         if (currentItems) {
-          try {
-            const article = parseArticleBlock(currentItems);
-            if (article) articles.push(article);
-          } catch { /* skip */ }
+          const article = parseArticleBlock(currentItems);
+          if (article) articles.push(article);
         }
         currentItems = [...lineItems];
       } else if (currentItems) {
-        // Skip header/footer lines
         if (/^(Maandag|Artikel nr|Afgedrukt|Classificatie|Van datum|Rapport|Boon|Marijke|NL\s)/i.test(text)) continue;
         currentItems.push(...lineItems);
       }
     }
-
-    // Last block on page
     if (currentItems) {
-      try {
-        const article = parseArticleBlock(currentItems);
-        if (article) articles.push(article);
-      } catch { /* skip */ }
+      const article = parseArticleBlock(currentItems);
+      if (article) articles.push(article);
     }
   }
-
-  console.log(`[DEBUG] Blocks found: ${blocksFound}, Articles parsed: ${articles.length}`);
-  if (blocksFound > 0 && articles.length === 0) {
-    console.log('[DEBUG] All blocks failed to parse. Check classItem/artItem detection.');
-  }
-
   return { year, week, dateRange, articles };
 }

@@ -47,8 +47,17 @@ function parseDateRange(pages: PItem[][]): { dateRange: string; year: number; we
     const joined = items.map(i => i.s).join(' ');
     const m = joined.match(/Van datum:\s*(\d{2}-\d{2}-(\d{4}))\s*Tot\s*(\d{2}-\d{2}-\d{4})/);
     if (m) {
-      const [d, mo, y] = m[1].split('-').map(Number);
-      return { dateRange: `${m[1]} Tot ${m[3]}`, year: parseInt(m[2]), week: getISOWeek(new Date(y, mo - 1, d)) };
+      const [dStr, moStr, yStr] = m[1].split('-');
+      const d = parseInt(dStr), mo = parseInt(moStr), y = parseInt(yStr);
+      const startDate = new Date(y, mo - 1, d);
+      const week = getISOWeek(startDate);
+      
+      const dt = new Date(startDate);
+      const dayNum = dt.getDay() || 7;
+      dt.setDate(dt.getDate() + 4 - dayNum);
+      const year = dt.getFullYear();
+      
+      return { dateRange: `${m[1]} Tot ${m[3]}`, year, week };
     }
   }
   return { dateRange: '', year: new Date().getFullYear(), week: 1 };
@@ -76,14 +85,12 @@ export async function parseDervingPdf(file: File): Promise<WeekDervingData> {
   for (const pageItems of pages) {
     const lines = groupLines(pageItems);
     let cur: { mainY: number; items: PItem[] } | null = null;
-
     const flush = () => {
       if (!cur) return;
       const article = parseBlock(cur.items, cur.mainY);
       if (article) articles.push(article);
       cur = null;
     };
-
     for (const { y, row } of lines) {
       const hasArt = row.some(i => i.x > 80 && i.x < 110 && /^\d{5,10}$/.test(i.s));
       const hasClass = row.some(i => Math.abs(i.x - 48) < 5 && /^[A-Z]+$/.test(i.s));
@@ -93,7 +100,6 @@ export async function parseDervingPdf(file: File): Promise<WeekDervingData> {
       } else if (cur) {
         const text = row.map(i => i.s).join(' ');
         if (/^(Classificatie|Artikel|Afdrukdatum|Boon|Marijke|NL\s|Van datum|Kenmerk|Groepeer|Dervings)/i.test(text)) continue;
-        if (/^\d+\/\d+$/.test(text)) continue;
         cur.items.push(...row);
       }
     }
@@ -106,40 +112,28 @@ export async function parseDervingPdf(file: File): Promise<WeekDervingData> {
     totaalOmzetStuks += a.omzetStuks;
     totaalDervingStuks += a.dervingStuks;
   }
-
-  return {
-    year, week, dateRange, articles,
-    totaalDervingEuro: Math.round(totaalDervingEuro * 100) / 100,
-    totaalOmzetStuks,
-    totaalDervingStuks,
-  };
+  return { year, week, dateRange, articles, totaalDervingEuro, totaalOmzetStuks, totaalDervingStuks };
 }
 
 function parseBlock(items: PItem[], mainY: number): DervingArticleRow | null {
   const main = items.filter(i => Math.abs(i.y - mainY) < 4);
   const artikelNr = main.find(i => i.x > 80 && i.x < 110 && /^\d{5,10}$/.test(i.s))?.s || '';
   if (!artikelNr) return null;
-
   const nums = main.filter(i => i.x >= 270 && /^[\d,.\-%]+$/.test(i.s));
   const cols: Record<string, string> = {};
   for (const it of nums) {
     const c = nearestCol(it.x);
     cols[c] = (cols[c] || '') + it.s;
   }
-
-  const dagen: Record<DervDay, number> = {
-    maandag: pNum(cols.ma || ''), dinsdag: pNum(cols.di || ''), woensdag: pNum(cols.wo || ''),
-    donderdag: pNum(cols.do || ''), vrijdag: pNum(cols.vr || ''), zaterdag: pNum(cols.za || ''),
-  };
-  const totaalDervingExclBtw = pNum(cols.totDerv || '');
-  const dervingStuks = pNum(cols.dervStuks || '');
-  const omzetStuks = pNum(cols.omzetStuks || '');
-  const dervingPercentage = pNum(cols.dervPct || '');
-
-  if (totaalDervingExclBtw === 0 && dervingStuks === 0) return null;
-
   return {
-    artikelNr, dagen,
-    dervingStuks, omzetStuks, dervingPercentage, totaalDervingExclBtw,
+    artikelNr,
+    dagen: {
+      maandag: pNum(cols.ma || ''), dinsdag: pNum(cols.di || ''), woensdag: pNum(cols.wo || ''),
+      donderdag: pNum(cols.do || ''), vrijdag: pNum(cols.vr || ''), zaterdag: pNum(cols.za || ''),
+    },
+    totaalDervingExclBtw: pNum(cols.totDerv || ''),
+    dervingStuks: pNum(cols.dervStuks || ''),
+    omzetStuks: pNum(cols.omzetStuks || ''),
+    dervingPercentage: pNum(cols.dervPct || ''),
   };
 }

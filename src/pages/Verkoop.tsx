@@ -5,10 +5,10 @@ import { AppMenu } from '@/components/AppMenu';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Upload, ArrowUpDown, ArrowUp, ArrowDown, BarChart3, Package, Weight, TrendingUp, TrendingDown, Percent, Flame } from 'lucide-react';
+import { Upload, ArrowUpDown, ArrowUp, ArrowDown, BarChart3, Package, Weight, TrendingUp, TrendingDown, Flame, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { parseArticlePdf } from '@/lib/article-parser';
-import { saveArticleWeekData, getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
+import { saveArticleWeekData, getArticleWeekData, getAvailableArticleWeeks, deleteArticleWeekData } from '@/lib/article-storage';
 import { WeekArticleData, ArticleRow, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
 
 type SortField = 'artikelNr' | 'omschrijving' | 'merk' | 'totaalAantal' | 'totaalOmzet' | 'prijs' | 'gemPrijs' | SortDayField;
@@ -83,7 +83,6 @@ function KpiCard({ label, icon: Icon, value, compareValue, unit, active, onClick
             )}
             {hasCompare && <span className={`text-[10px] font-semibold ${trendColor} ml-auto`}>{pctDisplay}</span>}
           </div>
-          
           {secondaryValue !== undefined && (
             <div className="flex items-baseline gap-1.5 flex-wrap">
               <p className="text-lg font-bold leading-tight">
@@ -118,8 +117,9 @@ export default function Verkoop() {
   const [filterType, setFilterType] = useState<'all' | 'stuks' | 'gewicht' | 'actie'>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
 
-  const availableWeeks = useMemo(() => getAvailableArticleWeeks().reverse(), [weekData]);
+  const availableWeeks = useMemo(() => getAvailableArticleWeeks().reverse(), [weekData, refreshTick]);
 
   useEffect(() => {
     const weeks = getAvailableArticleWeeks();
@@ -145,6 +145,7 @@ export default function Verkoop() {
         setWeekData(data);
         const key = `${data.year}-W${String(data.week).padStart(2, '0')}`;
         setSelectedWeek(key);
+        setRefreshTick(t => t + 1);
         toast.success(`${data.articles.length} artikelen geladen voor week ${data.week} (${data.dateRange})`);
       } catch (err: any) {
         console.error(err);
@@ -154,6 +155,14 @@ export default function Verkoop() {
       }
     };
     input.click();
+  };
+
+  const handleCleanup = () => {
+    if (confirm('Weet je zeker dat je de (foutieve) verkoopdata van Week 1 2025 wilt verwijderen?')) {
+      deleteArticleWeekData(2025, 1);
+      setRefreshTick(t => t + 1);
+      toast.success('Data verwijderd.');
+    }
   };
 
   const handleSelectWeek = (key: string) => {
@@ -188,10 +197,7 @@ export default function Verkoop() {
 
   const sortedArticles = useMemo(() => {
     if (!weekData) return [];
-    
     let arr = [...weekData.articles];
-    
-    // Filtering
     if (filterType === 'stuks') arr = arr.filter(a => !a.isWeighed);
     else if (filterType === 'gewicht') arr = arr.filter(a => a.isWeighed);
     else if (filterType === 'actie') {
@@ -200,16 +206,10 @@ export default function Verkoop() {
         return gemPrijs > 0 && a.prijs > 0 && (a.prijs - gemPrijs) > 0.20;
       });
     }
-    
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
-      arr = arr.filter(a => 
-        a.omschrijving.toLowerCase().includes(term) || 
-        a.artikelNr.toLowerCase().includes(term)
-      );
+      arr = arr.filter(a => a.omschrijving.toLowerCase().includes(term) || a.artikelNr.toLowerCase().includes(term));
     }
-
-    // Sorting
     arr.sort((a, b) => {
       let va: any, vb: any;
       if (sortField.startsWith('dag_')) {
@@ -218,53 +218,26 @@ export default function Verkoop() {
       } else if (sortField === 'gemPrijs') {
         va = a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
         vb = b.totaalAantal > 0 ? b.totaalOmzet / b.totaalAantal : 0;
-      } else { 
-        va = (a as any)[sortField]; vb = (b as any)[sortField]; 
-      }
-      
+      } else { va = (a as any)[sortField]; vb = (b as any)[sortField]; }
       if (typeof va === 'string') {
         const cmp = va.localeCompare(vb);
         return sortDir === 'asc' ? cmp : -cmp;
       }
       return sortDir === 'asc' ? va - vb : vb - va;
     });
-    
     return arr;
   }, [weekData, sortField, sortDir, filterType, searchTerm]);
 
-  const articleHistory = useMemo(() => {
-    if (!selectedArticleNr) return [];
-    const weeks = getAvailableArticleWeeks();
-    return weeks.map(w => {
-      const data = getArticleWeekData(w.year, w.week);
-      const article = data?.articles.find(a => a.artikelNr === selectedArticleNr);
-      return { year: w.year, week: w.week, dateRange: data?.dateRange, article: article };
-    }).filter(h => h.article !== undefined).reverse();
-  }, [selectedArticleNr]);
-  
   const kpiTotals = useMemo(() => {
     if (!weekData) return { stuks: 0, gewicht: 0, actieStuks: 0, actieGewicht: 0, pctActieStuks: 0, pctActieGewicht: 0 };
     let stuks = 0, gewicht = 0, actieStuks = 0, actieGewicht = 0;
     for (const a of weekData.articles) {
       const gemPrijs = a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
       const isActie = gemPrijs > 0 && a.prijs > 0 && (a.prijs - gemPrijs) > 0.20;
-      
-      if (a.isWeighed) {
-        gewicht += a.totaalAantal;
-        if (isActie) actieGewicht += a.totaalAantal;
-      } else {
-        stuks += a.totaalAantal;
-        if (isActie) actieStuks += a.totaalAantal;
-      }
+      if (a.isWeighed) { gewicht += a.totaalAantal; if (isActie) actieGewicht += a.totaalAantal; }
+      else { stuks += a.totaalAantal; if (isActie) actieStuks += a.totaalAantal; }
     }
-    return { 
-      stuks, 
-      gewicht, 
-      actieStuks, 
-      actieGewicht,
-      pctActieStuks: stuks > 0 ? (actieStuks / stuks) * 100 : 0,
-      pctActieGewicht: gewicht > 0 ? (actieGewicht / gewicht) * 100 : 0
-    };
+    return { stuks, gewicht, actieStuks, actieGewicht, pctActieStuks: stuks > 0 ? (actieStuks / stuks) * 100 : 0, pctActieGewicht: gewicht > 0 ? (actieGewicht / gewicht) * 100 : 0 };
   }, [weekData]);
 
   const kpiCompare = useMemo(() => {
@@ -289,7 +262,6 @@ export default function Verkoop() {
         </div>
       </header>
       <main className="max-w-[1400px] mx-auto p-3 space-y-3">
-        {/* Controls */}
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={handleUpload} disabled={loading} size="sm" className="gap-1.5 h-7 text-xs">
             <Upload className="h-3 w-3" />
@@ -311,164 +283,56 @@ export default function Verkoop() {
               <SelectTrigger className="w-44 h-7 text-xs"><SelectValue placeholder="Vergelijk met…" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">Geen vergelijking</SelectItem>
-                {availableWeeks
-                  .filter(w => `${w.year}-W${String(w.week).padStart(2, '0')}` !== selectedWeek)
-                  .map(w => {
-                    const key = `${w.year}-W${String(w.week).padStart(2, '0')}`;
-                    return <SelectItem key={key} value={key}>{w.year} Week {w.week}</SelectItem>;
-                  })}
+                {availableWeeks.filter(w => `${w.year}-W${String(w.week).padStart(2, '0')}` !== selectedWeek).map(w => {
+                  const key = `${w.year}-W${String(w.week).padStart(2, '0')}`;
+                  return <SelectItem key={key} value={key}>{w.year} Week {w.week}</SelectItem>;
+                })}
               </SelectContent>
             </Select>
           )}
+          <Button variant="outline" size="sm" onClick={handleCleanup} className="ml-auto h-7 text-xs gap-1.5 border-destructive text-destructive hover:bg-destructive/10">
+            <Trash2 className="h-3 w-3" />
+            Opschonen W1 2025
+          </Button>
         </div>
 
-        {/* KPI Cards */}
         {weekData && (
           <div className="grid grid-cols-3 gap-3">
-            <KpiCard 
-              label="Stuks artikelen" 
-              icon={Package} 
-              value={kpiTotals.stuks} 
-              compareValue={kpiCompare?.stuks} 
-              unit="st" 
-              active={filterType === 'stuks'} 
-              onClick={() => setFilterType(f => f === 'stuks' ? 'all' : 'stuks')} 
-            />
-            <KpiCard 
-              label="Actie artikelen" 
-              icon={Flame} 
-              value={kpiTotals.actieStuks} 
-              unit="st"
-              percentage={kpiTotals.pctActieStuks}
-              secondaryValue={kpiTotals.actieGewicht}
-              secondaryUnit="kg"
-              secondaryPercentage={kpiTotals.pctActieGewicht}
-              active={filterType === 'actie'} 
-              onClick={() => setFilterType(f => f === 'actie' ? 'all' : 'actie')} 
-            />
-            <KpiCard 
-              label="Gewicht artikelen" 
-              icon={Weight} 
-              value={kpiTotals.gewicht} 
-              compareValue={kpiCompare?.gewicht} 
-              unit="kg" 
-              active={filterType === 'gewicht'} 
-              onClick={() => setFilterType(f => f === 'gewicht' ? 'all' : 'gewicht')} 
-            />
+            <KpiCard label="Stuks artikelen" icon={Package} value={kpiTotals.stuks} compareValue={kpiCompare?.stuks} unit="st" active={filterType === 'stuks'} onClick={() => setFilterType(f => f === 'stuks' ? 'all' : 'stuks')} />
+            <KpiCard label="Actie artikelen" icon={Flame} value={kpiTotals.actieStuks} unit="st" percentage={kpiTotals.pctActieStuks} secondaryValue={kpiTotals.actieGewicht} secondaryUnit="kg" secondaryPercentage={kpiTotals.pctActieGewicht} active={filterType === 'actie'} onClick={() => setFilterType(f => f === 'actie' ? 'all' : 'actie')} />
+            <KpiCard label="Gewicht artikelen" icon={Weight} value={kpiTotals.gewicht} compareValue={kpiCompare?.gewicht} unit="kg" active={filterType === 'gewicht'} onClick={() => setFilterType(f => f === 'gewicht' ? 'all' : 'gewicht')} />
           </div>
         )}
 
-        {/* Verkoophistorie */}
-        {selectedArticleNr && articleHistory.length > 0 && (
-          <Card className="border-primary/50 shadow-md">
-            <CardHeader className="py-2 px-3 bg-primary/5 flex flex-row items-center justify-between">
-              <CardTitle className="text-sm">
-                Verkoophistorie: {articleHistory[0].article?.omschrijving} ({selectedArticleNr})
-              </CardTitle>
-              <Button variant="ghost" size="sm" onClick={() => setSelectedArticleNr(null)} className="h-6 text-[10px]">Sluiten</Button>
-            </CardHeader>
-            <CardContent className="p-0 overflow-x-auto">
-              <table className="w-full text-[10px] border-collapse">
-                <thead>
-                  <tr className="bg-muted border-b">
-                    <th className="px-2 py-1 text-left">Week</th>
-                    <th className="px-2 py-1 text-right border-l">Totaal</th>
-                    <th className="px-2 py-1 text-right border-l">Prijs</th>
-                    <th className="px-2 py-1 text-right border-l">Gem. Prijs</th>
-                    {SALE_DAYS.map(day => (
-                      <th key={day} className="px-2 py-1 text-right border-l">{SALE_DAY_LABELS[day]}</th>
-                    ))}
-                    <th className="px-2 py-1 text-right border-l">Omzet</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {articleHistory.map((h) => {
-                    const art = h.article!;
-                    const gemPrijs = art.totaalAantal > 0 ? art.totaalOmzet / art.totaalAantal : 0;
-                    const isActie = art.prijs > 0 && (art.prijs - gemPrijs) > 0.20;
-
-                    return (
-                      <tr key={`${h.year}-${h.week}`} className={`border-b ${isActie ? 'bg-red-50 dark:bg-red-950/30' : ''}`}>
-                        <td className="px-2 py-1 font-medium">{String(h.year).slice(-2)}-{String(h.week).padStart(2, '0')}</td>
-                        <td className="px-2 py-1 text-right font-bold border-l">{fmtNum(art.totaalAantal, art.isWeighed)}</td>
-                        <td className="px-2 py-1 text-right border-l text-muted-foreground">{fmtEuro(art.prijs)}</td>
-                        <td className={`px-2 py-1 text-right border-l ${isActie ? 'text-red-600 font-medium' : 'text-muted-foreground'}`}>{gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}</td>
-                        {SALE_DAYS.map(day => (
-                          <td key={day} className="px-2 py-1 text-right border-l">{fmtNum(art.dagen[day].aantal, art.isWeighed)}</td>
-                        ))}
-                        <td className="px-2 py-1 text-right border-l text-muted-foreground">{fmtEuro(art.totaalOmzet)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Product Filter */}
         {weekData && (
           <div className="relative">
-            <input
-              type="text"
-              placeholder="Zoek op productnaam of artikelnummer..."
-              className="w-full h-9 px-3 text-xs rounded-md border border-input bg-background ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-            {searchTerm && (
-              <button 
-                className="absolute right-2 top-2 text-muted-foreground hover:text-foreground text-[10px]"
-                onClick={() => setSearchTerm('')}
-              >
-                Wissen
-              </button>
-            )}
+            <input type="text" placeholder="Zoek op productnaam of artikelnummer..." className="w-full h-9 px-3 text-xs rounded-md border border-input bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
           </div>
         )}
         
-        {/* Article Table */}
         {weekData && (
           <Card>
             <CardHeader className="py-2 px-2">
               <CardTitle className="text-xs flex items-center gap-1.5">
                 <BarChart3 className="h-3.5 w-3.5 text-primary" />
                 Verkoop Week {weekData.week} — {weekData.year}
-                <span className="text-[10px] text-muted-foreground font-normal ml-1">
-                  ({weekData.dateRange}) · {weekData.articles.length} artikelen
-                </span>
+                <span className="text-[10px] text-muted-foreground font-normal ml-1">({weekData.dateRange}) · {weekData.articles.length} artikelen</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="overflow-auto max-h-[70vh]"> 
+              <div className="overflow-auto max-h-[70vh]">
                 <table className="w-full text-[10px] border-collapse">
                   <thead>
                     <tr className="bg-muted/50">
-                      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-left font-semibold cursor-pointer whitespace-nowrap border-b" onClick={() => toggleSort('artikelNr')}>
-                        <span className="flex items-center gap-0.5">Art.nr <SortIcon field="artikelNr" /></span>
-                      </th>
-                      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-left font-semibold cursor-pointer border-b" onClick={() => toggleSort('omschrijving')}>
-                        <span className="flex items-center gap-0.5">Product <SortIcon field="omschrijving" /></span>
-                      </th>
-                      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-bold cursor-pointer border-l border-b" onClick={() => toggleSort('totaalAantal')}>
-                        <span className="flex items-center gap-0.5 justify-end">Totaal <SortIcon field="totaalAantal" /></span>
-                      </th>
-                      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-semibold border-l border-b whitespace-nowrap cursor-pointer" onClick={() => toggleSort('gemPrijs')}>
-                        <span className="flex items-center gap-0.5 justify-end">Gem. prijs <SortIcon field="gemPrijs" /></span>
-                      </th>
-                      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l border-b" onClick={() => toggleSort('prijs')}>
-                        <span className="flex items-center gap-0.5 justify-end">Prijs <SortIcon field="prijs" /></span>
-                      </th>
+                      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-left font-semibold cursor-pointer whitespace-nowrap border-b" onClick={() => toggleSort('artikelNr')}><span className="flex items-center gap-0.5">Art.nr <SortIcon field="artikelNr" /></span></th>
+                      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-left font-semibold cursor-pointer border-b" onClick={() => toggleSort('omschrijving')}><span className="flex items-center gap-0.5">Product <SortIcon field="omschrijving" /></span></th>
+                      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-bold cursor-pointer border-l border-b" onClick={() => toggleSort('totaalAantal')}><span className="flex items-center gap-0.5 justify-end">Totaal <SortIcon field="totaalAantal" /></span></th>
+                      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-semibold border-l border-b whitespace-nowrap cursor-pointer" onClick={() => toggleSort('gemPrijs')}><span className="flex items-center gap-0.5 justify-end">Gem. prijs <SortIcon field="gemPrijs" /></span></th>
+                      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l border-b" onClick={() => toggleSort('prijs')}><span className="flex items-center gap-0.5 justify-end">Prijs <SortIcon field="prijs" /></span></th>
                       {SALE_DAYS.map(day => (
-                        <th key={day} className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l border-b" onClick={() => toggleSort(`dag_${day}` as SortField)}>
-                          <span className="flex items-center gap-0.5 justify-end">
-                            {SALE_DAY_LABELS[day]} <SortIcon field={`dag_${day}` as SortField} />
-                          </span>
-                        </th>
+                        <th key={day} className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l border-b" onClick={() => toggleSort(`dag_${day}` as SortField)}><span className="flex items-center gap-0.5 justify-end">{SALE_DAY_LABELS[day]} <SortIcon field={`dag_${day}` as SortField} /></span></th>
                       ))}
-                      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l border-b" onClick={() => toggleSort('totaalOmzet')}>
-                        <span className="flex items-center gap-0.5 justify-end">Omzet <SortIcon field="totaalOmzet" /></span>
-                      </th>
+                      <th className="sticky top-0 z-10 bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l border-b" onClick={() => toggleSort('totaalOmzet')}><span className="flex items-center gap-0.5 justify-end">Omzet <SortIcon field="totaalOmzet" /></span></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -476,86 +340,21 @@ export default function Verkoop() {
                       const cmp = compareMap?.get(article.artikelNr);
                       const gemPrijs = article.totaalAantal > 0 ? article.totaalOmzet / article.totaalAantal : 0;
                       const isAanbieding = gemPrijs > 0 && article.prijs > 0 && (article.prijs - gemPrijs) > 0.20;
-                      
                       return (
-                        <tr key={article.artikelNr} 
-                          className={`border-b hover:bg-muted/30 cursor-pointer ${isAanbieding ? 'bg-red-50 dark:bg-red-950/30' : ''} ${selectedArticleNr === article.artikelNr ? 'ring-2 ring-primary ring-inset' : ''}`}
-                          onClick={() => setSelectedArticleNr(article.artikelNr === selectedArticleNr ? null : article.artikelNr)}
-                          >
-                          <td className="px-1 py-0.5 font-mono text-[9px] text-muted-foreground align-top">
-                            {article.artikelNr}
-                          </td>
-                          <td className="px-1 py-0.5 align-top">
-                            <div className="leading-tight">
-                              <span className="font-medium">{article.omschrijving}</span>
-                              <span className="text-[9px] text-muted-foreground ml-0.5">{article.inhoud}</span>
-                            </div>
-                          </td>
-                          <td className="px-1 py-0.5 text-right tabular-nums border-l align-top">
-                            <div className="leading-tight">
-                              <div className="font-bold">{fmtNum(article.totaalAantal, article.isWeighed)}</div>
-                              {hasCompare && (
-                                <div className="text-[9px] text-muted-foreground">
-                                  {cmp ? fmtNum(cmp.totaalAantal, article.isWeighed) : '-'}
-                                </div>
-                              )}
-                              {hasCompare && cmp && (
-                                <div className="flex gap-1 justify-end">
-                                  <span className={`text-[8px] font-semibold ${diffColor(article.totaalAantal, cmp.totaalAantal)}`}>
-                                    {fmtDiff(article.totaalAantal, cmp.totaalAantal, article.isWeighed)}
-                                  </span>
-                                  <span className={`text-[8px] font-semibold ${diffColor(article.totaalAantal, cmp.totaalAantal)}`}>
-                                    {fmtPct(article.totaalAantal, cmp.totaalAantal)}
-                                  </span>
-                                </div>
-                              )}
-                            </div>
-                          </td>
-                          <td className={`px-1 py-0.5 text-right tabular-nums border-l align-top ${isAanbieding ? 'text-red-600 font-medium' : 'text-muted-foreground'}`}>
-                            {gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}
-                          </td>
-                          <td className="px-1 py-0.5 text-right text-muted-foreground align-top tabular-nums border-l">
-                            {fmtEuro(article.prijs)}
-                          </td>
+                        <tr key={article.artikelNr} className={`border-b hover:bg-muted/30 cursor-pointer ${isAanbieding ? 'bg-red-50 dark:bg-red-950/30' : ''} ${selectedArticleNr === article.artikelNr ? 'ring-2 ring-primary ring-inset' : ''}`} onClick={() => setSelectedArticleNr(article.artikelNr === selectedArticleNr ? null : article.artikelNr)}>
+                          <td className="px-1 py-0.5 font-mono text-[9px] text-muted-foreground align-top">{article.artikelNr}</td>
+                          <td className="px-1 py-0.5 align-top"><div className="leading-tight"><span className="font-medium">{article.omschrijving}</span><span className="text-[9px] text-muted-foreground ml-0.5">{article.inhoud}</span></div></td>
+                          <td className="px-1 py-0.5 text-right tabular-nums border-l align-top"><div className="leading-tight"><div className="font-bold">{fmtNum(article.totaalAantal, article.isWeighed)}</div>{hasCompare && <div className="text-[9px] text-muted-foreground">{cmp ? fmtNum(cmp.totaalAantal, article.isWeighed) : '-'}</div>}{hasCompare && cmp && <div className="flex gap-1 justify-end"><span className={`text-[8px] font-semibold ${diffColor(article.totaalAantal, cmp.totaalAantal)}`}>{fmtDiff(article.totaalAantal, cmp.totaalAantal, article.isWeighed)}</span><span className={`text-[8px] font-semibold ${diffColor(article.totaalAantal, cmp.totaalAantal)}`}>{fmtPct(article.totaalAantal, cmp.totaalAantal)}</span></div>}</div></td>
+                          <td className={`px-1 py-0.5 text-right tabular-nums border-l align-top ${isAanbieding ? 'text-red-600 font-medium' : 'text-muted-foreground'}`}>{gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}</td>
+                          <td className="px-1 py-0.5 text-right text-muted-foreground align-top tabular-nums border-l">{fmtEuro(article.prijs)}</td>
                           {SALE_DAYS.map(day => {
                             const val = article.dagen[day].aantal;
                             const cmpVal = cmp?.dagen[day]?.aantal;
                             return (
-                              <td key={day} className="px-1 py-0.5 text-right tabular-nums border-l align-top">
-                                <div className="leading-tight">
-                                  <div className="font-medium">{fmtNum(val, article.isWeighed)}</div>
-                                  {hasCompare && (
-                                    <div className="text-[9px] text-muted-foreground">
-                                      {cmpVal !== undefined ? fmtNum(cmpVal, article.isWeighed) : '-'}
-                                    </div>
-                                  )}
-                                  {hasCompare && cmpVal !== undefined && (
-                                    <div className="flex gap-1 justify-end">
-                                      <span className={`text-[8px] ${diffColor(val, cmpVal)}`}>
-                                        {fmtDiff(val, cmpVal, article.isWeighed)}
-                                      </span>
-                                      <span className={`text-[8px] ${diffColor(val, cmpVal)}`}>
-                                        {fmtPct(val, cmpVal)}
-                                      </span>
-                                    </div>
-                                  )}
-                                </div>
-                              </td>
+                              <td key={day} className="px-1 py-0.5 text-right tabular-nums border-l align-top"><div className="leading-tight"><div className="font-medium">{fmtNum(val, article.isWeighed)}</div>{hasCompare && <div className="text-[9px] text-muted-foreground">{cmpVal !== undefined ? fmtNum(cmpVal, article.isWeighed) : '-'}</div>}{hasCompare && cmpVal !== undefined && <div className="flex gap-1 justify-end"><span className={`text-[8px] ${diffColor(val, cmpVal)}`}>{fmtDiff(val, cmpVal, article.isWeighed)}</span><span className={`text-[8px] ${diffColor(val, cmpVal)}`}>{fmtPct(val, cmpVal)}</span></div>}</div></td>
                             );
                           })}
-                          <td className="px-1 py-0.5 text-right tabular-nums text-muted-foreground border-l align-top">
-                            <div className="leading-tight">
-                              <div>{fmtEuro(article.totaalOmzet)}</div>
-                              {hasCompare && cmp && (
-                                <>
-                                  <div className="text-[9px]">{fmtEuro(cmp.totaalOmzet)}</div>
-                                  <div className={`text-[8px] ${diffColor(article.totaalOmzet, cmp.totaalOmzet)}`}>
-                                    {fmtPct(article.totaalOmzet, cmp.totaalOmzet)}
-                                  </div>
-                                </>
-                              )}
-                            </div>
-                          </td>
+                          <td className="px-1 py-0.5 text-right tabular-nums text-muted-foreground border-l align-top"><div className="leading-tight"><div>{fmtEuro(article.totaalOmzet)}</div>{hasCompare && cmp && <><div className="text-[9px]">{fmtEuro(cmp.totaalOmzet)}</div><div className={`text-[8px] ${diffColor(article.totaalOmzet, cmp.totaalOmzet)}`}>{fmtPct(article.totaalOmzet, cmp.totaalOmzet)}</div></>}</div></td>
                         </tr>
                       );
                     })}
@@ -567,14 +366,7 @@ export default function Verkoop() {
         )}
 
         {!weekData && (
-          <Card className="border-dashed">
-            <CardContent className="py-12 text-center">
-              <Upload className="h-8 w-8 mx-auto mb-3 text-muted-foreground" />
-              <p className="text-sm text-muted-foreground">
-                Upload een PDF met verkoopcijfers om te beginnen.
-              </p>
-            </CardContent>
-          </Card>
+          <Card className="border-dashed"><CardContent className="py-12 text-center"><BarChart3 className="h-8 w-8 mx-auto mb-3 text-muted-foreground" /><p className="text-sm text-muted-foreground">Upload een PDF met verkoopcijfers om te beginnen.</p></CardContent></Card>
         )}
       </main>
     </div>
