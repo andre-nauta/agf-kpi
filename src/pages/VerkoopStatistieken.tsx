@@ -295,8 +295,8 @@ export default function VerkoopStatistieken() {
                   <table className="w-full text-[10px] border-collapse">
                     <thead>
                       <tr className="bg-muted/50 border-b">
-                        <th className="px-2 py-1 text-left">Wk</th>
-                        {SALE_DAYS.map(d => <th key={d} className="px-1 py-1 text-center">{SALE_DAY_LABELS[d]}</th>)}
+                        <th className="px-2 py-1 text-left font-semibold">Wk</th>
+                        {SALE_DAYS.map(d => <th key={d} className="px-1 py-1 text-center font-semibold">{SALE_DAY_LABELS[d]}</th>)}
                         <th className="px-1 py-1 text-center font-bold">Totaal</th>
                       </tr>
                     </thead>
@@ -305,11 +305,11 @@ export default function VerkoopStatistieken() {
                         <tr key={w.week} className="border-b">
                           <td className="px-2 py-1 font-medium">{w.week}</td>
                           {SALE_DAYS.map(d => (
-                            <td key={d} className="px-1 py-1 text-center tabular-nums" style={{ backgroundColor: getHeatColor(w.days[d].stuks, 'stuks', d) }}>
+                            <td key={d} className="px-1 py-1 text-center font-mono tabular-nums" style={{ backgroundColor: getHeatColor(w.days[d].stuks, 'stuks', d) }}>
                               {w.days[d].stuks > 0 ? Math.round(w.days[d].stuks) : '-'}
                             </td>
                           ))}
-                          <td className="px-1 py-1 text-center font-bold tabular-nums" style={{ backgroundColor: getHeatColor(w.totalStuks, 'stuks', 'total') }}>{Math.round(w.totalStuks)}</td>
+                          <td className="px-1 py-1 text-center font-mono font-bold tabular-nums" style={{ backgroundColor: getHeatColor(w.totalStuks, 'stuks', 'total') }}>{Math.round(w.totalStuks)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -323,8 +323,8 @@ export default function VerkoopStatistieken() {
                   <table className="w-full text-[10px] border-collapse">
                     <thead>
                       <tr className="bg-muted/50 border-b">
-                        <th className="px-2 py-1 text-left">Wk</th>
-                        {SALE_DAYS.map(d => <th key={d} className="px-1 py-1 text-center">{SALE_DAY_LABELS[d]}</th>)}
+                        <th className="px-2 py-1 text-left font-semibold">Wk</th>
+                        {SALE_DAYS.map(d => <th key={d} className="px-1 py-1 text-center font-semibold">{SALE_DAY_LABELS[d]}</th>)}
                         <th className="px-1 py-1 text-center font-bold">Totaal</th>
                       </tr>
                     </thead>
@@ -333,11 +333,11 @@ export default function VerkoopStatistieken() {
                         <tr key={w.week} className="border-b">
                           <td className="px-2 py-1 font-medium">{w.week}</td>
                           {SALE_DAYS.map(d => (
-                            <td key={d} className="px-1 py-1 text-center tabular-nums" style={{ backgroundColor: getHeatColor(w.days[d].gewicht, 'gewicht', d) }}>
+                            <td key={d} className="px-1 py-1 text-center font-mono tabular-nums" style={{ backgroundColor: getHeatColor(w.days[d].gewicht, 'gewicht', d) }}>
                               {w.days[d].gewicht > 0 ? w.days[d].gewicht.toFixed(1) : '-'}
                             </td>
                           ))}
-                          <td className="px-1 py-1 text-center font-bold tabular-nums" style={{ backgroundColor: getHeatColor(w.totalGewicht, 'gewicht', 'total') }}>{w.totalGewicht.toFixed(1)}</td>
+                          <td className="px-1 py-1 text-center font-mono font-bold tabular-nums" style={{ backgroundColor: getHeatColor(w.totalGewicht, 'gewicht', 'total') }}>{w.totalGewicht.toFixed(1)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -352,12 +352,12 @@ export default function VerkoopStatistieken() {
                 <table className="w-full text-[10px] border-collapse">
                   <thead>
                     <tr className="bg-muted/50 border-b">
-                      <th className="px-2 py-1 text-left" rowSpan={2}>Wk</th>
-                      {SALE_DAYS.map(d => <th key={d} className="px-1 py-1 text-center border-l" colSpan={2}>{SALE_DAY_LABELS[d]}</th>)}
+                      <th className="px-2 py-1 text-left font-semibold" rowSpan={2}>Wk</th>
+                      {SALE_DAYS.map(d => <th key={d} className="px-1 py-1 text-center border-l font-semibold" colSpan={2}>{SALE_DAY_LABELS[d]}</th>)}
                       <th className="px-1 py-1 text-center border-l font-bold" colSpan={2}>Totaal</th>
                     </tr>
                     <tr className="bg-muted/30 border-b text-[8px]">
-                      {SALE_DAYS.map(d => <React.Fragment key={d}><th className="px-0.5 py-0.5 text-center border-l">St</th><th className="px-0.5 py-0.5 text-center">Kg</th></React.Fragment>)}
+                      {SALE_DAYS.map(d => <React.Fragment key={d}><th className="px-0.5 py-0.5 text-center border-l font-semibold">St</th><th className="px-0.5 py-0.5 text-center font-semibold">Kg</th></React.Fragment>)}
                       <th className="px-0.5 py-0.5 text-center border-l font-bold">St</th><th className="px-0.5 py-0.5 text-center font-bold">Kg</th>
                     </tr>
                   </thead>
@@ -369,13 +369,13 @@ export default function VerkoopStatistieken() {
                           const k = w.days[d].klanten;
                           return (
                             <React.Fragment key={d}>
-                              <td className="px-1 py-1 text-center tabular-nums border-l">{k > 0 ? (w.days[d].stuks / k).toFixed(2) : '-'}</td>
-                              <td className="px-1 py-1 text-center tabular-nums text-muted-foreground">{k > 0 ? (w.days[d].gewicht / k).toFixed(2) : '-'}</td>
+                              <td className="px-1 py-1 text-center font-mono tabular-nums border-l">{k > 0 ? (w.days[d].stuks / k).toFixed(2) : '-'}</td>
+                              <td className="px-1 py-1 text-center font-mono tabular-nums text-muted-foreground">{k > 0 ? (w.days[d].gewicht / k).toFixed(2) : '-'}</td>
                             </React.Fragment>
                           );
                         })}
-                        <td className="px-1 py-1 text-center font-bold tabular-nums border-l">{w.totalKlanten > 0 ? (w.totalStuks / w.totalKlanten).toFixed(2) : '-'}</td>
-                        <td className="px-1 py-1 text-center font-bold tabular-nums text-muted-foreground">{w.totalKlanten > 0 ? (w.totalGewicht / w.totalKlanten).toFixed(2) : '-'}</td>
+                        <td className="px-1 py-1 text-center font-mono font-bold tabular-nums border-l">{w.totalKlanten > 0 ? (w.totalStuks / w.totalKlanten).toFixed(2) : '-'}</td>
+                        <td className="px-1 py-1 text-center font-mono font-bold tabular-nums text-muted-foreground">{w.totalKlanten > 0 ? (w.totalGewicht / w.totalKlanten).toFixed(2) : '-'}</td>
                       </tr>
                     ))}
                   </tbody>
