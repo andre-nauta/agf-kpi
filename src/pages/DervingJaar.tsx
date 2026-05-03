@@ -16,6 +16,8 @@ import { DervingHistoryGrid } from '@/components/DervingHistoryGrid';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { LoadingScreen } from '@/components/LoadingScreen';
+import { ArticleFilterBar } from '@/components/ArticleFilterBar';
+import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 
 type SortField = 'artikelNr' | 'omschrijving' | 'displayTotal' | `week_${number}`;
 type SortDir = 'asc' | 'desc';
@@ -38,6 +40,9 @@ export default function DervingJaar() {
   const [articleData, setArticleData] = useState<AggregatedDerving[]>([]);
   const [sortField, setSortField] = useState<SortField>('displayTotal');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
+  const [bgFilter, setBgFilter] = useState('');
+  const [tagFilter, setTagFilter] = useState('');
+  const metaFile = useArticleMetaFile();
 
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   
@@ -96,7 +101,8 @@ export default function DervingJaar() {
         displayTotal = weekValues.reduce((a, b) => a + b, 0);
       }
       
-      return { ...art, displayTotal };
+      const ov = metaFile.meta[art.artikelNr]?.naamOverride;
+      return { ...art, omschrijving: ov || art.omschrijving, displayTotal };
     });
 
     if (searchTerm) {
@@ -105,6 +111,10 @@ export default function DervingJaar() {
         a.omschrijving.toLowerCase().includes(term) || 
         a.artikelNr.toLowerCase().includes(term)
       );
+    }
+
+    if (bgFilter || tagFilter) {
+      arr = arr.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
     }
 
     arr.sort((a, b) => {
@@ -128,7 +138,7 @@ export default function DervingJaar() {
     });
 
     return arr;
-  }, [articleData, searchTerm, mode, sortField, sortDir]);
+  }, [articleData, searchTerm, mode, sortField, sortDir, bgFilter, tagFilter, metaFile]);
 
   const selectedArticle = useMemo(() => {
     return articleData.find(a => a.artikelNr === selectedArticleNr) || null;
@@ -275,6 +285,13 @@ export default function DervingJaar() {
             </Select>
           </div>
         </div>
+        <ArticleFilterBar
+          bestelgroep={bgFilter}
+          tag={tagFilter}
+          onChange={c => {
+            if (c.bestelgroep !== undefined) setBgFilter(c.bestelgroep);
+            if (c.tag !== undefined) setTagFilter(c.tag);
+          }} />
 
         <Card>
           <CardContent className="p-0">

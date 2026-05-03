@@ -15,6 +15,8 @@ import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart } from 'recharts';
 import { LoadingScreen } from '@/components/LoadingScreen';
+import { ArticleFilterBar } from '@/components/ArticleFilterBar';
+import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 
 interface AggregatedArticle {
   artikelNr: string;
@@ -37,6 +39,9 @@ export default function ArtikelenJaar() {
   const [articleData, setArticleData] = useState<AggregatedArticle[]>([]);
   const [sortField, setSortField] = useState<SortField>('omschrijving');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
+  const [bgFilter, setBgFilter] = useState('');
+  const [tagFilter, setTagFilter] = useState('');
+  const metaFile = useArticleMetaFile();
 
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   
@@ -98,7 +103,8 @@ export default function ArtikelenJaar() {
       const totalYear = weekEntries.reduce((sum, w) => sum + w.aantal, 0);
       const activeWeeks = weekEntries.length;
       const avgWeek = activeWeeks > 0 ? totalYear / activeWeeks : 0;
-      return { ...art, totalYear, activeWeeks, avgWeek };
+      const ov = metaFile.meta[art.artikelNr]?.naamOverride;
+      return { ...art, omschrijving: ov || art.omschrijving, totalYear, activeWeeks, avgWeek };
     });
 
     if (searchTerm) {
@@ -107,6 +113,10 @@ export default function ArtikelenJaar() {
         a.omschrijving.toLowerCase().includes(term) || 
         a.artikelNr.toLowerCase().includes(term)
       );
+    }
+
+    if (bgFilter || tagFilter) {
+      result = result.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
     }
 
     result.sort((a, b) => {
@@ -129,7 +139,7 @@ export default function ArtikelenJaar() {
     });
 
     return result;
-  }, [articleData, searchTerm, sortField, sortDir]);
+  }, [articleData, searchTerm, sortField, sortDir, bgFilter, tagFilter, metaFile]);
 
   const selectedArticle = useMemo(() => {
     return articleData.find(a => a.artikelNr === selectedArticleNr) || null;
@@ -231,6 +241,13 @@ export default function ArtikelenJaar() {
             </Select>
           </div>
         </div>
+        <ArticleFilterBar
+          bestelgroep={bgFilter}
+          tag={tagFilter}
+          onChange={c => {
+            if (c.bestelgroep !== undefined) setBgFilter(c.bestelgroep);
+            if (c.tag !== undefined) setTagFilter(c.tag);
+          }} />
 
         <Card>
           <CardContent className="p-0">
