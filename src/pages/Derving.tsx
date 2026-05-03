@@ -13,6 +13,8 @@ import { getWeekData, saveWeekData } from '@/lib/kpi-storage';
 import { weekTotals } from '@/lib/kpi-types';
 import { WeekDervingData, DERV_DAYS, DERV_DAY_LABELS } from '@/lib/derving-types';
 import { cn } from '@/lib/utils';
+import { ArticleFilterBar } from '@/components/ArticleFilterBar';
+import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 
 type SortField = 'artikelNr' | 'omschrijving' | 'inhoud' | 'dervingStuks' | 'totaalDervingExclBtw' | 'dervingPercentage' | 'omzetStuks' | 'verkoopprijs' | `dag_${string}`;
 type SortDir = 'asc' | 'desc';
@@ -29,6 +31,9 @@ export default function Derving() {
   const [weekData, setWeekData] = useState<WeekDervingData | null>(null);
   const [enriched, setEnriched] = useState<EnrichedDervingArticle[]>([]);
   const [refreshTick, setRefreshTick] = useState(0);
+  const [bgFilter, setBgFilter] = useState('');
+  const [tagFilter, setTagFilter] = useState('');
+  const metaFile = useArticleMetaFile();
 
   const availableWeeks = useMemo(() => getAvailableDervingWeeks(), [refreshTick]);
 
@@ -105,7 +110,15 @@ export default function Derving() {
 
   const sorted = useMemo(() => {
     if (!weekData) return [];
-    const arr = [...enriched];
+    let arr = [...enriched];
+    // pas naam-override toe
+    arr = arr.map(a => ({
+      ...a,
+      omschrijving: metaFile.meta[a.artikelNr]?.naamOverride || a.omschrijving,
+    }));
+    if (bgFilter || tagFilter) {
+      arr = arr.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
+    }
     arr.sort((a, b) => {
       let va: any, vb: any;
       if (typeof sortField === 'string' && sortField.startsWith('dag_')) {
@@ -116,7 +129,7 @@ export default function Derving() {
       return sortDir === 'asc' ? va - vb : vb - va;
     });
     return arr;
-  }, [weekData, enriched, sortField, sortDir]);
+  }, [weekData, enriched, sortField, sortDir, bgFilter, tagFilter, metaFile]);
 
   const euroStats = useMemo(() => {
     if (sorted.length === 0) return { min: 0, max: 0, avg: 0 };
@@ -184,6 +197,13 @@ export default function Derving() {
               </SelectContent>
             </Select>
           )}
+          <ArticleFilterBar
+            bestelgroep={bgFilter}
+            tag={tagFilter}
+            onChange={c => {
+              if (c.bestelgroep !== undefined) setBgFilter(c.bestelgroep);
+              if (c.tag !== undefined) setTagFilter(c.tag);
+            }} />
         </div>
 
         {weekData && linkedKpi && (
