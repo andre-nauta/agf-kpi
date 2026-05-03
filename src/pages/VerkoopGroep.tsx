@@ -126,6 +126,12 @@ export default function VerkoopGroep() {
     return `${String(year).slice(-2)}-${String(wNum).padStart(2, '0')}`;
   };
 
+  const pieData = useMemo(() => {
+    return [...BESTELGROEPEN, 'Onbekend']
+      .map(g => ({ name: g, value: tagFilter ? yearTotals.groups[g].tag : yearTotals.groups[g].base }))
+      .filter(d => d.value > 0);
+  }, [yearTotals, tagFilter]);
+
   return (
     <div className="min-h-screen bg-background">
       {isLoading && <LoadingScreen message="Groepsdata wordt berekend..." />}
@@ -248,9 +254,9 @@ export default function VerkoopGroep() {
                 Wekelijkse Trend: {tagFilter ? `Aandeel ${tagFilter} per groep` : `Verdeling ${metric} per groep`}
               </CardTitle>
             </CardHeader>
-            <CardContent className="h-80 px-2 pb-8">
+            <CardContent className="h-80 px-2 pb-10">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={yearlyData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
+                <AreaChart data={yearlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                   <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
                   <YAxis fontSize={10} unit="%" domain={[0, 100]} />
@@ -282,25 +288,33 @@ export default function VerkoopGroep() {
                 Mix Jaartotaal ({tagFilter || 'Totaal'})
               </CardTitle>
             </CardHeader>
-            <CardContent className="h-80 flex flex-col items-center">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={[...BESTELGROEPEN, 'Onbekend'].map(g => ({ name: g, value: tagFilter ? yearTotals.groups[g].tag : yearTotals.groups[g].base })).filter(d => d.value > 0)}
-                    cx="50%" cy="50%" outerRadius={85} paddingAngle={0} dataKey="value" stroke="none"
-                  >
-                    {[...BESTELGROEPEN, 'Onbekend'].map((g, index) => (
-                      <Cell key={index} fill={GROUP_COLORS[g]} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={(v: number) => formatVal(v)} />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1 w-full mt-2">
-                {[...BESTELGROEPEN, 'Onbekend'].map(g => (yearTotals.groups[g].base > 0) && (
-                  <div key={g} className="flex items-center gap-1.5">
-                    <div className="w-2 h-2 rounded-full" style={{ backgroundColor: GROUP_COLORS[g] }} />
-                    <span className="text-[10px] truncate">{g}</span>
+            <CardContent className="h-80 flex items-center pr-4">
+              <div className="flex-1 h-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={pieData}
+                      cx="50%" cy="50%" outerRadius={80} paddingAngle={0} dataKey="value" stroke="none"
+                    >
+                      {pieData.map((d, index) => (
+                        <Cell key={index} fill={GROUP_COLORS[d.name]} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(v: number) => formatVal(v)} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              {/* Legenda aan de rechterkant */}
+              <div className="flex flex-col gap-2 w-32 border-l pl-4 py-2">
+                {pieData.map(d => (
+                  <div key={d.name} className="flex flex-col">
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: GROUP_COLORS[d.name] }} />
+                      <span className="text-[10px] font-bold truncate leading-tight">{d.name}</span>
+                    </div>
+                    <span className="text-[9px] text-muted-foreground ml-3">
+                      {((d.value / (tagFilter ? yearTotals.globalTag : yearTotals.globalBase)) * 100).toFixed(1)}%
+                    </span>
                   </div>
                 ))}
               </div>
