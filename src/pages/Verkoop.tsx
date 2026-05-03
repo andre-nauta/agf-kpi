@@ -5,7 +5,7 @@ import { AppMenu } from '@/components/AppMenu';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Upload, ArrowUpDown, ArrowUp, ArrowDown, BarChart3, Package, Weight, TrendingUp, TrendingDown, Flame, Euro } from 'lucide-react';
+import { Upload, ArrowUpDown, ArrowUp, ArrowDown, BarChart3, Package, Weight, TrendingUp, TrendingDown, Flame, Euro, ChevronDown, ChevronUp } from 'lucide-react';
 import { toast } from 'sonner';
 import { parseArticlePdf } from '@/lib/article-parser';
 import { saveArticleWeekData, getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
@@ -116,6 +116,7 @@ export default function Verkoop() {
   const [refreshTick, setRefreshTick] = useState(0);
   const [bgFilter, setBgFilter] = useState('');
   const [tagFilter, setTagFilter] = useState('');
+  const [showCharts, setShowCharts] = useState(true);
   const metaFile = useArticleMetaFile();
 
   const availableWeeks = useMemo(() => getAvailableArticleWeeks().reverse(), [weekData, refreshTick]);
@@ -404,8 +405,9 @@ export default function Verkoop() {
                 value={kpiTotals.omzet} 
                 compareValue={kpiCompare?.omzet} 
                 unit="€" 
-                noShare
                 active={false}
+                isFiltered={isFiltered}
+                sharePercentage={globalTotals.omzet > 0 ? (kpiTotals.omzet / globalTotals.omzet) * 100 : 0}
               />
               <KpiCard 
                 label="Stuks artikelen" 
@@ -442,42 +444,56 @@ export default function Verkoop() {
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Card>
-                <CardHeader className="py-2 px-3"><CardTitle className="text-xs font-semibold">Verkoop per dag (Stuks)</CardTitle></CardHeader>
-                <CardContent className="h-48 pt-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={dayChartData}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="name" fontSize={10} />
-                      <YAxis fontSize={10} />
-                      <Tooltip 
-                        contentStyle={{ fontSize: '10px', borderRadius: '8px' }}
-                        formatter={(val: number) => [Math.round(val), 'Stuks']}
-                      />
-                      <Bar dataKey="stuks" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="py-2 px-3"><CardTitle className="text-xs font-semibold">Verkoop per dag (Gewicht)</CardTitle></CardHeader>
-                <CardContent className="h-48 pt-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={dayChartData}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="name" fontSize={10} />
-                      <YAxis fontSize={10} />
-                      <Tooltip 
-                        contentStyle={{ fontSize: '10px', borderRadius: '8px' }}
-                        formatter={(val: number) => [val.toFixed(1), 'kg']}
-                      />
-                      <Bar dataKey="gewicht" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </CardContent>
-              </Card>
+            <div className="flex items-center justify-between py-1">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="text-[10px] h-6 gap-1 text-muted-foreground hover:text-foreground"
+                onClick={() => setShowCharts(!showCharts)}
+              >
+                {showCharts ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                {showCharts ? 'Grafieken verbergen' : 'Grafieken tonen'}
+              </Button>
             </div>
+
+            {showCharts && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-2 duration-300">
+                <Card>
+                  <CardHeader className="py-2 px-3"><CardTitle className="text-xs font-semibold">Verkoop per dag (Stuks)</CardTitle></CardHeader>
+                  <CardContent className="h-48 px-1 pb-2">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={dayChartData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
+                        <XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} />
+                        <YAxis fontSize={10} tickLine={false} axisLine={false} />
+                        <Tooltip 
+                          contentStyle={{ fontSize: '10px', borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                          formatter={(val: number) => [Math.round(val), 'Stuks']}
+                        />
+                        <Bar dataKey="stuks" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader className="py-2 px-3"><CardTitle className="text-xs font-semibold">Verkoop per dag (Gewicht)</CardTitle></CardHeader>
+                  <CardContent className="h-48 px-1 pb-2">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={dayChartData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
+                        <XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} />
+                        <YAxis fontSize={10} tickLine={false} axisLine={false} />
+                        <Tooltip 
+                          contentStyle={{ fontSize: '10px', borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                          formatter={(val: number) => [val.toFixed(1), 'kg']}
+                        />
+                        <Bar dataKey="gewicht" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
           </>
         )}
 
@@ -536,8 +552,8 @@ export default function Verkoop() {
                       );
                     })}
                   </tbody>
-                  <tfoot>
-                    <tr className="bg-muted/50 font-bold border-t-2">
+                  <tfoot className="sticky bottom-0 z-10 bg-muted/90 font-bold border-t-2 backdrop-blur-sm">
+                    <tr className="hover:bg-muted/100">
                       <td colSpan={2} className="px-2 py-1.5 text-left uppercase tracking-wider text-[9px] text-muted-foreground">Totaal</td>
                       <td className="px-1 py-1 text-right tabular-nums border-l leading-tight">
                         <div>{Math.round(tableTotals.totaalAantal.st)}</div>
