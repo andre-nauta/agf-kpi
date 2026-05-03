@@ -141,6 +141,29 @@ export default function ArtikelenJaar() {
     return result;
   }, [articleData, searchTerm, sortField, sortDir, bgFilter, tagFilter, metaFile]);
 
+  // Bereken totalen voor de footer (stuks en gewicht apart)
+  const totals = useMemo(() => {
+    const res = {
+      totalYear: { st: 0, kg: 0 },
+      avgWeek: { st: 0, kg: 0 },
+      weeks: {} as Record<number, { st: 0, kg: 0 }>
+    };
+
+    processedArticles.forEach(art => {
+      const type = art.isWeighed ? 'kg' : 'st';
+      res.totalYear[type] += art.totalYear;
+      res.avgWeek[type] += art.avgWeek;
+
+      for (let w = 1; w <= weeksInYear; w++) {
+        if (!res.weeks[w]) res.weeks[w] = { st: 0, kg: 0 };
+        const val = art.weeks[w]?.aantal || 0;
+        res.weeks[w][type] += val;
+      }
+    });
+
+    return res;
+  }, [processedArticles, weeksInYear]);
+
   const selectedArticle = useMemo(() => {
     return articleData.find(a => a.artikelNr === selectedArticleNr) || null;
   }, [articleData, selectedArticleNr]);
@@ -359,6 +382,38 @@ export default function ArtikelenJaar() {
                     </tr>
                   ))}
                 </tbody>
+                <tfoot>
+                  <tr className="bg-muted/50 font-bold border-t-2 border-muted-foreground/20">
+                    <td colSpan={2} className="sticky left-0 z-50 bg-muted/90 border-r px-1.5 py-1 text-left">
+                      TOTAAL (st / kg)
+                    </td>
+                    <td className="sticky left-[220px] z-50 bg-muted/90 border-r px-1 py-1 text-center tabular-nums leading-tight">
+                      <div>{Math.round(totals.totalYear.st)}</div>
+                      <div className="text-primary">{totals.totalYear.kg.toFixed(1)}</div>
+                    </td>
+                    <td className="sticky left-[270px] z-50 bg-muted/90 border-r px-1 py-1 text-center text-muted-foreground">
+                      —
+                    </td>
+                    <td className="sticky left-[305px] z-50 bg-muted/90 border-r px-1 py-1 text-center tabular-nums leading-tight">
+                      <div>{Math.round(totals.avgWeek.st)}</div>
+                      <div className="text-primary">{totals.avgWeek.kg.toFixed(1)}</div>
+                    </td>
+                    {Array.from({ length: weeksInYear }, (_, i) => {
+                      const w = i + 1;
+                      const val = totals.weeks[w];
+                      return (
+                        <td key={w} className="text-center px-0.5 py-1 border-r tabular-nums leading-tight">
+                          <div className={val?.st > 0 ? "text-foreground" : "text-muted-foreground/20"}>
+                            {val?.st > 0 ? Math.round(val.st) : '-'}
+                          </div>
+                          <div className={val?.kg > 0 ? "text-primary" : "text-muted-foreground/20"}>
+                            {val?.kg > 0 ? val.kg.toFixed(1) : '-'}
+                          </div>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                </tfoot>
               </table>
             </div>
           </CardContent>
