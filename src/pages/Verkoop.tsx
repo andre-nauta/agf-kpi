@@ -12,6 +12,8 @@ import { saveArticleWeekData, getArticleWeekData, getAvailableArticleWeeks } fro
 import { WeekArticleData, ArticleRow, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
 import { getWeeksInYear } from '@/lib/kpi-types';
 import { WeeklyHistoryTable } from '@/components/WeeklyHistoryTable';
+import { ArticleFilterBar } from '@/components/ArticleFilterBar';
+import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 
 type SortField = 'artikelNr' | 'omschrijving' | 'merk' | 'totaalAantal' | 'totaalOmzet' | 'prijs' | 'gemPrijs' | SortDayField;
 type SortDayField = `dag_${'maandag' | 'dinsdag' | 'woensdag' | 'donderdag' | 'vrijdag' | 'zaterdag' | 'zondag'}`;
@@ -120,6 +122,9 @@ export default function Verkoop() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
+  const [bgFilter, setBgFilter] = useState('');
+  const [tagFilter, setTagFilter] = useState('');
+  const metaFile = useArticleMetaFile();
 
   const availableWeeks = useMemo(() => getAvailableArticleWeeks().reverse(), [weekData, refreshTick]);
 
@@ -192,6 +197,14 @@ export default function Verkoop() {
   const sortedArticles = useMemo(() => {
     if (!weekData) return [];
     let arr = [...weekData.articles];
+    // naam-override
+    arr = arr.map(a => {
+      const ov = metaFile.meta[a.artikelNr]?.naamOverride;
+      return ov ? { ...a, omschrijving: ov } : a;
+    });
+    if (bgFilter || tagFilter) {
+      arr = arr.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
+    }
     if (filterType === 'stuks') arr = arr.filter(a => !a.isWeighed);
     else if (filterType === 'gewicht') arr = arr.filter(a => a.isWeighed);
     else if (filterType === 'actie') {
@@ -220,7 +233,7 @@ export default function Verkoop() {
       return sortDir === 'asc' ? va - vb : vb - va;
     });
     return arr;
-  }, [weekData, sortField, sortDir, filterType, searchTerm]);
+  }, [weekData, sortField, sortDir, filterType, searchTerm, bgFilter, tagFilter, metaFile]);
 
   const selectedArticleHistory = useMemo(() => {
     if (!selectedArticleNr || !weekData) return null;
@@ -309,6 +322,13 @@ export default function Verkoop() {
               </SelectContent>
             </Select>
           )}
+          <ArticleFilterBar
+            bestelgroep={bgFilter}
+            tag={tagFilter}
+            onChange={c => {
+              if (c.bestelgroep !== undefined) setBgFilter(c.bestelgroep);
+              if (c.tag !== undefined) setTagFilter(c.tag);
+            }} />
         </div>
 
         {/* Weekly History Table */}
