@@ -12,6 +12,7 @@ import { Slider } from '@/components/ui/slider';
 import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
+import { cn } from '@/lib/utils';
 
 const Dashboard = () => {
   const now = new Date();
@@ -62,7 +63,6 @@ const Dashboard = () => {
       </header>
 
       <main className="container mx-auto px-3 py-4 space-y-4">
-        {/* KPI Cards section etc. - simplified for brevity in this response */}
         <div className="flex items-center justify-end">
           <div className="flex items-center gap-0.5 bg-muted rounded-md p-0.5">
             <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { if (selectedWeek > 1) setSelectedWeek(w => w - 1); else { setYear(y => y - 1); setSelectedWeek(getWeeksInYear(year - 1)); } }}>
