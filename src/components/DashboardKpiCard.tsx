@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { AreaChart, Area, ResponsiveContainer } from 'recharts';
+import { AreaChart, Area, ResponsiveContainer, YAxis } from 'recharts';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -48,10 +48,13 @@ const DashboardKpiCard = ({
     gray: "bg-slate-50/50 border-slate-100",
   };
 
+  // Sparkline color is now always gray
+  const strokeColor = "#94a3b8";
+
   return (
     <Card className={cn("overflow-hidden shadow-sm border h-full", variantStyles[variant])}>
       <CardContent className="p-3 flex flex-col h-full">
-        {/* Header: Name + Icon (left), Trend (right) */}
+        {/* Header */}
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-1.5 text-muted-foreground">
             <Icon className="h-3.5 w-3.5" />
@@ -73,18 +76,20 @@ const DashboardKpiCard = ({
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={sparkData}>
               <defs>
-                <linearGradient id={`color-${title}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={chartColor} stopOpacity={0.2}/>
-                  <stop offset="95%" stopColor={chartColor} stopOpacity={0}/>
+                <linearGradient id={`color-gray-${title}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor={strokeColor} stopOpacity={0.2}/>
+                  <stop offset="95%" stopColor="#ffffff" stopOpacity={0}/>
                 </linearGradient>
               </defs>
+              {/* Y-as hide maar domain op dataMin/Max voor maximale uitslag */}
+              <YAxis hide domain={['dataMin', 'dataMax']} />
               <Area 
-                type="monotone" 
+                type="linear" 
                 dataKey="value" 
-                stroke={chartColor} 
+                stroke={strokeColor} 
                 strokeWidth={1.5} 
                 fillOpacity={1} 
-                fill={`url(#color-${title})`} 
+                fill={`url(#color-gray-${title})`} 
                 isAnimationActive={false}
               />
             </AreaChart>
@@ -94,10 +99,10 @@ const DashboardKpiCard = ({
         {/* Separator line */}
         <div className="h-px bg-slate-200 w-full mb-2" />
 
-        {/* Footer: Year Averages + Index */}
+        {/* Footer: Cumulative Averages + Index */}
         <div className="space-y-1">
           <div className="flex justify-between items-center text-[10px]">
-            <span className="text-muted-foreground">Gem. dit jaar</span>
+            <span className="text-muted-foreground">Gem. dit jaar (t/m W{sparkData.length > 0 ? sparkData.length : '..'})</span>
             <span className="font-bold tabular-nums">{currentAvg}</span>
           </div>
           <div className="flex justify-between items-center text-[10px]">

@@ -80,8 +80,9 @@ const Dashboard = () => {
     });
   }, [year]);
 
-  const getAverages = (y: number) => {
-    const data = Array.from({ length: 53 }, (_, i) => weekTotals(getWeekData(y, i + 1)));
+  // Bereken cumulatieve gemiddelden t/m de geselecteerde week
+  const getCumulativeAverages = (y: number, maxWeek: number) => {
+    const data = Array.from({ length: maxWeek }, (_, i) => weekTotals(getWeekData(y, i + 1)));
     const active = data.filter(d => d.omzet > 0);
     const sumOmzet = active.reduce((a, b) => a + b.omzet, 0);
     const sumKlanten = active.reduce((a, b) => a + b.klanten, 0);
@@ -98,8 +99,8 @@ const Dashboard = () => {
     };
   };
 
-  const currAvgs = useMemo(() => getAverages(year), [year, trendData]);
-  const prevAvgs = useMemo(() => getAverages(year - 1), [year, trendData]);
+  const currAvgs = useMemo(() => getCumulativeAverages(year, selectedWeek), [year, selectedWeek]);
+  const prevAvgs = useMemo(() => getCumulativeAverages(year - 1, selectedWeek), [year, selectedWeek]);
 
   const calcIndex = (curr: number, prev: number) => {
     if (prev <= 0) return "100,0";
@@ -144,7 +145,7 @@ const Dashboard = () => {
             value={formatEuro(ct.omzet)} 
             wowPercentage={calcWow(ct.omzet, pt.omzet)}
             sparkData={getLast8WeeksData(year, 'omzet')}
-            chartColor="#10b981"
+            chartColor="#94a3b8"
             currentAvg={formatEuro(currAvgs.omzet)}
             prevAvg={formatEuro(prevAvgs.omzet)}
             index={calcIndex(currAvgs.omzet, prevAvgs.omzet)}
@@ -154,7 +155,7 @@ const Dashboard = () => {
             value={Math.round(ct.klanten).toLocaleString('nl-NL')} 
             wowPercentage={calcWow(ct.klanten, pt.klanten)}
             sparkData={getLast8WeeksData(year, 'klanten')}
-            chartColor="#3b82f6"
+            chartColor="#94a3b8"
             currentAvg={Math.round(currAvgs.klanten).toLocaleString('nl-NL')}
             prevAvg={Math.round(prevAvgs.klanten).toLocaleString('nl-NL')}
             index={calcIndex(currAvgs.klanten, prevAvgs.klanten)}
@@ -164,7 +165,7 @@ const Dashboard = () => {
             value={formatEuroDec(ct.besteding)} 
             wowPercentage={calcWow(ct.besteding, pt.besteding)}
             sparkData={getLast8WeeksData(year, 'besteding')}
-            chartColor="#f59e0b"
+            chartColor="#94a3b8"
             currentAvg={formatEuroDec(currAvgs.besteding)}
             prevAvg={formatEuroDec(prevAvgs.besteding)}
             index={calcIndex(currAvgs.besteding, prevAvgs.besteding)}
@@ -174,7 +175,7 @@ const Dashboard = () => {
             value={formatEuro(ct.dervingEuro)} 
             wowPercentage={calcWow(ct.dervingEuro, pt.dervingEuro)}
             sparkData={getLast8WeeksData(year, 'dervingEuro')}
-            chartColor="#ef4444"
+            chartColor="#94a3b8"
             currentAvg={formatEuro(currAvgs.dervEuro)}
             prevAvg={formatEuro(prevAvgs.dervEuro)}
             index={calcIndex(currAvgs.dervEuro, prevAvgs.dervEuro)}
@@ -184,7 +185,7 @@ const Dashboard = () => {
             value={`${ct.dervingPercentage.toFixed(2)}%`} 
             wowPercentage={calcWow(ct.dervingPercentage, pt.dervingPercentage)}
             sparkData={getLast8WeeksData(year, 'dervingPercentage')}
-            chartColor="#ea580c"
+            chartColor="#94a3b8"
             currentAvg={`${currAvgs.dervPct.toFixed(2)}%`}
             prevAvg={`${prevAvgs.dervPct.toFixed(2)}%`}
             index={calcIndex(currAvgs.dervPct, prevAvgs.dervPct)}
