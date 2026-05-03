@@ -37,7 +37,7 @@ export default function VerkoopGroep() {
 
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
 
-  // Aggregatie van data: berekent zowel het totaal als het tag-specifieke deel
+  // Aggregatie van data
   const yearlyData = useMemo(() => {
     const data = [];
     for (let w = 1; w <= weeksInYear; w++) {
@@ -62,7 +62,6 @@ export default function VerkoopGroep() {
         const val = art.totaalAantal;
         const rev = art.totaalOmzet;
 
-        // Basis (altijd optellen voor referentie)
         if (art.isWeighed) {
           groupBase[group].gewicht += val;
           weekTotalBase.gewicht += val;
@@ -81,10 +80,10 @@ export default function VerkoopGroep() {
       [...BESTELGROEPEN, 'Onbekend'].forEach(g => {
         entry[`${g}_base`] = groupBase[g][metric];
         entry[`${g}_tag`] = groupTag[g][metric];
-        // Percentage van de tag BINNEN deze groep
+        // Pre-calculate percentages for the charts to avoid undefined errors in dataKey
+        entry[`${g}_share_total`] = weekTotalBase[metric] > 0 ? (groupBase[g][metric] / weekTotalBase[metric]) * 100 : 0;
+        entry[`${g}_share_tag`] = weekTotalBase[metric] > 0 ? (groupTag[g][metric] / weekTotalBase[metric]) * 100 : 0;
         entry[`${g}_tag_pct`] = groupBase[g][metric] > 0 ? (groupTag[g][metric] / groupBase[g][metric]) * 100 : 0;
-        // Percentage van de tag tov de TOTALE week (voor gestapelde grafiek)
-        entry[`${g}_share_total`] = weekTotalBase[metric] > 0 ? (groupTag[g][metric] / weekTotalBase[metric]) * 100 : 0;
       });
 
       data.push(entry);
@@ -159,7 +158,7 @@ export default function VerkoopGroep() {
           </div>
         </div>
 
-        {/* Tag Impact Inzicht (verschijnt alleen bij filter) */}
+        {/* Tag Impact Inzicht */}
         {tagFilter && (
           <Card className="bg-primary/5 border-primary/20 border-l-4 border-l-primary animate-in fade-in slide-in-from-top-2">
             <CardContent className="p-4 flex flex-col md:flex-row items-center justify-between gap-4">
@@ -190,7 +189,6 @@ export default function VerkoopGroep() {
             const data = yearTotals.groups[g];
             if (data.base === 0) return null;
             const groupTagPct = (data.tag / data.base) * 100;
-            const globalTagPct = (data.tag / yearTotals.globalTag) * 100;
 
             return (
               <Card key={g} className="border-l-4" style={{ borderLeftColor: GROUP_COLORS[g] }}>
@@ -207,7 +205,6 @@ export default function VerkoopGroep() {
                       <div className="w-full h-1 bg-muted rounded-full overflow-hidden">
                         <div className="h-full bg-primary" style={{ width: `${groupTagPct}%` }} />
                       </div>
-                      <p className="text-[8px] text-muted-foreground mt-1">Huisvest {globalTagPct.toFixed(0)}% van alle {tagFilter}</p>
                     </div>
                   ) : (
                     <div className="flex items-center gap-1.5 mt-1">
@@ -237,9 +234,9 @@ export default function VerkoopGroep() {
                 <AreaChart data={yearlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                   <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
-                  <YAxis fontSize={10} unit="%" domain={[0, tagFilter ? 'auto' : 100]} />
+                  <YAxis fontSize={10} unit="%" domain={[0, 100]} />
                   <Tooltip 
-                    formatter={(v: number) => [`${v.toFixed(1)}%`, 'Aandeel van week']}
+                    formatter={(v: number) => [`${v.toFixed(1)}%`, 'Aandeel']}
                     contentStyle={{ fontSize: '11px', borderRadius: '8px' }}
                   />
                   <Legend iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
@@ -247,7 +244,7 @@ export default function VerkoopGroep() {
                     <Area 
                       key={g} 
                       type="monotone" 
-                      dataKey={tagFilter ? `${g}_share_total` : (yearlyData[0] && yearlyData[0][`${g}_base`] !== undefined ? (v, entry: any) => (entry[`${g}_base`] / entry.totalBase[metric]) * 100 : `${g}_base`)} 
+                      dataKey={tagFilter ? `${g}_share_tag` : `${g}_share_total`} 
                       stackId="1" 
                       stroke={GROUP_COLORS[g]} 
                       fill={GROUP_COLORS[g]} 
