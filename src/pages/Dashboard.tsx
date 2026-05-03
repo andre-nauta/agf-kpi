@@ -179,6 +179,7 @@ const Dashboard = () => {
             prevAvg={formatEuro(prevAvgs.dervEuro)}
             index={calcIndex(currAvgs.dervEuro, prevAvgs.dervEuro)}
             selectedWeek={selectedWeek}
+            inverseColors={true}
           />
           <DashboardKpiCard 
             title="Derving %" icon={Percent} variant="orange"
@@ -189,6 +190,8 @@ const Dashboard = () => {
             prevAvg={`${prevAvgs.dervPct.toFixed(2)}%`}
             index={calcIndex(currAvgs.dervPct, prevAvgs.dervPct)}
             selectedWeek={selectedWeek}
+            inverseColors={true}
+            targetValue={2.0}
           />
         </div>
 
@@ -202,7 +205,7 @@ const Dashboard = () => {
 
           <TabsContent value="dag" className="animate-in fade-in duration-300">
             <Card>
-              <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold">Omzet per dag — Week {selectedWeek}</CardTitle></CardHeader>
+              <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold">Omzet per day — Week {selectedWeek}</CardTitle></CardHeader>
               <CardContent className="h-80 pt-6">
                  <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={dayChartData}>

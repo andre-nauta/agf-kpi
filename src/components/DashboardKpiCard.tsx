@@ -2,21 +2,23 @@
 
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { AreaChart, Area, ResponsiveContainer, YAxis } from 'recharts';
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { AreaChart, Area, ResponsiveContainer, YAxis, ReferenceLine } from 'recharts';
+import { TrendingUp, TrendingDown, Minus, Target } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface DashboardKpiCardProps {
   title: string;
   icon: React.ElementType;
   value: string;
-  wowPercentage?: number; // Week-over-Week
+  wowPercentage?: number;
   sparkData: { value: number }[];
   currentAvg: string;
   prevAvg: string;
   index: string;
-  selectedWeek: number; // Dynamisch weeknummer voor het label
+  selectedWeek: number;
   variant?: 'green' | 'blue' | 'orange' | 'red' | 'gray';
+  inverseColors?: boolean; // Waar hogere waarden 'slecht' zijn (rood)
+  targetValue?: number;    // Bijv. 2.0 voor derving %
 }
 
 const DashboardKpiCard = ({ 
@@ -29,16 +31,21 @@ const DashboardKpiCard = ({
   prevAvg,
   index,
   selectedWeek,
-  variant = 'gray' 
+  variant = 'gray',
+  inverseColors = false,
+  targetValue
 }: DashboardKpiCardProps) => {
   
   // Trend logic
   const isUp = wowPercentage > 0.01;
   const isDown = wowPercentage < -0.01;
-  const isNeutral = !isUp && !isDown;
+  
+  // Kleur bepaling op basis van inverseColors (voor derving)
+  let trendColor = "text-slate-400";
+  if (isUp) trendColor = inverseColors ? "text-red-500" : "text-emerald-500";
+  if (isDown) trendColor = inverseColors ? "text-emerald-500" : "text-red-500";
 
   const TrendIcon = isUp ? TrendingUp : isDown ? TrendingDown : Minus;
-  const trendColor = isUp ? "text-emerald-500" : isDown ? "text-red-500" : "text-slate-400";
   
   const variantStyles = {
     green: "bg-emerald-50/30 border-emerald-100",
@@ -48,10 +55,11 @@ const DashboardKpiCard = ({
     gray: "bg-slate-50/50 border-slate-100",
   };
 
-  // Sparkline color: uniform gray for all cards
   const strokeColor = "#94a3b8";
-  // Unique ID for the gradient to prevent conflicts between cards
   const gradientId = `color-gray-${title.replace(/\s+/g, '-').toLowerCase()}`;
+
+  const indexVal = parseFloat(index.replace(',', '.'));
+  const isIndexGood = inverseColors ? indexVal < 100 : indexVal >= 100;
 
   return (
     <Card className={cn("overflow-hidden shadow-sm border h-full", variantStyles[variant])}>
@@ -73,8 +81,8 @@ const DashboardKpiCard = ({
           </span>
         </div>
 
-        {/* Sparkline (Last 8 weeks) */}
-        <div className="h-14 -mx-3 mb-2 mt-auto">
+        {/* Sparkline */}
+        <div className="h-14 -mx-3 mb-2 mt-auto relative">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={sparkData}>
               <defs>
@@ -83,7 +91,15 @@ const DashboardKpiCard = ({
                   <stop offset="95%" stopColor="#ffffff" stopOpacity={0}/>
                 </linearGradient>
               </defs>
-              <YAxis hide domain={['dataMin', 'dataMax']} />
+              <YAxis hide domain={targetValue ? [0, 'dataMax + 0.5'] : ['dataMin', 'dataMax']} />
+              {targetValue && (
+                <ReferenceLine 
+                  y={targetValue} 
+                  stroke="#ef4444" 
+                  strokeDasharray="2 2" 
+                  strokeOpacity={0.5}
+                />
+              )}
               <Area 
                 type="linear" 
                 dataKey="value" 
@@ -97,11 +113,17 @@ const DashboardKpiCard = ({
           </ResponsiveContainer>
         </div>
 
-        {/* Separator line */}
         <div className="h-px bg-slate-200 w-full mb-2" />
 
-        {/* Footer: Cumulative Averages + Index */}
+        {/* Footer */}
         <div className="space-y-1">
+          {targetValue && (
+            <div className="flex justify-between items-center text-[10px] mb-1">
+              <span className="text-red-500 font-bold flex items-center gap-1">
+                <Target className="h-2.5 w-2.5" /> Doel: {targetValue.toFixed(1)}%
+              </span>
+            </div>
+          )}
           <div className="flex justify-between items-center text-[10px]">
             <span className="text-muted-foreground">Gem. dit jaar (t/m W{selectedWeek})</span>
             <span className="font-bold tabular-nums">{currentAvg}</span>
@@ -114,7 +136,7 @@ const DashboardKpiCard = ({
             <span className="font-bold">Index</span>
             <span className={cn(
               "px-1.5 py-0.5 rounded-sm text-[9px] font-bold min-w-[32px] text-center",
-              parseFloat(index.replace(',', '.')) >= 100 ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
+              isIndexGood ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
             )}>
               {index}
             </span>
