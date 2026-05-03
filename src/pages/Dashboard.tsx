@@ -145,50 +145,50 @@ const Dashboard = () => {
             value={formatEuro(ct.omzet)} 
             wowPercentage={calcWow(ct.omzet, pt.omzet)}
             sparkData={getLast8WeeksData(year, 'omzet')}
-            chartColor="#94a3b8"
             currentAvg={formatEuro(currAvgs.omzet)}
             prevAvg={formatEuro(prevAvgs.omzet)}
             index={calcIndex(currAvgs.omzet, prevAvgs.omzet)}
+            selectedWeek={selectedWeek}
           />
           <DashboardKpiCard 
             title="Klanten" icon={Users} variant="blue"
             value={Math.round(ct.klanten).toLocaleString('nl-NL')} 
             wowPercentage={calcWow(ct.klanten, pt.klanten)}
             sparkData={getLast8WeeksData(year, 'klanten')}
-            chartColor="#94a3b8"
             currentAvg={Math.round(currAvgs.klanten).toLocaleString('nl-NL')}
             prevAvg={Math.round(prevAvgs.klanten).toLocaleString('nl-NL')}
             index={calcIndex(currAvgs.klanten, prevAvgs.klanten)}
+            selectedWeek={selectedWeek}
           />
           <DashboardKpiCard 
             title="Besteding" icon={ShoppingCart} variant="orange"
             value={formatEuroDec(ct.besteding)} 
             wowPercentage={calcWow(ct.besteding, pt.besteding)}
             sparkData={getLast8WeeksData(year, 'besteding')}
-            chartColor="#94a3b8"
             currentAvg={formatEuroDec(currAvgs.besteding)}
             prevAvg={formatEuroDec(prevAvgs.besteding)}
             index={calcIndex(currAvgs.besteding, prevAvgs.besteding)}
+            selectedWeek={selectedWeek}
           />
           <DashboardKpiCard 
             title="Derving €" icon={AlertTriangle} variant="red"
             value={formatEuro(ct.dervingEuro)} 
             wowPercentage={calcWow(ct.dervingEuro, pt.dervingEuro)}
             sparkData={getLast8WeeksData(year, 'dervingEuro')}
-            chartColor="#94a3b8"
             currentAvg={formatEuro(currAvgs.dervEuro)}
             prevAvg={formatEuro(prevAvgs.dervEuro)}
             index={calcIndex(currAvgs.dervEuro, prevAvgs.dervEuro)}
+            selectedWeek={selectedWeek}
           />
           <DashboardKpiCard 
             title="Derving %" icon={Percent} variant="orange"
             value={`${ct.dervingPercentage.toFixed(2)}%`} 
             wowPercentage={calcWow(ct.dervingPercentage, pt.dervingPercentage)}
             sparkData={getLast8WeeksData(year, 'dervingPercentage')}
-            chartColor="#94a3b8"
             currentAvg={`${currAvgs.dervPct.toFixed(2)}%`}
             prevAvg={`${prevAvgs.dervPct.toFixed(2)}%`}
             index={calcIndex(currAvgs.dervPct, prevAvgs.dervPct)}
+            selectedWeek={selectedWeek}
           />
         </div>
 

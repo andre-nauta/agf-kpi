@@ -12,10 +12,10 @@ interface DashboardKpiCardProps {
   value: string;
   wowPercentage?: number; // Week-over-Week
   sparkData: { value: number }[];
-  chartColor: string;
   currentAvg: string;
   prevAvg: string;
   index: string;
+  selectedWeek: number; // Dynamisch weeknummer voor het label
   variant?: 'green' | 'blue' | 'orange' | 'red' | 'gray';
 }
 
@@ -25,10 +25,10 @@ const DashboardKpiCard = ({
   value, 
   wowPercentage = 0, 
   sparkData, 
-  chartColor, 
   currentAvg,
   prevAvg,
   index,
+  selectedWeek,
   variant = 'gray' 
 }: DashboardKpiCardProps) => {
   
@@ -48,8 +48,10 @@ const DashboardKpiCard = ({
     gray: "bg-slate-50/50 border-slate-100",
   };
 
-  // Sparkline color is now always gray
+  // Sparkline color: uniform gray for all cards
   const strokeColor = "#94a3b8";
+  // Unique ID for the gradient to prevent conflicts between cards
+  const gradientId = `color-gray-${title.replace(/\s+/g, '-').toLowerCase()}`;
 
   return (
     <Card className={cn("overflow-hidden shadow-sm border h-full", variantStyles[variant])}>
@@ -76,12 +78,11 @@ const DashboardKpiCard = ({
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={sparkData}>
               <defs>
-                <linearGradient id={`color-gray-${title}`} x1="0" y1="0" x2="0" y2="1">
+                <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor={strokeColor} stopOpacity={0.2}/>
                   <stop offset="95%" stopColor="#ffffff" stopOpacity={0}/>
                 </linearGradient>
               </defs>
-              {/* Y-as hide maar domain op dataMin/Max voor maximale uitslag */}
               <YAxis hide domain={['dataMin', 'dataMax']} />
               <Area 
                 type="linear" 
@@ -89,7 +90,7 @@ const DashboardKpiCard = ({
                 stroke={strokeColor} 
                 strokeWidth={1.5} 
                 fillOpacity={1} 
-                fill={`url(#color-gray-${title})`} 
+                fill={`url(#${gradientId})`} 
                 isAnimationActive={false}
               />
             </AreaChart>
@@ -102,7 +103,7 @@ const DashboardKpiCard = ({
         {/* Footer: Cumulative Averages + Index */}
         <div className="space-y-1">
           <div className="flex justify-between items-center text-[10px]">
-            <span className="text-muted-foreground">Gem. dit jaar (t/m W{sparkData.length > 0 ? sparkData.length : '..'})</span>
+            <span className="text-muted-foreground">Gem. dit jaar (t/m W{selectedWeek})</span>
             <span className="font-bold tabular-nums">{currentAvg}</span>
           </div>
           <div className="flex justify-between items-center text-[10px]">
@@ -113,7 +114,7 @@ const DashboardKpiCard = ({
             <span className="font-bold">Index</span>
             <span className={cn(
               "px-1.5 py-0.5 rounded-sm text-[9px] font-bold min-w-[32px] text-center",
-              parseFloat(index) >= 100 ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
+              parseFloat(index.replace(',', '.')) >= 100 ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
             )}>
               {index}
             </span>
