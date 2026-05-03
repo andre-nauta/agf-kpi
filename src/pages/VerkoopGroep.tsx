@@ -37,7 +37,6 @@ export default function VerkoopGroep() {
 
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
 
-  // Aggregatie van data
   const yearlyData = useMemo(() => {
     const data = [];
     for (let w = 1; w <= weeksInYear; w++) {
@@ -80,7 +79,6 @@ export default function VerkoopGroep() {
       [...BESTELGROEPEN, 'Onbekend'].forEach(g => {
         entry[`${g}_base`] = groupBase[g][metric];
         entry[`${g}_tag`] = groupTag[g][metric];
-        // Pre-calculate percentages for the charts to avoid undefined errors in dataKey
         entry[`${g}_share_total`] = weekTotalBase[metric] > 0 ? (groupBase[g][metric] / weekTotalBase[metric]) * 100 : 0;
         entry[`${g}_share_tag`] = weekTotalBase[metric] > 0 ? (groupTag[g][metric] / weekTotalBase[metric]) * 100 : 0;
         entry[`${g}_tag_pct`] = groupBase[g][metric] > 0 ? (groupTag[g][metric] / groupBase[g][metric]) * 100 : 0;
@@ -124,6 +122,10 @@ export default function VerkoopGroep() {
     return `${v.toLocaleString('nl-NL')} st`;
   };
 
+  const getWeekLabel = (wNum: number) => {
+    return `${String(year).slice(-2)}-${String(wNum).padStart(2, '0')}`;
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {isLoading && <LoadingScreen message="Groepsdata wordt berekend..." />}
@@ -137,7 +139,6 @@ export default function VerkoopGroep() {
       </header>
 
       <main className="max-w-[1400px] mx-auto p-4 space-y-4">
-        {/* Header & Filters */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <LayoutList className="h-5 w-5 text-primary" />
@@ -146,9 +147,30 @@ export default function VerkoopGroep() {
 
           <div className="flex flex-wrap items-center gap-2">
              <div className="flex bg-muted p-0.5 rounded-md mr-2">
-              <Button variant={metric === 'omzet' ? 'secondary' : 'ghost'} size="sm" className="h-7 px-3 text-xs gap-1.5" onClick={() => setMetric('omzet')}><Euro className="h-3.5 w-3.5" /> Omzet</Button>
-              <Button variant={metric === 'stuks' ? 'secondary' : 'ghost'} size="sm" className="h-7 px-3 text-xs gap-1.5" onClick={() => setMetric('stuks')}><Package className="h-3.5 w-3.5" /> Stuks</Button>
-              <Button variant={metric === 'gewicht' ? 'secondary' : 'ghost'} size="sm" className="h-7 px-3 text-xs gap-1.5" onClick={() => setMetric('gewicht')}><Weight className="h-3.5 w-3.5" /> Kg</Button>
+              <Button 
+                variant={metric === 'omzet' ? 'default' : 'ghost'} 
+                size="sm" 
+                className={cn("h-7 px-3 text-xs gap-1.5", metric === 'omzet' && "bg-primary text-primary-foreground shadow-sm")} 
+                onClick={() => setMetric('omzet')}
+              >
+                <Euro className="h-3.5 w-3.5" /> Omzet
+              </Button>
+              <Button 
+                variant={metric === 'stuks' ? 'default' : 'ghost'} 
+                size="sm" 
+                className={cn("h-7 px-3 text-xs gap-1.5", metric === 'stuks' && "bg-primary text-primary-foreground shadow-sm")} 
+                onClick={() => setMetric('stuks')}
+              >
+                <Package className="h-3.5 w-3.5" /> Stuks
+              </Button>
+              <Button 
+                variant={metric === 'gewicht' ? 'default' : 'ghost'} 
+                size="sm" 
+                className={cn("h-7 px-3 text-xs gap-1.5", metric === 'gewicht' && "bg-primary text-primary-foreground shadow-sm")} 
+                onClick={() => setMetric('gewicht')}
+              >
+                <Weight className="h-3.5 w-3.5" /> Kg
+              </Button>
             </div>
             <ArticleFilterBar bestelgroep="" tag={tagFilter} onChange={(c) => setTagFilter(c.tag || '')} />
             <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
@@ -158,7 +180,6 @@ export default function VerkoopGroep() {
           </div>
         </div>
 
-        {/* Tag Impact Inzicht */}
         {tagFilter && (
           <Card className="bg-primary/5 border-primary/20 border-l-4 border-l-primary animate-in fade-in slide-in-from-top-2">
             <CardContent className="p-4 flex flex-col md:flex-row items-center justify-between gap-4">
@@ -183,7 +204,6 @@ export default function VerkoopGroep() {
           </Card>
         )}
 
-        {/* Groep Kaarten */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
           {[...BESTELGROEPEN, 'Onbekend'].map(g => {
             const data = yearTotals.groups[g];
@@ -220,7 +240,6 @@ export default function VerkoopGroep() {
           })}
         </div>
 
-        {/* Grafieken */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <Card className="lg:col-span-2">
             <CardHeader className="py-3 px-4">
@@ -229,9 +248,9 @@ export default function VerkoopGroep() {
                 Wekelijkse Trend: {tagFilter ? `Aandeel ${tagFilter} per groep` : `Verdeling ${metric} per groep`}
               </CardTitle>
             </CardHeader>
-            <CardContent className="h-72 px-2">
+            <CardContent className="h-80 px-2 pb-8">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={yearlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <AreaChart data={yearlyData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                   <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
                   <YAxis fontSize={10} unit="%" domain={[0, 100]} />
@@ -239,7 +258,7 @@ export default function VerkoopGroep() {
                     formatter={(v: number) => [`${v.toFixed(1)}%`, 'Aandeel']}
                     contentStyle={{ fontSize: '11px', borderRadius: '8px' }}
                   />
-                  <Legend iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
+                  <Legend iconType="circle" verticalAlign="bottom" height={36} wrapperStyle={{ fontSize: '10px', paddingTop: '20px' }} />
                   {[...BESTELGROEPEN, 'Onbekend'].reverse().map(g => (
                     <Area 
                       key={g} 
@@ -263,14 +282,16 @@ export default function VerkoopGroep() {
                 Mix Jaartotaal ({tagFilter || 'Totaal'})
               </CardTitle>
             </CardHeader>
-            <CardContent className="h-72 flex flex-col items-center">
+            <CardContent className="h-80 flex flex-col items-center">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={[...BESTELGROEPEN, 'Onbekend'].map(g => ({ name: g, value: tagFilter ? yearTotals.groups[g].tag : yearTotals.groups[g].base })).filter(d => d.value > 0)}
-                    cx="50%" cy="50%" innerRadius={60} outerRadius={85} paddingAngle={2} dataKey="value"
+                    cx="50%" cy="50%" outerRadius={85} paddingAngle={0} dataKey="value" stroke="none"
                   >
-                    {[...BESTELGROEPEN, 'Onbekend'].map((g, index) => <Cell key={index} fill={GROUP_COLORS[g]} />)}
+                    {[...BESTELGROEPEN, 'Onbekend'].map((g, index) => (
+                      <Cell key={index} fill={GROUP_COLORS[g]} />
+                    ))}
                   </Pie>
                   <Tooltip formatter={(v: number) => formatVal(v)} />
                 </PieChart>
@@ -287,7 +308,6 @@ export default function VerkoopGroep() {
           </Card>
         </div>
 
-        {/* Tabel */}
         <Card>
           <CardHeader className="py-2 px-4 border-b">
             <CardTitle className="text-sm font-semibold">
@@ -312,7 +332,7 @@ export default function VerkoopGroep() {
                 <tbody>
                   {yearlyData.map(w => (
                     <tr key={w.week} className="border-b hover:bg-muted/30 transition-colors">
-                      <td className="px-2 py-1.5 border-r font-bold bg-muted/10">W{w.week}</td>
+                      <td className="px-2 py-1.5 border-r font-bold bg-muted/10">{getWeekLabel(w.week)}</td>
                       {BESTELGROEPEN.map(g => {
                         const val = tagFilter ? w[`${g}_tag`] : w[`${g}_base`];
                         const pct = tagFilter ? w[`${g}_tag_pct`] : (w.totalBase[metric] > 0 ? (w[`${g}_base`] / w.totalBase[metric]) * 100 : 0);
