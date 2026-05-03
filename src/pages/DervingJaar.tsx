@@ -285,6 +285,13 @@ export default function DervingJaar() {
             </Select>
           </div>
         </div>
+        <ArticleFilterBar
+          bestelgroep={bgFilter}
+          tag={tagFilter}
+          onChange={c => {
+            if (c.bestelgroep !== undefined) setBgFilter(c.bestelgroep);
+            if (c.tag !== undefined) setTagFilter(c.tag);
+          }} />
 
         <Card>
           <CardContent className="p-0">
