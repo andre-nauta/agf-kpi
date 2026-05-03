@@ -15,6 +15,7 @@ import Pasen from "./pages/Pasen";
 import Pinksteren from "./pages/Pinksteren";
 import Verkoop from "./pages/Verkoop";
 import VerkoopStatistieken from "./pages/VerkoopStatistieken";
+import VerkoopGroep from "./pages/VerkoopGroep";
 import ArtikelenJaar from "./pages/ArtikelenJaar";
 import Derving from "./pages/Derving";
 import DervingJaar from "./pages/DervingJaar";
@@ -42,6 +43,7 @@ const App = () => (
           <Route path="/pinksteren" element={<Pinksteren />} />
           <Route path="/verkoop" element={<Verkoop />} />
           <Route path="/verkoop-statistieken" element={<VerkoopStatistieken />} />
+          <Route path="/verkoop-groep" element={<VerkoopGroep />} />
           <Route path="/artikelen" element={<ArtikelenJaar />} />
           <Route path="/derving" element={<Derving />} />
           <Route path="/derving-jaar" element={<DervingJaar />} />
