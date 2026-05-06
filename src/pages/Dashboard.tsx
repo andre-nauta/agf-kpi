@@ -148,6 +148,24 @@ const Dashboard = () => {
     }));
   }, [year, selectedWeek]);
 
+  // Helper to calculate dynamic domain from data values (ignoring nulls)
+  const calcDomain = (data: any[], key: string, buffer = 0.1) => {
+    const values = data.map(d => d[key]).filter((v): v is number => v !== null && v !== undefined && !isNaN(v));
+    if (values.length === 0) return [0, 1];
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const range = max - min;
+    const buf = range * buffer;
+    return [Math.max(0, min - buf), max + buf];
+  };
+
+  // Calculate dynamic domains for year comparison charts
+  const omzetDomain = useMemo(() => calcDomain(trendData, 'currOmzet'), [trendData]);
+  const klantenDomain = useMemo(() => calcDomain(trendData, 'currKlanten'), [trendData]);
+  const bestedingDomain = useMemo(() => calcDomain(trendData, 'currBesteding'), [trendData]);
+  const dervingEuroDomain = useMemo(() => calcDomain(trendData, 'currDervingEuro'), [trendData]);
+  const dervingPctDomain = useMemo(() => calcDomain(trendData, 'currDervingPct'), [trendData]);
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b bg-card">
@@ -395,13 +413,13 @@ const Dashboard = () => {
                     <LineChart data={trendData} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                        <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
-                       <YAxis fontSize={9} tickLine={false} axisLine={false} domain={omzetYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€ ${v/1000}k`} />
-                       <Tooltip formatter={(v: any) => formatEuro(v)} /><Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{fontSize: '11px'}} /><Line type="monotone" dataKey="prevOmzet" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false} isAnimationActive={false} /><Line type="monotone" dataKey="currOmzet" name={String(year)} stroke="#2563eb" strokeWidth={2} dot={{r:2}} isAnimationActive={false} />
+                       <YAxis fontSize={9} tickLine={false} axisLine={false} domain={omzetDomain} allowDataOverflow={true} tickFormatter={(v) => `€ ${v/1000}k`} />
+                       <Tooltip formatter={(v: any) => formatEuro(v)} /><Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{fontSize: '11px'}} /><Line type="linear" dataKey="prevOmzet" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false} isAnimationActive={false} /><Line type="linear" dataKey="currOmzet" name={String(year)} stroke="#2563eb" strokeWidth={2} dot={{r:2}} isAnimationActive={false} />
                     </LineChart>
                  </ResponsiveContainer>
                  <div className="px-2 pb-1 pt-1">
-                    <div className="flex justify-between text-[9px] font-bold text-muted-foreground uppercase tracking-widest"><span>€ {omzetYearDomain[0].toLocaleString()}</span><span>Y-as bereik</span><span>€ {omzetYearDomain[1].toLocaleString()}</span></div>
-                    <Slider min={0} max={100000} step={1000} value={[omzetYearDomain[0], omzetYearDomain[1]]} onValueChange={(val: any) => setOmzetYearDomain([val[0], val[1]])} />
+                    <div className="flex justify-between text-[9px] font-bold text-muted-foreground uppercase tracking-widest"><span>€ {Math.round(omzetDomain[0]).toLocaleString()}</span><span>Y-as bereik</span><span>€ {Math.round(omzetDomain[1]).toLocaleString()}</span></div>
+                    <Slider min={0} max={100000} step={1000} value={[omzetDomain[0], omzetDomain[1]]} onValueChange={(val: any) => setOmzetYearDomain([val[0], val[1]])} />
                  </div>
               </CardContent>
             </Card>
@@ -413,13 +431,13 @@ const Dashboard = () => {
                     <LineChart data={trendData} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                        <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
-                       <YAxis fontSize={9} tickLine={false} axisLine={false} domain={klantenYearDomain} allowDataOverflow={true} />
-                       <Tooltip /><Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{fontSize: '11px'}} /><Line type="monotone" dataKey="prevKlanten" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false} isAnimationActive={false} /><Line type="monotone" dataKey="currKlanten" name={String(year)} stroke="#059669" strokeWidth={2} dot={{r:2}} isAnimationActive={false} />
+                       <YAxis fontSize={9} tickLine={false} axisLine={false} domain={klantenDomain} allowDataOverflow={true} />
+                       <Tooltip /><Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{fontSize: '11px'}} /><Line type="linear" dataKey="prevKlanten" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false} isAnimationActive={false} /><Line type="linear" dataKey="currKlanten" name={String(year)} stroke="#059669" strokeWidth={2} dot={{r:2}} isAnimationActive={false} />
                     </LineChart>
                  </ResponsiveContainer>
                  <div className="px-2 pb-1 pt-1">
-                    <div className="flex justify-between text-[9px] font-bold text-muted-foreground uppercase tracking-widest"><span>{klantenYearDomain[0].toLocaleString()}</span><span>Y-as bereik</span><span>{klantenYearDomain[1].toLocaleString()}</span></div>
-                    <Slider min={0} max={15000} step={100} value={[klantenYearDomain[0], klantenYearDomain[1]]} onValueChange={(val: any) => setKlantenYearDomain([val[0], val[1]])} />
+                    <div className="flex justify-between text-[9px] font-bold text-muted-foreground uppercase tracking-widest"><span>{Math.round(klantenDomain[0]).toLocaleString()}</span><span>Y-as bereik</span><span>{Math.round(klantenDomain[1]).toLocaleString()}</span></div>
+                    <Slider min={0} max={15000} step={100} value={[klantenDomain[0], klantenDomain[1]]} onValueChange={(val: any) => setKlantenYearDomain([val[0], val[1]])} />
                  </div>
               </CardContent>
             </Card>
@@ -431,13 +449,13 @@ const Dashboard = () => {
                     <LineChart data={trendData} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                        <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
-                       <YAxis fontSize={9} tickLine={false} axisLine={false} domain={bestedingYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€ ${v}`} />
-                       <Tooltip formatter={(v: any) => formatEuroDec(v)} /><Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{fontSize: '11px'}} /><Line type="monotone" dataKey="prevBesteding" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false} isAnimationActive={false} /><Line type="monotone" dataKey="currBesteding" name={String(year)} stroke="#f59e0b" strokeWidth={2} dot={{r:2}} isAnimationActive={false} />
+                       <YAxis fontSize={9} tickLine={false} axisLine={false} domain={bestedingDomain} allowDataOverflow={true} tickFormatter={(v) => `€ ${v}`} />
+                       <Tooltip formatter={(v: any) => formatEuroDec(v)} /><Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{fontSize: '11px'}} /><Line type="linear" dataKey="prevBesteding" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false} isAnimationActive={false} /><Line type="linear" dataKey="currBesteding" name={String(year)} stroke="#f59e0b" strokeWidth={2} dot={{r:2}} isAnimationActive={false} />
                     </LineChart>
                  </ResponsiveContainer>
                  <div className="px-2 pb-1 pt-1">
-                    <div className="flex justify-between text-[9px] font-bold text-muted-foreground uppercase tracking-widest"><span>€ {bestedingYearDomain[0]}</span><span>Y-as bereik</span><span>€ {bestedingYearDomain[1]}</span></div>
-                    <Slider min={0} max={20} step={0.5} value={[bestedingYearDomain[0], bestedingYearDomain[1]]} onValueChange={(val: any) => setBestedingYearDomain([val[0], val[1]])} />
+                    <div className="flex justify-between text-[9px] font-bold text-muted-foreground uppercase tracking-widest"><span>€ {bestedingDomain[0]}</span><span>Y-as bereik</span><span>€ {bestedingDomain[1]}</span></div>
+                    <Slider min={0} max={20} step={0.5} value={[bestedingDomain[0], bestedingDomain[1]]} onValueChange={(val: any) => setBestedingYearDomain([val[0], val[1]])} />
                  </div>
               </CardContent>
             </Card>
@@ -449,13 +467,13 @@ const Dashboard = () => {
                     <LineChart data={trendData} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                        <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
-                       <YAxis fontSize={9} tickLine={false} axisLine={false} domain={dervingEuroYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€ ${v}`} />
-                       <Tooltip formatter={(v: any) => formatEuro(v)} /><Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{fontSize: '11px'}} /><Line type="monotone" dataKey="prevDervingEuro" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false} isAnimationActive={false} /><Line type="monotone" dataKey="currDervingEuro" name={String(year)} stroke="#ef4444" strokeWidth={2} dot={{r:2}} isAnimationActive={false} />
+                       <YAxis fontSize={9} tickLine={false} axisLine={false} domain={dervingEuroDomain} allowDataOverflow={true} tickFormatter={(v) => `€ ${v}`} />
+                       <Tooltip formatter={(v: any) => formatEuro(v)} /><Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{fontSize: '11px'}} /><Line type="linear" dataKey="prevDervingEuro" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false} isAnimationActive={false} /><Line type="linear" dataKey="currDervingEuro" name={String(year)} stroke="#ef4444" strokeWidth={2} dot={{r:2}} isAnimationActive={false} />
                     </LineChart>
                  </ResponsiveContainer>
                  <div className="px-2 pb-1 pt-1">
-                    <div className="flex justify-between text-[9px] font-bold text-muted-foreground uppercase tracking-widest"><span>€ {dervingEuroYearDomain[0]}</span><span>Y-as bereik</span><span>€ {dervingEuroYearDomain[1]}</span></div>
-                    <Slider min={0} max={5000} step={100} value={[dervingEuroYearDomain[0], dervingEuroYearDomain[1]]} onValueChange={(val: any) => setDervingEuroYearDomain([val[0], val[1]])} />
+                    <div className="flex justify-between text-[9px] font-bold text-muted-foreground uppercase tracking-widest"><span>€ {dervingEuroDomain[0]}</span><span>Y-as bereik</span><span>€ {dervingEuroDomain[1]}</span></div>
+                    <Slider min={0} max={5000} step={100} value={[dervingEuroDomain[0], dervingEuroDomain[1]]} onValueChange={(val: any) => setDervingEuroYearDomain([val[0], val[1]])} />
                  </div>
               </CardContent>
             </Card>
@@ -467,13 +485,13 @@ const Dashboard = () => {
                     <LineChart data={trendData} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                        <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
-                       <YAxis fontSize={9} tickLine={false} axisLine={false} domain={dervingPctYearDomain} allowDataOverflow={true} tickFormatter={(v) => `${v}%`} />
-                       <Tooltip formatter={(v: any) => `${parseFloat(v).toFixed(2)}%`} /><ReferenceLine y={2} stroke="#94a3b8" strokeDasharray="3 3" label={{ position: 'right', value: 'Norm (2%)', fontSize: 8, fill: '#64748b' }} isAnimationActive={false} /><Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{fontSize: '11px'}} /><Line type="monotone" dataKey="prevDervingPct" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false} isAnimationActive={false} /><Line type="monotone" dataKey="currDervingPct" name={String(year)} stroke="#ea580c" strokeWidth={2} dot={{r:2}} isAnimationActive={false} />
+                       <YAxis fontSize={9} tickLine={false} axisLine={false} domain={dervingPctDomain} allowDataOverflow={true} tickFormatter={(v) => `${v}%`} />
+                       <Tooltip formatter={(v: any) => `${parseFloat(v).toFixed(2)}%`} /><Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{fontSize: '11px'}} /><ReferenceLine y={2} stroke="#94a3b8" strokeDasharray="3 3" label={{ position: 'right', value: 'Norm (2%)', fontSize: 8, fill: '#64748b' }} isAnimationActive={false} /><Line type="linear" dataKey="prevDervingPct" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false} isAnimationActive={false} /><Line type="linear" dataKey="currDervingPct" name={String(year)} stroke="#ea580c" strokeWidth={2} dot={{r:2}} isAnimationActive={false} />
                     </LineChart>
                  </ResponsiveContainer>
                  <div className="px-2 pb-1 pt-1">
-                    <div className="flex justify-between text-[9px] font-bold text-muted-foreground uppercase tracking-widest"><span>{dervingPctYearDomain[0]}%</span><span>Y-as bereik</span><span>{dervingPctYearDomain[1]}%</span></div>
-                    <Slider min={0} max={10} step={0.1} value={[dervingPctYearDomain[0], dervingPctYearDomain[1]]} onValueChange={(val: any) => setDervingPctYearDomain([val[0], val[1]])} />
+                    <div className="flex justify-between text-[9px] font-bold text-muted-foreground uppercase tracking-widest"><span>{dervingPctDomain[0].toFixed(1)}%</span><span>Y-as bereik</span><span>{dervingPctDomain[1].toFixed(1)}%</span></div>
+                    <Slider min={0} max={10} step={0.1} value={[dervingPctDomain[0], dervingPctDomain[1]]} onValueChange={(val: any) => setDervingPctYearDomain([val[0], val[1]])} />
                  </div>
               </CardContent>
             </Card>
