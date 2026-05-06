@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { DAYS, DAY_LABELS, WeekData, weekTotals, calcBesteding, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
 import { getYearData, getWeekData } from '@/lib/kpi-storage';
 import { getArticleWeekData } from '@/lib/article-storage';
@@ -15,17 +15,29 @@ import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
 import DashboardKpiCard from '@/components/DashboardKpiCard';
 
+// Helper to calculate dynamic domain from data values (ignoring nulls)
+const calcDomain = (data: any[], key: string, buffer = 0.15) => {
+  const values = data.map(d => d[key]).filter((v): v is number => v !== null && v !== undefined && !isNaN(v));
+  if (values.length === 0) return [0, 10];
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min;
+  const buf = range * buffer;
+  // Round to nearest integer for cleaner display
+  return [Math.floor(Math.max(0, min - buf)), Math.ceil(max + buf)];
+};
+
 const Dashboard = () => {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [selectedWeek, setSelectedWeek] = useState(getISOWeek(now));
   
-  // States for charts
-  const [omzetYearDomain, setOmzetYearDomain] = useState<[number, number]>([40000, 65000]);
-  const [klantenYearDomain, setKlantenYearDomain] = useState<[number, number]>([5500, 8500]);
-  const [bestedingYearDomain, setBestedingYearDomain] = useState<[number, number]>([6, 12]);
-  const [dervingEuroYearDomain, setDervingEuroYearDomain] = useState<[number, number]>([250, 1500]);
-  const [dervingPctYearDomain, setDervingPctYearDomain] = useState<[number, number]>([0.5, 4.0]);  
+  // Domains for charts (initialized with defaults, updated by useEffect)
+  const [omzetYearDomain, setOmzetYearDomain] = useState<[number, number]>([0, 1]);
+  const [klantenYearDomain, setKlantenYearDomain] = useState<[number, number]>([0, 1]);
+  const [bestedingYearDomain, setBestedingYearDomain] = useState<[number, number]>([0, 1]);
+  const [dervingEuroYearDomain, setDervingEuroYearDomain] = useState<[number, number]>([0, 1]);
+  const [dervingPctYearDomain, setDervingPctYearDomain] = useState<[number, number]>([0, 1]);  
   
   const [omzetWeekDomain, setOmzetWeekDomain] = useState<[number, number]>([35000, 75000]);
   const [klantenWeekDomain, setKlantenWeekDomain] = useState<[number, number]>([5000, 9000]);
@@ -102,6 +114,15 @@ const Dashboard = () => {
       };
     });
   }, [year]);
+
+  // Update Year Domains dynamically when data changes
+  useEffect(() => {
+    setOmzetYearDomain(calcDomain(trendData, 'currOmzet'));
+    setKlantenYearDomain(calcDomain(trendData, 'currKlanten'));
+    setBestedingYearDomain(calcDomain(trendData, 'currBesteding'));
+    setDervingEuroYearDomain(calcDomain(trendData, 'currDervingEuro'));
+    setDervingPctYearDomain(calcDomain(trendData, 'currDervingPct'));
+  }, [trendData]);
 
   // Bereken cumulatieve gemiddelden t/m de geselecteerde week
   const getCumulativeAverages = (y: number, maxWeek: number) => {
@@ -275,7 +296,7 @@ const Dashboard = () => {
                     <BarChart data={dayChartData}>
                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
                        <XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} />
-                       <YAxis fontSize={10} tickLine={false} axisLine={false} tickFormatter={(v) => `€ ${Math.round(v).toLocaleString()}`} />
+                       <YAxis fontSize={10} tickLine={false} axisLine={false} tickFormatter={(v) => `€ ${Math.round(v)}`} />
                        <Tooltip cursor={{fill: '#f1f5f9'}} formatter={(v: any) => formatEuro(v)} contentStyle={{fontSize: '11px', borderRadius: '8px'}} />
                        <Bar dataKey="value" fill="#3b82f6" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                     </BarChart>
@@ -287,11 +308,11 @@ const Dashboard = () => {
           <TabsContent value="week" className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in">
              <Card>
               <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold flex items-center gap-2"><Euro className="h-3.5 w-3.5" /> Omzet per week — {year}</CardTitle></CardHeader>
-              <CardContent className="h-60 pt-4"><ResponsiveContainer><LineChart data={trendData.filter(d => d.currOmzet !== null)}><CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} /><XAxis dataKey="week" fontSize={9} interval={3} /><YAxis fontSize={9} tickFormatter={(v) => formatEuro(v)} /><Tooltip formatter={(v: any) => formatEuro(v)} /><Line type="monotone" dataKey="currOmzet" stroke="#3b82f6" strokeWidth={2} dot={{r:3}} isAnimationActive={false} /></LineChart></ResponsiveContainer></CardContent>
+              <CardContent className="h-60 pt-4"><ResponsiveContainer><LineChart data={trendData.filter(d => d.currOmzet !== null)}><CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} /><XAxis dataKey="week" fontSize={9} interval={3} /><YAxis fontSize={9} /><Tooltip formatter={(v: any) => formatEuro(v)} /><Line type="monotone" dataKey="currOmzet" stroke="#3b82f6" strokeWidth={2} dot={{r:3}} isAnimationActive={false} /></LineChart></ResponsiveContainer></CardContent>
             </Card>
             <Card>
               <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold flex items-center gap-2"><Users className="h-3.5 w-3.5" /> Klanten per week — {year}</CardTitle></CardHeader>
-              <CardContent className="h-60 pt-4"><ResponsiveContainer><LineChart data={trendData.filter(d => d.currKlanten !== null)}><CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} /><XAxis dataKey="week" fontSize={9} interval={3} /><YAxis fontSize={9} tickFormatter={(v) => Math.round(v).toLocaleString() } /><Tooltip formatter={(v: any) => Math.round(v).toLocaleString() } /><Line type="monotone" dataKey="currKlanten" stroke="#10b981" strokeWidth={2} dot={{r:3}} isAnimationActive={false} /></LineChart></ResponsiveContainer></CardContent>
+              <CardContent className="h-60 pt-4"><ResponsiveContainer><LineChart data={trendData.filter(d => d.currKlanten !== null)}><CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} /><XAxis dataKey="week" fontSize={9} interval={3} /><YAxis fontSize={9} /><Tooltip /><Line type="monotone" dataKey="currKlanten" stroke="#10b981" strokeWidth={2} dot={{r:3}} isAnimationActive={false} /></LineChart></ResponsiveContainer></CardContent>
             </Card>
           </TabsContent>
 
@@ -303,7 +324,7 @@ const Dashboard = () => {
                   <LineChart data={trendData.filter(d => d.currOmzet !== null)} margin={{ left: -10, right: 10 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
                     <XAxis dataKey="week" fontSize={9} interval={3} />
-                    <YAxis fontSize={9} domain={omzetWeekDomain} allowDataOverflow={true} tickFormatter={(v) => `€${Math.round(v/1000)}k`} />
+                    <YAxis fontSize={9} domain={omzetWeekDomain} allowDataOverflow={true} tickFormatter={(v) => `€${v/1000}k`} />
                     <Tooltip formatter={(v: any) => formatEuro(v)} />
                     <Line type="monotone" dataKey="currOmzet" stroke="#3b82f6" strokeWidth={2} dot={{r:3}} isAnimationActive={false} />
                   </LineChart>
@@ -322,7 +343,7 @@ const Dashboard = () => {
                   <LineChart data={trendData.filter(d => d.currKlanten !== null)} margin={{ left: -10, right: 10 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
                     <XAxis dataKey="week" fontSize={9} interval={3} />
-                    <YAxis fontSize={9} domain={klantenWeekDomain} allowDataOverflow={true} tickFormatter={(v) => Math.round(v).toLocaleString() } />
+                    <YAxis fontSize={9} domain={klantenWeekDomain} allowDataOverflow={true} />
                     <Tooltip /><Line type="monotone" dataKey="currKlanten" stroke="#10b981" strokeWidth={2} dot={{r:3}} isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
@@ -396,7 +417,7 @@ const Dashboard = () => {
                     <LineChart data={trendData} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                        <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
-                       <YAxis fontSize={9} tickLine={false} axisLine={false} domain={omzetYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€ ${Math.round(v/1000)}k`} />
+                       <YAxis fontSize={9} tickLine={false} axisLine={false} domain={omzetYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€ ${v/1000}k`} />
                        <Tooltip formatter={(v: any) => formatEuro(v)} /><Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{fontSize: '11px'}} /><Line type="linear" dataKey="prevOmzet" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false} isAnimationActive={false} /><Line type="linear" dataKey="currOmzet" name={String(year)} stroke="#2563eb" strokeWidth={2} dot={{r:2}} isAnimationActive={false} />
                     </LineChart>
                  </ResponsiveContainer>
@@ -433,7 +454,7 @@ const Dashboard = () => {
                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                        <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
                        <YAxis fontSize={9} tickLine={false} axisLine={false} domain={bestedingYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€ ${Math.round(v)}`} />
-                       <Tooltip formatter={(v: any) => formatEuroDec(v)} /><Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{fontSize: '11px'}} /><Line type="linear" dataKey="prevBesteding" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false} isAnimationActive={false} /><Line type="linear" dataKey="currBesteding" name={String(year)} stroke="#f59e0b" strokeWidth={2} dot={{r:2}} isAnimationActive={false} />
+                       <Tooltip formatter={(v: any) => formatEuroDec(v)} /><Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{fontSize: '11px'}} /><ReferenceLine y={2} stroke="#94a3b8" strokeDasharray="3 3" label={{ position: 'right', value: 'Norm (2%)', fontSize: 8, fill: '#64748b' }} isAnimationActive={false} /><Line type="linear" dataKey="prevBesteding" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false} isAnimationActive={false} /><Line type="linear" dataKey="currBesteding" name={String(year)} stroke="#f59e0b" strokeWidth={2} dot={{r:2}} isAnimationActive={false} />
                     </LineChart>
                  </ResponsiveContainer>
                  <div className="px-2 pb-1 pt-1">
