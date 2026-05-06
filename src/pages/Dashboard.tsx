@@ -3,11 +3,12 @@
 import { useState, useMemo } from 'react';
 import { DAYS, DAY_LABELS, WeekData, weekTotals, calcBesteding, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
 import { getYearData, getWeekData } from '@/lib/kpi-storage';
+import { getArticleWeekData } from '@/lib/article-storage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine } from 'recharts';
-import { ChevronLeft, ChevronRight, Layers, LayoutGrid, TrendingUp, BarChart3, LineChart as LineChartIcon, Euro, Users, ShoppingCart, AlertTriangle, Percent } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Layers, LayoutGrid, TrendingUp, BarChart3, LineChart as LineChartIcon, Euro, Users, ShoppingCart, AlertTriangle, Percent, Package, Weight } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
 import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
@@ -32,8 +33,24 @@ const Dashboard = () => {
   const [dervingEuroWeekDomain, setDervingEuroWeekDomain] = useState<[number, number]>([400, 1600]);
   const [dervingPctWeekDomain, setDervingPctWeekDomain] = useState<[number, number]>([1, 3]);
 
+  // Basic KPI data
   const ct = weekTotals(getWeekData(year, selectedWeek));
-  const pt = weekTotals(getWeekData(year, selectedWeek - 1)); // Previous Week
+  const pt = weekTotals(getWeekData(year, selectedWeek - 1));
+
+  // Article based data (Stuks / Gewicht)
+  const getArticleTotals = (y: number, w: number) => {
+    const art = getArticleWeekData(y, w);
+    if (!art) return { stuks: 0, gewicht: 0 };
+    let s = 0, g = 0;
+    art.articles.forEach(a => {
+      if (a.isWeighed) g += a.totaalAantal;
+      else s += a.totaalAantal;
+    });
+    return { stuks: s, gewicht: g };
+  };
+
+  const currArt = useMemo(() => getArticleTotals(year, selectedWeek), [year, selectedWeek]);
+  const prevArt = useMemo(() => getArticleTotals(year, selectedWeek - 1), [year, selectedWeek]);
   
   // Calculate WoW Percentage
   const calcWow = (curr: number, prev: number) => {
@@ -44,13 +61,18 @@ const Dashboard = () => {
   const formatEuro = (n: number) => `€ ${n.toLocaleString('nl-NL', { maximumFractionDigits: 0 })}`;
   const formatEuroDec = (n: number) => `€ ${n.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   
-  const getLast8WeeksData = (y: number, key: 'omzet' | 'klanten' | 'besteding' | 'dervingEuro' | 'dervingPercentage') => {
+  const getLast8WeeksData = (y: number, key: 'omzet' | 'klanten' | 'besteding' | 'dervingEuro' | 'dervingPercentage' | 'stuks' | 'gewicht') => {
     const data = [];
     for (let i = selectedWeek - 7; i <= selectedWeek; i++) {
       if (i < 1) continue;
-      const d = getWeekData(y, i);
-      const t = weekTotals(d);
-      data.push({ value: t[key] });
+      if (key === 'stuks' || key === 'gewicht') {
+        const art = getArticleTotals(y, i);
+        data.push({ value: art[key] });
+      } else {
+        const d = getWeekData(y, i);
+        const t = weekTotals(d);
+        data.push({ value: t[key] });
+      }
     }
     return data;
   };
@@ -82,20 +104,32 @@ const Dashboard = () => {
 
   // Bereken cumulatieve gemiddelden t/m de geselecteerde week
   const getCumulativeAverages = (y: number, maxWeek: number) => {
-    const data = Array.from({ length: maxWeek }, (_, i) => weekTotals(getWeekData(y, i + 1)));
+    const data = Array.from({ length: maxWeek }, (_, i) => {
+      const basic = weekTotals(getWeekData(y, i + 1));
+      const art = getArticleTotals(y, i + 1);
+      return { ...basic, stuks: art.stuks, gewicht: art.gewicht };
+    });
+
     const active = data.filter(d => d.omzet > 0);
     const sumOmzet = active.reduce((a, b) => a + b.omzet, 0);
     const sumKlanten = active.reduce((a, b) => a + b.klanten, 0);
     const sumDervEuro = active.reduce((a, b) => a + b.dervingEuro, 0);
     const sumDervPct = active.filter(d => d.dervingPercentage > 0).reduce((a, b) => a + b.dervingPercentage, 0);
     const dervCount = active.filter(d => d.dervingPercentage > 0).length;
+    
+    // Article stats
+    const activeArt = data.filter(d => d.stuks > 0 || d.gewicht > 0);
+    const sumStuks = activeArt.reduce((a, b) => a + b.stuks, 0);
+    const sumGewicht = activeArt.reduce((a, b) => a + b.gewicht, 0);
 
     return {
       omzet: active.length > 0 ? sumOmzet / active.length : 0,
       klanten: active.length > 0 ? sumKlanten / active.length : 0,
       besteding: sumKlanten > 0 ? sumOmzet / sumKlanten : 0,
       dervEuro: active.length > 0 ? sumDervEuro / active.length : 0,
-      dervPct: dervCount > 0 ? sumDervPct / dervCount : 0
+      dervPct: dervCount > 0 ? sumDervPct / dervCount : 0,
+      stuks: activeArt.length > 0 ? sumStuks / activeArt.length : 0,
+      gewicht: activeArt.length > 0 ? sumGewicht / activeArt.length : 0
     };
   };
 
@@ -124,7 +158,7 @@ const Dashboard = () => {
         </div>
       </header>
 
-      <main className="container mx-auto px-3 py-4 space-y-4">
+      <main className="container mx-auto px-2 py-4 space-y-3">
         <div className="flex items-center justify-end">
           <div className="flex items-center gap-0.5 bg-muted rounded-md p-0.5 shadow-inner">
             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { if (selectedWeek > 1) setSelectedWeek(w => w - 1); else { setYear(y => y - 1); setSelectedWeek(getWeeksInYear(year - 1)); } }}>
@@ -139,7 +173,8 @@ const Dashboard = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3">
+        {/* Row 1: Omzet, Klanten, Besteding (3 columns always) */}
+        <div className="grid grid-cols-3 gap-2">
           <DashboardKpiCard 
             title="Omzet" icon={Euro} variant="green"
             value={formatEuro(ct.omzet)} 
@@ -170,6 +205,34 @@ const Dashboard = () => {
             index={calcIndex(currAvgs.besteding, prevAvgs.besteding)}
             selectedWeek={selectedWeek}
           />
+        </div>
+
+        {/* Row 2: Stuks, Gewicht (2 columns) */}
+        <div className="grid grid-cols-2 gap-2">
+          <DashboardKpiCard 
+            title="Stuks" icon={Package} variant="blue"
+            value={Math.round(currArt.stuks).toLocaleString('nl-NL')} 
+            wowPercentage={calcWow(currArt.stuks, prevArt.stuks)}
+            sparkData={getLast8WeeksData(year, 'stuks')}
+            currentAvg={Math.round(currAvgs.stuks).toLocaleString('nl-NL')}
+            prevAvg={Math.round(prevAvgs.stuks).toLocaleString('nl-NL')}
+            index={calcIndex(currAvgs.stuks, prevAvgs.stuks)}
+            selectedWeek={selectedWeek}
+          />
+          <DashboardKpiCard 
+            title="Gewicht" icon={Weight} variant="green"
+            value={`${currArt.gewicht.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} kg`} 
+            wowPercentage={calcWow(currArt.gewicht, prevArt.gewicht)}
+            sparkData={getLast8WeeksData(year, 'gewicht')}
+            currentAvg={`${currAvgs.gewicht.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} kg`}
+            prevAvg={`${prevAvgs.gewicht.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} kg`}
+            index={calcIndex(currAvgs.gewicht, prevAvgs.gewicht)}
+            selectedWeek={selectedWeek}
+          />
+        </div>
+
+        {/* Row 3: Derving € and Derving % (2 columns) */}
+        <div className="grid grid-cols-2 gap-2">
           <DashboardKpiCard 
             title="Derving €" icon={AlertTriangle} variant="red"
             value={formatEuro(ct.dervingEuro)} 
