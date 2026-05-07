@@ -32,6 +32,7 @@ export function ArticleFilterBar({ bestelgroep, tag, onChange }: Props) {
         <SelectTrigger className="w-32 h-7 text-xs"><SelectValue placeholder="Tag" /></SelectTrigger>
         <SelectContent>
           <SelectItem value="__all__">Alle tags</SelectItem>
+          <SelectItem value="__none__">⚠︎ Zonder tag</SelectItem>
           {tags.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
         </SelectContent>
       </Select>
