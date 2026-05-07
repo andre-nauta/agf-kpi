@@ -2,21 +2,28 @@ import { ArticleMeta, ArticleMetaFile, Bestelgroep, DEFAULT_TAGS } from './artic
 
 const STORAGE_KEY = 'kpi-article-meta';
 
+let _cache: ArticleMetaFile | null = null;
+function invalidate() { _cache = null; }
+
 function readFile(): ArticleMetaFile {
+  if (_cache) return _cache;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { meta: {}, tags: [...DEFAULT_TAGS] };
+    if (!raw) { _cache = { meta: {}, tags: [...DEFAULT_TAGS] }; return _cache; }
     const parsed = JSON.parse(raw) as ArticleMetaFile;
     if (!parsed.meta) parsed.meta = {};
     if (!parsed.tags || parsed.tags.length === 0) parsed.tags = [...DEFAULT_TAGS];
-    return parsed;
+    _cache = parsed;
+    return _cache;
   } catch {
-    return { meta: {}, tags: [...DEFAULT_TAGS] };
+    _cache = { meta: {}, tags: [...DEFAULT_TAGS] };
+    return _cache;
   }
 }
 
 function writeFile(file: ArticleMetaFile) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(file));
+  _cache = file;
   // Notify listeners (other tabs/components)
   window.dispatchEvent(new CustomEvent('article-meta-changed'));
 }

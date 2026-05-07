@@ -61,11 +61,16 @@ export function enrichDervingArticles(
 
 const STORAGE_KEY = 'kpi-derving-data';
 
+let _cache: Record<string, WeekDervingData> | null = null;
+function invalidate() { _cache = null; }
+
 function getAll(): Record<string, WeekDervingData> {
+  if (_cache) return _cache;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch { return {}; }
+    _cache = raw ? JSON.parse(raw) : {};
+    return _cache!;
+  } catch { _cache = {}; return _cache; }
 }
 
 const k = (y: number, w: number) => `${y}-W${String(w).padStart(2, '0')}`;
@@ -78,6 +83,7 @@ export function saveDervingWeek(data: WeekDervingData): void {
   const all = getAll();
   all[k(data.year, data.week)] = data;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+  invalidate();
 }
 
 export function getAvailableDervingWeeks(): { year: number; week: number }[] {
@@ -95,4 +101,5 @@ export function importDervingData(json: string): void {
   const existing = getAll();
   const merged = { ...existing, ...parsed };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+  invalidate();
 }
