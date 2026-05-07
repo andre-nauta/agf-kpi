@@ -305,10 +305,6 @@ export default function Verkoop() {
           <ArticleFilterBar bestelgroep={bgFilter} tag={tagFilter} onChange={c => { if (c.bestelgroep !== undefined) setBgFilter(c.bestelgroep); if (c.tag !== undefined) setTagFilter(c.tag); }} />
         </div>
 
-        {selectedArticleHistory && (
-          <WeeklyHistoryTable articleNr={selectedArticleHistory.artikelNr} omschrijving={selectedArticleHistory.omschrijving} history={selectedArticleHistory.data} onClose={() => setSelectedArticleNr(null)} />
-        )}
-
         {weekData && (
           <>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -335,6 +331,10 @@ export default function Verkoop() {
             <div className="relative">
               <input type="text" placeholder="Zoek op productnaam of artikelnummer..." className="w-full h-8 px-3 text-xs rounded-md border border-input bg-background focus:outline-none focus:ring-1 focus:ring-ring" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
             </div>
+
+            {selectedArticleHistory && (
+              <WeeklyHistoryTable articleNr={selectedArticleHistory.artikelNr} omschrijving={selectedArticleHistory.omschrijving} history={selectedArticleHistory.data} onClose={() => setSelectedArticleNr(null)} />
+            )}
 
             <Card>
               <CardContent className="p-0 overflow-auto max-h-[60vh]">
