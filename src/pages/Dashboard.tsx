@@ -16,7 +16,7 @@ import { LogoBanner } from '@/components/LogoBanner';
 import DashboardKpiCard from '@/components/DashboardKpiCard';
 
 // Helper to calculate dynamic domain from data values (ignoring nulls)
-const calcDomain = (data: any[], key: string, buffer = 0.15) => {
+const calcDomain = (data: any[], key: string, buffer = 0.15): [number, number] => {
   const values = data.map(d => d[key]).filter((v): v is number => v !== null && v !== undefined && !isNaN(v));
   if (values.length === 0) return [0, 10];
   const min = Math.min(...values);
