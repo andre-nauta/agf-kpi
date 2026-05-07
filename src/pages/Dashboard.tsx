@@ -64,6 +64,17 @@ const Dashboard = () => {
 
   const currArt = useMemo(() => getArticleTotals(year, selectedWeek), [year, selectedWeek]);
   const prevArt = useMemo(() => getArticleTotals(year, selectedWeek - 1), [year, selectedWeek]);
+
+  // Bouw één keer per (year,selectedWeek) alle benodigde week-totalen op
+  const weekTotalsCache = useMemo(() => {
+    const basic: Record<number, ReturnType<typeof weekTotals>> = {};
+    const art: Record<number, { stuks: number; gewicht: number }> = {};
+    for (let i = Math.max(1, selectedWeek - 7); i <= selectedWeek; i++) {
+      basic[i] = weekTotals(getWeekData(year, i));
+      art[i] = getArticleTotals(year, i);
+    }
+    return { basic, art };
+  }, [year, selectedWeek]);
   
   // Calculate WoW Percentage
   const calcWow = (curr: number, prev: number) => {
@@ -76,16 +87,12 @@ const Dashboard = () => {
   const formatEuroDec = (n: number) => `€ ${n.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;  
   
   const getLast8WeeksData = (y: number, key: 'omzet' | 'klanten' | 'besteding' | 'dervingEuro' | 'dervingPercentage' | 'stuks' | 'gewicht') => {
-    const data = [];
-    for (let i = selectedWeek - 7; i <= selectedWeek; i++) {
-      if (i < 1) continue;
+    const data: { value: number }[] = [];
+    for (let i = Math.max(1, selectedWeek - 7); i <= selectedWeek; i++) {
       if (key === 'stuks' || key === 'gewicht') {
-        const art = getArticleTotals(y, i);
-        data.push({ value: art[key] });
+        data.push({ value: weekTotalsCache.art[i][key] });
       } else {
-        const d = getWeekData(y, i);
-        const t = weekTotals(d);
-        data.push({ value: t[key] });
+        data.push({ value: (weekTotalsCache.basic[i] as any)[key] });
       }
     }
     return data;
@@ -169,9 +176,11 @@ const Dashboard = () => {
   };
 
   const dayChartData = useMemo(() => {
+    const wd = getWeekData(year, selectedWeek);
     return DAYS.map(day => ({
       name: DAY_LABELS[day],
-      value: getWeekData(year, selectedWeek).days[day].omzet    }));
+      value: wd.days[day].omzet,
+    }));
   }, [year, selectedWeek]);
 
   return (
