@@ -37,7 +37,11 @@ export function matchesArticleFilter(
     }
   }
   if (tagFilter) {
-    if (!m?.tags?.includes(tagFilter)) return false;
+    if (tagFilter === '__none__') {
+      if (m?.tags && m.tags.length > 0) return false;
+    } else {
+      if (!m?.tags?.includes(tagFilter)) return false;
+    }
   }
   return true;
 }
