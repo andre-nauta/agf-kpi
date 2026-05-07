@@ -2,12 +2,19 @@ import { WeekArticleData } from './article-types';
 
 const STORAGE_KEY = 'kpi-article-data';
 
+// In-memory cache — vermijdt herhaalde JSON.parse van grote localStorage payloads.
+let _cache: Record<string, WeekArticleData> | null = null;
+function invalidate() { _cache = null; }
+
 function getAllData(): Record<string, WeekArticleData> {
+  if (_cache) return _cache;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : {};
+    _cache = raw ? JSON.parse(raw) : {};
+    return _cache!;
   } catch {
-    return {};
+    _cache = {};
+    return _cache;
   }
 }
 
@@ -24,12 +31,14 @@ export function saveArticleWeekData(data: WeekArticleData): void {
   const all = getAllData();
   all[makeKey(data.year, data.week)] = data;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+  invalidate();
 }
 
 export function deleteArticleWeekData(year: number, week: number): void {
   const all = getAllData();
   delete all[makeKey(year, week)];
   localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+  invalidate();
 }
 
 export function getAvailableArticleWeeks(): { year: number; week: number }[] {
@@ -48,4 +57,5 @@ export function importArticleData(json: string): void {
   const existing = getAllData();
   const merged = { ...existing, ...parsed };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+  invalidate();
 }

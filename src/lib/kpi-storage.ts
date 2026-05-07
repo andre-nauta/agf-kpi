@@ -2,12 +2,18 @@ import { WeekData, getEmptyWeekData } from './kpi-types';
 
 const STORAGE_KEY = 'kpi-data';
 
+let _cache: Record<string, WeekData> | null = null;
+function invalidate() { _cache = null; }
+
 function getAllData(): Record<string, WeekData> {
+  if (_cache) return _cache;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : {};
+    _cache = raw ? JSON.parse(raw) : {};
+    return _cache!;
   } catch {
-    return {};
+    _cache = {};
+    return _cache;
   }
 }
 
@@ -26,6 +32,7 @@ export function saveWeekData(data: WeekData): void {
   const key = makeKey(data.year, data.week);
   all[key] = data;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+  invalidate();
 }
 
 export function getYearData(year: number): WeekData[] {
@@ -49,5 +56,6 @@ export function importAllData(json: string): number {
   const existing = getAllData();
   const merged = { ...existing, ...parsed };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+  invalidate();
   return Object.keys(parsed).length;
 }

@@ -37,7 +37,9 @@ export default function VerkoopGroep() {
 
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
 
-  const yearlyData = useMemo(() => {
+  // Bouw één keer per jaar/tag de zware groepsdata op (alle metrics tegelijk),
+  // zodat metric-wisselen geen herberekening triggert.
+  const yearlyRaw = useMemo(() => {
     const data = [];
     for (let w = 1; w <= weeksInYear; w++) {
       const weekArtData = getArticleWeekData(year, w);
@@ -75,19 +77,24 @@ export default function VerkoopGroep() {
         if (hasTag) { groupTag[group].omzet += rev; weekTotalTag.omzet += rev; }
       });
 
-      const entry: any = { week: w, totalBase: weekTotalBase, totalTag: weekTotalTag };
+      data.push({ week: w, groupBase, groupTag, totalBase: weekTotalBase, totalTag: weekTotalTag });
+    }
+    return data;
+  }, [year, tagFilter, metaFile, weeksInYear]);
+
+  const yearlyData = useMemo(() => {
+    return yearlyRaw.map(({ week, groupBase, groupTag, totalBase, totalTag }) => {
+      const entry: any = { week, totalBase, totalTag };
       [...BESTELGROEPEN, 'Onbekend'].forEach(g => {
         entry[`${g}_base`] = groupBase[g][metric];
         entry[`${g}_tag`] = groupTag[g][metric];
-        entry[`${g}_share_total`] = weekTotalBase[metric] > 0 ? (groupBase[g][metric] / weekTotalBase[metric]) * 100 : 0;
-        entry[`${g}_share_tag`] = weekTotalBase[metric] > 0 ? (groupTag[g][metric] / weekTotalBase[metric]) * 100 : 0;
+        entry[`${g}_share_total`] = totalBase[metric] > 0 ? (groupBase[g][metric] / totalBase[metric]) * 100 : 0;
+        entry[`${g}_share_tag`] = totalBase[metric] > 0 ? (groupTag[g][metric] / totalBase[metric]) * 100 : 0;
         entry[`${g}_tag_pct`] = groupBase[g][metric] > 0 ? (groupTag[g][metric] / groupBase[g][metric]) * 100 : 0;
       });
-
-      data.push(entry);
-    }
-    return data;
-  }, [year, tagFilter, metric, metaFile, weeksInYear]);
+      return entry;
+    });
+  }, [yearlyRaw, metric]);
 
   const yearTotals = useMemo(() => {
     const groups: Record<string, { base: number, tag: number }> = {};
