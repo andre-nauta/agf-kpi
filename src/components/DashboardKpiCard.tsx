@@ -17,8 +17,11 @@ interface DashboardKpiCardProps {
   index: string;
   selectedWeek: number;
   variant?: 'green' | 'blue' | 'orange' | 'red' | 'gray';
-  inverseColors?: boolean; // Waar hogere waarden 'slecht' zijn (rood)
-  targetValue?: number;    // Bijv. 2.0 voor derving %
+  inverseColors?: boolean;
+  targetValue?: number;
+  prevWeekVal?: string;
+  diffVal?: string;
+  isDiffPositive?: boolean;
 }
 
 const DashboardKpiCard = ({ 
@@ -33,26 +36,29 @@ const DashboardKpiCard = ({
   selectedWeek,
   variant = 'gray',
   inverseColors = false,
-  targetValue
+  targetValue,
+  prevWeekVal,
+  diffVal,
+  isDiffPositive
 }: DashboardKpiCardProps) => {
   
   // Trend logic
   const isUp = wowPercentage > 0.01;
   const isDown = wowPercentage < -0.01;
   
-  // Kleur bepaling op basis van inverseColors (voor derving)
   let trendColor = "text-slate-400";
   if (isUp) trendColor = inverseColors ? "text-red-500" : "text-emerald-500";
   if (isDown) trendColor = inverseColors ? "text-emerald-500" : "text-red-500";
 
   const TrendIcon = isUp ? TrendingUp : isDown ? TrendingDown : Minus;
   
+  // All backgrounds now white as requested
   const variantStyles = {
-    green: "bg-emerald-50/30 border-emerald-100",
-    blue: "bg-blue-50/30 border-blue-100",
-    orange: "bg-orange-50/30 border-orange-100",
-    red: "bg-red-50/30 border-red-100",
-    gray: "bg-slate-50/50 border-slate-100",
+    green: "bg-white border-emerald-100",
+    blue: "bg-white border-blue-100",
+    orange: "bg-white border-orange-100",
+    red: "bg-white border-red-100",
+    gray: "bg-white border-slate-100",
   };
 
   const strokeColor = "#94a3b8";
@@ -60,6 +66,11 @@ const DashboardKpiCard = ({
 
   const indexVal = parseFloat(index.replace(',', '.'));
   const isIndexGood = inverseColors ? indexVal < 100 : indexVal >= 100;
+
+  // Diff color logic
+  const diffColorClass = isDiffPositive === undefined ? "" : 
+    (inverseColors ? (isDiffPositive ? "text-red-500" : "text-emerald-500") : 
+    (isDiffPositive ? "text-emerald-500" : "text-red-500"));
 
   return (
     <Card className={cn("overflow-hidden shadow-sm border h-full", variantStyles[variant])}>
@@ -73,16 +84,16 @@ const DashboardKpiCard = ({
           <TrendIcon className={cn("h-3.5 w-3.5", trendColor)} />
         </div>
 
-        {/* Value + WoW Change */}
+        {/* Value + WoW Change - Font size reduced by 20% (approx text-lg/base) */}
         <div className="flex items-baseline gap-2 mb-1">
-          <h3 className="text-xl font-extrabold tracking-tight">{value}</h3>
+          <h3 className="text-[1.05rem] font-extrabold tracking-tight whitespace-nowrap overflow-hidden text-ellipsis">{value}</h3>
           <span className={cn("text-[10px] font-bold", trendColor)}>
             {wowPercentage >= 0 ? '+' : ''}{wowPercentage.toFixed(1)}%
           </span>
         </div>
 
         {/* Sparkline */}
-        <div className="h-14 -mx-3 mb-2 mt-auto relative">
+        <div className="h-12 -mx-3 mb-2 mt-auto relative">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={sparkData}>
               <defs>
@@ -113,7 +124,21 @@ const DashboardKpiCard = ({
           </ResponsiveContainer>
         </div>
 
-        <div className="h-px bg-slate-200 w-full mb-2" />
+        {/* Previous Week Stats */}
+        {prevWeekVal && (
+          <div className="flex flex-col gap-0.5 mb-2 px-1">
+            <div className="flex justify-between items-center text-[9px]">
+              <span className="text-muted-foreground">Vorige week</span>
+              <span className="font-semibold">{prevWeekVal}</span>
+            </div>
+            <div className="flex justify-between items-center text-[9px]">
+              <span className="text-muted-foreground">Verschil</span>
+              <span className={cn("font-bold", diffColorClass)}>{diffVal}</span>
+            </div>
+          </div>
+        )}
+
+        <div className="h-px bg-slate-100 w-full mb-2" />
 
         {/* Footer */}
         <div className="space-y-1">

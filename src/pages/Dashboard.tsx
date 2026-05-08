@@ -15,7 +15,6 @@ import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
 import DashboardKpiCard from '@/components/DashboardKpiCard';
 
-// Helper to calculate dynamic domain from data values (ignoring nulls)
 const calcDomain = (data: any[], key: string, buffer = 0.15): [number, number] => {
   const values = data.map(d => d[key]).filter((v): v is number => v !== null && v !== undefined && !isNaN(v));
   if (values.length === 0) return [0, 10];
@@ -23,7 +22,6 @@ const calcDomain = (data: any[], key: string, buffer = 0.15): [number, number] =
   const max = Math.max(...values);
   const range = max - min;
   const buf = range * buffer;
-  // Ensure a minimum lower bound of 1.2 for derving % (to show ~1.2% even if data starts lower)
   const lowerBound = key === 'currDervingPct' ? Math.max(1.2, Math.floor(Math.max(0, min - buf))) : Math.floor(Math.max(0, min - buf));
   return [lowerBound, Math.ceil(max + buf)];
 };
@@ -33,24 +31,15 @@ const Dashboard = () => {
   const [year, setYear] = useState(now.getFullYear());
   const [selectedWeek, setSelectedWeek] = useState(getISOWeek(now));
   
-  // Domains for charts (initialized with defaults, updated by useEffect)
   const [omzetYearDomain, setOmzetYearDomain] = useState<[number, number]>([0, 1]);
   const [klantenYearDomain, setKlantenYearDomain] = useState<[number, number]>([0, 1]);
   const [bestedingYearDomain, setBestedingYearDomain] = useState<[number, number]>([0, 1]);
   const [dervingEuroYearDomain, setDervingEuroYearDomain] = useState<[number, number]>([0, 1]);
-  const [dervingPctYearDomain, setDervingPctYearDomain] = useState<[number, number]>([1.2, 5]); // Start at 1.2% for derving %
-  
-  const [omzetWeekDomain, setOmzetWeekDomain] = useState<[number, number]>([35000, 75000]);
-  const [klantenWeekDomain, setKlantenWeekDomain] = useState<[number, number]>([5000, 9000]);
-  const [bestedingWeekDomain, setBestedingWeekDomain] = useState<[number, number]>([6, 9]);
-  const [dervingEuroWeekDomain, setDervingEuroWeekDomain] = useState<[number, number]>([400, 1600]);
-  const [dervingPctWeekDomain, setDervingPctWeekDomain] = useState<[number, number]>([1, 3]);
+  const [dervingPctYearDomain, setDervingPctYearDomain] = useState<[number, number]>([1.2, 5]);
 
-  // Basic KPI data
   const ct = weekTotals(getWeekData(year, selectedWeek));
   const pt = weekTotals(getWeekData(year, selectedWeek - 1));
 
-  // Article based data (Stuks / Gewicht)
   const getArticleTotals = (y: number, w: number) => {
     const art = getArticleWeekData(y, w);
     if (!art) return { stuks: 0, gewicht: 0 };
@@ -65,7 +54,6 @@ const Dashboard = () => {
   const currArt = useMemo(() => getArticleTotals(year, selectedWeek), [year, selectedWeek]);
   const prevArt = useMemo(() => getArticleTotals(year, selectedWeek - 1), [year, selectedWeek]);
 
-  // Bouw één keer per (year,selectedWeek) alle benodigde week-totalen op
   const weekTotalsCache = useMemo(() => {
     const basic: Record<number, ReturnType<typeof weekTotals>> = {};
     const art: Record<number, { stuks: number; gewicht: number }> = {};
@@ -76,16 +64,19 @@ const Dashboard = () => {
     return { basic, art };
   }, [year, selectedWeek]);
   
-  // Calculate WoW Percentage
   const calcWow = (curr: number, prev: number) => {
     if (prev <= 0) return 0;
     return ((curr - prev) / prev) * 100;
   };
 
-  // Rounded formatters
   const formatEuro = (n: number) => `€ ${Math.round(n).toLocaleString('nl-NL')}`;
   const formatEuroDec = (n: number) => `€ ${n.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;  
   
+  const fmtDiff = (n: number, prefix: string = "", isDec: boolean = false) => {
+    const val = isDec ? n.toFixed(2).replace('.', ',') : Math.round(n).toLocaleString('nl-NL');
+    return `${n >= 0 ? '+' : ''}${prefix}${val}`;
+  };
+
   const getLast8WeeksData = (y: number, key: 'omzet' | 'klanten' | 'besteding' | 'dervingEuro' | 'dervingPercentage' | 'stuks' | 'gewicht') => {
     const data: { value: number }[] = [];
     for (let i = Math.max(1, selectedWeek - 7); i <= selectedWeek; i++) {
@@ -123,7 +114,6 @@ const Dashboard = () => {
     });
   }, [year]);
 
-  // Update Year Domains dynamically when data changes
   useEffect(() => {
     setOmzetYearDomain(calcDomain(trendData, 'currOmzet'));
     setKlantenYearDomain(calcDomain(trendData, 'currKlanten'));
@@ -131,12 +121,10 @@ const Dashboard = () => {
     setDervingEuroYearDomain(calcDomain(trendData, 'currDervingEuro'));
     setDervingPctYearDomain(prev => {
       const newDomain = calcDomain(trendData, 'currDervingPct');
-      // Ensure lower bound is at least 1.2 for derving %
       return [Math.max(newDomain[0], 1.2), newDomain[1]];
     });
   }, [trendData]);
 
-  // Bereken cumulatieve gemiddelden t/m de geselecteerde week
   const getCumulativeAverages = (y: number, maxWeek: number) => {
     const data = Array.from({ length: maxWeek }, (_, i) => {
       const basic = weekTotals(getWeekData(y, i + 1));
@@ -151,7 +139,6 @@ const Dashboard = () => {
     const sumDervPct = active.filter(d => d.dervingPercentage > 0).reduce((a, b) => a + b.dervingPercentage, 0);
     const dervCount = active.filter(d => d.dervingPercentage > 0).length;
     
-    // Article stats
     const activeArt = data.filter(d => d.stuks > 0 || d.gewicht > 0);
     const sumStuks = activeArt.reduce((a, b) => a + b.stuks, 0);
     const sumGewicht = activeArt.reduce((a, b) => a + b.gewicht, 0);
@@ -194,7 +181,8 @@ const Dashboard = () => {
       </header>
 
       <main className="container mx-auto px-2 py-4 space-y-3">
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-between">
+          <h1 className="text-lg font-extrabold tracking-tight text-primary">Dashboard</h1>
           <div className="flex items-center gap-0.5 bg-muted rounded-md p-0.5 shadow-inner">
             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { if (selectedWeek > 1) setSelectedWeek(w => w - 1); else { setYear(y => y - 1); setSelectedWeek(getWeeksInYear(year - 1)); } }}>
               <ChevronLeft className="h-4 w-4" />
@@ -208,7 +196,6 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Row 1: Omzet, Klanten, Besteding (3 columns always) */}
         <div className="grid grid-cols-3 gap-2">
           <DashboardKpiCard 
             title="Omzet" icon={Euro} variant="green"
@@ -219,6 +206,9 @@ const Dashboard = () => {
             prevAvg={formatEuro(prevAvgs.omzet)}
             index={calcIndex(currAvgs.omzet, prevAvgs.omzet)}
             selectedWeek={selectedWeek}
+            prevWeekVal={formatEuro(pt.omzet)}
+            diffVal={fmtDiff(ct.omzet - pt.omzet, "€ ")}
+            isDiffPositive={ct.omzet >= pt.omzet}
           />
           <DashboardKpiCard 
             title="Klanten" icon={Users} variant="blue"
@@ -229,6 +219,9 @@ const Dashboard = () => {
             prevAvg={Math.round(prevAvgs.klanten).toLocaleString('nl-NL')}
             index={calcIndex(currAvgs.klanten, prevAvgs.klanten)}
             selectedWeek={selectedWeek}
+            prevWeekVal={Math.round(pt.klanten).toLocaleString('nl-NL')}
+            diffVal={fmtDiff(ct.klanten - pt.klanten)}
+            isDiffPositive={ct.klanten >= pt.klanten}
           />
           <DashboardKpiCard 
             title="Besteding" icon={ShoppingCart} variant="orange"
@@ -239,10 +232,12 @@ const Dashboard = () => {
             prevAvg={formatEuroDec(prevAvgs.besteding)}
             index={calcIndex(currAvgs.besteding, prevAvgs.besteding)}
             selectedWeek={selectedWeek}
+            prevWeekVal={formatEuroDec(pt.besteding)}
+            diffVal={fmtDiff(ct.besteding - pt.besteding, "€ ", true)}
+            isDiffPositive={ct.besteding >= pt.besteding}
           />
         </div>
 
-        {/* Row 2: Stuks, Gewicht (2 columns) */}
         <div className="grid grid-cols-2 gap-2">
           <DashboardKpiCard 
             title="Stuks" icon={Package} variant="blue"
@@ -253,6 +248,9 @@ const Dashboard = () => {
             prevAvg={Math.round(prevAvgs.stuks).toLocaleString('nl-NL')}
             index={calcIndex(currAvgs.stuks, prevAvgs.stuks)}
             selectedWeek={selectedWeek}
+            prevWeekVal={Math.round(prevArt.stuks).toLocaleString('nl-NL')}
+            diffVal={fmtDiff(currArt.stuks - prevArt.stuks)}
+            isDiffPositive={currArt.stuks >= prevArt.stuks}
           />
           <DashboardKpiCard 
             title="Gewicht" icon={Weight} variant="green"
@@ -263,10 +261,12 @@ const Dashboard = () => {
             prevAvg={`${prevAvgs.gewicht.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} kg`}
             index={calcIndex(currAvgs.gewicht, prevAvgs.gewicht)}
             selectedWeek={selectedWeek}
+            prevWeekVal={`${prevArt.gewicht.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} kg`}
+            diffVal={fmtDiff(currArt.gewicht - prevArt.gewicht, "", true)}
+            isDiffPositive={currArt.gewicht >= prevArt.gewicht}
           />
         </div>
 
-        {/* Row 3: Derving € and Derving % (2 columns) */}
         <div className="grid grid-cols-2 gap-2">
           <DashboardKpiCard 
             title="Derving €" icon={AlertTriangle} variant="red"
@@ -278,6 +278,9 @@ const Dashboard = () => {
             index={calcIndex(currAvgs.dervEuro, prevAvgs.dervEuro)}
             selectedWeek={selectedWeek}
             inverseColors={true}
+            prevWeekVal={formatEuro(pt.dervingEuro)}
+            diffVal={fmtDiff(ct.dervingEuro - pt.dervingEuro, "€ ")}
+            isDiffPositive={ct.dervingEuro >= pt.dervingEuro}
           />
           <DashboardKpiCard 
             title="Derving %" icon={Percent} variant="orange"
@@ -290,6 +293,9 @@ const Dashboard = () => {
             selectedWeek={selectedWeek}
             inverseColors={true}
             targetValue={2.0}
+            prevWeekVal={`${pt.dervingPercentage.toFixed(1)}%`}
+            diffVal={fmtDiff(ct.dervingPercentage - pt.dervingPercentage, "", true)}
+            isDiffPositive={ct.dervingPercentage >= pt.dervingPercentage}
           />
         </div>
 
@@ -415,7 +421,6 @@ const Dashboard = () => {
                     <Tooltip formatter={(v: any) => `${parseFloat(v).toFixed(1)}%`} />
                     <ReferenceLine y={2} stroke="#94a3b8" strokeDasharray="3 3" label={{ position: 'right', value: 'Norm (2%)', fontSize: 8, fill: '#64748b' }} />
                     <Line type="monotone" dataKey="currDervingPct" stroke="#ea580c" strokeWidth={2} dot={{r:3}}  isAnimationActive={false} />
-                    {/* Legend removed per request */}
                   </LineChart>
                 </ResponsiveContainer>
                 <div className="px-4 mt-2 space-y-1">
@@ -436,7 +441,6 @@ const Dashboard = () => {
                        <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
                        <YAxis fontSize={9} tickLine={false} axisLine={false} domain={omzetYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€ ${Math.round(v/1000)}k`} />
                        <Tooltip formatter={(v: any) => formatEuro(v)} />
-                       {/* Legend removed per request */}
                        <Line type="linear" dataKey="prevOmzet" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false}  isAnimationActive={false} />
                        <Line type="linear" dataKey="currOmzet" name={String(year)} stroke="#2563eb" strokeWidth={2} dot={{r:2}}  isAnimationActive={false} />
                     </LineChart>
@@ -457,7 +461,6 @@ const Dashboard = () => {
                        <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
                        <YAxis fontSize={9} tickLine={false} axisLine={false} domain={klantenYearDomain} allowDataOverflow={true} />
                        <Tooltip /><Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{fontSize: '11px'}} />
-                       {/* Legend removed per request */}
                        <Line type="linear" dataKey="prevKlanten" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false}  isAnimationActive={false} />
                        <Line type="linear" dataKey="currKlanten" name={String(year)} stroke="#059669" strokeWidth={2} dot={{r:2}}  isAnimationActive={false} />
                     </LineChart>
@@ -478,7 +481,6 @@ const Dashboard = () => {
                        <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
                        <YAxis fontSize={9} tickLine={false} axisLine={false} domain={bestedingYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€ ${Math.round(v)}`} />
                        <Tooltip formatter={(v: any) => formatEuroDec(v)} />
-                       {/* Legend removed per request */}
                        <ReferenceLine y={2} stroke="#94a3b8" strokeDasharray="3 3" label={{ position: 'right', value: 'Norm (2%)', fontSize: 8, fill: '#64748b' }} />
                        <Line type="linear" dataKey="prevBesteding" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false}  isAnimationActive={false} />
                        <Line type="linear" dataKey="currBesteding" name={String(year)} stroke="#f59e0b" strokeWidth={2} dot={{r:2}}  isAnimationActive={false} />
@@ -500,7 +502,6 @@ const Dashboard = () => {
                        <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
                        <YAxis fontSize={9} tickLine={false} axisLine={false} domain={dervingEuroYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€ ${Math.round(v)}`} />
                        <Tooltip formatter={(v: any) => formatEuro(v)} />
-                       {/* Legend removed per request */}
                        <Line type="linear" dataKey="prevDervingEuro" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false}  isAnimationActive={false} />
                        <Line type="linear" dataKey="currDervingEuro" name={String(year)} stroke="#ef4444" strokeWidth={2} dot={{r:2}}  isAnimationActive={false} />
                     </LineChart>
@@ -521,7 +522,6 @@ const Dashboard = () => {
                        <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
                        <YAxis fontSize={9} tickLine={false} axisLine={false} domain={dervingPctYearDomain} allowDataOverflow={true} tickFormatter={(v) => `${v.toFixed(1)}%`} />
                        <Tooltip formatter={(v: any) => `${parseFloat(v).toFixed(1)}%`} />
-                       {/* Legend removed per request */}
                        <ReferenceLine y={2} stroke="#94a3b8" strokeDasharray="3 3" label={{ position: 'right', value: 'Norm (2%)', fontSize: 8, fill: '#64748b' }} />
                        <Line type="linear" dataKey="prevDervingPct" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false}  isAnimationActive={false} />
                        <Line type="linear" dataKey="currDervingPct" name={String(year)} stroke="#ea580c" strokeWidth={2} dot={{r:2}}  isAnimationActive={false} />
