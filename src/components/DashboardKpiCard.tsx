@@ -3,7 +3,7 @@
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { AreaChart, Area, ResponsiveContainer, YAxis, ReferenceLine } from 'recharts';
-import { TrendingUp, TrendingDown, Minus, Target } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface DashboardKpiCardProps {
@@ -70,23 +70,23 @@ const DashboardKpiCard = ({
     (inverseColors ? (isDiffPositive ? "text-red-500" : "text-emerald-500") : 
     (isDiffPositive ? "text-emerald-500" : "text-red-500"));
 
+  // Calculate target performance color
+  const avgValue = parseFloat(currentAvg.replace('%', '').replace(',', '.'));
+  const isMeetingTarget = targetValue !== undefined ? avgValue <= targetValue : true;
+  const targetColorClass = isMeetingTarget 
+    ? "bg-emerald-100 text-emerald-700 border-emerald-200" 
+    : "bg-red-100 text-red-700 border-red-200";
+
   return (
     <Card className={cn("overflow-hidden shadow-sm border h-full", variantStyles[variant])}>
       <CardContent className="p-3 flex flex-col h-full">
-        {/* Header - Target now aligned with title and trend */}
+        {/* Header */}
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-1.5 text-muted-foreground overflow-hidden">
             <Icon className="h-3.5 w-3.5 shrink-0" />
             <p className="text-[10px] font-bold uppercase tracking-wider truncate">{title}</p>
           </div>
-          <div className="flex items-center gap-1.5">
-            {targetValue && (
-              <span className="text-[8px] font-extrabold text-red-500 whitespace-nowrap bg-red-50 px-1 rounded-sm border border-red-100">
-                DOEL: {targetValue.toFixed(1)}%
-              </span>
-            )}
-            <TrendIcon className={cn("h-3.5 w-3.5", trendColor)} />
-          </div>
+          <TrendIcon className={cn("h-3.5 w-3.5", trendColor)} />
         </div>
 
         {/* Value + WoW Change */}
@@ -146,7 +146,14 @@ const DashboardKpiCard = ({
           )}
           <div className="flex justify-between items-center text-[9px]">
             <span className="text-muted-foreground">Gem. dit jaar</span>
-            <span className="font-semibold tabular-nums">{currentAvg}</span>
+            <div className="flex items-center gap-1.5">
+              <span className="font-semibold tabular-nums">{currentAvg}</span>
+              {targetValue && (
+                <span className={cn("text-[7px] font-extrabold px-1 rounded-sm border", targetColorClass)}>
+                  DOEL: {targetValue.toFixed(1)}%
+                </span>
+              )}
+            </div>
           </div>
           <div className="flex justify-between items-center text-[9px]">
             <span className="text-muted-foreground">Gem. vorig jaar</span>
