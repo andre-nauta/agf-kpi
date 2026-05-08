@@ -79,7 +79,14 @@ const DashboardKpiCard = ({
             <Icon className="h-3.5 w-3.5" />
             <p className="text-[10px] font-bold uppercase tracking-wider">{title}</p>
           </div>
-          <TrendIcon className={cn("h-3.5 w-3.5", trendColor)} />
+          <div className="flex flex-col items-end">
+            <TrendIcon className={cn("h-3.5 w-3.5", trendColor)} />
+            {targetValue && (
+              <span className="text-[8px] font-bold text-red-500 mt-0.5 whitespace-nowrap">
+                Doel: {targetValue.toFixed(1)}%
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Value + WoW Change */}
@@ -151,13 +158,6 @@ const DashboardKpiCard = ({
 
         {/* Footer Index */}
         <div className="space-y-1">
-          {targetValue && (
-            <div className="flex justify-between items-center text-[10px] mb-1">
-              <span className="text-red-500 font-bold flex items-center gap-1">
-                <Target className="h-2.5 w-2.5" /> Doel: {targetValue.toFixed(1)}%
-              </span>
-            </div>
-          )}
           <div className="flex justify-between items-center text-[10px] pt-0.5">
             <span className="font-bold">Index</span>
             <span className={cn(
