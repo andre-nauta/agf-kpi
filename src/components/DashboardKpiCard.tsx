@@ -52,7 +52,6 @@ const DashboardKpiCard = ({
 
   const TrendIcon = isUp ? TrendingUp : isDown ? TrendingDown : Minus;
   
-  // All backgrounds now white as requested
   const variantStyles = {
     green: "bg-white border-emerald-100",
     blue: "bg-white border-blue-100",
@@ -67,7 +66,6 @@ const DashboardKpiCard = ({
   const indexVal = parseFloat(index.replace(',', '.'));
   const isIndexGood = inverseColors ? indexVal < 100 : indexVal >= 100;
 
-  // Diff color logic
   const diffColorClass = isDiffPositive === undefined ? "" : 
     (inverseColors ? (isDiffPositive ? "text-red-500" : "text-emerald-500") : 
     (isDiffPositive ? "text-emerald-500" : "text-red-500"));
@@ -84,7 +82,7 @@ const DashboardKpiCard = ({
           <TrendIcon className={cn("h-3.5 w-3.5", trendColor)} />
         </div>
 
-        {/* Value + WoW Change - Font size reduced by 20% (approx text-lg/base) */}
+        {/* Value + WoW Change */}
         <div className="flex items-baseline gap-2 mb-1">
           <h3 className="text-[1.05rem] font-extrabold tracking-tight whitespace-nowrap overflow-hidden text-ellipsis">{value}</h3>
           <span className={cn("text-[10px] font-bold", trendColor)}>
@@ -92,7 +90,7 @@ const DashboardKpiCard = ({
           </span>
         </div>
 
-        {/* Sparkline */}
+        {/* Sparkline with dots */}
         <div className="h-12 -mx-3 mb-2 mt-auto relative">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={sparkData}>
@@ -119,28 +117,39 @@ const DashboardKpiCard = ({
                 fillOpacity={1} 
                 fill={`url(#${gradientId})`} 
                 isAnimationActive={false}
+                dot={{ r: 1.5, fill: strokeColor, strokeWidth: 0 }}
               />
             </AreaChart>
           </ResponsiveContainer>
         </div>
 
-        {/* Previous Week Stats */}
-        {prevWeekVal && (
-          <div className="flex flex-col gap-0.5 mb-2 px-1">
-            <div className="flex justify-between items-center text-[9px]">
-              <span className="text-muted-foreground">Vorige week</span>
-              <span className="font-semibold">{prevWeekVal}</span>
-            </div>
-            <div className="flex justify-between items-center text-[9px]">
-              <span className="text-muted-foreground">Verschil</span>
-              <span className={cn("font-bold", diffColorClass)}>{diffVal}</span>
-            </div>
+        {/* Comparison Stats */}
+        <div className="flex flex-col gap-0.5 mb-2 px-1">
+          {prevWeekVal && (
+            <>
+              <div className="flex justify-between items-center text-[9px]">
+                <span className="text-muted-foreground">Vorige week</span>
+                <span className="font-semibold">{prevWeekVal}</span>
+              </div>
+              <div className="flex justify-between items-center text-[9px]">
+                <span className="text-muted-foreground">Verschil</span>
+                <span className={cn("font-bold", diffColorClass)}>{diffVal}</span>
+              </div>
+            </>
+          )}
+          <div className="flex justify-between items-center text-[9px]">
+            <span className="text-muted-foreground">Gem. dit jaar</span>
+            <span className="font-semibold tabular-nums">{currentAvg}</span>
           </div>
-        )}
+          <div className="flex justify-between items-center text-[9px]">
+            <span className="text-muted-foreground">Gem. vorig jaar</span>
+            <span className="font-semibold tabular-nums text-muted-foreground/70">{prevAvg}</span>
+          </div>
+        </div>
 
         <div className="h-px bg-slate-100 w-full mb-2" />
 
-        {/* Footer */}
+        {/* Footer Index */}
         <div className="space-y-1">
           {targetValue && (
             <div className="flex justify-between items-center text-[10px] mb-1">
@@ -149,15 +158,7 @@ const DashboardKpiCard = ({
               </span>
             </div>
           )}
-          <div className="flex justify-between items-center text-[10px]">
-            <span className="text-muted-foreground">Gem. dit jaar (t/m W{selectedWeek})</span>
-            <span className="font-bold tabular-nums">{currentAvg}</span>
-          </div>
-          <div className="flex justify-between items-center text-[10px]">
-            <span className="text-muted-foreground">Gem. vorig jaar</span>
-            <span className="font-bold tabular-nums text-muted-foreground/70">{prevAvg}</span>
-          </div>
-          <div className="flex justify-between items-center text-[10px] pt-1">
+          <div className="flex justify-between items-center text-[10px] pt-0.5">
             <span className="font-bold">Index</span>
             <span className={cn(
               "px-1.5 py-0.5 rounded-sm text-[9px] font-bold min-w-[32px] text-center",
