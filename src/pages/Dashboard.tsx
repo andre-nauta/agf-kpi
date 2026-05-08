@@ -284,16 +284,16 @@ const Dashboard = () => {
           />
           <DashboardKpiCard 
             title="Derving %" icon={Percent} variant="orange"
-            value={`${ct.dervingPercentage.toFixed(1)}%`} 
+            value={`${ct.dervingPercentage.toFixed(2)}%`} 
             wowPercentage={calcWow(ct.dervingPercentage, pt.dervingPercentage)}
             sparkData={getLast8WeeksData(year, 'dervingPercentage')}
-            currentAvg={`${currAvgs.dervPct.toFixed(1)}%`}
-            prevAvg={`${prevAvgs.dervPct.toFixed(1)}%`}
+            currentAvg={`${currAvgs.dervPct.toFixed(2)}%`}
+            prevAvg={`${prevAvgs.dervPct.toFixed(2)}%`}
             index={calcIndex(currAvgs.dervPct, prevAvgs.dervPct)}
             selectedWeek={selectedWeek}
             inverseColors={true}
             targetValue={2.0}
-            prevWeekVal={`${pt.dervingPercentage.toFixed(1)}%`}
+            prevWeekVal={`${pt.dervingPercentage.toFixed(2)}%`}
             diffVal={fmtDiff(ct.dervingPercentage - pt.dervingPercentage, "", true)}
             isDiffPositive={ct.dervingPercentage >= pt.dervingPercentage}
           />
@@ -418,7 +418,7 @@ const Dashboard = () => {
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
                     <XAxis dataKey="week" fontSize={9} interval={3} />
                     <YAxis fontSize={9} domain={dervingPctYearDomain} allowDataOverflow={true} tickFormatter={(v) => `${v.toFixed(1)}%`} />
-                    <Tooltip formatter={(v: any) => `${parseFloat(v).toFixed(1)}%`} />
+                    <Tooltip formatter={(v: any) => `${parseFloat(v).toFixed(2)}%`} />
                     <ReferenceLine y={2} stroke="#94a3b8" strokeDasharray="3 3" label={{ position: 'right', value: 'Norm (2%)', fontSize: 8, fill: '#64748b' }} />
                     <Line type="monotone" dataKey="currDervingPct" stroke="#ea580c" strokeWidth={2} dot={{r:3}}  isAnimationActive={false} />
                   </LineChart>
@@ -521,7 +521,7 @@ const Dashboard = () => {
                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                        <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
                        <YAxis fontSize={9} tickLine={false} axisLine={false} domain={dervingPctYearDomain} allowDataOverflow={true} tickFormatter={(v) => `${v.toFixed(1)}%`} />
-                       <Tooltip formatter={(v: any) => `${parseFloat(v).toFixed(1)}%`} />
+                       <Tooltip formatter={(v: any) => `${parseFloat(v).toFixed(2)}%`} />
                        <ReferenceLine y={2} stroke="#94a3b8" strokeDasharray="3 3" label={{ position: 'right', value: 'Norm (2%)', fontSize: 8, fill: '#64748b' }} />
                        <Line type="linear" dataKey="prevDervingPct" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false}  isAnimationActive={false} />
                        <Line type="linear" dataKey="currDervingPct" name={String(year)} stroke="#ea580c" strokeWidth={2} dot={{r:2}}  isAnimationActive={false} />

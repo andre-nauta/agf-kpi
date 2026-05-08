@@ -73,19 +73,19 @@ const DashboardKpiCard = ({
   return (
     <Card className={cn("overflow-hidden shadow-sm border h-full", variantStyles[variant])}>
       <CardContent className="p-3 flex flex-col h-full">
-        {/* Header */}
+        {/* Header - Target now aligned with title and trend */}
         <div className="flex items-center justify-between mb-1">
-          <div className="flex items-center gap-1.5 text-muted-foreground">
-            <Icon className="h-3.5 w-3.5" />
-            <p className="text-[10px] font-bold uppercase tracking-wider">{title}</p>
+          <div className="flex items-center gap-1.5 text-muted-foreground overflow-hidden">
+            <Icon className="h-3.5 w-3.5 shrink-0" />
+            <p className="text-[10px] font-bold uppercase tracking-wider truncate">{title}</p>
           </div>
-          <div className="flex flex-col items-end">
-            <TrendIcon className={cn("h-3.5 w-3.5", trendColor)} />
+          <div className="flex items-center gap-1.5">
             {targetValue && (
-              <span className="text-[8px] font-bold text-red-500 mt-0.5 whitespace-nowrap">
-                Doel: {targetValue.toFixed(1)}%
+              <span className="text-[8px] font-extrabold text-red-500 whitespace-nowrap bg-red-50 px-1 rounded-sm border border-red-100">
+                DOEL: {targetValue.toFixed(1)}%
               </span>
             )}
+            <TrendIcon className={cn("h-3.5 w-3.5", trendColor)} />
           </div>
         </div>
 

@@ -172,7 +172,7 @@ export default function DervingJaar() {
   const fmtCell = (val: number | undefined) => {
     if (val === undefined || val === 0) return '-';
     if (mode === 'euro') return val.toFixed(2);
-    if (mode === 'pct') return `${val.toFixed(1)}%`;
+    if (mode === 'pct') return `${val.toFixed(2)}%`;
     return Math.round(val).toString();
   };
 
