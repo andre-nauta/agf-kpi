@@ -70,12 +70,24 @@ const DashboardKpiCard = ({
     (inverseColors ? (isDiffPositive ? "text-red-500" : "text-emerald-500") : 
     (isDiffPositive ? "text-emerald-500" : "text-red-500"));
 
-  // Calculate target performance color
-  const avgValue = parseFloat(currentAvg.replace('%', '').replace(',', '.'));
-  const isMeetingTarget = targetValue !== undefined ? avgValue <= targetValue : true;
-  const targetColorClass = isMeetingTarget 
-    ? "bg-emerald-100 text-emerald-700 border-emerald-200" 
-    : "bg-red-100 text-red-700 border-red-200";
+  // Target performance logic
+  const parsedMainValue = parseFloat(value.replace('%', '').replace(',', '.'));
+  const parsedAvgValue = parseFloat(currentAvg.replace('%', '').replace(',', '.'));
+  
+  const isMainMeetingTarget = targetValue !== undefined ? parsedMainValue <= targetValue : true;
+  const isAvgMeetingTarget = targetValue !== undefined ? parsedAvgValue <= targetValue : true;
+
+  const mainValueColorClass = targetValue !== undefined 
+    ? (isMainMeetingTarget ? "text-emerald-600" : "text-red-600") 
+    : "text-foreground";
+
+  const avgValueColorClass = targetValue !== undefined
+    ? (isAvgMeetingTarget ? "text-emerald-600 font-bold" : "text-red-600 font-bold")
+    : "font-semibold";
+
+  const targetBadgeClass = targetValue !== undefined
+    ? (isAvgMeetingTarget ? "bg-emerald-100 text-emerald-700 border-emerald-200" : "bg-red-100 text-red-700 border-red-200")
+    : "";
 
   return (
     <Card className={cn("overflow-hidden shadow-sm border h-full", variantStyles[variant])}>
@@ -91,7 +103,9 @@ const DashboardKpiCard = ({
 
         {/* Value + WoW Change */}
         <div className="flex items-baseline gap-2 mb-1">
-          <h3 className="text-[1.05rem] font-extrabold tracking-tight whitespace-nowrap overflow-hidden text-ellipsis">{value}</h3>
+          <h3 className={cn("text-[1.05rem] font-extrabold tracking-tight whitespace-nowrap overflow-hidden text-ellipsis", mainValueColorClass)}>
+            {value}
+          </h3>
           <span className={cn("text-[10px] font-bold", trendColor)}>
             {wowPercentage >= 0 ? '+' : ''}{wowPercentage.toFixed(1)}%
           </span>
@@ -147,12 +161,12 @@ const DashboardKpiCard = ({
           <div className="flex justify-between items-center text-[9px]">
             <span className="text-muted-foreground">Gem. dit jaar</span>
             <div className="flex items-center gap-1.5">
-              <span className="font-semibold tabular-nums">{currentAvg}</span>
               {targetValue && (
-                <span className={cn("text-[7px] font-extrabold px-1 rounded-sm border", targetColorClass)}>
+                <span className={cn("text-[7px] font-extrabold px-1 rounded-sm border", targetBadgeClass)}>
                   DOEL: {targetValue.toFixed(1)}%
                 </span>
               )}
+              <span className={cn("tabular-nums", avgValueColorClass)}>{currentAvg}</span>
             </div>
           </div>
           <div className="flex justify-between items-center text-[9px]">
