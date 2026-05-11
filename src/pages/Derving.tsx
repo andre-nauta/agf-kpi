@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 
-type SortField = 'artikelNr' | 'omschrijving' | 'inhoud' | 'dervingStuks' | 'totaalDervingExclBtw' | 'dervingPercentage' | 'omzetStuks' | 'verkoopprijs' | `dag_${string}`;
+type SortField = 'artikelNr' | 'omschrijving' | 'inhoud' | 'dervingStuks' | 'totaalDervingExclBtw' | 'dervingPercentage' | 'omzetStuks' | 'verkoopprijs' | 'calcPerc' | `dag_${string}`;
 type SortDir = 'asc' | 'desc';
 
 function fmtEuro(n: number) { if (n === 0) return '-'; return `€${n.toFixed(2).replace('.', ',')}`; }
@@ -68,8 +68,14 @@ export default function Derving() {
 
   const sorted = useMemo(() => {
     if (!weekData) return [];
-    let arr = [...enriched];
-    arr = arr.map(a => ({ ...a, omschrijving: metaFile.meta[a.artikelNr]?.naamOverride || a.omschrijving }));
+    let arr = enriched.map(a => {
+      const calcPerc = a.omzetEuro > 0 ? (a.totaalDervingExclBtw / a.omzetEuro) * 100 : 0;
+      return { 
+        ...a, 
+        omschrijving: metaFile.meta[a.artikelNr]?.naamOverride || a.omschrijving,
+        calcPerc 
+      };
+    });
     if (bgFilter || tagFilter) arr = arr.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
     arr.sort((a, b) => {
       let va: any, vb: any;
@@ -122,7 +128,36 @@ export default function Derving() {
         )}
 
         {weekData && (
-          <Card><CardContent className="p-0 overflow-auto max-h-[60vh]"><table className="w-full text-[10px]"><thead><tr className="bg-muted/50 border-b sticky top-0 z-10"><th className="bg-card px-1 py-2 text-left font-semibold cursor-pointer" onClick={() => toggleSort('artikelNr')}>Art.nr <SortIcon f="artikelNr" /></th><th className="bg-card px-1 py-2 text-left font-semibold cursor-pointer" onClick={() => toggleSort('omschrijving')}>Product <SortIcon f="omschrijving" /></th><th className="bg-card px-1 py-2 text-right font-bold cursor-pointer border-l" onClick={() => toggleSort('dervingStuks')}>Derv. <SortIcon f="dervingStuks" /></th><th className="bg-card px-1 py-2 text-right border-l cursor-pointer" onClick={() => toggleSort('dervingPercentage')}>% <SortIcon f="dervingPercentage" /></th><th className="bg-card px-1 py-2 text-right font-bold border-l cursor-pointer" onClick={() => toggleSort('totaalDervingExclBtw')}>€ <SortIcon f="totaalDervingExclBtw" /></th>{DERV_DAYS.map(d => <th key={d} className="bg-card px-1 py-2 text-right border-l cursor-pointer" onClick={() => toggleSort(`dag_${d}` as SortField)}>{DERV_DAY_LABELS[d]} <SortIcon f={`dag_${d}` as SortField} /></th>)}</tr></thead><tbody>{sorted.map(a => (<tr key={a.artikelNr} className="border-b hover:bg-muted/30"><td className="px-1 py-1 text-muted-foreground font-mono">{a.artikelNr}</td><td className="px-1 py-1 font-medium">{a.omschrijving}</td><td className="px-1 py-1 text-right font-bold border-l">{fmtInt(a.dervingStuks)}</td><td className="px-1 py-1 text-right border-l">{fmtPct(a.dervingPercentage)}</td><td className="px-1 py-1 text-right font-bold border-l">{fmtEuro(a.totaalDervingExclBtw)}</td>{DERV_DAYS.map(d => <td key={d} className="px-1 py-1 text-right border-l text-muted-foreground">{fmtInt(a.dagen[d])}</td>)}</tr>))}</tbody></table></CardContent></Card>
+          <Card>
+            <CardContent className="p-0 overflow-auto max-h-[60vh]">
+              <table className="w-full text-[10px]">
+                <thead>
+                  <tr className="bg-muted/50 border-b sticky top-0 z-10">
+                    <th className="bg-card px-1 py-2 text-left font-semibold cursor-pointer" onClick={() => toggleSort('artikelNr')}>Art.nr <SortIcon f="artikelNr" /></th>
+                    <th className="bg-card px-1 py-2 text-left font-semibold cursor-pointer" onClick={() => toggleSort('omschrijving')}>Product <SortIcon f="omschrijving" /></th>
+                    <th className="bg-card px-1 py-2 text-right font-bold cursor-pointer border-l" onClick={() => toggleSort('dervingStuks')}>Derv. <SortIcon f="dervingStuks" /></th>
+                    <th className="bg-card px-1 py-2 text-right border-l cursor-pointer" title="Derving % uit PDF (stuks)" onClick={() => toggleSort('dervingPercentage')}>% <SortIcon f="dervingPercentage" /></th>
+                    <th className="bg-card px-1 py-2 text-right border-l cursor-pointer text-primary font-bold" title="Berekende derving % (€ / €)" onClick={() => toggleSort('calcPerc')}>Perc <SortIcon f="calcPerc" /></th>
+                    <th className="bg-card px-1 py-2 text-right font-bold border-l cursor-pointer" onClick={() => toggleSort('totaalDervingExclBtw')}>€ <SortIcon f="totaalDervingExclBtw" /></th>
+                    {DERV_DAYS.map(d => <th key={d} className="bg-card px-1 py-2 text-right border-l cursor-pointer" onClick={() => toggleSort(`dag_${d}` as SortField)}>{DERV_DAY_LABELS[d]} <SortIcon f={`dag_${d}` as SortField} /></th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {sorted.map(a => (
+                    <tr key={a.artikelNr} className="border-b hover:bg-muted/30">
+                      <td className="px-1 py-1 text-muted-foreground font-mono">{a.artikelNr}</td>
+                      <td className="px-1 py-1 font-medium">{a.omschrijving}</td>
+                      <td className="px-1 py-1 text-right font-bold border-l">{fmtInt(a.dervingStuks)}</td>
+                      <td className="px-1 py-1 text-right border-l text-muted-foreground">{fmtPct(a.dervingPercentage)}</td>
+                      <td className="px-1 py-1 text-right border-l font-bold text-primary">{fmtPct(a.calcPerc)}</td>
+                      <td className="px-1 py-1 text-right font-bold border-l">{fmtEuro(a.totaalDervingExclBtw)}</td>
+                      {DERV_DAYS.map(d => <td key={d} className="px-1 py-1 text-right border-l text-muted-foreground">{fmtInt(a.dagen[d])}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </CardContent>
+          </Card>
         )}
       </main>
     </div>

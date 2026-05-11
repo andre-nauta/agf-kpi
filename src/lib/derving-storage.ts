@@ -6,11 +6,12 @@ export interface EnrichedDervingArticle extends DervingArticleRow {
   omschrijving: string;
   inhoud: string;
   prijs: number;
+  omzetEuro: number; // Toegevoegd voor financiële derving berekening
 }
 
 /**
- * Verrijkt de afgeslankte dervingsregels met merk/omschrijving/inhoud/prijs
- * uit de verkoop-PDF (geüpload op /verkoop) door te joinen op artikelNr.
+ * Verrijkt de afgeslankte dervingsregels met merk/omschrijving/inhoud/prijs/omzet
+ * uit de verkoop-PDF door te joinen op artikelNr.
  */
 export function enrichDervingArticles(
   year: number,
@@ -55,6 +56,8 @@ export function enrichDervingArticles(
       omschrijving: m?.omschrijving || `Artikel ${d.artikelNr}`,
       inhoud: m?.inhoud || '',
       prijs: m?.prijs || 0,
+      // Alleen de omzet van de HUIDIGE week gebruiken als de match uit de juiste week komt
+      omzetEuro: (m && artData?.articles.some(a => a.artikelNr === d.artikelNr)) ? m.totaalOmzet : 0,
     };
   });
 }
