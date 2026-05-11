@@ -9,11 +9,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle, Euro, Percent, Package } from 'lucide-react';
 import { getDervingWeek, getAvailableDervingWeeks, enrichDervingArticles, EnrichedDervingArticle } from '@/lib/derving-storage';
 import { getWeekData } from '@/lib/kpi-storage';
-import { weekTotals } from '@/lib/kpi-types';
+import { weekTotals, getWeeksInYear } from '@/lib/kpi-types';
 import { WeekDervingData, DERV_DAYS, DERV_DAY_LABELS } from '@/lib/derving-types';
 import { cn } from '@/lib/utils';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
+import { DervingHistoryGrid } from '@/components/DervingHistoryGrid';
 
 type SortField = 'artikelNr' | 'omschrijving' | 'inhoud' | 'dervingStuks' | 'totaalDervingExclBtw' | 'dervingPercentage' | 'omzetStuks' | 'omzetEuro' | 'verkoopprijs' | 'calcPerc' | `dag_${string}`;
 type SortDir = 'asc' | 'desc';
@@ -37,6 +38,7 @@ export default function Derving() {
   const [enriched, setEnriched] = useState<EnrichedDervingArticle[]>([]);
   const [bgFilter, setBgFilter] = useState('');
   const [tagFilter, setTagFilter] = useState('');
+  const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
   const metaFile = useArticleMetaFile();
 
   const availableWeeks = useMemo(() => getAvailableDervingWeeks().reverse(), []);
@@ -76,7 +78,6 @@ export default function Derving() {
   const sorted = useMemo(() => {
     if (!weekData) return [];
     let arr = enriched.map(a => {
-      // Als omzet 0 is maar derving > 0, zet op 99999 voor sortering
       const calcPerc = a.omzetEuro > 0 
         ? (a.totaalDervingExclBtw / a.omzetEuro) * 100 
         : (a.totaalDervingExclBtw > 0 ? 99999 : 0);
@@ -133,6 +134,34 @@ export default function Derving() {
     return { weekOmzet: omzet, pct };
   }, [weekData]);
 
+  const selectedArticleHistory = useMemo(() => {
+    if (!selectedArticleNr || !weekData) return null;
+    const currentArt = enriched.find(a => a.artikelNr === selectedArticleNr);
+    if (!currentArt) return null;
+
+    const history: Record<number, { stuks: number, euro: number, pct: number }> = {};
+    const maxWeeks = getWeeksInYear(weekData.year);
+    
+    for (let w = 1; w <= maxWeeks; w++) {
+      const data = getDervingWeek(weekData.year, w);
+      const art = data?.articles.find(a => a.artikelNr === selectedArticleNr);
+      if (art) {
+        history[w] = {
+          stuks: art.dervingStuks,
+          euro: art.totaalDervingExclBtw,
+          pct: art.dervingPercentage
+        };
+      }
+    }
+
+    return {
+      artikelNr: currentArt.artikelNr,
+      omschrijving: currentArt.omschrijving,
+      inhoud: currentArt.inhoud,
+      weeks: history
+    };
+  }, [selectedArticleNr, weekData, enriched]);
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
@@ -162,6 +191,16 @@ export default function Derving() {
           </div>
         )}
 
+        {selectedArticleHistory && weekData && (
+          <DervingHistoryGrid 
+            article={selectedArticleHistory}
+            weeksInYear={getWeeksInYear(weekData.year)}
+            year={weekData.year}
+            mode="euro"
+            onClose={() => setSelectedArticleNr(null)}
+          />
+        )}
+
         {weekData && (
           <Card>
             <CardContent className="p-0 overflow-auto max-h-[65vh]">
@@ -180,7 +219,14 @@ export default function Derving() {
                 </thead>
                 <tbody>
                   {sorted.map(a => (
-                    <tr key={a.artikelNr} className="border-b hover:bg-muted/30">
+                    <tr 
+                      key={a.artikelNr} 
+                      className={cn(
+                        "border-b hover:bg-muted/30 cursor-pointer transition-colors",
+                        selectedArticleNr === a.artikelNr && "bg-primary/5 ring-1 ring-primary/20 ring-inset"
+                      )}
+                      onClick={() => setSelectedArticleNr(a.artikelNr === selectedArticleNr ? null : a.artikelNr)}
+                    >
                       <td className="px-1 py-1 text-muted-foreground font-mono">{a.artikelNr}</td>
                       <td className="px-1 py-1 font-medium">{a.omschrijving}</td>
                       <td className="px-1 py-1 text-right font-bold border-l">{fmtInt(a.dervingStuks)}</td>
