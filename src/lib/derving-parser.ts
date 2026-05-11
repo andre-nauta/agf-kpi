@@ -128,8 +128,12 @@ function parseBlock(items: PItem[], mainY: number): DervingArticleRow | null {
   return {
     artikelNr,
     dagen: {
-      maandag: pNum(cols.ma || ''), dinsdag: pNum(cols.di || ''), woensdag: pNum(cols.wo || ''),
-      donderdag: pNum(cols.do || ''), vrijdag: pNum(cols.vr || ''), zaterdag: pNum(cols.za || ''),
+      maandag: pNum(cols.ma || ''),
+      dinsdag: pNum(cols.di || ''),
+      woensdag: pNum(cols.wo || ''),
+      donderdag: pNum(cols.do || ''),
+      vrijdag: pNum(cols.vr || ''),
+      zaterdag: pNum(cols.za || ''),
     },
     totaalDervingExclBtw: pNum(cols.totDerv || ''),
     dervingStuks: pNum(cols.dervStuks || ''),
