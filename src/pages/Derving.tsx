@@ -22,6 +22,13 @@ function fmtEuro(n: number) { if (n === 0) return '-'; return `€${n.toFixed(2)
 function fmtPct(n: number) { if (n === 0) return '-'; return `${n.toFixed(2).replace('.', ',')}%`; }
 function fmtInt(n: number) { if (n === 0) return '-'; return String(Math.round(n)); }
 
+/** Speciale formatter voor het berekende percentage om "Alleen Derving" gevallen te tonen */
+function fmtCalcPct(n: number) {
+  if (n === 0) return '-';
+  if (n >= 99999) return '100%+';
+  return `${n.toFixed(2).replace('.', ',')}%`;
+}
+
 export default function Derving() {
   const [sortField, setSortField] = useState<SortField>('totaalDervingExclBtw');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
@@ -69,7 +76,11 @@ export default function Derving() {
   const sorted = useMemo(() => {
     if (!weekData) return [];
     let arr = enriched.map(a => {
-      const calcPerc = a.omzetEuro > 0 ? (a.totaalDervingExclBtw / a.omzetEuro) * 100 : 0;
+      // Als omzet 0 is maar derving > 0, zet op 99999 voor sortering
+      const calcPerc = a.omzetEuro > 0 
+        ? (a.totaalDervingExclBtw / a.omzetEuro) * 100 
+        : (a.totaalDervingExclBtw > 0 ? 99999 : 0);
+      
       return { 
         ...a, 
         omschrijving: metaFile.meta[a.artikelNr]?.naamOverride || a.omschrijving,
@@ -176,7 +187,12 @@ export default function Derving() {
                       <td className="px-1 py-1 text-right border-l text-muted-foreground">{fmtPct(a.dervingPercentage)}</td>
                       <td className="px-1 py-1 text-right font-bold border-l">{fmtEuro(a.totaalDervingExclBtw)}</td>
                       <td className="px-1 py-1 text-right border-l">{fmtEuro(a.omzetEuro)}</td>
-                      <td className="px-1 py-1 text-right border-l font-bold text-primary">{fmtPct(a.calcPerc)}</td>
+                      <td className={cn(
+                        "px-1 py-1 text-right border-l font-bold",
+                        a.calcPerc >= 99999 ? "text-destructive" : "text-primary"
+                      )}>
+                        {fmtCalcPct(a.calcPerc)}
+                      </td>
                       {DERV_DAYS.map(d => <td key={d} className="px-1 py-1 text-right border-l text-muted-foreground">{fmtInt(a.dagen[d])}</td>)}
                     </tr>
                   ))}
