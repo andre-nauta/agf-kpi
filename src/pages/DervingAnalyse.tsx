@@ -5,17 +5,16 @@ import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
 import { AppMenu } from '@/components/AppMenu';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   TrendingUp, TrendingDown, AlertTriangle, Info, ArrowRight, 
-  Euro, Package, History, LayoutDashboard, LineChart, CheckCircle2 
+  Euro, Package, History, LayoutDashboard, CheckCircle2, 
+  X, ShoppingCart, Weight, ArrowUpRight, ArrowDownRight, Minus
 } from 'lucide-react';
 import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
-import { getWeeksInYear } from '@/lib/kpi-types';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, AreaChart, Area } from 'recharts';
+import { getArticleWeekData } from '@/lib/article-storage';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, AreaChart, Area, ComposedChart, Line } from 'recharts';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
@@ -27,12 +26,19 @@ interface ArticleTrend {
   artikelNr: string;
   omschrijving: string;
   inhoud: string;
+  isWeighed: boolean;
   totalEuro: number;
   totalStuks: number;
   avgOmzetEuro: number;
   avgPerc: number;
-  history: { week: number, euro: number }[];
-  slope: number; // Positief = stijgende derving (slecht), Negatief = dalende derving (goed)
+  history: { 
+    week: number, 
+    euro: number, 
+    salesEuro: number, 
+    salesQty: number,
+    perc: number 
+  }[];
+  slope: number; 
   trend: 'up' | 'down' | 'stable';
 }
 
@@ -41,22 +47,26 @@ export default function DervingAnalyse() {
   const [bgFilter, setBgFilter] = useState('');
   const [tagFilter, setTagFilter] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
   const metaFile = useArticleMetaFile();
 
-  // Haal de meest recente weken op
   const availableWeeks = useMemo(() => getAvailableDervingWeeks().reverse(), []);
 
   const analyzedData = useMemo(() => {
     if (availableWeeks.length === 0) return null;
 
-    const weeksToAnalyze = availableWeeks.slice(0, range).reverse();
+    // We pakken 2x de range om een eerlijke vergelijking te kunnen maken (Huidige N weken vs Vorige N weken)
+    const totalWeeksNeeded = range * 2;
+    const weeksToAnalyze = availableWeeks.slice(0, totalWeeksNeeded).reverse();
     const articleMap = new Map<string, ArticleTrend>();
 
     weeksToAnalyze.forEach((w, index) => {
-      const data = getDervingWeek(w.year, w.week);
-      if (!data) return;
+      const dervData = getDervingWeek(w.year, w.week);
+      const saleData = getArticleWeekData(w.year, w.week);
+      
+      if (!dervData) return;
 
-      const enriched = enrichDervingArticles(w.year, w.week, data.articles);
+      const enriched = enrichDervingArticles(w.year, w.week, dervData.articles);
       
       enriched.forEach(art => {
         if (!articleMap.has(art.artikelNr)) {
@@ -64,40 +74,50 @@ export default function DervingAnalyse() {
             artikelNr: art.artikelNr,
             omschrijving: metaFile.meta[art.artikelNr]?.naamOverride || art.omschrijving,
             inhoud: art.inhoud,
+            isWeighed: saleData?.articles.find(s => s.artikelNr === art.artikelNr)?.isWeighed || false,
             totalEuro: 0,
             totalStuks: 0,
             avgOmzetEuro: 0,
             avgPerc: 0,
-            history: weeksToAnalyze.map(wk => ({ week: wk.week, euro: 0 })),
+            history: weeksToAnalyze.map(wk => ({ week: wk.week, euro: 0, salesEuro: 0, salesQty: 0, perc: 0 })),
             slope: 0,
             trend: 'stable'
           });
         }
 
         const entry = articleMap.get(art.artikelNr)!;
-        entry.totalEuro += art.totaalDervingExclBtw;
-        entry.totalStuks += art.dervingStuks;
-        entry.avgOmzetEuro += art.omzetEuro;
+        const matchingSale = saleData?.articles.find(s => s.artikelNr === art.artikelNr);
+        
+        // Alleen optellen voor de 'huidige' periode (laatste N weken) voor de hoofdlijst
+        if (index >= weeksToAnalyze.length - range) {
+          entry.totalEuro += art.totaalDervingExclBtw;
+          entry.totalStuks += art.dervingStuks;
+          entry.avgOmzetEuro += matchingSale?.totaalOmzet || 0;
+        }
+
         entry.history[index].euro = art.totaalDervingExclBtw;
+        entry.history[index].salesEuro = matchingSale?.totaalOmzet || 0;
+        entry.history[index].salesQty = matchingSale?.totaalAantal || 0;
+        entry.history[index].perc = matchingSale?.totaalOmzet ? (art.totaalDervingExclBtw / matchingSale.totaalOmzet) * 100 : 0;
       });
     });
 
-    // Bereken trends en gemiddeldes
     const result = Array.from(articleMap.values())
       .filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter))
       .map(a => {
-        const count = weeksToAnalyze.length;
-        a.avgOmzetEuro = a.avgOmzetEuro / count;
-        a.avgPerc = a.avgOmzetEuro > 0 ? (a.totalEuro / (a.avgOmzetEuro * count)) * 100 : (a.totalEuro > 0 ? 100 : 0);
+        a.avgOmzetEuro = a.avgOmzetEuro / range;
+        a.avgPerc = a.avgOmzetEuro > 0 ? (a.totalEuro / (a.avgOmzetEuro * range)) * 100 : (a.totalEuro > 0 ? 100 : 0);
 
-        // Simpele trend berekening: laatste helft vs eerste helft
-        const mid = Math.floor(count / 2);
-        const firstHalf = a.history.slice(0, mid).reduce((sum, h) => sum + h.euro, 0) / mid;
-        const secondHalf = a.history.slice(mid).reduce((sum, h) => sum + h.euro, 0) / (count - mid);
+        // Trend berekening: Huidige range vs Vorige range
+        const currentRangeData = a.history.slice(weeksToAnalyze.length - range);
+        const priorRangeData = a.history.slice(Math.max(0, weeksToAnalyze.length - range * 2), weeksToAnalyze.length - range);
         
-        a.slope = secondHalf - firstHalf;
-        if (a.slope > 1) a.trend = 'up';
-        else if (a.slope < -1) a.trend = 'down';
+        const currentAvg = currentRangeData.reduce((sum, h) => sum + h.euro, 0) / range;
+        const priorAvg = priorRangeData.length > 0 ? priorRangeData.reduce((sum, h) => sum + h.euro, 0) / priorRangeData.length : currentAvg;
+        
+        a.slope = currentAvg - priorAvg;
+        if (a.slope > 0.5) a.trend = 'up';
+        else if (a.slope < -0.5) a.trend = 'down';
         else a.trend = 'stable';
 
         return a;
@@ -118,13 +138,61 @@ export default function DervingAnalyse() {
     return () => clearTimeout(t);
   }, [range, bgFilter, tagFilter]);
 
+  const selectedArticle = useMemo(() => {
+    if (!selectedArticleNr || !analyzedData) return null;
+    return analyzedData.articles.find(a => a.artikelNr === selectedArticleNr) || null;
+  }, [selectedArticleNr, analyzedData]);
+
+  const comparisonStats = useMemo(() => {
+    if (!selectedArticle) return null;
+    
+    const hist = selectedArticle.history;
+    const curr = hist.slice(hist.length - range);
+    const prior = hist.slice(Math.max(0, hist.length - range * 2), hist.length - range);
+
+    const calc = (slice: typeof curr) => ({
+      dervEuro: slice.reduce((s, i) => s + i.euro, 0),
+      dervQty: slice.reduce((s, i) => s + i.salesQty, 0), // Note: this logic might need refinement if qty is different source
+      salesEuro: slice.reduce((s, i) => s + i.salesEuro, 0),
+      salesQty: slice.reduce((s, i) => s + i.salesQty, 0),
+      perc: slice.reduce((s, i) => s + i.salesEuro, 0) > 0 
+        ? (slice.reduce((s, i) => s + i.euro, 0) / slice.reduce((s, i) => s + i.salesEuro, 0)) * 100 
+        : 0
+    });
+
+    const current = calc(curr);
+    const previous = calc(prior);
+
+    return { current, previous };
+  }, [selectedArticle, range]);
+
   if (!analyzedData && !isLoading) {
     return <div className="p-8 text-center">Geen dervingsgegevens beschikbaar om te analyseren.</div>;
   }
 
   const topOffenders = analyzedData?.articles.slice(0, 10) || [];
   const urgentArticles = analyzedData?.articles.filter(a => a.trend === 'up' && a.totalEuro > range * 5).slice(0, 5) || [];
-  const improvingArticles = analyzedData?.articles.filter(a => a.trend === 'down' && a.totalEuro > range * 2).slice(0, 5) || [];
+
+  const formatEuro = (v: number) => `€${v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const formatCompactEuro = (v: number) => `€${Math.round(v).toLocaleString('nl-NL')}`;
+
+  const DiffBadge = ({ curr, prev, isPerc = false, invert = false }: { curr: number, prev: number, isPerc?: boolean, invert?: boolean }) => {
+    if (prev === 0) return <Badge variant="outline" className="text-[10px]">Nieuw</Badge>;
+    const diff = curr - prev;
+    const pct = (diff / prev) * 100;
+    const isBetter = invert ? diff > 0 : diff < 0;
+    const Icon = diff > 0 ? ArrowUpRight : diff < 0 ? ArrowDownRight : Minus;
+    
+    return (
+      <div className={cn(
+        "flex items-center gap-0.5 font-bold text-[10px]",
+        diff === 0 ? "text-muted-foreground" : isBetter ? "text-emerald-600" : "text-destructive"
+      )}>
+        <Icon className="h-3 w-3" />
+        {Math.abs(pct).toFixed(0)}%
+      </div>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -146,7 +214,7 @@ export default function DervingAnalyse() {
               <History className="h-6 w-6 text-primary" />
               Derving Trend Analyse
             </h1>
-            <p className="text-muted-foreground text-sm">Analyse van structurele derving over de afgelopen {range} weken.</p>
+            <p className="text-muted-foreground text-sm">Structurele analyse over de afgelopen {range} weken.</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -157,7 +225,7 @@ export default function DervingAnalyse() {
                   variant={range === r ? "default" : "ghost"}
                   size="sm"
                   className="h-8 text-xs px-4"
-                  onClick={() => setRange(r as Range)}
+                  onClick={() => { setRange(r as Range); setSelectedArticleNr(null); }}
                 >
                   {r} wkn
                 </Button>
@@ -174,13 +242,139 @@ export default function DervingAnalyse() {
           </div>
         </div>
 
+        {/* Selected Article Detail Section */}
+        {selectedArticle && comparisonStats && (
+          <Card className="border-primary shadow-lg animate-in fade-in slide-in-from-top-4 duration-500 overflow-hidden">
+            <CardHeader className="bg-primary/5 pb-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-primary text-white rounded-lg">
+                    <Package className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-lg font-bold">{selectedArticle.omschrijving}</CardTitle>
+                    <CardDescription className="text-xs">
+                      Artikel: {selectedArticle.artikelNr} • {selectedArticle.inhoud} • Analyse laatste {range} weken vs {range} weken daarvoor
+                    </CardDescription>
+                  </div>
+                </div>
+                <Button variant="ghost" size="icon" onClick={() => setSelectedArticleNr(null)}>
+                  <X className="h-5 w-5" />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="grid grid-cols-1 lg:grid-cols-3">
+                {/* Metrics Comparison */}
+                <div className="p-6 border-r space-y-6">
+                  <div className="space-y-4">
+                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                      <ShoppingCart className="h-3 w-3" /> Verkoop Prestaties
+                    </h4>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <p className="text-[10px] text-muted-foreground">Omzet (totaal)</p>
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-lg font-bold">{formatCompactEuro(comparisonStats.current.salesEuro)}</span>
+                          <DiffBadge curr={comparisonStats.current.salesEuro} prev={comparisonStats.previous.salesEuro} invert />
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-[10px] text-muted-foreground">Volume ({selectedArticle.isWeighed ? 'kg' : 'st'})</p>
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-lg font-bold">
+                            {comparisonStats.current.salesQty.toLocaleString('nl-NL', { maximumFractionDigits: 1 })}
+                          </span>
+                          <DiffBadge curr={comparisonStats.current.salesQty} prev={comparisonStats.previous.salesQty} invert />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4 pt-4 border-t">
+                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-destructive flex items-center gap-2">
+                      <AlertTriangle className="h-3 w-3" /> Derving Impact
+                    </h4>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <p className="text-[10px] text-muted-foreground">Derving €</p>
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-xl font-black text-destructive">{formatCompactEuro(comparisonStats.current.dervEuro)}</span>
+                          <DiffBadge curr={comparisonStats.current.dervEuro} prev={comparisonStats.previous.dervEuro} />
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-[10px] text-muted-foreground">Derving %</p>
+                        <div className="flex items-baseline gap-2">
+                          <span className={cn(
+                            "text-xl font-black",
+                            comparisonStats.current.perc > 5 ? "text-destructive" : "text-orange-600"
+                          )}>
+                            {comparisonStats.current.perc.toFixed(1)}%
+                          </span>
+                          <DiffBadge curr={comparisonStats.current.perc} prev={comparisonStats.previous.perc} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={cn(
+                    "p-3 rounded-lg flex items-center gap-3",
+                    selectedArticle.trend === 'up' ? "bg-destructive/10 border border-destructive/20" : "bg-emerald-50 border border-emerald-100"
+                  )}>
+                    {selectedArticle.trend === 'up' ? <TrendingUp className="h-5 w-5 text-destructive" /> : <TrendingDown className="h-5 w-5 text-emerald-600" />}
+                    <p className="text-xs font-medium leading-snug">
+                      {selectedArticle.trend === 'up' 
+                        ? "Waarschuwing: De derving voor dit artikel vertoont een stijgende lijn. Controleer de bestelfrequentie." 
+                        : "Positief: De derving van dit artikel neemt af ten opzichte van de vorige periode."}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Combined Chart */}
+                <div className="lg:col-span-2 p-6 bg-slate-50/50">
+                  <div className="flex items-center justify-between mb-6">
+                    <h4 className="text-xs font-bold flex items-center gap-2">
+                      <LineChart className="h-4 w-4 text-primary" />
+                      Verloop Verkoop vs Derving (Laatste {range * 2} weken)
+                    </h4>
+                    <div className="flex items-center gap-4 text-[10px] font-bold">
+                      <div className="flex items-center gap-1.5"><div className="w-3 h-0.5 bg-primary" /> Omzet (€)</div>
+                      <div className="flex items-center gap-1.5"><div className="w-3 h-3 bg-destructive/20 rounded-sm" /> Derving (€)</div>
+                    </div>
+                  </div>
+                  <div className="h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <ComposedChart data={selectedArticle.history}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.2} />
+                        <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
+                        <YAxis yAxisId="left" fontSize={10} axisLine={false} tickLine={false} />
+                        <YAxis yAxisId="right" orientation="right" fontSize={10} axisLine={false} tickLine={false} hide />
+                        <Tooltip 
+                          contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
+                          formatter={(v: number, name: string) => [
+                            name === 'euro' ? formatEuro(v) : formatEuro(v), 
+                            name === 'euro' ? 'Derving' : 'Omzet'
+                          ]}
+                        />
+                        <Bar yAxisId="left" dataKey="euro" fill="hsl(var(--destructive))" opacity={0.3} radius={[4, 4, 0, 0]} />
+                        <Line yAxisId="left" type="monotone" dataKey="salesEuro" stroke="hsl(var(--primary))" strokeWidth={3} dot={{ r: 4, fill: 'hsl(var(--primary))' }} />
+                      </ComposedChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Summary Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card className="bg-primary/5 border-primary/20">
             <CardContent className="p-4 flex items-center gap-4">
               <div className="p-3 bg-primary/10 rounded-full"><Euro className="h-6 w-6 text-primary" /></div>
               <div>
-                <p className="text-xs font-bold text-muted-foreground uppercase">Totale Derving ({range} wk)</p>
+                <p className="text-xs font-bold text-muted-foreground uppercase">Totaal Verlies ({range} wk)</p>
                 <p className="text-2xl font-black">€{analyzedData?.totalWaste.toLocaleString('nl-NL', { maximumFractionDigits: 0 })}</p>
               </div>
             </CardContent>
@@ -206,93 +400,84 @@ export default function DervingAnalyse() {
         </div>
 
         {/* Advice & Charts Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Actionable Advice */}
-          <Card className="lg:col-span-1 border-l-4 border-l-primary">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-bold flex items-center gap-2">
-                <Info className="h-4 w-4 text-primary" />
-                Derving Advies & Actie
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {urgentArticles.length > 0 ? (
-                <div className="space-y-3">
-                  <p className="text-[11px] font-bold uppercase text-destructive flex items-center gap-1">
-                    <AlertTriangle className="h-3 w-3" /> Directe Aandacht Nodig
-                  </p>
-                  {urgentArticles.map(a => (
-                    <div key={a.artikelNr} className="bg-destructive/5 p-2 rounded border border-destructive/10 text-xs">
-                      <div className="flex justify-between font-bold mb-1">
-                        <span>{a.omschrijving}</span>
-                        <span className="text-destructive">+€{a.slope.toFixed(0)}/wk</span>
+        {!selectedArticle && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Actionable Advice */}
+            <Card className="lg:col-span-1 border-l-4 border-l-primary">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-bold flex items-center gap-2">
+                  <Info className="h-4 w-4 text-primary" />
+                  Derving Advies & Actie
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {urgentArticles.length > 0 ? (
+                  <div className="space-y-3">
+                    <p className="text-[11px] font-bold uppercase text-destructive flex items-center gap-1">
+                      <AlertTriangle className="h-3 w-3" /> Directe Aandacht Nodig
+                    </p>
+                    {urgentArticles.map(a => (
+                      <div 
+                        key={a.artikelNr} 
+                        className="bg-destructive/5 p-2 rounded border border-destructive/10 text-xs cursor-pointer hover:bg-destructive/10 transition-colors"
+                        onClick={() => setSelectedArticleNr(a.artikelNr)}
+                      >
+                        <div className="flex justify-between font-bold mb-1">
+                          <span>{a.omschrijving}</span>
+                          <span className="text-destructive">+€{a.slope.toFixed(0)}/wk</span>
+                        </div>
+                        <p className="text-muted-foreground leading-snug">
+                          Derving stijgt structureel. Klik voor volledige verkoopanalyse.
+                        </p>
                       </div>
-                      <p className="text-muted-foreground leading-snug">
-                        Derving stijgt structureel. Controleer bestelvolume en houdbaarheid in het schap.
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center py-8 text-center">
-                  <CheckCircle2 className="h-8 w-8 text-emerald-500 mb-2" />
-                  <p className="text-xs font-medium">Geen artikelen met kritieke stijgende trends gevonden.</p>
-                </div>
-              )}
-
-              {improvingArticles.length > 0 && (
-                <div className="pt-2 space-y-3 border-t">
-                  <p className="text-[11px] font-bold uppercase text-emerald-600">Goed Bezig (Verbetering)</p>
-                  {improvingArticles.map(a => (
-                    <div key={a.artikelNr} className="bg-emerald-50 p-2 rounded border border-emerald-100 text-xs">
-                      <div className="flex justify-between font-bold mb-1">
-                        <span>{a.omschrijving}</span>
-                        <span className="text-emerald-600">-{Math.abs(a.slope).toFixed(0)}/wk</span>
-                      </div>
-                      <p className="text-muted-foreground">Maatregelen lijken te werken voor dit artikel.</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Top Offenders Chart */}
-          <Card className="lg:col-span-2">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-bold">Top 10 Derving Posten (Totaal € over {range} wk)</CardTitle>
-              <CardDescription className="text-[10px]">De artikelen die over de hele periode de hoogste kostenpost vormen.</CardDescription>
-            </CardHeader>
-            <CardContent className="h-80 pt-4">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={topOffenders} layout="vertical" margin={{ left: 40, right: 30 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} />
-                  <XAxis type="number" fontSize={10} axisLine={false} tickLine={false} tickFormatter={(v) => `€${v}`} />
-                  <YAxis 
-                    dataKey="omschrijving" 
-                    type="category" 
-                    fontSize={9} 
-                    width={100} 
-                    axisLine={false} 
-                    tickLine={false} 
-                  />
-                  <Tooltip 
-                    cursor={{fill: 'rgba(0,0,0,0.05)'}}
-                    contentStyle={{ fontSize: '11px', borderRadius: '8px' }}
-                    formatter={(v: number) => [`€${v.toFixed(2)}`, 'Totaal Derving']}
-                  />
-                  <Bar dataKey="totalEuro" radius={[0, 4, 4, 0]} barSize={20}>
-                    {topOffenders.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.trend === 'up' ? 'hsl(var(--destructive))' : 'hsl(var(--primary))'} />
                     ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-8 text-center">
+                    <CheckCircle2 className="h-8 w-8 text-emerald-500 mb-2" />
+                    <p className="text-xs font-medium">Geen kritieke stijgende trends gevonden.</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
 
-        {/* Detailed Table with Sparklines */}
+            {/* Top Offenders Chart */}
+            <Card className="lg:col-span-2">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-bold">Top 10 Derving Posten (Totaal € over {range} wk)</CardTitle>
+                <CardDescription className="text-[10px]">De grootste kostenposten van de afgelopen periode.</CardDescription>
+              </CardHeader>
+              <CardContent className="h-80 pt-4">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={topOffenders} layout="vertical" margin={{ left: 40, right: 30 }}>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} />
+                    <XAxis type="number" fontSize={10} axisLine={false} tickLine={false} tickFormatter={(v) => `€${v}`} />
+                    <YAxis 
+                      dataKey="omschrijving" 
+                      type="category" 
+                      fontSize={9} 
+                      width={100} 
+                      axisLine={false} 
+                      tickLine={false} 
+                    />
+                    <Tooltip 
+                      cursor={{fill: 'rgba(0,0,0,0.05)'}}
+                      contentStyle={{ fontSize: '11px', borderRadius: '8px' }}
+                      formatter={(v: number) => [`€${v.toFixed(2)}`, 'Totaal Derving']}
+                    />
+                    <Bar dataKey="totalEuro" radius={[0, 4, 4, 0]} barSize={20} onClick={(data) => setSelectedArticleNr(data.artikelNr)} className="cursor-pointer">
+                      {topOffenders.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.trend === 'up' ? 'hsl(var(--destructive))' : 'hsl(var(--primary))'} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Detailed Table */}
         <Card>
           <CardHeader className="py-3 px-4 border-b">
             <CardTitle className="text-sm font-bold flex items-center gap-2">
@@ -308,14 +493,21 @@ export default function DervingAnalyse() {
                     <th className="px-4 py-2 text-left font-bold w-16">Art.nr</th>
                     <th className="px-4 py-2 text-left font-bold">Artikelomschrijving</th>
                     <th className="px-4 py-2 text-center font-bold">Trend</th>
-                    <th className="px-4 py-2 text-right font-bold w-28">Afgelopen {range} wk</th>
-                    <th className="px-4 py-2 text-right font-bold">Gem. Perc.</th>
+                    <th className="px-4 py-2 text-right font-bold w-28">Derving ({range} wk)</th>
+                    <th className="px-4 py-2 text-right font-bold">Derving %</th>
                     <th className="px-4 py-2 text-center font-bold w-40">Verloop (€)</th>
                   </tr>
                 </thead>
                 <tbody>
                   {analyzedData?.articles.map(a => (
-                    <tr key={a.artikelNr} className="border-b hover:bg-muted/20 transition-colors">
+                    <tr 
+                      key={a.artikelNr} 
+                      className={cn(
+                        "border-b hover:bg-muted/20 transition-colors cursor-pointer",
+                        selectedArticleNr === a.artikelNr && "bg-primary/5 ring-1 ring-primary/20"
+                      )}
+                      onClick={() => setSelectedArticleNr(a.artikelNr === selectedArticleNr ? null : a.artikelNr)}
+                    >
                       <td className="px-4 py-2 font-mono text-muted-foreground">{a.artikelNr}</td>
                       <td className="px-4 py-2">
                         <div className="font-bold">{a.omschrijving}</div>
@@ -328,17 +520,17 @@ export default function DervingAnalyse() {
                       </td>
                       <td className="px-4 py-2 text-right tabular-nums">
                         <div className="font-bold text-sm">€{a.totalEuro.toFixed(2)}</div>
-                        <div className="text-[9px] text-muted-foreground">{Math.round(a.totalStuks)} stuks totaal</div>
+                        <div className="text-[9px] text-muted-foreground">{Math.round(a.totalStuks)} stuks</div>
                       </td>
                       <td className="px-4 py-2 text-right tabular-nums font-medium">
                         <span className={cn(a.avgPerc > 5 ? "text-destructive" : (a.avgPerc > 2 ? "text-orange-600" : "text-emerald-600"))}>
-                          {a.avgPerc.toFixed(2)}%
+                          {a.avgPerc.toFixed(1)}%
                         </span>
                       </td>
                       <td className="px-4 py-2">
                         <div className="h-10 w-full">
                           <ResponsiveContainer width="100%" height="100%">
-                            <AreaChart data={a.history}>
+                            <AreaChart data={a.history.slice(a.history.length - range)}>
                               <Area 
                                 type="monotone" 
                                 dataKey="euro" 
