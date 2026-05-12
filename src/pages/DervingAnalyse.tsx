@@ -5,6 +5,7 @@ import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
 import { AppMenu } from '@/components/AppMenu';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -98,7 +99,7 @@ export default function DervingAnalyse() {
         entry.history[index].euro = art.totaalDervingExclBtw;
         entry.history[index].salesEuro = matchingSale?.totaalOmzet || 0;
         entry.history[index].salesQty = matchingSale?.totaalAantal || 0;
-        entry.history[index].perc = matchingSale?.totaalOmzet ? (art.totaalDervingExclBtw / matchingSale.totaalOmzet) * 100 : 0;
+        entry.history[index].perc = matchingSale?.totaalOmzet ? (art.totaalDervingExclBtw / matchingSale?.totaalOmzet) * 100 : 0;
       });
     });
 
@@ -242,132 +243,6 @@ export default function DervingAnalyse() {
           </div>
         </div>
 
-        {/* Selected Article Detail Section */}
-        {selectedArticle && comparisonStats && (
-          <Card className="border-primary shadow-lg animate-in fade-in slide-in-from-top-4 duration-500 overflow-hidden">
-            <CardHeader className="bg-primary/5 pb-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-primary text-white rounded-lg">
-                    <Package className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-lg font-bold">{selectedArticle.omschrijving}</CardTitle>
-                    <CardDescription className="text-xs">
-                      Artikel: {selectedArticle.artikelNr} • {selectedArticle.inhoud} • Analyse laatste {range} weken vs {range} weken daarvoor
-                    </CardDescription>
-                  </div>
-                </div>
-                <Button variant="ghost" size="icon" onClick={() => setSelectedArticleNr(null)}>
-                  <X className="h-5 w-5" />
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="grid grid-cols-1 lg:grid-cols-3">
-                {/* Metrics Comparison */}
-                <div className="p-6 border-r space-y-6">
-                  <div className="space-y-4">
-                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                      <ShoppingCart className="h-3 w-3" /> Verkoop Prestaties
-                    </h4>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-1">
-                        <p className="text-[10px] text-muted-foreground">Omzet (totaal)</p>
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-lg font-bold">{formatCompactEuro(comparisonStats.current.salesEuro)}</span>
-                          <DiffBadge curr={comparisonStats.current.salesEuro} prev={comparisonStats.previous.salesEuro} invert />
-                        </div>
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-[10px] text-muted-foreground">Volume ({selectedArticle.isWeighed ? 'kg' : 'st'})</p>
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-lg font-bold">
-                            {comparisonStats.current.salesQty.toLocaleString('nl-NL', { maximumFractionDigits: 1 })}
-                          </span>
-                          <DiffBadge curr={comparisonStats.current.salesQty} prev={comparisonStats.previous.salesQty} invert />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-4 pt-4 border-t">
-                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-destructive flex items-center gap-2">
-                      <AlertTriangle className="h-3 w-3" /> Derving Impact
-                    </h4>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-1">
-                        <p className="text-[10px] text-muted-foreground">Derving €</p>
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-xl font-black text-destructive">{formatCompactEuro(comparisonStats.current.dervEuro)}</span>
-                          <DiffBadge curr={comparisonStats.current.dervEuro} prev={comparisonStats.previous.dervEuro} />
-                        </div>
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-[10px] text-muted-foreground">Derving %</p>
-                        <div className="flex items-baseline gap-2">
-                          <span className={cn(
-                            "text-xl font-black",
-                            comparisonStats.current.perc > 5 ? "text-destructive" : "text-orange-600"
-                          )}>
-                            {comparisonStats.current.perc.toFixed(1)}%
-                          </span>
-                          <DiffBadge curr={comparisonStats.current.perc} prev={comparisonStats.previous.perc} />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className={cn(
-                    "p-3 rounded-lg flex items-center gap-3",
-                    selectedArticle.trend === 'up' ? "bg-destructive/10 border border-destructive/20" : "bg-emerald-50 border border-emerald-100"
-                  )}>
-                    {selectedArticle.trend === 'up' ? <TrendingUp className="h-5 w-5 text-destructive" /> : <TrendingDown className="h-5 w-5 text-emerald-600" />}
-                    <p className="text-xs font-medium leading-snug">
-                      {selectedArticle.trend === 'up' 
-                        ? "Waarschuwing: De derving voor dit artikel vertoont een stijgende lijn. Controleer de bestelfrequentie." 
-                        : "Positief: De derving van dit artikel neemt af ten opzichte van de vorige periode."}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Combined Chart */}
-                <div className="lg:col-span-2 p-6 bg-slate-50/50">
-                  <div className="flex items-center justify-between mb-6">
-                    <h4 className="text-xs font-bold flex items-center gap-2">
-                      <LineChart className="h-4 w-4 text-primary" />
-                      Verloop Verkoop vs Derving (Laatste {range * 2} weken)
-                    </h4>
-                    <div className="flex items-center gap-4 text-[10px] font-bold">
-                      <div className="flex items-center gap-1.5"><div className="w-3 h-0.5 bg-primary" /> Omzet (€)</div>
-                      <div className="flex items-center gap-1.5"><div className="w-3 h-3 bg-destructive/20 rounded-sm" /> Derving (€)</div>
-                    </div>
-                  </div>
-                  <div className="h-64">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart data={selectedArticle.history}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.2} />
-                        <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
-                        <YAxis yAxisId="left" fontSize={10} axisLine={false} tickLine={false} />
-                        <YAxis yAxisId="right" orientation="right" fontSize={10} axisLine={false} tickLine={false} hide />
-                        <Tooltip 
-                          contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
-                          formatter={(v: number, name: string) => [
-                            name === 'euro' ? formatEuro(v) : formatEuro(v), 
-                            name === 'euro' ? 'Derving' : 'Omzet'
-                          ]}
-                        />
-                        <Bar yAxisId="left" dataKey="euro" fill="hsl(var(--destructive))" opacity={0.3} radius={[4, 4, 0, 0]} />
-                        <Line yAxisId="left" type="monotone" dataKey="salesEuro" stroke="hsl(var(--primary))" strokeWidth={3} dot={{ r: 4, fill: 'hsl(var(--primary))' }} />
-                      </ComposedChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
         {/* Summary Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card className="bg-primary/5 border-primary/20">
@@ -436,6 +311,21 @@ export default function DervingAnalyse() {
                   <div className="flex flex-col items-center justify-center py-8 text-center">
                     <CheckCircle2 className="h-8 w-8 text-emerald-500 mb-2" />
                     <p className="text-xs font-medium">Geen kritieke stijgende trends gevonden.</p>
+                  </div>
+                )}
+
+                {improvingArticles.length > 0 && (
+                  <div className="pt-2 space-y-3 border-t">
+                    <p className="text-[11px] font-bold uppercase text-emerald-600">Goed Bezig (Verbetering)</p>
+                    {improvingArticles.map(a => (
+                      <div key={a.artikelNr} className="bg-emerald-50 p-2 rounded border border-emerald-100 text-xs">
+                        <div className="flex justify-between font-bold mb-1">
+                          <span>{a.omschrijving}</span>
+                          <span className="text-emerald-600">-€{Math.abs(a.slope).toFixed(0)}/wk</span>
+                        </div>
+                        <p className="text-muted-foreground">Maatregelen lijken te werken voor dit artikel.</p>
+                      </div>
+                    ))}
                   </div>
                 )}
               </CardContent>
