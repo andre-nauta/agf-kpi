@@ -14,7 +14,7 @@ import {
   LineChart as LineChartIcon
 } from 'lucide-react';
 import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
-import { getArticleWeekData } from '@/lib/article-storage';
+import { getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, AreaChart, Area, ComposedChart, Line } from 'recharts';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
@@ -51,68 +51,104 @@ export default function DervingAnalyse() {
   const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
   const metaFile = useArticleMetaFile();
 
-  const availableWeeks = useMemo(() => getAvailableDervingWeeks().reverse(), []);
+  // Combineer derving- én verkoopweken — een week met alleen omzet (geen derving) telt óók mee.
+  const availableWeeks = useMemo(() => {
+    const dw = getAvailableDervingWeeks();
+    const aw = getAvailableArticleWeeks();
+    const map = new Map<string, { year: number; week: number }>();
+    [...dw, ...aw].forEach(w => map.set(`${w.year}-${w.week}`, w));
+    return Array.from(map.values())
+      .sort((a, b) => b.year !== a.year ? b.year - a.year : b.week - a.week); // nieuwste eerst
+  }, []);
 
   const analyzedData = useMemo(() => {
     if (availableWeeks.length === 0) return null;
 
     const totalWeeksNeeded = range * 2;
+    // availableWeeks is nieuwste eerst → reverse zodat chronologisch (oudste eerst) verloopt
     const weeksToAnalyze = availableWeeks.slice(0, totalWeeksNeeded).reverse();
+
+    // Pre-fetch derving + verkoop per week (en enrich derving 1×).
+    const weekCache = weeksToAnalyze.map(w => {
+      const derv = getDervingWeek(w.year, w.week);
+      const sales = getArticleWeekData(w.year, w.week);
+      const enriched = derv ? enrichDervingArticles(w.year, w.week, derv.articles) : [];
+      return {
+        year: w.year,
+        week: w.week,
+        sales,
+        dervMap: new Map(enriched.map(a => [a.artikelNr, a])),
+        salesMap: new Map(sales?.articles.map(a => [a.artikelNr, a]) || []),
+        enriched,
+      };
+    });
+
+    // Verzamel alle artikelen die in de periode minstens 1× derving hadden.
+    const articleSet = new Set<string>();
+    weekCache.forEach(wc => wc.dervMap.forEach((_, k) => articleSet.add(k)));
+
     const articleMap = new Map<string, ArticleTrend>();
+    articleSet.forEach(artNr => {
+      let metaSrc: any;
+      for (const wc of weekCache) {
+        const m = wc.dervMap.get(artNr);
+        if (m) { metaSrc = m; break; }
+      }
+      articleMap.set(artNr, {
+        artikelNr: artNr,
+        omschrijving: metaFile.meta[artNr]?.naamOverride || metaSrc?.omschrijving || `Artikel ${artNr}`,
+        inhoud: metaSrc?.inhoud || '',
+        isWeighed: false,
+        totalEuro: 0,
+        totalStuks: 0,
+        avgOmzetEuro: 0,
+        avgPerc: 0,
+        history: weekCache.map(w => ({ week: w.week, euro: 0, salesEuro: 0, salesQty: 0, perc: 0 })),
+        slope: 0,
+        trend: 'stable',
+      });
+    });
 
-    weeksToAnalyze.forEach((w, index) => {
-      const dervData = getDervingWeek(w.year, w.week);
-      const saleData = getArticleWeekData(w.year, w.week);
-      
-      if (!dervData) return;
+    // Vul per week beide datasets — ook als derving ontbreekt maar omzet bestaat.
+    weekCache.forEach((wc, index) => {
+      const inCurrentRange = index >= weekCache.length - range;
+      articleMap.forEach((entry, artNr) => {
+        const derv = wc.dervMap.get(artNr);
+        const sale = wc.salesMap.get(artNr);
+        if (sale?.isWeighed) entry.isWeighed = true;
 
-      const enriched = enrichDervingArticles(w.year, w.week, dervData.articles);
-      
-      enriched.forEach(art => {
-        if (!articleMap.has(art.artikelNr)) {
-          articleMap.set(art.artikelNr, {
-            artikelNr: art.artikelNr,
-            omschrijving: metaFile.meta[art.artikelNr]?.naamOverride || art.omschrijving,
-            inhoud: art.inhoud,
-            isWeighed: saleData?.articles.find(s => s.artikelNr === art.artikelNr)?.isWeighed || false,
-            totalEuro: 0,
-            totalStuks: 0,
-            avgOmzetEuro: 0,
-            avgPerc: 0,
-            history: weeksToAnalyze.map(wk => ({ week: wk.week, euro: 0, salesEuro: 0, salesQty: 0, perc: 0 })),
-            slope: 0,
-            trend: 'stable'
-          });
+        const dervEuro = derv?.totaalDervingExclBtw || 0;
+        const dervStuks = derv?.dervingStuks || 0;
+        const salesEuro = sale?.totaalOmzet || 0;
+        const salesQty = sale?.totaalAantal || 0;
+
+        entry.history[index].euro = dervEuro;
+        entry.history[index].salesEuro = salesEuro;
+        entry.history[index].salesQty = salesQty;
+        entry.history[index].perc = salesEuro > 0 ? (dervEuro / salesEuro) * 100 : 0;
+
+        if (inCurrentRange) {
+          entry.totalEuro += dervEuro;
+          entry.totalStuks += dervStuks;
+          entry.avgOmzetEuro += salesEuro; // sommeer eerst, delen pas hieronder
         }
-
-        const entry = articleMap.get(art.artikelNr)!;
-        const matchingSale = saleData?.articles.find(s => s.artikelNr === art.artikelNr);
-        
-        if (index >= weeksToAnalyze.length - range) {
-          entry.totalEuro += art.totaalDervingExclBtw;
-          entry.totalStuks += art.dervingStuks;
-          entry.avgOmzetEuro += matchingSale?.totaalOmzet || 0;
-        }
-
-        entry.history[index].euro = art.totaalDervingExclBtw;
-        entry.history[index].salesEuro = matchingSale?.totaalOmzet || 0;
-        entry.history[index].salesQty = matchingSale?.totaalAantal || 0;
-        entry.history[index].perc = matchingSale?.totaalOmzet ? (art.totaalDervingExclBtw / matchingSale.totaalOmzet) * 100 : 0;
       });
     });
 
     const result = Array.from(articleMap.values())
       .filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter))
       .map(a => {
-        a.avgOmzetEuro = a.avgOmzetEuro / range;
-        a.avgPerc = a.avgOmzetEuro > 0 ? (a.totalEuro / (a.avgOmzetEuro * range)) * 100 : (a.totalEuro > 0 ? 100 : 0);
+        const totalSales = a.avgOmzetEuro; // som over huidige range
+        // Percentage = som derving / som omzet over de hele periode (correct ook bij weken zonder derving).
+        a.avgPerc = totalSales > 0 ? (a.totalEuro / totalSales) * 100 : (a.totalEuro > 0 ? 100 : 0);
+        a.avgOmzetEuro = totalSales / range;
 
-        const currentRangeData = a.history.slice(weeksToAnalyze.length - range);
-        const priorRangeData = a.history.slice(Math.max(0, weeksToAnalyze.length - range * 2), weeksToAnalyze.length - range);
-        
+        const currentRangeData = a.history.slice(weekCache.length - range);
+        const priorRangeData = a.history.slice(Math.max(0, weekCache.length - range * 2), weekCache.length - range);
+
         const currentAvg = currentRangeData.reduce((sum, h) => sum + h.euro, 0) / range;
         const priorAvg = priorRangeData.length > 0 ? priorRangeData.reduce((sum, h) => sum + h.euro, 0) / priorRangeData.length : currentAvg;
-        
+
         a.slope = currentAvg - priorAvg;
         if (a.slope > 0.5) a.trend = 'up';
         else if (a.slope < -0.5) a.trend = 'down';
@@ -336,21 +372,29 @@ export default function DervingAnalyse() {
                       <div className="flex items-center gap-1.5"><div className="w-3 h-3 bg-destructive/20 rounded-sm" /> Derving (€)</div>
                     </div>
                   </div>
+                  <div className="flex items-center gap-4 text-[10px] font-bold mb-2">
+                    <div className="flex items-center gap-1.5"><div className="w-3 h-0.5 bg-primary" /> Omzet (€)</div>
+                    <div className="flex items-center gap-1.5"><div className="w-3 h-3 bg-destructive/30 rounded-sm" /> Derving (€)</div>
+                    <div className="flex items-center gap-1.5"><div className="w-3 h-0.5 bg-orange-500" /> Derving %</div>
+                  </div>
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <ComposedChart data={selectedArticle.history}>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.2} />
                         <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
-                        <YAxis fontSize={10} axisLine={false} tickLine={false} />
+                        <YAxis yAxisId="euro" fontSize={10} axisLine={false} tickLine={false} />
+                        <YAxis yAxisId="pct" orientation="right" fontSize={10} axisLine={false} tickLine={false} tickFormatter={v => `${v.toFixed(0)}%`} />
                         <Tooltip 
                           contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
-                          formatter={(v: number, name: string) => [
-                            formatEuro(v), 
-                            name === 'euro' ? 'Derving' : 'Omzet'
-                          ]}
+                          formatter={(v: number, name: string) => {
+                            if (name === 'perc') return [`${v.toFixed(2)}%`, 'Derving %'];
+                            if (name === 'euro') return [formatEuro(v), 'Derving'];
+                            return [formatEuro(v), 'Omzet'];
+                          }}
                         />
-                        <Bar dataKey="euro" fill="hsl(var(--destructive))" opacity={0.3} radius={[4, 4, 0, 0]} />
-                        <Line type="monotone" dataKey="salesEuro" stroke="hsl(var(--primary))" strokeWidth={3} dot={{ r: 4, fill: 'hsl(var(--primary))' }} isAnimationActive={false} />
+                        <Bar yAxisId="euro" dataKey="euro" fill="hsl(var(--destructive))" opacity={0.3} radius={[4, 4, 0, 0]} />
+                        <Line yAxisId="euro" type="monotone" dataKey="salesEuro" stroke="hsl(var(--primary))" strokeWidth={3} dot={{ r: 4, fill: 'hsl(var(--primary))' }} isAnimationActive={false} />
+                        <Line yAxisId="pct" type="monotone" dataKey="perc" stroke="#f97316" strokeWidth={2} strokeDasharray="4 3" dot={{ r: 3, fill: '#f97316' }} isAnimationActive={false} />
                       </ComposedChart>
                     </ResponsiveContainer>
                   </div>
