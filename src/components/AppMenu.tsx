@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { Menu, PenLine, CalendarDays, Upload as UploadIcon, Download, FolderOpen, FilePlus, GitCompareArrows, Egg, Flame, ShoppingBasket, BarChart3, LayoutList, AlertTriangle, ListFilter, Settings2, Columns } from 'lucide-react';
+import { Menu, PenLine, CalendarDays, Upload as UploadIcon, Download, FolderOpen, FilePlus, GitCompareArrows, Egg, Flame, ShoppingBasket, BarChart3, LayoutList, AlertTriangle, ListFilter, Settings2, Columns, Activity } from 'lucide-react';
 import { openFile, saveFileAs, newFile } from '@/lib/kpi-file';
 import { toast } from 'sonner';
 
@@ -95,6 +95,11 @@ export function AppMenu() {
         <DropdownMenuItem asChild>
           <Link to="/derving-jaar" className="flex items-center gap-2">
             <ListFilter className="h-3.5 w-3.5" /> Derving jaar
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/derving-analyse" className="flex items-center gap-2 text-primary font-semibold">
+            <Activity className="h-3.5 w-3.5" /> Derving trend analyse
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />

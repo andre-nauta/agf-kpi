@@ -19,6 +19,7 @@ import VerkoopGroep from "./pages/VerkoopGroep";
 import ArtikelenJaar from "./pages/ArtikelenJaar";
 import Derving from "./pages/Derving";
 import DervingJaar from "./pages/DervingJaar";
+import DervingAnalyse from "./pages/DervingAnalyse";
 import ArtikelenBeheer from "./pages/ArtikelenBeheer";
 import NotFound from "./pages/NotFound";
 
@@ -47,6 +48,7 @@ const App = () => (
           <Route path="/artikelen" element={<ArtikelenJaar />} />
           <Route path="/derving" element={<Derving />} />
           <Route path="/derving-jaar" element={<DervingJaar />} />
+          <Route path="/derving-analyse" element={<DervingAnalyse />} />
           <Route path="/artikelen-beheer" element={<ArtikelenBeheer />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
