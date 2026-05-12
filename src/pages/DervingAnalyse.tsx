@@ -41,6 +41,12 @@ interface ArticleTrend {
   }[];
   slope: number; 
   trend: 'up' | 'down' | 'stable';
+  priorEuro: number;
+  priorSalesEuro: number;
+  priorPerc: number;
+  diffEuro: number;
+  diffPct: number;
+  diffPercPoints: number;
 }
 
 export default function DervingAnalyse() {
@@ -49,6 +55,8 @@ export default function DervingAnalyse() {
   const [tagFilter, setTagFilter] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
+  const [compareSort, setCompareSort] = useState<'diffEuro' | 'diffPct' | 'currentEuro' | 'priorEuro'>('diffEuro');
+  const [compareDir, setCompareDir] = useState<'desc' | 'asc'>('desc');
   const metaFile = useArticleMetaFile();
 
   // Combineer derving- én verkoopweken — een week met alleen omzet (geen derving) telt óók mee.
@@ -106,6 +114,12 @@ export default function DervingAnalyse() {
         history: weekCache.map(w => ({ week: w.week, euro: 0, salesEuro: 0, salesQty: 0, perc: 0 })),
         slope: 0,
         trend: 'stable',
+        priorEuro: 0,
+        priorSalesEuro: 0,
+        priorPerc: 0,
+        diffEuro: 0,
+        diffPct: 0,
+        diffPercPoints: 0,
       });
     });
 
@@ -153,6 +167,15 @@ export default function DervingAnalyse() {
         if (a.slope > 0.5) a.trend = 'up';
         else if (a.slope < -0.5) a.trend = 'down';
         else a.trend = 'stable';
+
+        const priorEuroSum = priorRangeData.reduce((s, h) => s + h.euro, 0);
+        const priorSalesSum = priorRangeData.reduce((s, h) => s + h.salesEuro, 0);
+        a.priorEuro = priorEuroSum;
+        a.priorSalesEuro = priorSalesSum;
+        a.priorPerc = priorSalesSum > 0 ? (priorEuroSum / priorSalesSum) * 100 : 0;
+        a.diffEuro = a.totalEuro - priorEuroSum;
+        a.diffPct = priorEuroSum > 0 ? ((a.totalEuro - priorEuroSum) / priorEuroSum) * 100 : (a.totalEuro > 0 ? 100 : 0);
+        a.diffPercPoints = a.avgPerc - a.priorPerc;
 
         return a;
       });
@@ -203,6 +226,30 @@ export default function DervingAnalyse() {
   const topOffenders = analyzedData?.articles.slice(0, 10) || [];
   const urgentArticles = analyzedData?.articles.filter(a => a.trend === 'up' && a.totalEuro > range * 5).slice(0, 5) || [];
   const improvingArticles = analyzedData?.articles.filter(a => a.trend === 'down' && a.totalEuro > range * 2).slice(0, 5) || [];
+
+  const comparisonRows = useMemo(() => {
+    if (!analyzedData) return [];
+    const arr = analyzedData.articles.filter(a => a.totalEuro > 0 || a.priorEuro > 0);
+    arr.sort((a, b) => {
+      let va = 0, vb = 0;
+      if (compareSort === 'diffEuro') { va = a.diffEuro; vb = b.diffEuro; }
+      else if (compareSort === 'diffPct') { va = a.diffPct; vb = b.diffPct; }
+      else if (compareSort === 'currentEuro') { va = a.totalEuro; vb = b.totalEuro; }
+      else { va = a.priorEuro; vb = b.priorEuro; }
+      return compareDir === 'desc' ? vb - va : va - vb;
+    });
+    return arr;
+  }, [analyzedData, compareSort, compareDir]);
+
+  const toggleCompareSort = (f: typeof compareSort) => {
+    if (compareSort === f) setCompareDir(d => d === 'desc' ? 'asc' : 'desc');
+    else { setCompareSort(f); setCompareDir('desc'); }
+  };
+
+  const SortIndicator = ({ f }: { f: typeof compareSort }) => {
+    if (compareSort !== f) return <span className="opacity-30 ml-0.5">↕</span>;
+    return <span className="ml-0.5">{compareDir === 'desc' ? '↓' : '↑'}</span>;
+  };
 
   const formatEuro = (v: number) => `€${v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const formatCompactEuro = (v: number) => `€${Math.round(v).toLocaleString('nl-NL')}`;
@@ -527,6 +574,87 @@ export default function DervingAnalyse() {
 
         {/* Detailed Table */}
         <Card>
+          <CardHeader className="py-3 px-4 border-b">
+            <CardTitle className="text-sm font-bold flex items-center gap-2">
+              <ArrowUpRight className="h-4 w-4" />
+              Vergelijking: laatste {range} wk vs vorige {range} wk
+            </CardTitle>
+            <CardDescription className="text-[11px]">
+              Stijgers en dalers op basis van derving in euro's en percentage. Klik op een kolom om te sorteren.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-0 border-b">
+            <div className="overflow-x-auto max-h-[500px]">
+              <table className="w-full text-[11px] border-collapse">
+                <thead className="sticky top-0 bg-muted/80 backdrop-blur z-10">
+                  <tr className="border-b">
+                    <th className="px-3 py-2 text-left font-bold w-16">Art.nr</th>
+                    <th className="px-3 py-2 text-left font-bold">Artikel</th>
+                    <th className="px-3 py-2 text-right font-bold cursor-pointer select-none" onClick={() => toggleCompareSort('priorEuro')}>
+                      Vorige {range}wk €<SortIndicator f="priorEuro" />
+                    </th>
+                    <th className="px-3 py-2 text-right font-bold cursor-pointer select-none" onClick={() => toggleCompareSort('currentEuro')}>
+                      Huidige {range}wk €<SortIndicator f="currentEuro" />
+                    </th>
+                    <th className="px-3 py-2 text-right font-bold cursor-pointer select-none" onClick={() => toggleCompareSort('diffEuro')}>
+                      Verschil €<SortIndicator f="diffEuro" />
+                    </th>
+                    <th className="px-3 py-2 text-right font-bold cursor-pointer select-none" onClick={() => toggleCompareSort('diffPct')}>
+                      Verschil %<SortIndicator f="diffPct" />
+                    </th>
+                    <th className="px-3 py-2 text-right font-bold">Derv % vorig → nu</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {comparisonRows.map(a => {
+                    const up = a.diffEuro > 0.01;
+                    const down = a.diffEuro < -0.01;
+                    return (
+                      <tr
+                        key={`cmp-${a.artikelNr}`}
+                        className={cn(
+                          "border-b hover:bg-muted/20 cursor-pointer",
+                          selectedArticleNr === a.artikelNr && "bg-primary/5 ring-1 ring-primary/20"
+                        )}
+                        onClick={() => setSelectedArticleNr(a.artikelNr === selectedArticleNr ? null : a.artikelNr)}
+                      >
+                        <td className="px-3 py-1.5 font-mono text-muted-foreground">{a.artikelNr}</td>
+                        <td className="px-3 py-1.5">
+                          <div className="font-bold">{a.omschrijving}</div>
+                          <div className="text-[9px] text-muted-foreground">{a.inhoud}</div>
+                        </td>
+                        <td className="px-3 py-1.5 text-right tabular-nums">€{a.priorEuro.toFixed(2)}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums font-medium">€{a.totalEuro.toFixed(2)}</td>
+                        <td className={cn(
+                          "px-3 py-1.5 text-right tabular-nums font-bold",
+                          up && "text-destructive",
+                          down && "text-emerald-600"
+                        )}>
+                          {up ? '+' : ''}€{a.diffEuro.toFixed(2)}
+                        </td>
+                        <td className={cn(
+                          "px-3 py-1.5 text-right tabular-nums font-bold",
+                          up && "text-destructive",
+                          down && "text-emerald-600"
+                        )}>
+                          {a.priorEuro === 0 && a.totalEuro > 0 ? 'Nieuw' : `${a.diffPct > 0 ? '+' : ''}${a.diffPct.toFixed(0)}%`}
+                        </td>
+                        <td className="px-3 py-1.5 text-right tabular-nums text-[10px] text-muted-foreground">
+                          {a.priorPerc.toFixed(1)}% → <span className={cn(
+                            "font-bold",
+                            a.diffPercPoints > 0 ? "text-destructive" : a.diffPercPoints < 0 ? "text-emerald-600" : ""
+                          )}>{a.avgPerc.toFixed(1)}%</span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {comparisonRows.length === 0 && (
+                    <tr><td colSpan={7} className="text-center py-6 text-muted-foreground text-xs">Geen artikelen om te vergelijken.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
           <CardHeader className="py-3 px-4 border-b">
             <CardTitle className="text-sm font-bold flex items-center gap-2">
               <LayoutDashboard className="h-4 w-4" />
