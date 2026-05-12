@@ -11,7 +11,7 @@ import {
   TrendingUp, TrendingDown, AlertTriangle, Info, ArrowRight, 
   Euro, Package, History, LayoutDashboard, CheckCircle2, 
   X, ShoppingCart, Weight, ArrowUpRight, ArrowDownRight, Minus,
-  LineChart as LineChartIcon // Hernoemd om conflict te voorkomen
+  LineChart as LineChartIcon
 } from 'lucide-react';
 import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
 import { getArticleWeekData } from '@/lib/article-storage';
@@ -388,7 +388,8 @@ export default function DervingAnalyse() {
                 <p className="text-2xl font-black text-emerald-600">{analyzedData?.fallers} artikelen</p>
               </div>
             </CardContent>
-          </div>
+          </Card>
+        </div>
 
         {/* Advice & Top Chart */}
         {!selectedArticle && (
