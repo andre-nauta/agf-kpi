@@ -7,7 +7,7 @@ const INDEX_KEY = 'index';
 const META_KEY = 'metadata';
 
 export async function getArticleWeekData(year: number, week: number): Promise<WeekArticleData | null> {
-  // Haal de centrale metadata (namen/merken) op
+  // Haal de centrale metadata (namen/merken) op uit IndexedDB
   const meta = await dbGet('meta', META_KEY) || {};
   
   const key = `${year}-W${String(week).padStart(2, '0')}`;
@@ -15,11 +15,17 @@ export async function getArticleWeekData(year: number, week: number): Promise<We
   
   if (!slimData) return null;
   
-  // Voeg de namen weer toe aan de cijfers
-  const articles: ArticleRow[] = slimData.articles.map((a: any) => ({
-    ...a,
-    ...(meta[a.artikelNr] || { omschrijving: 'Onbekend', merk: '', inhoud: '', isWeighed: false })
-  }));
+  // Voeg de namen weer toe aan de cijfers door te mappen op artikelNr
+  const articles: ArticleRow[] = slimData.articles.map((a: any) => {
+    const articleMeta = meta[a.artikelNr] || {};
+    return {
+      ...a,
+      omschrijving: articleMeta.omschrijving || `Artikel ${a.artikelNr}`,
+      merk: articleMeta.merk || '',
+      inhoud: articleMeta.inhoud || '',
+      isWeighed: articleMeta.isWeighed || false
+    };
+  });
 
   return { ...slimData, articles };
 }
@@ -30,7 +36,8 @@ export async function saveArticleWeekData(data: WeekArticleData): Promise<void> 
   // Update de centrale namenlijst met nieuwe artikelen (of updates)
   let metaChanged = false;
   data.articles.forEach(art => {
-    if (!meta[art.artikelNr]) {
+    // Sla omschrijving op als deze nog niet bestaat of is veranderd
+    if (!meta[art.artikelNr] || (art.omschrijving && meta[art.artikelNr].omschrijving !== art.omschrijving)) {
       meta[art.artikelNr] = {
         omschrijving: art.omschrijving,
         merk: art.merk,
@@ -42,7 +49,7 @@ export async function saveArticleWeekData(data: WeekArticleData): Promise<void> 
   });
   if (metaChanged) await dbSet('meta', META_KEY, meta);
 
-  // Sla de week-data op ZONDER de tekst-velden
+  // Sla de week-data op ZONDER de tekst-velden om ruimte te besparen
   const slimArticles = data.articles.map(art => ({
     artikelNr: art.artikelNr,
     prijs: art.prijs,
@@ -59,7 +66,7 @@ export async function saveArticleWeekData(data: WeekArticleData): Promise<void> 
     articles: slimArticles
   });
   
-  // Update index
+  // Update index van beschikbare weken
   const index = await dbGet('articles', INDEX_KEY) || [];
   if (!index.includes(key)) {
     index.push(key);

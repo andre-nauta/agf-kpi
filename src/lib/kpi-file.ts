@@ -1,6 +1,7 @@
 import { dbSet, dbClearAll, dbGet } from './local-db';
 
 const FILENAME_KEY = 'kpi-filename';
+const ARTICLE_META_LOCAL_KEY = 'kpi-article-meta';
 
 export function getLoadedFilename(): string | null {
   return localStorage.getItem(FILENAME_KEY);
@@ -24,33 +25,37 @@ export async function openFile(): Promise<{ filename: string; weekCount: number 
           await dbClearAll();
           localStorage.clear();
 
-          // Stap 2: Sla alles op in IndexedDB
+          // Stap 2: Sla KPI week data op
           await dbSet('kpi', 'all_weeks', parsed.weekData);
           
-          // Importeer de metadata (productnamen)
+          // Importeer de metadata (productnamen die uit PDF's kwamen)
           if (parsed.articleMetadata) {
             await dbSet('meta', 'metadata', parsed.articleMetadata);
           }
 
-          // Importeer de verkoopcijfers
+          // Importeer de verkoopcijfers per week
           if (parsed.articleData) {
             for (const [key, week] of Object.entries(parsed.articleData)) {
               await dbSet('articles', key, week);
             }
-            // Herstel de index
-            const index = Object.keys(parsed.articleData);
+            const index = Object.keys(parsed.articleData).filter(k => k.includes('-W'));
             await dbSet('articles', 'index', index);
           }
 
           // Importeer derving
           if (parsed.dervingData) await dbSet('derving', 'all_weeks', parsed.dervingData);
           
-          // Importeer artikel_meta (tags, bestelgroepen, overrides)
-          if (parsed.articleMeta) await dbSet('meta', 'article_meta', parsed.articleMeta);
+          // Importeer artikel_meta (handmatige tags, bestelgroepen, naam overrides)
+          if (parsed.articleMeta) {
+            await dbSet('meta', 'article_meta', parsed.articleMeta);
+            // Ook synchroniseren naar localStorage omdat de storage-lib daar momenteel nog op vertrouwt
+            localStorage.setItem(ARTICLE_META_LOCAL_KEY, JSON.stringify(parsed.articleMeta));
+          }
 
           localStorage.setItem(FILENAME_KEY, file.name);
           resolve({ filename: file.name, weekCount: Object.keys(parsed.weekData).length });
         } catch (err) {
+          console.error(err);
           reject(new Error('Kon bestand niet inladen. Is het bestand beschadigd?'));
         }
       };
@@ -63,7 +68,11 @@ export async function openFile(): Promise<{ filename: string; weekCount: number 
 export async function saveFile(): Promise<void> {
   const weekData = await dbGet('kpi', 'all_weeks') || {};
   const dervingData = await dbGet('derving', 'all_weeks') || {};
-  const articleMeta = await dbGet('meta', 'article_meta') || {};
+  
+  // Haal artikel meta op uit localStorage (meest up-to-date voor handmatige wijzigingen)
+  const articleMetaRaw = localStorage.getItem(ARTICLE_META_LOCAL_KEY);
+  const articleMeta = articleMetaRaw ? JSON.parse(articleMetaRaw) : {};
+  
   const articleMetadata = await dbGet('meta', 'metadata') || {};
   
   const index = await dbGet('articles', 'index') || [];
