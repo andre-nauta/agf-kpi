@@ -1,7 +1,8 @@
 import { WeekData } from './kpi-types';
 
 const STORAGE_KEY = 'kpi-data';
-const ARTICLE_STORAGE_KEY = 'kpi-article-data';
+const ARTICLE_INDEX_KEY = 'kpi-article-index';
+const ARTICLE_PREFIX = 'kpi-art-';
 const DERVING_STORAGE_KEY = 'kpi-derving-data';
 const ARTICLE_META_KEY = 'kpi-article-meta';
 const FILENAME_KEY = 'kpi-filename';
@@ -11,8 +12,7 @@ const SLIM_DERVING_KEYS = [
   'omzetStuks', 'dervingPercentage', 'totaalDervingExclBtw',
 ] as const;
 
-/** Strip legacy fields (merk, omschrijving, inhoud, prijzen, classificatie) from
- *  derving articles. These are now joined on artikelNr from articleData at render time. */
+/** Strip legacy fields from derving articles. */
 function migrateDervingData(dervingData: any): any {
   if (!dervingData || typeof dervingData !== 'object') return dervingData;
   for (const wkKey of Object.keys(dervingData)) {
@@ -51,28 +51,43 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
         try {
           const text = reader.result as string;
           const parsed = JSON.parse(text);
-          // Support old (just weekData), v2 (with articles), v3 (with derving)
-          if (parsed.weekData && (parsed.articleData || parsed.dervingData)) {
+          
+          if (parsed.weekData) {
+            // 1. Basis KPI data
             localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed.weekData));
-            if (parsed.articleData) localStorage.setItem(ARTICLE_STORAGE_KEY, JSON.stringify(parsed.articleData));
+            
+            // 2. Artikel data (Nieuwe stijl: verspreiden over meerdere keys)
+            if (parsed.articleData) {
+              const keys = Object.keys(parsed.articleData);
+              localStorage.setItem(ARTICLE_INDEX_KEY, JSON.stringify(keys));
+              keys.forEach(key => {
+                localStorage.setItem(ARTICLE_PREFIX + key, JSON.stringify(parsed.articleData[key]));
+              });
+            }
+
+            // 3. Derving data
             if (parsed.dervingData) {
               const migrated = migrateDervingData(parsed.dervingData);
               localStorage.setItem(DERVING_STORAGE_KEY, JSON.stringify(migrated));
             }
+
+            // 4. Meta data (Tags/Groepen)
             if (parsed.articleMeta) {
               localStorage.setItem(ARTICLE_META_KEY, JSON.stringify(parsed.articleMeta));
             }
+            
             localStorage.setItem(FILENAME_KEY, file.name);
             const weekCount = Object.keys(parsed.weekData).length;
             resolve({ filename: file.name, weekCount });
           } else if (typeof parsed === 'object' && !Array.isArray(parsed)) {
+            // Legacy fallback voor hele oude bestanden
             localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
             localStorage.setItem(FILENAME_KEY, file.name);
             resolve({ filename: file.name, weekCount: Object.keys(parsed).length });
           } else {
             throw new Error('Ongeldig formaat');
           }
-        } catch {
+        } catch (err) {
           reject(new Error('Ongeldig JSON-bestand'));
         }
       };
@@ -93,12 +108,22 @@ function getDefaultName() {
 
 /** Save current data to a downloadable JSON file */
 export function saveFile(filename?: string): void {
+  // Verzamel basis data
   const weekData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-  const articleData = JSON.parse(localStorage.getItem(ARTICLE_STORAGE_KEY) || '{}');
   const dervingData = JSON.parse(localStorage.getItem(DERVING_STORAGE_KEY) || '{}');
   const articleMeta = JSON.parse(localStorage.getItem(ARTICLE_META_KEY) || 'null');
+  
+  // Verzamel alle artikel-weken uit de losse keys
+  const articleIndex = JSON.parse(localStorage.getItem(ARTICLE_INDEX_KEY) || '[]');
+  const articleData: Record<string, any> = {};
+  articleIndex.forEach((key: string) => {
+    const data = localStorage.getItem(ARTICLE_PREFIX + key);
+    if (data) articleData[key] = JSON.parse(data);
+  });
+
   const combined: any = { weekData, articleData, dervingData };
   if (articleMeta) combined.articleMeta = articleMeta;
+
   const name = filename || localStorage.getItem(FILENAME_KEY) || getDefaultName();
   const blob = new Blob([JSON.stringify(combined)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -109,15 +134,19 @@ export function saveFile(filename?: string): void {
   URL.revokeObjectURL(url);
 }
 
-/** Save as new file (prompts different name) */
+/** Save as new file */
 export function saveFileAs(): void {
   saveFile(getDefaultName());
 }
 
-/** Close the current file (clear data) */
+/** Close current file (clear data) */
 export function closeFile(): void {
+  // Verwijder alles inclusief de losse artikel keys
+  const articleIndex = JSON.parse(localStorage.getItem(ARTICLE_INDEX_KEY) || '[]');
+  articleIndex.forEach((key: string) => localStorage.removeItem(ARTICLE_PREFIX + key));
+  
   localStorage.removeItem(STORAGE_KEY);
-  localStorage.removeItem(ARTICLE_STORAGE_KEY);
+  localStorage.removeItem(ARTICLE_INDEX_KEY);
   localStorage.removeItem(DERVING_STORAGE_KEY);
   localStorage.removeItem(ARTICLE_META_KEY);
   localStorage.removeItem(FILENAME_KEY);
@@ -125,9 +154,7 @@ export function closeFile(): void {
 
 /** Create a new empty data file */
 export function newFile(): void {
+  closeFile();
   localStorage.setItem(STORAGE_KEY, '{}');
-  localStorage.setItem(ARTICLE_STORAGE_KEY, '{}');
-  localStorage.setItem(DERVING_STORAGE_KEY, '{}');
-  localStorage.removeItem(ARTICLE_META_KEY);
   localStorage.setItem(FILENAME_KEY, getDefaultName());
 }
