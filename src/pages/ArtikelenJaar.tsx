@@ -46,12 +46,12 @@ export default function ArtikelenJaar() {
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   
   useEffect(() => {
-    setIsLoading(true);
-    const timer = setTimeout(() => {
+    const loadAll = async () => {
+      setIsLoading(true);
       const map = new Map<string, AggregatedArticle>();
 
       for (let w = 1; w <= weeksInYear; w++) {
-        const data = getArticleWeekData(year, w);
+        const data = await getArticleWeekData(year, w);
         if (!data) continue;
 
         for (const art of data.articles) {
@@ -75,19 +75,17 @@ export default function ArtikelenJaar() {
         }
       }
       
-      const result = Array.from(map.values());
-      setArticleData(result);
+      setArticleData(Array.from(map.values()));
       setIsLoading(false);
-    }, 100);
+    };
 
-    return () => clearTimeout(timer);
+    loadAll();
   }, [year, weeksInYear]);
 
   const toggleSort = (field: SortField) => {
     if (sortField === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
     else {
       setSortField(field);
-      // Standaard: tekst A-Z, getallen Hoog-Laag
       setSortDir(field === 'omschrijving' || field === 'artikelNr' ? 'asc' : 'desc');
     }
   };
@@ -146,7 +144,7 @@ export default function ArtikelenJaar() {
     const res = {
       totalYear: { st: 0, kg: 0 },
       avgWeek: { st: 0, kg: 0 },
-      weeks: {} as Record<number, { st: 0, kg: 0 }>
+      weeks: {} as Record<number, { st: number, kg: number }>
     };
 
     processedArticles.forEach(art => {
