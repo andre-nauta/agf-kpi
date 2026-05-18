@@ -1,5 +1,4 @@
 import { dbSet, dbClearAll, dbGet } from './local-db';
-import { saveArticleWeekData } from './article-storage';
 
 const FILENAME_KEY = 'kpi-filename';
 
@@ -28,12 +27,12 @@ export async function openFile(): Promise<{ filename: string; weekCount: number 
           // Stap 2: Sla alles op in IndexedDB
           await dbSet('kpi', 'all_weeks', parsed.weekData);
           
-          // Importeer de metadata als die aanwezig is
+          // Importeer de metadata (productnamen)
           if (parsed.articleMetadata) {
             await dbSet('meta', 'metadata', parsed.articleMetadata);
           }
 
-          // Importeer de artikelen (deze zijn nu al slim in nieuwe bestanden)
+          // Importeer de verkoopcijfers
           if (parsed.articleData) {
             for (const [key, week] of Object.entries(parsed.articleData)) {
               await dbSet('articles', key, week);
@@ -43,7 +42,10 @@ export async function openFile(): Promise<{ filename: string; weekCount: number 
             await dbSet('articles', 'index', index);
           }
 
+          // Importeer derving
           if (parsed.dervingData) await dbSet('derving', 'all_weeks', parsed.dervingData);
+          
+          // Importeer artikel_meta (tags, bestelgroepen, overrides)
           if (parsed.articleMeta) await dbSet('meta', 'article_meta', parsed.articleMeta);
 
           localStorage.setItem(FILENAME_KEY, file.name);
@@ -75,7 +77,7 @@ export async function saveFile(): Promise<void> {
   const combined = { 
     weekData, 
     articleData, 
-    articleMetadata, // Sla de centrale lijst apart op
+    articleMetadata,
     dervingData, 
     articleMeta 
   };

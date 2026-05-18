@@ -7,18 +7,16 @@ import { AppMenu } from '@/components/AppMenu';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowUpDown, ArrowUp, ArrowDown, BarChart3, Package, Weight, TrendingUp, TrendingDown, Flame, Euro, ChevronDown, ChevronUp } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { ArrowUpDown, ArrowUp, ArrowDown, Search, Package, Euro } from 'lucide-react';
 import { getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
-import { WeekArticleData, ArticleRow, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
-import { getWeeksInYear } from '@/lib/kpi-types';
-import { WeeklyHistoryTable } from '@/components/WeeklyHistoryTable';
+import { WeekArticleData, ArticleRow, SALE_DAYS, SALE_DAY_LABELS } from '@/lib/article-types';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from 'recharts';
 import { LoadingScreen } from '@/components/LoadingScreen';
+import { cn } from '@/lib/utils';
 
-type SortField = 'artikelNr' | 'omschrijving' | 'merk' | 'totaalAantal' | 'totaalOmzet' | 'prijs' | 'gemPrijs' | SortDayField;
-type SortDayField = `dag_${'maandag' | 'dinsdag' | 'woensdag' | 'donderdag' | 'vrijdag' | 'zaterdag' | 'zondag'}`;
+type SortField = 'artikelNr' | 'omschrijving' | 'totaalAantal' | 'totaalOmzet' | 'prijs' | `dag_${string}`;
 type SortDir = 'asc' | 'desc';
 
 function fmtNum(n: number, isWeighed: boolean) {
@@ -40,7 +38,6 @@ export default function Verkoop() {
   
   const [sortField, setSortField] = useState<SortField>('totaalAantal');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
-  const [filterType, setFilterType] = useState<'all' | 'stuks' | 'gewicht' | 'actie'>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [bgFilter, setBgFilter] = useState('');
   const [tagFilter, setTagFilter] = useState('');
@@ -71,16 +68,32 @@ export default function Verkoop() {
     setLoading(false);
   };
 
+  const toggleSort = (f: SortField) => {
+    if (sortField === f) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else {
+      setSortField(f);
+      setSortDir(f === 'omschrijving' || f === 'artikelNr' ? 'asc' : 'desc');
+    }
+  };
+
+  const SortIcon = ({ f }: { f: SortField }) => {
+    if (sortField !== f) return <ArrowUpDown className="h-2.5 w-2.5 opacity-30" />;
+    return sortDir === 'asc' ? <ArrowUp className="h-2.5 w-2.5" /> : <ArrowDown className="h-2.5 w-2.5" />;
+  };
+
   const sortedArticles = useMemo(() => {
     if (!weekData) return [];
     let arr = [...weekData.articles];
+    
+    // Pas namen aan op basis van beheer-overrides
     arr = arr.map(a => {
       const ov = metaFile.meta[a.artikelNr]?.naamOverride;
       return ov ? { ...a, omschrijving: ov } : a;
     });
-    if (bgFilter || tagFilter) arr = arr.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
-    if (filterType === 'stuks') arr = arr.filter(a => !a.isWeighed);
-    else if (filterType === 'gewicht') arr = arr.filter(a => a.isWeighed);
+
+    if (bgFilter || tagFilter) {
+      arr = arr.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
+    }
     
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
@@ -88,13 +101,24 @@ export default function Verkoop() {
     }
     
     arr.sort((a, b) => {
-      let va = (a as any)[sortField];
-      let vb = (b as any)[sortField];
-      if (typeof va === 'string') return sortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+      let va: any, vb: any;
+      if (sortField.startsWith('dag_')) {
+        const day = sortField.replace('dag_', '') as any;
+        va = a.dagen[day]?.aantal ?? 0;
+        vb = b.dagen[day]?.aantal ?? 0;
+      } else {
+        va = (a as any)[sortField];
+        vb = (b as any)[sortField];
+      }
+      
+      if (typeof va === 'string') {
+        const cmp = va.localeCompare(vb);
+        return sortDir === 'asc' ? cmp : -cmp;
+      }
       return sortDir === 'asc' ? va - vb : vb - va;
     });
     return arr;
-  }, [weekData, sortField, sortDir, filterType, searchTerm, bgFilter, tagFilter, metaFile]);
+  }, [weekData, sortField, sortDir, searchTerm, bgFilter, tagFilter, metaFile]);
 
   if (loading) return <LoadingScreen message="Database laden..." />;
 
@@ -108,33 +132,82 @@ export default function Verkoop() {
         </div>
       </header>
       <main className="max-w-[1400px] mx-auto p-3 space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={selectedWeek} onValueChange={handleSelectWeek}>
-            <SelectTrigger className="w-36 h-7 text-xs"><SelectValue placeholder="Kies week" /></SelectTrigger>
-            <SelectContent>{availableWeeks.map(w => <SelectItem key={`${w.year}-W${w.week}`} value={`${w.year}-W${String(w.week).padStart(2, '0')}`}>{w.year} W{w.week}</SelectItem>)}</SelectContent>
-          </Select>
-          <ArticleFilterBar bestelgroep={bgFilter} tag={tagFilter} onChange={c => { if (c.bestelgroep !== undefined) setBgFilter(c.bestelgroep); if (c.tag !== undefined) setTagFilter(c.tag); }} />
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={selectedWeek} onValueChange={handleSelectWeek}>
+              <SelectTrigger className="w-36 h-8 text-xs font-bold"><SelectValue placeholder="Kies week" /></SelectTrigger>
+              <SelectContent>
+                {availableWeeks.map(w => (
+                  <SelectItem key={`${w.year}-W${w.week}`} value={`${w.year}-W${String(w.week).padStart(2, '0')}`}>
+                    {w.year} Week {w.week}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <ArticleFilterBar 
+              bestelgroep={bgFilter} 
+              tag={tagFilter} 
+              onChange={c => { 
+                if (c.bestelgroep !== undefined) setBgFilter(c.bestelgroep); 
+                if (c.tag !== undefined) setTagFilter(c.tag); 
+              }} 
+            />
+          </div>
+          <div className="relative w-full md:w-64">
+            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+            <Input
+              placeholder="Zoek artikel..."
+              className="pl-8 h-9 text-xs"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
         </div>
 
         {weekData && (
           <Card>
-            <CardContent className="p-0 overflow-auto max-h-[70vh]">
+            <CardContent className="p-0 overflow-auto max-h-[75vh]">
               <table className="w-full text-[10px] border-collapse">
                 <thead className="bg-muted/50 sticky top-0 z-10 border-b">
                   <tr>
-                    <th className="bg-card px-1 py-1 text-left">Art.nr</th>
-                    <th className="bg-card px-1 py-1 text-left">Product</th>
-                    <th className="bg-card px-1 py-1 text-right border-l">Totaal</th>
-                    <th className="bg-card px-1 py-1 text-right border-l">Omzet</th>
+                    <th className="bg-card px-2 py-2 text-left cursor-pointer" onClick={() => toggleSort('artikelNr')}>
+                      Art.nr <SortIcon f="artikelNr" />
+                    </th>
+                    <th className="bg-card px-2 py-2 text-left cursor-pointer" onClick={() => toggleSort('omschrijving')}>
+                      Product <SortIcon f="omschrijving" />
+                    </th>
+                    <th className="bg-card px-2 py-2 text-right border-l font-bold cursor-pointer" onClick={() => toggleSort('totaalAantal')}>
+                      Totaal <SortIcon f="totaalAantal" />
+                    </th>
+                    {SALE_DAYS.map(day => (
+                      <th key={day} className="bg-card px-1 py-2 text-right border-l cursor-pointer" onClick={() => toggleSort(`dag_${day}` as SortField)}>
+                        {SALE_DAY_LABELS[day]} <SortIcon f={`dag_${day}` as SortField} />
+                      </th>
+                    ))}
+                    <th className="bg-card px-2 py-2 text-right border-l font-bold cursor-pointer" onClick={() => toggleSort('totaalOmzet')}>
+                      Omzet <SortIcon f="totaalOmzet" />
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {sortedArticles.map((article) => (
                     <tr key={article.artikelNr} className="border-b hover:bg-muted/30">
-                      <td className="px-1 py-0.5 text-muted-foreground font-mono">{article.artikelNr}</td>
-                      <td className="px-1 py-0.5">{article.omschrijving}</td>
-                      <td className="px-1 py-0.5 text-right tabular-nums border-l">{fmtNum(article.totaalAantal, article.isWeighed)}</td>
-                      <td className="px-1 py-0.5 text-right tabular-nums border-l">{fmtEuro(article.totaalOmzet)}</td>
+                      <td className="px-2 py-1 text-muted-foreground font-mono">{article.artikelNr}</td>
+                      <td className="px-2 py-1 font-medium">
+                        {article.omschrijving}
+                        <span className="text-[9px] text-muted-foreground ml-1 font-normal opacity-70">({article.inhoud})</span>
+                      </td>
+                      <td className="px-2 py-1 text-right tabular-nums border-l font-bold bg-muted/10">
+                        {fmtNum(article.totaalAantal, article.isWeighed)}
+                      </td>
+                      {SALE_DAYS.map(day => (
+                        <td key={day} className="px-1 py-1 text-right tabular-nums border-l opacity-80">
+                          {fmtNum(article.dagen[day]?.aantal || 0, article.isWeighed)}
+                        </td>
+                      ))}
+                      <td className="px-2 py-1 text-right tabular-nums border-l font-bold text-primary">
+                        {fmtEuro(article.totaalOmzet)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
