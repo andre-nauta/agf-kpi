@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { DervingHistoryGrid } from '@/components/DervingHistoryGrid';
+import { LoadingScreen } from '@/components/LoadingScreen';
 
 type SortField = 'artikelNr' | 'omschrijving' | 'inhoud' | 'dervingStuks' | 'totaalDervingExclBtw' | 'dervingPercentage' | 'omzetStuks' | 'omzetEuro' | 'verkoopprijs' | 'calcPerc' | `dag_${string}`;
 type SortDir = 'asc' | 'desc';
@@ -22,13 +23,7 @@ type SortDir = 'asc' | 'desc';
 function fmtEuro(n: number) { if (n === 0) return '-'; return `€${n.toFixed(2).replace('.', ',')}`; }
 function fmtPct(n: number) { if (n === 0) return '-'; return `${n.toFixed(2).replace('.', ',')}%`; }
 function fmtInt(n: number) { if (n === 0) return '-'; return String(Math.round(n)); }
-
-/** Speciale formatter voor het berekende percentage om "Alleen Derving" gevallen te tonen */
-function fmtCalcPct(n: number) {
-  if (n === 0) return '-';
-  if (n >= 99999) return '100%+';
-  return `${n.toFixed(2).replace('.', ',')}%`;
-}
+function fmtCalcPct(n: number) { if (n === 0) return '-'; if (n >= 99999) return '100%+'; return `${n.toFixed(2).replace('.', ',')}%`; }
 
 export default function Derving() {
   const [sortField, setSortField] = useState<SortField>('totaalDervingExclBtw');
@@ -39,9 +34,25 @@ export default function Derving() {
   const [bgFilter, setBgFilter] = useState('');
   const [tagFilter, setTagFilter] = useState('');
   const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const metaFile = useArticleMetaFile();
 
   const availableWeeks = useMemo(() => getAvailableDervingWeeks().reverse(), []);
+
+  const loadAndEnrich = async (y: number, w: number) => {
+    setLoading(true);
+    const data = getDervingWeek(y, w);
+    if (!data) { 
+      setWeekData(null); 
+      setEnriched([]); 
+      setLoading(false);
+      return; 
+    }
+    setWeekData(data);
+    const enrichedData = await enrichDervingArticles(y, w, data.articles);
+    setEnriched(enrichedData);
+    setLoading(false);
+  };
 
   useEffect(() => {
     if (availableWeeks.length > 0 && !selectedWeek) {
@@ -51,13 +62,6 @@ export default function Derving() {
       loadAndEnrich(last.year, last.week);
     }
   }, []);
-
-  const loadAndEnrich = (y: number, w: number) => {
-    const data = getDervingWeek(y, w);
-    if (!data) { setWeekData(null); setEnriched([]); return; }
-    setWeekData(data);
-    setEnriched(enrichDervingArticles(y, w, data.articles));
-  };
 
   const handleSelectWeek = (key: string) => {
     setSelectedWeek(key);
@@ -117,21 +121,25 @@ export default function Derving() {
     });
 
     return {
-      dervStuks,
-      omzetEuro,
-      dervEuro,
+      dervStuks, omzetEuro, dervEuro,
       calcPerc: omzetEuro > 0 ? (dervEuro / omzetEuro) * 100 : 0,
       dayTotals
     };
   }, [sorted]);
 
-  const linkedKpi = useMemo(() => {
-    if (!weekData) return null;
-    const wd = getWeekData(weekData.year, weekData.week);
-    const totals = weekTotals(wd);
-    const omzet = totals.omzet;
-    const pct = omzet > 0 ? (weekData.totaalDervingEuro / omzet) * 100 : 0;
-    return { weekOmzet: omzet, pct };
+  const [linkedKpi, setLinkedKpi] = useState<{ weekOmzet: number, pct: number } | null>(null);
+
+  useEffect(() => {
+    if (!weekData) {
+      setLinkedKpi(null);
+      return;
+    }
+    getWeekData(weekData.year, weekData.week).then(wd => {
+      const t = weekTotals(wd);
+      const omzet = t.omzet;
+      const pct = omzet > 0 ? (weekData.totaalDervingEuro / omzet) * 100 : 0;
+      setLinkedKpi({ weekOmzet: omzet, pct });
+    });
   }, [weekData]);
 
   const selectedArticleHistory = useMemo(() => {
@@ -164,6 +172,7 @@ export default function Derving() {
 
   return (
     <div className="min-h-screen bg-background">
+      {loading && <LoadingScreen message="Derving verrijken met artikelnamen..." />}
       <header className="border-b bg-card">
         <LogoBanner />
         <div className="container mx-auto px-4 py-2 flex items-center justify-between">
@@ -175,7 +184,7 @@ export default function Derving() {
         <div className="flex flex-wrap items-center gap-2">
           {availableWeeks.length > 0 && (
             <Select value={selectedWeek} onValueChange={handleSelectWeek}>
-              <SelectTrigger className="w-36 h-7 text-xs"><SelectValue placeholder="Kies week" /></SelectTrigger>
+              <SelectTrigger className="w-36 h-7 text-xs font-bold"><SelectValue placeholder="Kies week" /></SelectTrigger>
               <SelectContent>{availableWeeks.map(w => { const k = `${w.year}-W${String(w.week).padStart(2, '0')}`; return <SelectItem key={k} value={k}>{w.year} Week {w.week}</SelectItem>; })}</SelectContent>
             </Select>
           )}

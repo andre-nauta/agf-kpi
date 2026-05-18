@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { X, AlertTriangle } from 'lucide-react';
@@ -15,11 +15,24 @@ interface DervingWeekDetailPopupProps {
 }
 
 export const DervingWeekDetailPopup = ({ artikelNr, year, week, onClose }: DervingWeekDetailPopupProps) => {
-  const weekData = useMemo(() => getDervingWeek(year, week), [year, week]);
-  const article: EnrichedDervingArticle | undefined = useMemo(() => {
-    if (!weekData) return undefined;
-    return enrichDervingArticles(year, week, weekData.articles).find(a => a.artikelNr === artikelNr);
-  }, [weekData, artikelNr, year, week]);
+  const [article, setArticle] = useState<EnrichedDervingArticle | undefined>(undefined);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const load = async () => {
+      setLoading(true);
+      const weekData = getDervingWeek(year, week);
+      if (!weekData) {
+        setArticle(undefined);
+        setLoading(false);
+        return;
+      }
+      const enriched = await enrichDervingArticles(year, week, weekData.articles);
+      setArticle(enriched.find(a => a.artikelNr === artikelNr));
+      setLoading(false);
+    };
+    load();
+  }, [artikelNr, year, week]);
 
   const dailyData = useMemo(() => {
     if (!article) return [];
@@ -36,6 +49,7 @@ export const DervingWeekDetailPopup = ({ artikelNr, year, week, onClose }: Dervi
     });
   }, [article]);
 
+  if (loading) return null;
   if (!article) return null;
 
   const maxVal = Math.max(...dailyData.map(d => d.aantal), 1);
