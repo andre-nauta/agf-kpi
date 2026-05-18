@@ -50,9 +50,17 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
       reader.onload = () => {
         try {
           const text = reader.result as string;
-          const parsed = JSON.parse(text);
+          let parsed: any;
+          try {
+            parsed = JSON.parse(text);
+          } catch (e) {
+            throw new Error('Dit is geen geldig JSON-bestand. Controleer of het bestand niet beschadigd is.');
+          }
           
           if (parsed.weekData) {
+            // Eerst oude data wissen om ruimte te maken voor de nieuwe import
+            closeFile();
+
             // 1. Basis KPI data
             localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed.weekData));
             
@@ -61,6 +69,7 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
               const keys = Object.keys(parsed.articleData);
               localStorage.setItem(ARTICLE_INDEX_KEY, JSON.stringify(keys));
               keys.forEach(key => {
+                // BELANGRIJK: Gebruik JSON.stringify om het object correct op te slaan!
                 localStorage.setItem(ARTICLE_PREFIX + key, JSON.stringify(parsed.articleData[key]));
               });
             }
@@ -80,18 +89,22 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
             const weekCount = Object.keys(parsed.weekData).length;
             resolve({ filename: file.name, weekCount });
           } else if (typeof parsed === 'object' && !Array.isArray(parsed)) {
-            // Legacy fallback voor hele oude bestanden
+            // Legacy fallback voor oude platte bestanden
             localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
             localStorage.setItem(FILENAME_KEY, file.name);
             resolve({ filename: file.name, weekCount: Object.keys(parsed).length });
           } else {
-            throw new Error('Ongeldig formaat');
+            throw new Error('Het bestand heeft een onbekend formaat.');
           }
-        } catch (err) {
-          reject(new Error('Ongeldig JSON-bestand'));
+        } catch (err: any) {
+          if (err.name === 'QuotaExceededError' || err.message?.includes('Quota')) {
+            reject(new Error('Browsergeheugen vol: Dit bestand is te groot om in te laden. Wis eventueel je browsergeschiedenis/data van deze site.'));
+          } else {
+            reject(err);
+          }
         }
       };
-      reader.onerror = () => reject(new Error('Kan bestand niet lezen'));
+      reader.onerror = () => reject(new Error('Kan bestand niet lezen van schijf.'));
       reader.readAsText(file);
     };
     input.click();
@@ -108,12 +121,10 @@ function getDefaultName() {
 
 /** Save current data to a downloadable JSON file */
 export function saveFile(filename?: string): void {
-  // Verzamel basis data
   const weekData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
   const dervingData = JSON.parse(localStorage.getItem(DERVING_STORAGE_KEY) || '{}');
   const articleMeta = JSON.parse(localStorage.getItem(ARTICLE_META_KEY) || 'null');
   
-  // Verzamel alle artikel-weken uit de losse keys
   const articleIndex = JSON.parse(localStorage.getItem(ARTICLE_INDEX_KEY) || '[]');
   const articleData: Record<string, any> = {};
   articleIndex.forEach((key: string) => {
@@ -141,7 +152,6 @@ export function saveFileAs(): void {
 
 /** Close current file (clear data) */
 export function closeFile(): void {
-  // Verwijder alles inclusief de losse artikel keys
   const articleIndex = JSON.parse(localStorage.getItem(ARTICLE_INDEX_KEY) || '[]');
   articleIndex.forEach((key: string) => localStorage.removeItem(ARTICLE_PREFIX + key));
   
