@@ -28,10 +28,19 @@ export async function openFile(): Promise<{ filename: string; weekCount: number 
           // Stap 2: Sla alles op in IndexedDB
           await dbSet('kpi', 'all_weeks', parsed.weekData);
           
+          // Importeer de metadata als die aanwezig is
+          if (parsed.articleMetadata) {
+            await dbSet('meta', 'metadata', parsed.articleMetadata);
+          }
+
+          // Importeer de artikelen (deze zijn nu al slim in nieuwe bestanden)
           if (parsed.articleData) {
-            for (const week of Object.values(parsed.articleData)) {
-              await saveArticleWeekData(week as any);
+            for (const [key, week] of Object.entries(parsed.articleData)) {
+              await dbSet('articles', key, week);
             }
+            // Herstel de index
+            const index = Object.keys(parsed.articleData);
+            await dbSet('articles', 'index', index);
           }
 
           if (parsed.dervingData) await dbSet('derving', 'all_weeks', parsed.dervingData);
@@ -60,17 +69,17 @@ export async function saveFile(): Promise<void> {
   
   for (const key of index) {
     const slim = await dbGet('articles', key);
-    if (slim) {
-      // Voeg metadata weer toe voor export zodat het bestand compleet is
-      slim.articles = slim.articles.map((a: any) => ({
-        ...a,
-        ...(articleMetadata[a.artikelNr] || {})
-      }));
-      articleData[key] = slim;
-    }
+    if (slim) articleData[key] = slim;
   }
 
-  const combined = { weekData, articleData, dervingData, articleMeta };
+  const combined = { 
+    weekData, 
+    articleData, 
+    articleMetadata, // Sla de centrale lijst apart op
+    dervingData, 
+    articleMeta 
+  };
+  
   const blob = new Blob([JSON.stringify(combined)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

@@ -32,34 +32,6 @@ function fmtEuro(n: number) {
   return `€${n.toFixed(2).replace('.', ',')}`;
 }
 
-function KpiCard({ label, icon: Icon, value, compareValue, unit, active, onClick, sharePercentage, isFiltered, noShare }: any) {
-  const hasCompare = compareValue !== undefined && compareValue > 0;
-  const idx = hasCompare ? (value / compareValue!) * 100 : 0;
-  const isUp = idx >= 100;
-  const trendColor = isUp ? 'text-accent' : 'text-destructive';
-  const bgClass = !hasCompare ? '' : isUp ? 'bg-accent/5 border-accent/20' : 'bg-destructive/5 border-destructive/20';
-  const d = hasCompare ? value - compareValue! : 0;
-  
-  const isEuro = unit === '€';
-  const formattedValue = isEuro 
-    ? value.toLocaleString('nl-NL', { style: 'currency', currency: 'EUR' })
-    : value.toLocaleString('nl-NL', { maximumFractionDigits: unit === 'kg' ? 1 : 0 });
-
-  return (
-    <Card className={`relative overflow-hidden cursor-pointer transition-all ${bgClass} ${active ? 'ring-2 ring-primary bg-primary/5' : 'hover:bg-muted/50'}`} onClick={onClick}>
-      <CardContent className="p-3">
-        <div className="flex items-center justify-between mb-1">
-          <div className="flex items-center gap-1">
-            <Icon className="h-3 w-3 text-muted-foreground" />
-            <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
-          </div>
-        </div>
-        <p className="text-lg font-bold leading-tight">{formattedValue} <span className="text-[10px] font-normal">{unit}</span></p>
-      </CardContent>
-    </Card>
-  );
-}
-
 export default function Verkoop() {
   const [loading, setLoading] = useState(true);
   const [availableWeeks, setAvailableWeeks] = useState<any[]>([]);

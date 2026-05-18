@@ -7,12 +7,15 @@ const INDEX_KEY = 'index';
 const META_KEY = 'metadata';
 
 export async function getArticleWeekData(year: number, week: number): Promise<WeekArticleData | null> {
+  // Haal de centrale metadata (namen/merken) op
   const meta = await dbGet('meta', META_KEY) || {};
+  
   const key = `${year}-W${String(week).padStart(2, '0')}`;
   const slimData = await dbGet('articles', key);
   
   if (!slimData) return null;
   
+  // Voeg de namen weer toe aan de cijfers
   const articles: ArticleRow[] = slimData.articles.map((a: any) => ({
     ...a,
     ...(meta[a.artikelNr] || { omschrijving: 'Onbekend', merk: '', inhoud: '', isWeighed: false })
@@ -24,6 +27,7 @@ export async function getArticleWeekData(year: number, week: number): Promise<We
 export async function saveArticleWeekData(data: WeekArticleData): Promise<void> {
   const meta = await dbGet('meta', META_KEY) || {};
   
+  // Update de centrale namenlijst met nieuwe artikelen (of updates)
   let metaChanged = false;
   data.articles.forEach(art => {
     if (!meta[art.artikelNr]) {
@@ -38,6 +42,7 @@ export async function saveArticleWeekData(data: WeekArticleData): Promise<void> 
   });
   if (metaChanged) await dbSet('meta', META_KEY, meta);
 
+  // Sla de week-data op ZONDER de tekst-velden
   const slimArticles = data.articles.map(art => ({
     artikelNr: art.artikelNr,
     prijs: art.prijs,
@@ -54,6 +59,7 @@ export async function saveArticleWeekData(data: WeekArticleData): Promise<void> 
     articles: slimArticles
   });
   
+  // Update index
   const index = await dbGet('articles', INDEX_KEY) || [];
   if (!index.includes(key)) {
     index.push(key);
