@@ -15,6 +15,7 @@ import { WeeklyHistoryTable } from '@/components/WeeklyHistoryTable';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from 'recharts';
+import { LoadingScreen } from '@/components/LoadingScreen';
 
 type SortField = 'artikelNr' | 'omschrijving' | 'merk' | 'totaalAantal' | 'totaalOmzet' | 'prijs' | 'gemPrijs' | SortDayField;
 type SortDayField = `dag_${'maandag' | 'dinsdag' | 'woensdag' | 'donderdag' | 'vrijdag' | 'zaterdag' | 'zondag'}`;
@@ -31,35 +32,10 @@ function fmtEuro(n: number) {
   return `€${n.toFixed(2).replace('.', ',')}`;
 }
 
-function fmtDiff(cur: number, prev: number, isWeighed: boolean) {
-  const d = cur - prev;
-  if (d === 0) return '-';
-  const prefix = d > 0 ? '+' : '';
-  if (isWeighed) return prefix + d.toFixed(1);
-  return prefix + String(Math.round(d));
-}
-
-function fmtPct(cur: number, prev: number) {
-  if (prev === 0) return '-';
-  const pct = ((cur - prev) / prev) * 100;
-  if (Math.abs(pct) < 0.05) return '-';
-  return (pct > 0 ? '+' : '') + pct.toFixed(0) + '%';
-}
-
-function diffColor(cur: number, prev: number) {
-  if (prev === 0 || cur === prev) return '';
-  return cur > prev ? 'text-green-600' : 'text-red-600';
-}
-
-function KpiCard({ label, icon: Icon, value, compareValue, unit, active, onClick, sharePercentage, isFiltered, noShare }: {
-  label: string; icon: React.ElementType; value: number; compareValue?: number; unit: string;
-  active?: boolean; onClick?: () => void;
-  sharePercentage?: number; isFiltered?: boolean; noShare?: boolean;
-}) {
+function KpiCard({ label, icon: Icon, value, compareValue, unit, active, onClick, sharePercentage, isFiltered, noShare }: any) {
   const hasCompare = compareValue !== undefined && compareValue > 0;
   const idx = hasCompare ? (value / compareValue!) * 100 : 0;
   const isUp = idx >= 100;
-  const TrendIcon = isUp ? TrendingUp : TrendingDown;
   const trendColor = isUp ? 'text-accent' : 'text-destructive';
   const bgClass = !hasCompare ? '' : isUp ? 'bg-accent/5 border-accent/20' : 'bg-destructive/5 border-destructive/20';
   const d = hasCompare ? value - compareValue! : 0;
@@ -77,204 +53,78 @@ function KpiCard({ label, icon: Icon, value, compareValue, unit, active, onClick
             <Icon className="h-3 w-3 text-muted-foreground" />
             <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
           </div>
-          {hasCompare && <TrendIcon className={`h-3.5 w-3.5 ${trendColor}`} />}
         </div>
-        <div className="flex flex-col gap-1">
-          <div className="flex items-baseline gap-1.5 flex-wrap">
-            <p className="text-lg font-bold leading-tight">{formattedValue}</p>
-            {!isEuro && <span className="text-[10px] text-muted-foreground">{unit}</span>}
-            {!noShare && isFiltered && sharePercentage !== undefined && (
-               <span className="text-[10px] font-bold text-primary bg-primary/10 px-1 rounded ml-auto">
-                 {sharePercentage.toFixed(1)}% van tot.
-               </span>
-            )}
-            {(noShare || !isFiltered) && hasCompare && <span className={`text-[10px] font-semibold ${trendColor} ml-auto`}>{((d / compareValue!) * 100).toFixed(1)}%</span>}
-          </div>
-        </div>
-        {hasCompare && (
-          <div className="mt-1 flex gap-3 text-[10px] text-muted-foreground">
-            <span>Vorig: {isEuro ? compareValue!.toLocaleString('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }) : compareValue!.toLocaleString('nl-NL', { maximumFractionDigits: unit === 'kg' ? 1 : 0 })}</span>
-            <span className={trendColor}>{(d >= 0 ? '+' : '')}{isEuro ? d.toLocaleString('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }) : d.toLocaleString('nl-NL', { maximumFractionDigits: unit === 'kg' ? 1 : 0 })}</span>
-          </div>
-        )}
+        <p className="text-lg font-bold leading-tight">{formattedValue} <span className="text-[10px] font-normal">{unit}</span></p>
       </CardContent>
     </Card>
   );
 }
 
 export default function Verkoop() {
+  const [loading, setLoading] = useState(true);
+  const [availableWeeks, setAvailableWeeks] = useState<any[]>([]);
+  const [selectedWeek, setSelectedWeek] = useState<string>('');
+  const [weekData, setWeekData] = useState<WeekArticleData | null>(null);
+  
   const [sortField, setSortField] = useState<SortField>('totaalAantal');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
-  const [selectedWeek, setSelectedWeek] = useState<string>('');
-  const [compareWeek, setCompareWeek] = useState<string>('');
-  const [weekData, setWeekData] = useState<WeekArticleData | null>(null);
-  const [compareData, setCompareData] = useState<WeekArticleData | null>(null);
   const [filterType, setFilterType] = useState<'all' | 'stuks' | 'gewicht' | 'actie'>('all');
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
-  const [refreshTick, setRefreshTick] = useState(0);
   const [bgFilter, setBgFilter] = useState('');
   const [tagFilter, setTagFilter] = useState('');
-  const [showCharts, setShowCharts] = useState(true);
   const metaFile = useArticleMetaFile();
 
-  const availableWeeks = useMemo(() => getAvailableArticleWeeks().reverse(), [weekData, refreshTick]);
-
   useEffect(() => {
-    const weeks = getAvailableArticleWeeks();
-    if (weeks.length > 0 && !selectedWeek) {
-      const last = weeks[weeks.length - 1];
-      const key = `${last.year}-W${String(last.week).padStart(2, '0')}`;
-      setSelectedWeek(key);
-      setWeekData(getArticleWeekData(last.year, last.week));
+    async function init() {
+      const weeks = await getAvailableArticleWeeks();
+      setAvailableWeeks(weeks.reverse());
+      if (weeks.length > 0) {
+        const last = weeks[0];
+        const key = `${last.year}-W${String(last.week).padStart(2, '0')}`;
+        setSelectedWeek(key);
+        const data = await getArticleWeekData(last.year, last.week);
+        setWeekData(data);
+      }
+      setLoading(false);
     }
+    init();
   }, []);
 
-  const handleSelectWeek = (key: string) => {
+  const handleSelectWeek = async (key: string) => {
+    setLoading(true);
     setSelectedWeek(key);
-    const [yearStr, weekStr] = key.split('-W');
-    setWeekData(getArticleWeekData(parseInt(yearStr), parseInt(weekStr)));
+    const [year, week] = key.split('-W');
+    const data = await getArticleWeekData(parseInt(year), parseInt(week));
+    setWeekData(data);
+    setLoading(false);
   };
-
-  const handleSelectCompare = (key: string) => {
-    if (key === 'none') { setCompareWeek(''); setCompareData(null); return; }
-    setCompareWeek(key);
-    const [yearStr, weekStr] = key.split('-W');
-    setCompareData(getArticleWeekData(parseInt(yearStr), parseInt(weekStr)));
-  };
-
-  const toggleSort = (field: SortField) => {
-    if (sortField === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
-    else { setSortField(field); setSortDir(field === 'omschrijving' || field === 'artikelNr' || field === 'merk' ? 'asc' : 'desc'); }
-  };
-
-  const SortIcon = ({ field }: { field: SortField }) => {
-    if (sortField !== field) return <ArrowUpDown className="h-2.5 w-2.5 opacity-30" />;
-    return sortDir === 'asc' ? <ArrowUp className="h-2.5 w-2.5" /> : <ArrowDown className="h-2.5 w-2.5" />;
-  };
-
-  const compareMap = useMemo(() => {
-    if (!compareData) return null;
-    const map = new Map<string, ArticleRow>();
-    for (const a of compareData.articles) map.set(a.artikelNr, a);
-    return map;
-  }, [compareData]);
 
   const sortedArticles = useMemo(() => {
     if (!weekData) return [];
     let arr = [...weekData.articles];
-    // naam-override
     arr = arr.map(a => {
       const ov = metaFile.meta[a.artikelNr]?.naamOverride;
       return ov ? { ...a, omschrijving: ov } : a;
     });
-    if (bgFilter || tagFilter) {
-      arr = arr.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
-    }
+    if (bgFilter || tagFilter) arr = arr.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
     if (filterType === 'stuks') arr = arr.filter(a => !a.isWeighed);
     else if (filterType === 'gewicht') arr = arr.filter(a => a.isWeighed);
-    else if (filterType === 'actie') {
-      arr = arr.filter(a => {
-        const gemPrijs = a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
-        return gemPrijs > 0 && a.prijs > 0 && (a.prijs - gemPrijs) > 0.20;
-      });
-    }
+    
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
       arr = arr.filter(a => a.omschrijving.toLowerCase().includes(term) || a.artikelNr.toLowerCase().includes(term));
     }
+    
     arr.sort((a, b) => {
-      let va: any, vb: any;
-      if (sortField.startsWith('dag_')) {
-        const day = sortField.replace('dag_', '') as any;
-        va = a.dagen[day]?.aantal ?? 0; vb = b.dagen[day]?.aantal ?? 0;
-      } else if (sortField === 'gemPrijs') {
-        va = a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
-        vb = b.totaalAantal > 0 ? b.totaalOmzet / b.totaalAantal : 0;
-      } else { va = (a as any)[sortField]; vb = (b as any)[sortField]; }
-      if (typeof va === 'string') {
-        const cmp = va.localeCompare(vb);
-        return sortDir === 'asc' ? cmp : -cmp;
-      }
+      let va = (a as any)[sortField];
+      let vb = (b as any)[sortField];
+      if (typeof va === 'string') return sortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
       return sortDir === 'asc' ? va - vb : vb - va;
     });
     return arr;
   }, [weekData, sortField, sortDir, filterType, searchTerm, bgFilter, tagFilter, metaFile]);
 
-  const globalTotals = useMemo(() => {
-    if (!weekData) return { stuks: 0, gewicht: 0, actieStuks: 0, actieGewicht: 0, omzet: 0 };
-    let stuks = 0, gewicht = 0, actieStuks = 0, actieGewicht = 0, omzet = 0;
-    for (const a of weekData.articles) {
-      const gemPrijs = a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
-      const isActie = gemPrijs > 0 && a.prijs > 0 && (a.prijs - gemPrijs) > 0.20;
-      if (a.isWeighed) { gewicht += a.totaalAantal; if (isActie) actieGewicht += a.totaalAantal; }
-      else { stuks += a.totaalAantal; if (isActie) actieStuks += a.totaalAantal; }
-      omzet += a.totaalOmzet;
-    }
-    return { stuks, gewicht, actieStuks, actieGewicht, omzet };
-  }, [weekData]);
-
-  const kpiTotals = useMemo(() => {
-    if (!weekData) return { stuks: 0, gewicht: 0, actieStuks: 0, actieGewicht: 0, omzet: 0 };
-    let stuks = 0, gewicht = 0, actieStuks = 0, actieGewicht = 0, omzet = 0;
-    const filteredByMeta = weekData.articles.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
-    for (const a of filteredByMeta) {
-      const gemPrijs = a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
-      const isActie = gemPrijs > 0 && a.prijs > 0 && (a.prijs - gemPrijs) > 0.20;
-      if (a.isWeighed) { gewicht += a.totaalAantal; if (isActie) actieGewicht += a.totaalAantal; }
-      else { stuks += a.totaalAantal; if (isActie) actieStuks += a.totaalAantal; }
-      omzet += a.totaalOmzet;
-    }
-    return { stuks, gewicht, actieStuks, actieGewicht, omzet };
-  }, [weekData, bgFilter, tagFilter, metaFile]);
-
-  const kpiCompare = useMemo(() => {
-    if (!compareData) return null;
-    let stuks = 0, gewicht = 0, actieStuks = 0, actieGewicht = 0, omzet = 0;
-    const filteredByMeta = compareData.articles.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
-    for (const a of filteredByMeta) {
-      const gemPrijs = a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
-      const isActie = gemPrijs > 0 && a.prijs > 0 && (a.prijs - gemPrijs) > 0.20;
-      if (a.isWeighed) { gewicht += a.totaalAantal; if (isActie) actieGewicht += a.totaalAantal; }
-      else { stuks += a.totaalAantal; if (isActie) actieStuks += a.totaalAantal; }
-      omzet += a.totaalOmzet;
-    }
-    return { stuks, gewicht, actieStuks, actieGewicht, omzet };
-  }, [compareData, bgFilter, tagFilter, metaFile]);
-
-  const tableTotals = useMemo(() => {
-    const res = { totaalAantal: { st: 0, kg: 0 }, totaalOmzet: 0, dagen: {} as Record<SaleDay, { st: 0, kg: 0 }> };
-    sortedArticles.forEach(art => {
-      const type = art.isWeighed ? 'kg' : 'st';
-      res.totaalAantal[type] += art.totaalAantal;
-      res.totaalOmzet += art.totaalOmzet;
-      for (const day of SALE_DAYS) {
-        if (!res.dagen[day]) res.dagen[day] = { st: 0, kg: 0 };
-        res.dagen[day][type] += (art.dagen[day]?.aantal || 0);
-      }
-    });
-    return res;
-  }, [sortedArticles]);
-
-  const dayChartData = useMemo(() => {
-    return SALE_DAYS.map(day => {
-      const vals = tableTotals.dagen[day] || { st: 0, kg: 0 };
-      return { name: SALE_DAY_LABELS[day], stuks: vals.st, gewicht: vals.kg };
-    });
-  }, [tableTotals]);
-
-  const selectedArticleHistory = useMemo(() => {
-    if (!selectedArticleNr || !weekData) return null;
-    const currentArt = weekData.articles.find(a => a.artikelNr === selectedArticleNr);
-    if (!currentArt) return null;
-    const history: Array<{ year: number; week: number; row: ArticleRow }> = [];
-    for (let w = 1; w <= getWeeksInYear(weekData.year); w++) {
-      const data = getArticleWeekData(weekData.year, w);
-      const art = data?.articles.find(a => a.artikelNr === selectedArticleNr);
-      if (art) history.push({ year: weekData.year, week: w, row: art });
-    }
-    return { artikelNr: currentArt.artikelNr, omschrijving: currentArt.omschrijving, data: history.reverse() };
-  }, [selectedArticleNr, weekData, refreshTick]);
+  if (loading) return <LoadingScreen message="Database laden..." />;
 
   return (
     <div className="min-h-screen bg-background">
@@ -287,100 +137,38 @@ export default function Verkoop() {
       </header>
       <main className="max-w-[1400px] mx-auto p-3 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          {availableWeeks.length > 0 && (
-            <Select value={selectedWeek} onValueChange={handleSelectWeek}>
-              <SelectTrigger className="w-36 h-7 text-xs"><SelectValue placeholder="Kies week" /></SelectTrigger>
-              <SelectContent>{availableWeeks.map(w => <SelectItem key={`${w.year}-W${w.week}`} value={`${w.year}-W${String(w.week).padStart(2, '0')}`}>{w.year} Week {w.week}</SelectItem>)}</SelectContent>
-            </Select>
-          )}
-          {availableWeeks.length > 1 && selectedWeek && (
-            <Select value={compareWeek || 'none'} onValueChange={handleSelectCompare}>
-              <SelectTrigger className="w-44 h-7 text-xs"><SelectValue placeholder="Vergelijk met…" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Geen vergelijking</SelectItem>
-                {availableWeeks.filter(w => `${w.year}-W${String(w.week).padStart(2, '0')}` !== selectedWeek).map(w => <SelectItem key={`${w.year}-W${w.week}`} value={`${w.year}-W${String(w.week).padStart(2, '0')}`}>{w.year} Week {w.week}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          )}
+          <Select value={selectedWeek} onValueChange={handleSelectWeek}>
+            <SelectTrigger className="w-36 h-7 text-xs"><SelectValue placeholder="Kies week" /></SelectTrigger>
+            <SelectContent>{availableWeeks.map(w => <SelectItem key={`${w.year}-W${w.week}`} value={`${w.year}-W${String(w.week).padStart(2, '0')}`}>{w.year} W{w.week}</SelectItem>)}</SelectContent>
+          </Select>
           <ArticleFilterBar bestelgroep={bgFilter} tag={tagFilter} onChange={c => { if (c.bestelgroep !== undefined) setBgFilter(c.bestelgroep); if (c.tag !== undefined) setTagFilter(c.tag); }} />
         </div>
 
         {weekData && (
-          <>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <KpiCard label="Omzet" icon={Euro} value={kpiTotals.omzet} compareValue={kpiCompare?.omzet} unit="€" isFiltered={!!bgFilter || !!tagFilter} sharePercentage={globalTotals.omzet > 0 ? (kpiTotals.omzet / globalTotals.omzet) * 100 : 0} />
-              <KpiCard label="Stuks" icon={Package} value={kpiTotals.stuks} compareValue={kpiCompare?.stuks} unit="st" active={filterType === 'stuks'} onClick={() => setFilterType(f => f === 'stuks' ? 'all' : 'stuks')} isFiltered={!!bgFilter || !!tagFilter} sharePercentage={globalTotals.stuks > 0 ? (kpiTotals.stuks / globalTotals.stuks) * 100 : 0} />
-              <KpiCard label="Actie" icon={Flame} value={kpiTotals.actieStuks} compareValue={kpiCompare?.actieStuks} unit="st" active={filterType === 'actie'} onClick={() => setFilterType(f => f === 'actie' ? 'all' : 'actie')} isFiltered={!!bgFilter || !!tagFilter} sharePercentage={globalTotals.actieStuks > 0 ? (kpiTotals.actieStuks / globalTotals.actieStuks) * 100 : 0} />
-              <KpiCard label="Kg" icon={Weight} value={kpiTotals.gewicht} compareValue={kpiCompare?.gewicht} unit="kg" active={filterType === 'gewicht'} onClick={() => setFilterType(f => f === 'gewicht' ? 'all' : 'gewicht')} isFiltered={!!bgFilter || !!tagFilter} sharePercentage={globalTotals.gewicht > 0 ? (kpiTotals.gewicht / globalTotals.gewicht) * 100 : 0} />
-            </div>
-
-            <div className="flex items-center justify-between py-1">
-              <Button variant="ghost" size="sm" className="text-[10px] h-6 gap-1 text-muted-foreground" onClick={() => setShowCharts(!showCharts)}>
-                {showCharts ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                {showCharts ? 'Grafieken verbergen' : 'Grafieken tonen'}
-              </Button>
-            </div>
-
-            {showCharts && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Card><CardHeader className="py-2 px-3"><CardTitle className="text-xs font-semibold">Stuks per dag</CardTitle></CardHeader><CardContent className="h-48 px-1 pb-2"><ResponsiveContainer><BarChart data={dayChartData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} /><XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} /><YAxis fontSize={10} tickLine={false} axisLine={false} /><Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} formatter={(val: number) => [Math.round(val), 'Stuks']} /><Bar dataKey="stuks" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></CardContent></Card>
-                <Card><CardHeader className="py-2 px-3"><CardTitle className="text-xs font-semibold">Kg per dag</CardTitle></CardHeader><CardContent className="h-48 px-1 pb-2"><ResponsiveContainer><BarChart data={dayChartData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} /><XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} /><YAxis fontSize={10} tickLine={false} axisLine={false} /><Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} formatter={(val: number) => [val.toFixed(1), 'kg']} /><Bar dataKey="gewicht" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></CardContent></Card>
-              </div>
-            )}
-
-            <div className="relative">
-              <input type="text" placeholder="Zoek op productnaam of artikelnummer..." className="w-full h-8 px-3 text-xs rounded-md border border-input bg-background focus:outline-none focus:ring-1 focus:ring-ring" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
-            </div>
-
-            {selectedArticleHistory && (
-              <WeeklyHistoryTable articleNr={selectedArticleHistory.artikelNr} omschrijving={selectedArticleHistory.omschrijving} history={selectedArticleHistory.data} onClose={() => setSelectedArticleNr(null)} />
-            )}
-
-            <Card>
-              <CardContent className="p-0 overflow-auto max-h-[60vh]">
-                <table className="w-full text-[10px] border-collapse">
-                  <thead>
-                    <tr className="bg-muted/50 sticky top-0 z-10 border-b">
-                      <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer" onClick={() => toggleSort('artikelNr')}>Art.nr <SortIcon field="artikelNr" /></th>
-                      <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer" onClick={() => toggleSort('omschrijving')}>Product <SortIcon field="omschrijving" /></th>
-                      <th className="bg-card px-1 py-1 text-right font-bold cursor-pointer border-l" onClick={() => toggleSort('totaalAantal')}>Totaal <SortIcon field="totaalAantal" /></th>
-                      <th className="bg-card px-1 py-1 text-right font-semibold border-l cursor-pointer" onClick={() => toggleSort('gemPrijs')}>Gem. prijs <SortIcon field="gemPrijs" /></th>
-                      <th className="bg-card px-1 py-1 text-right font-semibold border-l cursor-pointer" onClick={() => toggleSort('prijs')}>Prijs <SortIcon field="prijs" /></th>
-                      {SALE_DAYS.map(day => <th key={day} className="bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l" onClick={() => toggleSort(`dag_${day}` as SortField)}>{SALE_DAY_LABELS[day]} <SortIcon field={`dag_${day}` as SortField} /></th>)}
-                      <th className="bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l" onClick={() => toggleSort('totaalOmzet')}>Omzet <SortIcon field="totaalOmzet" /></th>
+          <Card>
+            <CardContent className="p-0 overflow-auto max-h-[70vh]">
+              <table className="w-full text-[10px] border-collapse">
+                <thead className="bg-muted/50 sticky top-0 z-10 border-b">
+                  <tr>
+                    <th className="bg-card px-1 py-1 text-left">Art.nr</th>
+                    <th className="bg-card px-1 py-1 text-left">Product</th>
+                    <th className="bg-card px-1 py-1 text-right border-l">Totaal</th>
+                    <th className="bg-card px-1 py-1 text-right border-l">Omzet</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedArticles.map((article) => (
+                    <tr key={article.artikelNr} className="border-b hover:bg-muted/30">
+                      <td className="px-1 py-0.5 text-muted-foreground font-mono">{article.artikelNr}</td>
+                      <td className="px-1 py-0.5">{article.omschrijving}</td>
+                      <td className="px-1 py-0.5 text-right tabular-nums border-l">{fmtNum(article.totaalAantal, article.isWeighed)}</td>
+                      <td className="px-1 py-0.5 text-right tabular-nums border-l">{fmtEuro(article.totaalOmzet)}</td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {sortedArticles.map((article) => {
-                      const cmp = compareMap?.get(article.artikelNr);
-                      const gemPrijs = article.totaalAantal > 0 ? article.totaalOmzet / article.totaalAantal : 0;
-                      const isAanbieding = gemPrijs > 0 && article.prijs > 0 && (article.prijs - gemPrijs) > 0.20;
-                      return (
-                        <tr key={article.artikelNr} className={`border-b hover:bg-muted/30 cursor-pointer ${isAanbieding ? 'bg-red-50 dark:bg-red-950/30' : ''} ${selectedArticleNr === article.artikelNr ? 'ring-1 ring-primary ring-inset' : ''}`} onClick={() => setSelectedArticleNr(article.artikelNr === selectedArticleNr ? null : article.artikelNr)}>
-                          <td className="px-1 py-0.5 text-muted-foreground font-mono">{article.artikelNr}</td>
-                          <td className="px-1 py-0.5"><div className="leading-tight font-medium">{article.omschrijving} <span className="text-[9px] text-muted-foreground font-normal">{article.inhoud}</span></div></td>
-                          <td className="px-1 py-0.5 text-right tabular-nums border-l"><div className="font-bold">{fmtNum(article.totaalAantal, article.isWeighed)}</div>{cmp && <div className="text-[8px] text-muted-foreground">{fmtNum(cmp.totaalAantal, article.isWeighed)} ({fmtPct(article.totaalAantal, cmp.totaalAantal)})</div>}</td>
-                          <td className={`px-1 py-0.5 text-right tabular-nums border-l ${isAanbieding ? 'text-red-600 font-bold' : ''}`}>{gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}</td>
-                          <td className="px-1 py-0.5 text-right text-muted-foreground border-l tabular-nums">{fmtEuro(article.prijs)}</td>
-                          {SALE_DAYS.map(day => <td key={day} className="px-1 py-0.5 text-right tabular-nums border-l">{fmtNum(article.dagen[day].aantal, article.isWeighed)}</td>)}
-                          <td className="px-1 py-0.5 text-right tabular-nums border-l">{fmtEuro(article.totaalOmzet)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                  <tfoot className="sticky bottom-0 bg-muted/90 font-bold border-t-2">
-                    <tr>
-                      <td colSpan={2} className="px-2 py-1">TOTAAL</td>
-                      <td className="px-1 py-1 text-right border-l leading-tight"><div>{Math.round(tableTotals.totaalAantal.st)}</div><div className="text-primary">{tableTotals.totaalAantal.kg.toFixed(1)}</div></td>
-                      <td className="border-l"></td><td className="border-l"></td>
-                      {SALE_DAYS.map(day => <td key={day} className="px-1 py-1 text-right border-l leading-tight"><div>{Math.round(tableTotals.dagen[day]?.st || 0)}</div><div className="text-primary">{(tableTotals.dagen[day]?.kg || 0).toFixed(1)}</div></td>)}
-                      <td className="px-1 py-1 text-right border-l">€{Math.round(tableTotals.totaalOmzet)}</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </CardContent>
-            </Card>
-          </>
+                  ))}
+                </tbody>
+              </table>
+            </CardContent>
+          </Card>
         )}
       </main>
     </div>
