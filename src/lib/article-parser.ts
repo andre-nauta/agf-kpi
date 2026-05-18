@@ -2,8 +2,8 @@ import * as pdfjsLib from 'pdfjs-dist';
 import { SALE_DAYS, SaleDay, ArticleRow, ArticleDaySales, WeekArticleData } from './article-types';
 import { getISOWeek } from './kpi-types';
 
-// Set worker
-pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs`;
+// Gebruik een stabiele worker bron
+pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
 
 interface PosTextItem {
   str: string;
@@ -12,33 +12,31 @@ interface PosTextItem {
   width: number;
 }
 
-/**
- * Extract positioned text items from all pages of the PDF.
- */
 async function extractPositionedItems(file: File): Promise<PosTextItem[][]> {
   const buffer = await file.arrayBuffer();
-  const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
-  const allPages: PosTextItem[][] = [];
+  try {
+    const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+    const allPages: PosTextItem[][] = [];
 
-  for (let p = 1; p <= pdf.numPages; p++) {
-    const page = await pdf.getPage(p);
-    const content = await page.getTextContent();
-    const items: PosTextItem[] = content.items
-      .filter((item: any) => item.str !== undefined && item.str.trim() !== '')
-      .map((item: any) => ({
-        str: item.str.trim(),
-        x: item.transform[4],
-        y: item.transform[5],
-        width: item.width || 0,
-      }));
-    allPages.push(items);
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const content = await page.getTextContent();
+      const items: PosTextItem[] = content.items
+        .filter((item: any) => item.str !== undefined && item.str.trim() !== '')
+        .map((item: any) => ({
+          str: item.str.trim(),
+          x: item.transform[4],
+          y: item.transform[5],
+          width: item.width || 0,
+        }));
+      allPages.push(items);
+    }
+    return allPages;
+  } catch (e: any) {
+    throw new Error('De PDF kon niet worden gelezen. Is het een geldig PDF bestand? ' + e.message);
   }
-  return allPages;
 }
 
-/**
- * Group text items into lines by Y-coordinate proximity, sorted top-to-bottom.
- */
 function groupIntoLines(items: PosTextItem[], yTolerance = 3): PosTextItem[][] {
   const yGroups = new Map<number, PosTextItem[]>();
   for (const item of items) {
@@ -50,14 +48,10 @@ function groupIntoLines(items: PosTextItem[], yTolerance = 3): PosTextItem[][] {
     if (foundY !== null) yGroups.get(foundY)!.push(item);
     else yGroups.set(y, [item]);
   }
-  // Sort Y descending (PDF y=0 is bottom)
   const sortedYs = [...yGroups.keys()].sort((a, b) => b - a);
   return sortedYs.map(y => yGroups.get(y)!.sort((a, b) => a.x - b.x));
 }
 
-/**
- * Build a text line from positioned items, inserting tab when gap > threshold.
- */
 function lineToString(items: PosTextItem[], tabGap = 8): string {
   let line = '';
   let lastEnd = 0;
@@ -79,13 +73,13 @@ function parseDateRange(pages: PosTextItem[][]): { dateRange: string; year: numb
         const dateRange = `${match[1]} Tot ${match[3]}`;
         const parts = match[1].split('-');
         const startDate = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
-        const week = getISOWeek(startDate);
         
-        // Calculate correct ISO year based on the Thursday of this week
+        // Gebruik donderdag van de week voor correct ISO jaar
         const d = new Date(startDate);
         const dayNum = d.getDay() || 7;
         d.setDate(d.getDate() + 4 - dayNum);
         const year = d.getFullYear();
+        const week = getISOWeek(startDate);
         
         return { dateRange, year, week };
       }
@@ -96,7 +90,8 @@ function parseDateRange(pages: PosTextItem[][]): { dateRange: string; year: numb
 
 function parseNum(s: string): number {
   if (!s || s === '-' || s === 'x') return 0;
-  return parseFloat(s.replace(/\./g, '').replace(',', '.')) || 0;
+  const val = parseFloat(s.replace(/\./g, '').replace(',', '.')) || 0;
+  return isNaN(val) ? 0 : val;
 }
 
 const NUM_COL_CENTERS = [
@@ -248,5 +243,10 @@ export async function parseArticlePdf(file: File): Promise<WeekArticleData> {
       if (article) articles.push(article);
     }
   }
+
+  if (articles.length === 0) {
+    throw new Error('Er zijn geen artikelen gevonden in deze PDF. Controleer of het de juiste "Verkoopoverzicht per artikel" rapportage is.');
+  }
+
   return { year, week, dateRange, articles };
 }

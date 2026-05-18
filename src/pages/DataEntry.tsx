@@ -73,7 +73,8 @@ const DataEntry = () => {
         setWeek(parsed.week);
         toast.success(`Verkoop PDF: ${parsed.articles.length} artikelen geladen voor W${parsed.week}`);
       } catch (err: any) {
-        toast.error('Fout bij verwerken Verkoop PDF');
+        console.error(err);
+        toast.error(err.message || 'Fout bij verwerken Verkoop PDF');
       } finally { setLoading(false); }
     };
     input.click();
@@ -101,13 +102,12 @@ const DataEntry = () => {
         setWeek(parsed.week);
         toast.success(`Derving PDF: ${parsed.articles.length} regels geladen voor W${parsed.week}`);
       } catch (err: any) {
-        toast.error('Fout bij verwerken Derving PDF');
+        console.error(err);
+        toast.error(err.message || 'Fout bij verwerken Derving PDF');
       } finally { setLoading(false); }
     };
     input.click();
   };
-
-  const formatCurrency = (n: number) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
 
   return (
     <div className="min-h-screen bg-background">
@@ -120,19 +120,17 @@ const DataEntry = () => {
       </header>
 
       <main className="container mx-auto px-3 py-4 space-y-4">
-        {/* PDF Import Sectie */}
         <div className="grid grid-cols-2 gap-2">
           <Button variant="outline" size="sm" onClick={handleVerkoopUpload} disabled={loading} className="h-12 flex-col gap-1 text-[10px] uppercase font-bold">
             <BarChart3 className="h-4 w-4 text-primary" />
-            Verkoop PDF
+            {loading ? "Laden..." : "Verkoop PDF"}
           </Button>
           <Button variant="outline" size="sm" onClick={handleDervingUpload} disabled={loading} className="h-12 flex-col gap-1 text-[10px] uppercase font-bold">
             <AlertTriangle className="h-4 w-4 text-destructive" />
-            Derving PDF
+            {loading ? "Laden..." : "Derving PDF"}
           </Button>
         </div>
 
-        {/* Week/Jaar selector */}
         <Card className="shadow-none border">
           <CardContent className="p-3 flex items-center gap-2">
             <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
@@ -154,7 +152,6 @@ const DataEntry = () => {
           </CardContent>
         </Card>
 
-        {/* KPI Tabel */}
         <Card className="shadow-none border">
           <CardContent className="p-0">
             <table className="w-full text-[11px]">
@@ -210,7 +207,6 @@ const DataEntry = () => {
           </CardContent>
         </Card>
 
-        {/* Derving Handmatig */}
         <Card className="shadow-none border">
           <CardHeader className="py-2 px-3 bg-muted/20 border-b">
             <CardTitle className="text-[10px] uppercase tracking-wider flex items-center gap-1.5">
