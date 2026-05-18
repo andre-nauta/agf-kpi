@@ -29,7 +29,6 @@ export async function openFile(): Promise<{ filename: string; weekCount: number 
           await dbSet('kpi', 'all_weeks', parsed.weekData);
           
           if (parsed.articleData) {
-            // Sla elke week artikelen op
             for (const week of Object.values(parsed.articleData)) {
               await saveArticleWeekData(week as any);
             }
@@ -62,6 +61,7 @@ export async function saveFile(): Promise<void> {
   for (const key of index) {
     const slim = await dbGet('articles', key);
     if (slim) {
+      // Voeg metadata weer toe voor export zodat het bestand compleet is
       slim.articles = slim.articles.map((a: any) => ({
         ...a,
         ...(articleMetadata[a.artikelNr] || {})
@@ -77,4 +77,14 @@ export async function saveFile(): Promise<void> {
   a.href = url;
   a.download = localStorage.getItem(FILENAME_KEY) || 'agf-data.json';
   a.click();
+}
+
+export async function saveFileAs(): Promise<void> {
+  await saveFile();
+}
+
+export async function newFile(): Promise<void> {
+  await dbClearAll();
+  localStorage.clear();
+  localStorage.setItem(FILENAME_KEY, 'agf-data-nieuw.json');
 }
