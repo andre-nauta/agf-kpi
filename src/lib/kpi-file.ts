@@ -7,7 +7,7 @@ import {
 import { WeekArticleData } from './article-types';
 import { DERV_DAYS } from './derving-types';
 import { DAYS } from './kpi-types';
-import { replaceAllDervingData } from './derving-storage';
+import { replaceAllDervingData, exportDervingData } from './derving-storage';
 
 const STORAGE_KEY = 'kpi-data';
 const ARTICLE_META_KEY = 'kpi-article-meta';
@@ -270,7 +270,7 @@ export function saveFile(filename?: string): void {
   const allArticleData = getAllArticleData();
   // Lees dervingdata uit de in-memory cache van derving-storage via export.
   let dervingData: Record<string, any> = {};
-  try { dervingData = JSON.parse(exportDervingDataSafely()); } catch {}
+  try { dervingData = JSON.parse(exportDervingData()); } catch {}
 
   const combined: any = {
     v: FILE_VERSION,
@@ -289,11 +289,7 @@ export function saveFile(filename?: string): void {
   URL.revokeObjectURL(url);
 }
 
-function exportDervingDataSafely(): string {
-  // Lazy import to avoid circular dep at module load time.
-  const { exportDervingData } = require('./derving-storage');
-  return exportDervingData();
-}
+
 
 /** Save as new file (prompts different name) */
 export function saveFileAs(): void {
