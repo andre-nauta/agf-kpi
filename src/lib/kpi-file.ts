@@ -1,12 +1,15 @@
 import { WeekData } from './kpi-types';
-import { saveArticleWeekData } from './article-storage';
+import {
+  saveArticleWeekDataAsync,
+  clearAllArticleData,
+  getAllArticleData,
+} from './article-storage';
 import { WeekArticleData } from './article-types';
 import { DERV_DAYS } from './derving-types';
 import { DAYS } from './kpi-types';
+import { replaceAllDervingData } from './derving-storage';
 
 const STORAGE_KEY = 'kpi-data';
-const ARTICLE_STORAGE_KEY = 'kpi-article-data';
-const DERVING_STORAGE_KEY = 'kpi-derving-data';
 const ARTICLE_META_KEY = 'kpi-article-meta';
 const FILENAME_KEY = 'kpi-filename';
 
@@ -183,7 +186,7 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (!file) { reject(new Error('Geen bestand geselecteerd')); return; }
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         const text = reader.result as string;
         let parsed: any;
         try {
@@ -204,29 +207,24 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
             const dervingData = parsed.dervingData
               ? (isCompact ? decodeDervingData(parsed.dervingData) : parsed.dervingData)
               : null;
-            // Wis bestaande per-week article keys om stale data te voorkomen
-            try {
-              const idxRaw = localStorage.getItem('kpi-article-index');
-              const idx: string[] = idxRaw ? JSON.parse(idxRaw) : [];
-              idx.forEach(k => localStorage.removeItem('kpi-art-' + k));
-              localStorage.removeItem('kpi-article-index');
-            } catch {}
-            localStorage.removeItem(ARTICLE_STORAGE_KEY);
-
+            // weekData blijft klein → localStorage prima
             localStorage.setItem(STORAGE_KEY, JSON.stringify(weekData));
 
-            // Sla articleData per week op — vermijdt 5MB quota op één key
+            // Wis bestaande artikeldata (IDB) om stale data te voorkomen.
+            await clearAllArticleData();
+
+            // Sla artikeldata per week op in IndexedDB (geen 5MB quota).
             if (articleData) {
               for (const key of Object.keys(articleData)) {
                 const wk = articleData[key] as WeekArticleData;
                 if (wk && typeof wk.year === 'number' && typeof wk.week === 'number') {
-                  saveArticleWeekData(wk);
+                  await saveArticleWeekDataAsync(wk);
                 }
               }
             }
             if (dervingData) {
               const migrated = migrateDervingData(dervingData);
-              localStorage.setItem(DERVING_STORAGE_KEY, JSON.stringify(migrated));
+              await replaceAllDervingData(migrated);
             }
             if (parsed.articleMeta) {
               localStorage.setItem(ARTICLE_META_KEY, JSON.stringify(parsed.articleMeta));
@@ -266,23 +264,13 @@ function getDefaultName() {
 /** Save current data to a downloadable JSON file */
 export function saveFile(filename?: string): void {
   const weekData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-  const articleData = JSON.parse(localStorage.getItem(ARTICLE_STORAGE_KEY) || '{}');
-  const dervingData = JSON.parse(localStorage.getItem(DERVING_STORAGE_KEY) || '{}');
   const articleMeta = JSON.parse(localStorage.getItem(ARTICLE_META_KEY) || 'null');
 
-  // articleData is per-week opgeslagen in localStorage (kpi-art-*); verzamel die.
-  const perWeekArticles: Record<string, any> = {};
-  try {
-    const idxRaw = localStorage.getItem('kpi-article-index');
-    const idx: string[] = idxRaw ? JSON.parse(idxRaw) : [];
-    for (const key of idx) {
-      const raw = localStorage.getItem('kpi-art-' + key);
-      if (raw) {
-        try { perWeekArticles[key] = JSON.parse(raw); } catch {}
-      }
-    }
-  } catch {}
-  const allArticleData = Object.keys(perWeekArticles).length > 0 ? perWeekArticles : articleData;
+  // Artikel- en dervingsdata staan nu in IndexedDB / in-memory cache.
+  const allArticleData = getAllArticleData();
+  // Lees dervingdata uit de in-memory cache van derving-storage via export.
+  let dervingData: Record<string, any> = {};
+  try { dervingData = JSON.parse(exportDervingDataSafely()); } catch {}
 
   const combined: any = {
     v: FILE_VERSION,
@@ -301,6 +289,12 @@ export function saveFile(filename?: string): void {
   URL.revokeObjectURL(url);
 }
 
+function exportDervingDataSafely(): string {
+  // Lazy import to avoid circular dep at module load time.
+  const { exportDervingData } = require('./derving-storage');
+  return exportDervingData();
+}
+
 /** Save as new file (prompts different name) */
 export function saveFileAs(): void {
   saveFile(getDefaultName());
@@ -309,17 +303,18 @@ export function saveFileAs(): void {
 /** Close the current file (clear data) */
 export function closeFile(): void {
   localStorage.removeItem(STORAGE_KEY);
-  localStorage.removeItem(ARTICLE_STORAGE_KEY);
-  localStorage.removeItem(DERVING_STORAGE_KEY);
   localStorage.removeItem(ARTICLE_META_KEY);
   localStorage.removeItem(FILENAME_KEY);
+  // Wis IDB data
+  clearAllArticleData();
+  replaceAllDervingData({});
 }
 
 /** Create a new empty data file */
 export function newFile(): void {
   localStorage.setItem(STORAGE_KEY, '{}');
-  localStorage.setItem(ARTICLE_STORAGE_KEY, '{}');
-  localStorage.setItem(DERVING_STORAGE_KEY, '{}');
   localStorage.removeItem(ARTICLE_META_KEY);
   localStorage.setItem(FILENAME_KEY, getDefaultName());
+  clearAllArticleData();
+  replaceAllDervingData({});
 }
