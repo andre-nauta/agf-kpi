@@ -121,17 +121,30 @@ const DashboardKpiCard = ({
                   <stop offset="95%" stopColor="#ffffff" stopOpacity={0}/>
                 </linearGradient>
               </defs>
-              <YAxis hide domain={targetValue ? [0, 'dataMax + 0.5'] : ['dataMin', 'dataMax']} />
+              <YAxis 
+                hide 
+                domain={([dataMin, dataMax]) => {
+                  if (targetValue !== undefined) {
+                    // Zorg dat de normlijn altijd in beeld is, maar zoom in op de data
+                    const min = Math.min(dataMin, targetValue);
+                    const max = Math.max(dataMax, targetValue);
+                    const padding = (max - min) * 0.2 || 0.1;
+                    return [min - padding, max + padding];
+                  }
+                  return ['dataMin - 0.1', 'dataMax + 0.1'];
+                }} 
+              />
               {targetValue && (
                 <ReferenceLine 
                   y={targetValue} 
                   stroke="#ef4444" 
-                  strokeDasharray="2 2" 
-                  strokeOpacity={0.5}
+                  strokeDasharray="3 3" 
+                  strokeOpacity={0.8}
+                  strokeWidth={1}
                 />
               )}
               <Area 
-                type="linear" 
+                type="monotone" 
                 dataKey="value" 
                 stroke={strokeColor} 
                 strokeWidth={1.5} 
@@ -163,7 +176,7 @@ const DashboardKpiCard = ({
             <div className="flex items-center gap-1.5">
               {targetValue && (
                 <span className={cn("text-[7px] font-extrabold px-1 rounded-sm border", targetBadgeClass)}>
-                  DOEL: {targetValue.toFixed(1)}%
+                  NORM: {targetValue.toFixed(1)}%
                 </span>
               )}
               <span className={cn("tabular-nums", avgValueColorClass)}>{currentAvg}</span>
