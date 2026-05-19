@@ -1,5 +1,9 @@
 import { WeekDervingData, DervingArticleRow, DervDay } from './derving-types';
 import { getArticleWeekData, getAvailableArticleWeeks } from './article-storage';
+import { get as idbGet, set as idbSet, createStore } from 'idb-keyval';
+
+const dervStore = createStore('kpi-derving-db', 'derving');
+const DERV_IDB_KEY = 'all';
 
 export interface EnrichedDervingArticle extends DervingArticleRow {
   merk: string;
@@ -65,15 +69,36 @@ export function enrichDervingArticles(
 const STORAGE_KEY = 'kpi-derving-data';
 
 let _cache: Record<string, WeekDervingData> | null = null;
-function invalidate() { _cache = null; }
+function invalidate() { /* no-op: cache is authoritative */ }
+
+/** Async init: laadt dervingdata uit IndexedDB in geheugen. */
+export async function initDervingStorage(): Promise<void> {
+  if (_cache) return;
+  try {
+    const fromIdb = await idbGet<Record<string, WeekDervingData>>(DERV_IDB_KEY, dervStore);
+    if (fromIdb) { _cache = fromIdb; return; }
+    // Migrate legacy localStorage entry naar IDB (one-time)
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      _cache = JSON.parse(raw);
+      await idbSet(DERV_IDB_KEY, _cache, dervStore);
+      localStorage.removeItem(STORAGE_KEY);
+    } else {
+      _cache = {};
+    }
+  } catch (e) {
+    console.error('Derving IDB init mislukt', e);
+    _cache = {};
+  }
+}
+
+async function persist() {
+  try { await idbSet(DERV_IDB_KEY, _cache || {}, dervStore); }
+  catch (e) { console.error('Derving IDB save mislukt', e); }
+}
 
 function getAll(): Record<string, WeekDervingData> {
-  if (_cache) return _cache;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    _cache = raw ? JSON.parse(raw) : {};
-    return _cache!;
-  } catch { _cache = {}; return _cache; }
+  return _cache || {};
 }
 
 const k = (y: number, w: number) => `${y}-W${String(w).padStart(2, '0')}`;
@@ -85,8 +110,8 @@ export function getDervingWeek(year: number, week: number): WeekDervingData | nu
 export function saveDervingWeek(data: WeekDervingData): void {
   const all = getAll();
   all[k(data.year, data.week)] = data;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
-  invalidate();
+  _cache = all;
+  persist();
 }
 
 export function getAvailableDervingWeeks(): { year: number; week: number }[] {
@@ -96,13 +121,19 @@ export function getAvailableDervingWeeks(): { year: number; week: number }[] {
 }
 
 export function exportDervingData(): string {
-  return localStorage.getItem(STORAGE_KEY) || '{}';
+  return JSON.stringify(getAll());
 }
 
 export function importDervingData(json: string): void {
   const parsed = JSON.parse(json);
   const existing = getAll();
   const merged = { ...existing, ...parsed };
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-  invalidate();
+  _cache = merged;
+  persist();
+}
+
+/** Vervang alle dervingdata (bv. bij openen van bestand). */
+export async function replaceAllDervingData(data: Record<string, WeekDervingData>): Promise<void> {
+  _cache = data || {};
+  await idbSet(DERV_IDB_KEY, _cache, dervStore);
 }
