@@ -124,17 +124,22 @@ const DashboardKpiCard = ({
               <YAxis 
                 hide 
                 domain={([dataMin, dataMax]) => {
+                  // Fallback als dataMin of dataMax geen geldige getallen zijn
+                  const safeMin = isFinite(dataMin) ? dataMin : 0;
+                  const safeMax = isFinite(dataMax) ? dataMax : 10;
+
                   if (targetValue !== undefined) {
-                    // Zorg dat de normlijn altijd in beeld is, maar zoom in op de data
-                    const min = Math.min(dataMin, targetValue);
-                    const max = Math.max(dataMax, targetValue);
+                    const min = Math.min(safeMin, targetValue);
+                    const max = Math.max(safeMax, targetValue);
                     const padding = (max - min) * 0.2 || 0.1;
                     return [min - padding, max + padding];
                   }
-                  return ['dataMin - 0.1', 'dataMax + 0.1'];
+                  
+                  const padding = (safeMax - safeMin) * 0.1 || 0.1;
+                  return [safeMin - padding, safeMax + padding];
                 }} 
               />
-              {targetValue && (
+              {targetValue !== undefined && isFinite(targetValue) && (
                 <ReferenceLine 
                   y={targetValue} 
                   stroke="#ef4444" 
@@ -174,7 +179,7 @@ const DashboardKpiCard = ({
           <div className="flex justify-between items-center text-[9px]">
             <span className="text-muted-foreground">Gem. dit jaar</span>
             <div className="flex items-center gap-1.5">
-              {targetValue && (
+              {targetValue !== undefined && (
                 <span className={cn("text-[7px] font-extrabold px-1 rounded-sm border", targetBadgeClass)}>
                   NORM: {targetValue.toFixed(1)}%
                 </span>
