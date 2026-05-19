@@ -1,4 +1,6 @@
 import { WeekData } from './kpi-types';
+import { saveArticleWeekData } from './article-storage';
+import { WeekArticleData } from './article-types';
 
 const STORAGE_KEY = 'kpi-data';
 const ARTICLE_STORAGE_KEY = 'kpi-article-data';
@@ -48,13 +50,37 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
       if (!file) { reject(new Error('Geen bestand geselecteerd')); return; }
       const reader = new FileReader();
       reader.onload = () => {
+        const text = reader.result as string;
+        let parsed: any;
         try {
-          const text = reader.result as string;
-          const parsed = JSON.parse(text);
+          parsed = JSON.parse(text);
+        } catch (err: any) {
+          reject(new Error('Ongeldig JSON-bestand: ' + (err?.message || 'kan niet parsen')));
+          return;
+        }
+        try {
           // Support old (just weekData), v2 (with articles), v3 (with derving)
           if (parsed.weekData && (parsed.articleData || parsed.dervingData)) {
+            // Wis bestaande per-week article keys om stale data te voorkomen
+            try {
+              const idxRaw = localStorage.getItem('kpi-article-index');
+              const idx: string[] = idxRaw ? JSON.parse(idxRaw) : [];
+              idx.forEach(k => localStorage.removeItem('kpi-art-' + k));
+              localStorage.removeItem('kpi-article-index');
+            } catch {}
+            localStorage.removeItem(ARTICLE_STORAGE_KEY);
+
             localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed.weekData));
-            if (parsed.articleData) localStorage.setItem(ARTICLE_STORAGE_KEY, JSON.stringify(parsed.articleData));
+
+            // Sla articleData per week op — vermijdt 5MB quota op één key
+            if (parsed.articleData) {
+              for (const key of Object.keys(parsed.articleData)) {
+                const wk = parsed.articleData[key] as WeekArticleData;
+                if (wk && typeof wk.year === 'number' && typeof wk.week === 'number') {
+                  saveArticleWeekData(wk);
+                }
+              }
+            }
             if (parsed.dervingData) {
               const migrated = migrateDervingData(parsed.dervingData);
               localStorage.setItem(DERVING_STORAGE_KEY, JSON.stringify(migrated));
@@ -70,10 +96,13 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
             localStorage.setItem(FILENAME_KEY, file.name);
             resolve({ filename: file.name, weekCount: Object.keys(parsed).length });
           } else {
-            throw new Error('Ongeldig formaat');
+            reject(new Error('Ongeldig formaat'));
           }
-        } catch {
-          reject(new Error('Ongeldig JSON-bestand'));
+        } catch (err: any) {
+          const msg = err?.name === 'QuotaExceededError' || /quota/i.test(err?.message || '')
+            ? 'Browsergeheugen vol bij laden. Wis je browserdata of gebruik een ander apparaat.'
+            : 'Kan bestand niet opslaan: ' + (err?.message || 'onbekende fout');
+          reject(new Error(msg));
         }
       };
       reader.onerror = () => reject(new Error('Kan bestand niet lezen'));
