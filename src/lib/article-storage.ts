@@ -1,82 +1,115 @@
 "use client";
 
 import { WeekArticleData } from './article-types';
+import { get as idbGet, set as idbSet, del as idbDel, keys as idbKeys, createStore } from 'idb-keyval';
 
 const STORAGE_PREFIX = 'kpi-art-';
 const INDEX_KEY = 'kpi-article-index';
 
+const artStore = createStore('kpi-articles-db', 'weeks');
+
 // In-memory cache
 let _cache: Record<string, WeekArticleData> = {};
-let _indexCache: string[] | null = null;
+let _index: Set<string> = new Set();
+let _initialized = false;
 
-function getIndex(): string[] {
-  if (_indexCache) return _indexCache;
-  try {
-    const raw = localStorage.getItem(INDEX_KEY);
-    _indexCache = raw ? JSON.parse(raw) : [];
-    return _indexCache || [];
-  } catch {
-    return [];
-  }
-}
-
-function saveIndex(index: string[]) {
-  _indexCache = index;
-  localStorage.setItem(INDEX_KEY, JSON.stringify(index));
-}
+function getIndex(): string[] { return Array.from(_index); }
 
 function makeKey(year: number, week: number) {
   return `${year}-W${String(week).padStart(2, '0')}`;
 }
 
-export function getArticleWeekData(year: number, week: number): WeekArticleData | null {
-  const key = makeKey(year, week);
-  if (_cache[key]) return _cache[key];
-  
+/** Async init: load all article weeks from IndexedDB into memory cache.
+ *  Must be awaited before the app renders so sync getters work. */
+export async function initArticleStorage(): Promise<void> {
+  if (_initialized) return;
   try {
-    const raw = localStorage.getItem(STORAGE_PREFIX + key);
-    if (raw) {
-      const data = JSON.parse(raw);
-      _cache[key] = data;
-      return data;
+    // Migrate legacy localStorage entries (one-time).
+    await migrateLegacyLocalStorage();
+
+    const ks = (await idbKeys(artStore)) as string[];
+    for (const k of ks) {
+      const v = await idbGet<WeekArticleData>(k, artStore);
+      if (v) {
+        _cache[k] = v;
+        _index.add(k);
+      }
     }
   } catch (e) {
-    console.error("Fout bij laden artikeldata", e);
+    console.error('IDB init mislukt, val terug op localStorage', e);
+    try {
+      const raw = localStorage.getItem(INDEX_KEY);
+      const idx: string[] = raw ? JSON.parse(raw) : [];
+      for (const k of idx) {
+        const r = localStorage.getItem(STORAGE_PREFIX + k);
+        if (r) { _cache[k] = JSON.parse(r); _index.add(k); }
+      }
+    } catch {}
   }
-  return null;
+  _initialized = true;
 }
 
+async function migrateLegacyLocalStorage() {
+  try {
+    const raw = localStorage.getItem(INDEX_KEY);
+    if (!raw) return;
+    const idx: string[] = JSON.parse(raw);
+    for (const k of idx) {
+      const r = localStorage.getItem(STORAGE_PREFIX + k);
+      if (r) {
+        try {
+          const data = JSON.parse(r);
+          await idbSet(k, data, artStore);
+        } catch {}
+      }
+      localStorage.removeItem(STORAGE_PREFIX + k);
+    }
+    localStorage.removeItem(INDEX_KEY);
+    console.log('Migratie naar IndexedDB voltooid');
+  } catch (e) {
+    console.error('Migratie naar IDB mislukt', e);
+  }
+}
+
+export function getArticleWeekData(year: number, week: number): WeekArticleData | null {
+  const key = makeKey(year, week);
+  return _cache[key] || null;
+}
+
+/** Sync save: updates memory cache + index immediately. Persists to IDB
+ *  in the background (fire-and-forget). Use {@link saveArticleWeekDataAsync}
+ *  if you need to await the write. */
 export function saveArticleWeekData(data: WeekArticleData): void {
   const key = makeKey(data.year, data.week);
-  const storageKey = STORAGE_PREFIX + key;
-  
-  // Update cache
   _cache[key] = data;
-  
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(data));
-    
-    // Update index
-    const index = getIndex();
-    if (!index.includes(key)) {
-      index.push(key);
-      saveIndex(index);
-    }
-  } catch (e: any) {
-    if (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED') {
-      throw new Error('Browsergeheugen vol: Verwijder aub oude weken via het menu of wis je browserdata om nieuwe PDF\'s te kunnen opslaan.');
-    }
-    throw new Error('Kon data niet opslaan op schijf: ' + e.message);
-  }
+  _index.add(key);
+  idbSet(key, data, artStore).catch(e => console.error('IDB save mislukt', e));
+}
+
+export async function saveArticleWeekDataAsync(data: WeekArticleData): Promise<void> {
+  const key = makeKey(data.year, data.week);
+  _cache[key] = data;
+  _index.add(key);
+  await idbSet(key, data, artStore);
 }
 
 export function deleteArticleWeekData(year: number, week: number): void {
   const key = makeKey(year, week);
   delete _cache[key];
-  localStorage.removeItem(STORAGE_PREFIX + key);
-  
-  const index = getIndex().filter(k => k !== key);
-  saveIndex(index);
+  _index.delete(key);
+  idbDel(key, artStore).catch(e => console.error('IDB delete mislukt', e));
+}
+
+/** Wis ALLE artikeldata uit cache + IndexedDB. */
+export async function clearAllArticleData(): Promise<void> {
+  _cache = {};
+  _index.clear();
+  try {
+    const ks = (await idbKeys(artStore)) as string[];
+    await Promise.all(ks.map(k => idbDel(k, artStore)));
+  } catch (e) {
+    console.error('Clear IDB mislukt', e);
+  }
 }
 
 export function getAvailableArticleWeeks(): { year: number; week: number }[] {
@@ -88,32 +121,7 @@ export function getAvailableArticleWeeks(): { year: number; week: number }[] {
     .sort((a, b) => a.year !== b.year ? a.year - b.year : a.week - b.week);
 }
 
-/** 
- * Migratie van oude 'all-in-one' opslag naar nieuwe aparte keys 
- * Dit voorkomt dat gebruikers hun oude data verliezen.
- */
-export function migrateLegacyStorage() {
-  const legacyRaw = localStorage.getItem('kpi-article-data');
-  if (!legacyRaw) return;
-
-  try {
-    const legacyData = JSON.parse(legacyRaw);
-    Object.entries(legacyData).forEach(([key, data]) => {
-      localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(data));
-    });
-    
-    const index = Object.keys(legacyData);
-    saveIndex(index);
-    
-    // Verwijder oude grote key
-    localStorage.removeItem('kpi-article-data');
-    console.log("Migratie artikelopslag voltooid");
-  } catch (e) {
-    console.error("Migratie mislukt", e);
-  }
-}
-
-// Voer migratie uit bij import
-if (typeof window !== 'undefined') {
-  migrateLegacyStorage();
+/** Geeft alle in-memory artikelweken terug (voor export naar JSON-bestand). */
+export function getAllArticleData(): Record<string, WeekArticleData> {
+  return { ..._cache };
 }
