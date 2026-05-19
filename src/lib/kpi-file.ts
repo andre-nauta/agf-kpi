@@ -1,12 +1,146 @@
 import { WeekData } from './kpi-types';
 import { saveArticleWeekData } from './article-storage';
 import { WeekArticleData } from './article-types';
+import { DERV_DAYS } from './derving-types';
+import { DAYS } from './kpi-types';
 
 const STORAGE_KEY = 'kpi-data';
 const ARTICLE_STORAGE_KEY = 'kpi-article-data';
 const DERVING_STORAGE_KEY = 'kpi-derving-data';
 const ARTICLE_META_KEY = 'kpi-article-meta';
 const FILENAME_KEY = 'kpi-filename';
+
+const FILE_VERSION = 5;
+
+// ============ COMPACT ENCODING ============
+// Reduces file size by replacing repeated keys (omzet/klanten/maandag/...) with arrays.
+// Day order = DAYS (ma..za) and DERV_DAYS (ma..za).
+
+function encodeWeekData(weekData: Record<string, any>): Record<string, any[]> {
+  const out: Record<string, any[]> = {};
+  for (const [k, w] of Object.entries(weekData || {})) {
+    if (!w) continue;
+    const days = DAYS.map(d => {
+      const dd = w.days?.[d] || { omzet: 0, klanten: 0 };
+      return [dd.omzet || 0, dd.klanten || 0];
+    });
+    out[k] = [w.year, w.week, days, w.weekOmzet || 0, w.dervingEuro || 0, w.dervingPercentage || 0];
+  }
+  return out;
+}
+
+function decodeWeekData(enc: Record<string, any>): Record<string, any> {
+  const out: Record<string, any> = {};
+  for (const [k, v] of Object.entries(enc || {})) {
+    if (Array.isArray(v)) {
+      const [year, week, days, weekOmzet, dervEuro, dervPct] = v as any[];
+      const dayObj: any = {};
+      DAYS.forEach((d, i) => {
+        const dd = days?.[i] || [0, 0];
+        dayObj[d] = { omzet: dd[0] || 0, klanten: dd[1] || 0 };
+      });
+      const wd: any = { year, week, days: dayObj };
+      if (weekOmzet) wd.weekOmzet = weekOmzet;
+      if (dervEuro) wd.dervingEuro = dervEuro;
+      if (dervPct) wd.dervingPercentage = dervPct;
+      out[k] = wd;
+    } else {
+      out[k] = v; // legacy already-decoded
+    }
+  }
+  return out;
+}
+
+function encodeArticleData(articleData: Record<string, any>): Record<string, any[]> {
+  const out: Record<string, any[]> = {};
+  for (const [k, wk] of Object.entries(articleData || {})) {
+    if (!wk) continue;
+    const arts = (wk.articles || []).map((a: any) => {
+      const dagen = DAYS.map(d => {
+        const dd = a.dagen?.[d] || { aantal: 0, omzet: 0 };
+        return [dd.aantal || 0, dd.omzet || 0];
+      });
+      return [
+        a.artikelNr, a.merk || '', a.omschrijving || '', a.inhoud || '',
+        a.isWeighed ? 1 : 0, a.prijs || 0, dagen,
+        a.totaalAantal || 0, a.totaalOmzet || 0,
+      ];
+    });
+    out[k] = [wk.year, wk.week, wk.dateRange || '', arts];
+  }
+  return out;
+}
+
+function decodeArticleData(enc: Record<string, any>): Record<string, any> {
+  const out: Record<string, any> = {};
+  for (const [k, v] of Object.entries(enc || {})) {
+    if (Array.isArray(v)) {
+      const [year, week, dateRange, arts] = v as any[];
+      const articles = (arts || []).map((a: any[]) => {
+        const dagen: any = {};
+        DAYS.forEach((d, i) => {
+          const dd = a[6]?.[i] || [0, 0];
+          dagen[d] = { aantal: dd[0] || 0, omzet: dd[1] || 0 };
+        });
+        return {
+          artikelNr: a[0], merk: a[1] || '', omschrijving: a[2] || '', inhoud: a[3] || '',
+          isWeighed: !!a[4], prijs: a[5] || 0, dagen,
+          totaalAantal: a[7] || 0, totaalOmzet: a[8] || 0,
+        };
+      });
+      out[k] = { year, week, dateRange, articles };
+    } else {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+function encodeDervingData(dervingData: Record<string, any>): Record<string, any[]> {
+  const out: Record<string, any[]> = {};
+  for (const [k, wk] of Object.entries(dervingData || {})) {
+    if (!wk) continue;
+    const arts = (wk.articles || []).map((a: any) => {
+      const dagen = DERV_DAYS.map(d => a.dagen?.[d] || 0);
+      return [
+        a.artikelNr, dagen, a.dervingStuks || 0,
+        a.omzetStuks || 0, a.dervingPercentage || 0, a.totaalDervingExclBtw || 0,
+      ];
+    });
+    out[k] = [
+      wk.year, wk.week, wk.dateRange || '', arts,
+      wk.totaalDervingEuro || 0, wk.totaalOmzetStuks || 0, wk.totaalDervingStuks || 0,
+    ];
+  }
+  return out;
+}
+
+function decodeDervingData(enc: Record<string, any>): Record<string, any> {
+  const out: Record<string, any> = {};
+  for (const [k, v] of Object.entries(enc || {})) {
+    if (Array.isArray(v)) {
+      const [year, week, dateRange, arts, totEuro, totOmzS, totDervS] = v as any[];
+      const articles = (arts || []).map((a: any[]) => {
+        const dagen: any = {};
+        DERV_DAYS.forEach((d, i) => { dagen[d] = a[1]?.[i] || 0; });
+        return {
+          artikelNr: a[0], dagen,
+          dervingStuks: a[2] || 0, omzetStuks: a[3] || 0,
+          dervingPercentage: a[4] || 0, totaalDervingExclBtw: a[5] || 0,
+        };
+      });
+      out[k] = {
+        year, week, dateRange, articles,
+        totaalDervingEuro: totEuro || 0,
+        totaalOmzetStuks: totOmzS || 0,
+        totaalDervingStuks: totDervS || 0,
+      };
+    } else {
+      out[k] = v;
+    }
+  }
+  return out;
+}
 
 const SLIM_DERVING_KEYS = [
   'artikelNr', 'dagen', 'dervingStuks',
@@ -61,6 +195,15 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
         try {
           // Support old (just weekData), v2 (with articles), v3 (with derving)
           if (parsed.weekData && (parsed.articleData || parsed.dervingData)) {
+            // Auto-detect compact format (v>=5) and decode
+            const isCompact = (parsed.v || 0) >= 5;
+            const weekData = isCompact ? decodeWeekData(parsed.weekData) : parsed.weekData;
+            const articleData = parsed.articleData
+              ? (isCompact ? decodeArticleData(parsed.articleData) : parsed.articleData)
+              : null;
+            const dervingData = parsed.dervingData
+              ? (isCompact ? decodeDervingData(parsed.dervingData) : parsed.dervingData)
+              : null;
             // Wis bestaande per-week article keys om stale data te voorkomen
             try {
               const idxRaw = localStorage.getItem('kpi-article-index');
@@ -70,26 +213,26 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
             } catch {}
             localStorage.removeItem(ARTICLE_STORAGE_KEY);
 
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed.weekData));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(weekData));
 
             // Sla articleData per week op — vermijdt 5MB quota op één key
-            if (parsed.articleData) {
-              for (const key of Object.keys(parsed.articleData)) {
-                const wk = parsed.articleData[key] as WeekArticleData;
+            if (articleData) {
+              for (const key of Object.keys(articleData)) {
+                const wk = articleData[key] as WeekArticleData;
                 if (wk && typeof wk.year === 'number' && typeof wk.week === 'number') {
                   saveArticleWeekData(wk);
                 }
               }
             }
-            if (parsed.dervingData) {
-              const migrated = migrateDervingData(parsed.dervingData);
+            if (dervingData) {
+              const migrated = migrateDervingData(dervingData);
               localStorage.setItem(DERVING_STORAGE_KEY, JSON.stringify(migrated));
             }
             if (parsed.articleMeta) {
               localStorage.setItem(ARTICLE_META_KEY, JSON.stringify(parsed.articleMeta));
             }
             localStorage.setItem(FILENAME_KEY, file.name);
-            const weekCount = Object.keys(parsed.weekData).length;
+            const weekCount = Object.keys(weekData).length;
             resolve({ filename: file.name, weekCount });
           } else if (typeof parsed === 'object' && !Array.isArray(parsed)) {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
@@ -126,7 +269,27 @@ export function saveFile(filename?: string): void {
   const articleData = JSON.parse(localStorage.getItem(ARTICLE_STORAGE_KEY) || '{}');
   const dervingData = JSON.parse(localStorage.getItem(DERVING_STORAGE_KEY) || '{}');
   const articleMeta = JSON.parse(localStorage.getItem(ARTICLE_META_KEY) || 'null');
-  const combined: any = { weekData, articleData, dervingData };
+
+  // articleData is per-week opgeslagen in localStorage (kpi-art-*); verzamel die.
+  const perWeekArticles: Record<string, any> = {};
+  try {
+    const idxRaw = localStorage.getItem('kpi-article-index');
+    const idx: string[] = idxRaw ? JSON.parse(idxRaw) : [];
+    for (const key of idx) {
+      const raw = localStorage.getItem('kpi-art-' + key);
+      if (raw) {
+        try { perWeekArticles[key] = JSON.parse(raw); } catch {}
+      }
+    }
+  } catch {}
+  const allArticleData = Object.keys(perWeekArticles).length > 0 ? perWeekArticles : articleData;
+
+  const combined: any = {
+    v: FILE_VERSION,
+    weekData: encodeWeekData(weekData),
+    articleData: encodeArticleData(allArticleData),
+    dervingData: encodeDervingData(dervingData),
+  };
   if (articleMeta) combined.articleMeta = articleMeta;
   const name = filename || localStorage.getItem(FILENAME_KEY) || getDefaultName();
   const blob = new Blob([JSON.stringify(combined)], { type: 'application/json' });
