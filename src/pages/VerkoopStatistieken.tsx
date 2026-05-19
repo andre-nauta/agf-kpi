@@ -12,7 +12,6 @@ import { getWeekData } from '@/lib/kpi-storage';
 import { WeekArticleData, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
 import { cn } from '@/lib/utils';
 import React from 'react';
-import { LoadingScreen } from '@/components/LoadingScreen';
 
 const DAY_FULL_LABELS: Record<SaleDay, string> = {
   maandag: 'Maandag',
@@ -72,65 +71,30 @@ export default function VerkoopStatistieken() {
   const [compareWeek, setCompareWeek] = useState<string>('');
   const [weekData, setWeekData] = useState<WeekArticleData | null>(null);
   const [compareData, setCompareData] = useState<WeekArticleData | null>(null);
-  const [availableWeeks, setAvailableWeeks] = useState<any[]>([]);
-  const [yearWeeksData, setYearWeeksData] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+
+  const availableWeeks = useMemo(() => getAvailableArticleWeeks().reverse(), []);
 
   useEffect(() => {
-    async function init() {
-      const weeks = await getAvailableArticleWeeks();
-      setAvailableWeeks(weeks.reverse());
-      if (weeks.length > 0 && !selectedWeek) {
-        const last = weeks[0];
-        const key = `${last.year}-W${String(last.week).padStart(2, '0')}`;
-        setSelectedWeek(key);
-        setWeekData(await getArticleWeekData(last.year, last.week));
-      }
+    const weeks = getAvailableArticleWeeks();
+    if (weeks.length > 0 && !selectedWeek) {
+      const last = weeks[weeks.length - 1];
+      const key = `${last.year}-W${String(last.week).padStart(2, '0')}`;
+      setSelectedWeek(key);
+      setWeekData(getArticleWeekData(last.year, last.week));
     }
-    init();
   }, []);
 
-  useEffect(() => {
-    async function loadYearly() {
-      setIsLoading(true);
-      const weeks = (await getAvailableArticleWeeks()).filter(w => w.year === year);
-      const results = [];
-      for (const w of weeks) {
-        const art = await getArticleWeekData(w.year, w.week);
-        const kpi = await getWeekData(w.year, w.week);
-        const dayData: Record<string, { stuks: number, gewicht: number, klanten: number }> = {};
-        let totalStuks = 0, totalGewicht = 0, totalKlanten = 0;
-        for (const day of SALE_DAYS) {
-          let s = 0, g = 0;
-          if (art) {
-            for (const a of art.articles) {
-              const val = a.dagen[day]?.aantal ?? 0;
-              if (a.isWeighed) g += val; else s += val;
-            }
-          }
-          const k = kpi.days[day]?.klanten ?? 0;
-          dayData[day] = { stuks: s, gewicht: g, klanten: k };
-          totalStuks += s; totalGewicht += g; totalKlanten += k;
-        }
-        results.push({ week: w.week, days: dayData, totalStuks, totalGewicht, totalKlanten });
-      }
-      setYearWeeksData(results.sort((a, b) => a.week - b.week));
-      setIsLoading(false);
-    }
-    loadYearly();
-  }, [year]);
-
-  const handleSelectWeek = async (key: string) => {
+  const handleSelectWeek = (key: string) => {
     setSelectedWeek(key);
     const [y, w] = key.split('-W');
-    setWeekData(await getArticleWeekData(parseInt(y), parseInt(w)));
+    setWeekData(getArticleWeekData(parseInt(y), parseInt(w)));
   };
 
-  const handleSelectCompare = async (key: string) => {
+  const handleSelectCompare = (key: string) => {
     if (key === 'none') { setCompareWeek(''); setCompareData(null); return; }
     setCompareWeek(key);
     const [y, w] = key.split('-W');
-    setCompareData(await getArticleWeekData(parseInt(y), parseInt(w)));
+    setCompareData(getArticleWeekData(parseInt(y), parseInt(w)));
   };
 
   const currentTotals = useMemo(() => {
@@ -172,6 +136,29 @@ export default function VerkoopStatistieken() {
       };
     });
   }, [weekData, compareData]);
+
+  const yearWeeksData = useMemo(() => {
+    const weeks = getAvailableArticleWeeks().filter(w => w.year === year);
+    return weeks.map(w => {
+      const art = getArticleWeekData(w.year, w.week);
+      const kpi = getWeekData(w.year, w.week);
+      const dayData: Record<string, { stuks: number, gewicht: number, klanten: number }> = {};
+      let totalStuks = 0, totalGewicht = 0, totalKlanten = 0;
+      for (const day of SALE_DAYS) {
+        let s = 0, g = 0;
+        if (art) {
+          for (const a of art.articles) {
+            const val = a.dagen[day]?.aantal ?? 0;
+            if (a.isWeighed) g += val; else s += val;
+          }
+        }
+        const k = kpi.days[day]?.klanten ?? 0;
+        dayData[day] = { stuks: s, gewicht: g, klanten: k };
+        totalStuks += s; totalGewicht += g; totalKlanten += k;
+      }
+      return { week: w.week, days: dayData, totalStuks, totalGewicht, totalKlanten };
+    }).sort((a, b) => a.week - b.week);
+  }, [year]);
 
   const yearStats = useMemo(() => {
     const res: Record<string, { stuks: any, gewicht: any }> = {};
@@ -253,7 +240,7 @@ export default function VerkoopStatistieken() {
                   <ChartContainer config={chartConfig} className="h-full w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={dayChartData}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
                         <XAxis dataKey="name" fontSize={10} />
                         <YAxis fontSize={10} />
                         <ChartTooltip content={<ChartTooltipContent />} />
@@ -271,7 +258,7 @@ export default function VerkoopStatistieken() {
                   <ChartContainer config={chartConfig} className="h-full w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={dayChartData}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
                         <XAxis dataKey="name" fontSize={10} />
                         <YAxis fontSize={10} />
                         <ChartTooltip content={<ChartTooltipContent />} />
@@ -285,7 +272,7 @@ export default function VerkoopStatistieken() {
             </div>
           </>
         ) : (
-          <Card className="border-dashed"><CardContent className="py-12 text-center text-muted-foreground">Laden...</CardContent></Card>
+          <Card className="border-dashed"><CardContent className="py-12 text-center text-muted-foreground">Upload eerst PDF-data bij Verkoop.</CardContent></Card>
         )}
 
         <div className="pt-8 border-t flex items-center justify-between">
@@ -299,7 +286,7 @@ export default function VerkoopStatistieken() {
           </Select>
         </div>
 
-        {yearWeeksData.length > 0 ? (
+        {yearWeeksData.length > 0 && (
           <>
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
               <Card>
@@ -358,8 +345,45 @@ export default function VerkoopStatistieken() {
                 </CardContent>
               </Card>
             </div>
+
+            <Card>
+              <CardHeader className="py-3"><CardTitle className="text-sm font-semibold flex items-center gap-2 font-sans"><Users className="h-4 w-4" /> Gemiddelde aankoop per klant</CardTitle></CardHeader>
+              <CardContent className="p-0 overflow-auto">
+                <table className="w-full text-[10px] border-collapse font-sans">
+                  <thead>
+                    <tr className="bg-muted/50 border-b">
+                      <th className="px-2 py-1 text-left font-semibold" rowSpan={2}>Wk</th>
+                      {SALE_DAYS.map(d => <th key={d} className="px-1 py-1 text-center border-l font-semibold" colSpan={2}>{SALE_DAY_LABELS[d]}</th>)}
+                      <th className="px-1 py-1 text-center border-l font-bold" colSpan={2}>Totaal</th>
+                    </tr>
+                    <tr className="bg-muted/30 border-b text-[8px]">
+                      {SALE_DAYS.map(d => <React.Fragment key={d}><th className="px-0.5 py-0.5 text-center border-l font-semibold">St</th><th className="px-0.5 py-0.5 text-center font-semibold">Kg</th></React.Fragment>)}
+                      <th className="px-0.5 py-0.5 text-center border-l font-bold">St</th><th className="px-0.5 py-0.5 text-center font-bold">Kg</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {yearWeeksData.map(w => (
+                      <tr key={w.week} className="border-b hover:bg-muted/10">
+                        <td className="px-2 py-1 font-medium">{w.week}</td>
+                        {SALE_DAYS.map(d => {
+                          const k = w.days[d].klanten;
+                          return (
+                            <React.Fragment key={d}>
+                              <td className="px-1 py-1 text-center tabular-nums border-l">{k > 0 ? (w.days[d].stuks / k).toFixed(2) : '-'}</td>
+                              <td className="px-1 py-1 text-center tabular-nums text-muted-foreground">{k > 0 ? (w.days[d].gewicht / k).toFixed(2) : '-'}</td>
+                            </React.Fragment>
+                          );
+                        })}
+                        <td className="px-1 py-1 text-center font-bold tabular-nums border-l">{w.totalKlanten > 0 ? (w.totalStuks / w.totalKlanten).toFixed(2) : '-'}</td>
+                        <td className="px-1 py-1 text-center font-bold tabular-nums text-muted-foreground">{w.totalKlanten > 0 ? (w.totalGewicht / w.totalKlanten).toFixed(2) : '-'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </CardContent>
+            </Card>
           </>
-        ) : <LoadingScreen />}
+        )}
       </main>
     </div>
   );

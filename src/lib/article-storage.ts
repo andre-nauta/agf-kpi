@@ -1,83 +1,119 @@
 "use client";
 
-import { WeekArticleData, ArticleRow } from './article-types';
-import { dbGet, dbSet } from './local-db';
+import { WeekArticleData } from './article-types';
 
-const INDEX_KEY = 'index';
-const META_KEY = 'metadata';
+const STORAGE_PREFIX = 'kpi-art-';
+const INDEX_KEY = 'kpi-article-index';
 
-export async function getArticleWeekData(year: number, week: number): Promise<WeekArticleData | null> {
-  // Haal de centrale metadata (namen/merken) op uit IndexedDB
-  const meta = await dbGet('meta', META_KEY) || {};
-  
-  const key = `${year}-W${String(week).padStart(2, '0')}`;
-  const slimData = await dbGet('articles', key);
-  
-  if (!slimData) return null;
-  
-  // Voeg de namen weer toe aan de cijfers door te mappen op artikelNr
-  const articles: ArticleRow[] = slimData.articles.map((a: any) => {
-    const articleMeta = meta[a.artikelNr] || {};
-    return {
-      ...a,
-      omschrijving: articleMeta.omschrijving || `Artikel ${a.artikelNr}`,
-      merk: articleMeta.merk || '',
-      inhoud: articleMeta.inhoud || '',
-      isWeighed: articleMeta.isWeighed || false
-    };
-  });
+// In-memory cache
+let _cache: Record<string, WeekArticleData> = {};
+let _indexCache: string[] | null = null;
 
-  return { ...slimData, articles };
-}
-
-export async function saveArticleWeekData(data: WeekArticleData): Promise<void> {
-  const meta = await dbGet('meta', META_KEY) || {};
-  
-  // Update de centrale namenlijst met nieuwe artikelen (of updates)
-  let metaChanged = false;
-  data.articles.forEach(art => {
-    // Sla omschrijving op als deze nog niet bestaat of is veranderd
-    if (!meta[art.artikelNr] || (art.omschrijving && meta[art.artikelNr].omschrijving !== art.omschrijving)) {
-      meta[art.artikelNr] = {
-        omschrijving: art.omschrijving,
-        merk: art.merk,
-        inhoud: art.inhoud,
-        isWeighed: art.isWeighed
-      };
-      metaChanged = true;
-    }
-  });
-  if (metaChanged) await dbSet('meta', META_KEY, meta);
-
-  // Sla de week-data op ZONDER de tekst-velden om ruimte te besparen
-  const slimArticles = data.articles.map(art => ({
-    artikelNr: art.artikelNr,
-    prijs: art.prijs,
-    dagen: art.dagen,
-    totaalAantal: art.totaalAantal,
-    totaalOmzet: art.totaalOmzet
-  }));
-
-  const key = `${data.year}-W${String(data.week).padStart(2, '0')}`;
-  await dbSet('articles', key, {
-    year: data.year,
-    week: data.week,
-    dateRange: data.dateRange,
-    articles: slimArticles
-  });
-  
-  // Update index van beschikbare weken
-  const index = await dbGet('articles', INDEX_KEY) || [];
-  if (!index.includes(key)) {
-    index.push(key);
-    await dbSet('articles', INDEX_KEY, index);
+function getIndex(): string[] {
+  if (_indexCache) return _indexCache;
+  try {
+    const raw = localStorage.getItem(INDEX_KEY);
+    _indexCache = raw ? JSON.parse(raw) : [];
+    return _indexCache || [];
+  } catch {
+    return [];
   }
 }
 
-export async function getAvailableArticleWeeks(): Promise<{ year: number; week: number }[]> {
-  const index = await dbGet('articles', INDEX_KEY) || [];
-  return index.map((key: string) => {
-    const [year, weekStr] = key.split('-W');
-    return { year: parseInt(year), week: parseInt(weekStr) };
-  }).sort((a: any, b: any) => a.year !== b.year ? a.year - b.year : a.week - b.week);
+function saveIndex(index: string[]) {
+  _indexCache = index;
+  localStorage.setItem(INDEX_KEY, JSON.stringify(index));
+}
+
+function makeKey(year: number, week: number) {
+  return `${year}-W${String(week).padStart(2, '0')}`;
+}
+
+export function getArticleWeekData(year: number, week: number): WeekArticleData | null {
+  const key = makeKey(year, week);
+  if (_cache[key]) return _cache[key];
+  
+  try {
+    const raw = localStorage.getItem(STORAGE_PREFIX + key);
+    if (raw) {
+      const data = JSON.parse(raw);
+      _cache[key] = data;
+      return data;
+    }
+  } catch (e) {
+    console.error("Fout bij laden artikeldata", e);
+  }
+  return null;
+}
+
+export function saveArticleWeekData(data: WeekArticleData): void {
+  const key = makeKey(data.year, data.week);
+  const storageKey = STORAGE_PREFIX + key;
+  
+  // Update cache
+  _cache[key] = data;
+  
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(data));
+    
+    // Update index
+    const index = getIndex();
+    if (!index.includes(key)) {
+      index.push(key);
+      saveIndex(index);
+    }
+  } catch (e: any) {
+    if (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED') {
+      throw new Error('Browsergeheugen vol: Verwijder aub oude weken via het menu of wis je browserdata om nieuwe PDF\'s te kunnen opslaan.');
+    }
+    throw new Error('Kon data niet opslaan op schijf: ' + e.message);
+  }
+}
+
+export function deleteArticleWeekData(year: number, week: number): void {
+  const key = makeKey(year, week);
+  delete _cache[key];
+  localStorage.removeItem(STORAGE_PREFIX + key);
+  
+  const index = getIndex().filter(k => k !== key);
+  saveIndex(index);
+}
+
+export function getAvailableArticleWeeks(): { year: number; week: number }[] {
+  return getIndex()
+    .map(key => {
+      const [year, weekStr] = key.split('-W');
+      return { year: parseInt(year), week: parseInt(weekStr) };
+    })
+    .sort((a, b) => a.year !== b.year ? a.year - b.year : a.week - b.week);
+}
+
+/** 
+ * Migratie van oude 'all-in-one' opslag naar nieuwe aparte keys 
+ * Dit voorkomt dat gebruikers hun oude data verliezen.
+ */
+export function migrateLegacyStorage() {
+  const legacyRaw = localStorage.getItem('kpi-article-data');
+  if (!legacyRaw) return;
+
+  try {
+    const legacyData = JSON.parse(legacyRaw);
+    Object.entries(legacyData).forEach(([key, data]) => {
+      localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(data));
+    });
+    
+    const index = Object.keys(legacyData);
+    saveIndex(index);
+    
+    // Verwijder oude grote key
+    localStorage.removeItem('kpi-article-data');
+    console.log("Migratie artikelopslag voltooid");
+  } catch (e) {
+    console.error("Migratie mislukt", e);
+  }
+}
+
+// Voer migratie uit bij import
+if (typeof window !== 'undefined') {
+  migrateLegacyStorage();
 }

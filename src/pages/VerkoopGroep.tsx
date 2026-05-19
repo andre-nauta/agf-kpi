@@ -33,58 +33,53 @@ export default function VerkoopGroep() {
   const [tagFilter, setTagFilter] = useState('');
   const [metric, setMetric] = useState<'omzet' | 'stuks' | 'gewicht'>('omzet');
   const [isLoading, setIsLoading] = useState(true);
-  const [yearlyRaw, setYearlyRaw] = useState<any[]>([]);
   const metaFile = useArticleMetaFile();
 
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
 
-  useEffect(() => {
-    const loadData = async () => {
-      setIsLoading(true);
-      const data = [];
-      for (let w = 1; w <= weeksInYear; w++) {
-        const weekArtData = await getArticleWeekData(year, w);
-        if (!weekArtData) continue;
+  // Bouw één keer per jaar/tag de zware groepsdata op (alle metrics tegelijk),
+  // zodat metric-wisselen geen herberekening triggert.
+  const yearlyRaw = useMemo(() => {
+    const data = [];
+    for (let w = 1; w <= weeksInYear; w++) {
+      const weekArtData = getArticleWeekData(year, w);
+      if (!weekArtData) continue;
 
-        const groupBase: Record<string, { omzet: number, stuks: number, gewicht: number }> = {};
-        const groupTag: Record<string, { omzet: number, stuks: number, gewicht: number }> = {};
-        let weekTotalBase = { omzet: 0, stuks: 0, gewicht: 0 };
-        let weekTotalTag = { omzet: 0, stuks: 0, gewicht: 0 };
+      const groupBase: Record<string, { omzet: number, stuks: number, gewicht: number }> = {};
+      const groupTag: Record<string, { omzet: number, stuks: number, gewicht: number }> = {};
+      let weekTotalBase = { omzet: 0, stuks: 0, gewicht: 0 };
+      let weekTotalTag = { omzet: 0, stuks: 0, gewicht: 0 };
 
-        [...BESTELGROEPEN, 'Onbekend'].forEach(g => {
-          groupBase[g] = { omzet: 0, stuks: 0, gewicht: 0 };
-          groupTag[g] = { omzet: 0, stuks: 0, gewicht: 0 };
-        });
+      [...BESTELGROEPEN, 'Onbekend'].forEach(g => {
+        groupBase[g] = { omzet: 0, stuks: 0, gewicht: 0 };
+        groupTag[g] = { omzet: 0, stuks: 0, gewicht: 0 };
+      });
 
-        weekArtData.articles.forEach(art => {
-          const m = metaFile.meta[art.artikelNr];
-          const group = m?.bestelgroep || 'Onbekend';
-          const hasTag = tagFilter ? m?.tags?.includes(tagFilter) : true;
-          
-          const val = art.totaalAantal;
-          const rev = art.totaalOmzet;
+      weekArtData.articles.forEach(art => {
+        const m = metaFile.meta[art.artikelNr];
+        const group = m?.bestelgroep || 'Onbekend';
+        const hasTag = tagFilter ? m?.tags?.includes(tagFilter) : true;
+        
+        const val = art.totaalAantal;
+        const rev = art.totaalOmzet;
 
-          if (art.isWeighed) {
-            groupBase[group].gewicht += val;
-            weekTotalBase.gewicht += val;
-            if (hasTag) { groupTag[group].gewicht += val; weekTotalTag.gewicht += val; }
-          } else {
-            groupBase[group].stuks += val;
-            weekTotalBase.stuks += val;
-            if (hasTag) { groupTag[group].stuks += val; weekTotalTag.stuks += val; }
-          }
-          groupBase[group].omzet += rev;
-          weekTotalBase.omzet += rev;
-          if (hasTag) { groupTag[group].omzet += rev; weekTotalTag.omzet += rev; }
-        });
+        if (art.isWeighed) {
+          groupBase[group].gewicht += val;
+          weekTotalBase.gewicht += val;
+          if (hasTag) { groupTag[group].gewicht += val; weekTotalTag.gewicht += val; }
+        } else {
+          groupBase[group].stuks += val;
+          weekTotalBase.stuks += val;
+          if (hasTag) { groupTag[group].stuks += val; weekTotalTag.stuks += val; }
+        }
+        groupBase[group].omzet += rev;
+        weekTotalBase.omzet += rev;
+        if (hasTag) { groupTag[group].omzet += rev; weekTotalTag.omzet += rev; }
+      });
 
-        data.push({ week: w, groupBase, groupTag, totalBase: weekTotalBase, totalTag: weekTotalTag });
-      }
-      setYearlyRaw(data);
-      setIsLoading(false);
-    };
-
-    loadData();
+      data.push({ week: w, groupBase, groupTag, totalBase: weekTotalBase, totalTag: weekTotalTag });
+    }
+    return data;
   }, [year, tagFilter, metaFile, weeksInYear]);
 
   const yearlyData = useMemo(() => {
@@ -122,6 +117,12 @@ export default function VerkoopGroep() {
     return { groups, globalBase, globalTag };
   }, [yearlyData, metric]);
 
+  useEffect(() => {
+    setIsLoading(true);
+    const t = setTimeout(() => setIsLoading(false), 200);
+    return () => clearTimeout(t);
+  }, [year, tagFilter, metric]);
+
   const formatVal = (v: number) => {
     if (metric === 'omzet') return `€${v.toLocaleString('nl-NL', { maximumFractionDigits: 0 })}`;
     if (metric === 'gewicht') return `${v.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} kg`;
@@ -133,7 +134,6 @@ export default function VerkoopGroep() {
   };
 
   const pieData = useMemo(() => {
-    if (!yearTotals.groups) return [];
     return [...BESTELGROEPEN, 'Onbekend']
       .map(g => ({ name: g, value: tagFilter ? yearTotals.groups[g].tag : yearTotals.groups[g].base }))
       .filter(d => d.value > 0);
@@ -220,7 +220,7 @@ export default function VerkoopGroep() {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
           {[...BESTELGROEPEN, 'Onbekend'].map(g => {
             const data = yearTotals.groups[g];
-            if (!data || data.base === 0) return null;
+            if (data.base === 0) return null;
             const groupTagPct = (data.tag / data.base) * 100;
 
             return (

@@ -47,15 +47,15 @@ export default function DervingJaar() {
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   
   useEffect(() => {
-    const loadAll = async () => {
-      setIsLoading(true);
+    setIsLoading(true);
+    const timer = setTimeout(() => {
       const map = new Map<string, AggregatedDerving>();
 
       for (let w = 1; w <= weeksInYear; w++) {
-        const dervData = await getDervingWeek(year, w);
+        const dervData = getDervingWeek(year, w);
         if (!dervData) continue;
 
-        const enriched = await enrichDervingArticles(year, w, dervData.articles);
+        const enriched = enrichDervingArticles(year, w, dervData.articles);
 
         for (const art of enriched) {
           if (!map.has(art.artikelNr)) {
@@ -80,11 +80,12 @@ export default function DervingJaar() {
         }
       }
       
-      setArticleData(Array.from(map.values()));
+      const result = Array.from(map.values());
+      setArticleData(result);
       setIsLoading(false);
-    };
+    }, 100);
 
-    loadAll();
+    return () => clearTimeout(timer);
   }, [year, weeksInYear]);
 
   const processedData = useMemo(() => {

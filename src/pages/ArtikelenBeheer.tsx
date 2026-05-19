@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState, useEffect } from 'react';
 import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
@@ -32,7 +30,6 @@ import { useArticleMetaFile } from '@/lib/use-article-meta';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { matchesArticleFilter } from '@/lib/use-article-meta';
 import { cn } from '@/lib/utils';
-import { LoadingScreen } from '@/components/LoadingScreen';
 
 interface ArticleEntry {
   artikelNr: string;
@@ -41,13 +38,12 @@ interface ArticleEntry {
   source: 'verkoop' | 'derving' | 'beide';
 }
 
-async function gatherAllArticles(): Promise<ArticleEntry[]> {
+function gatherAllArticles(): ArticleEntry[] {
   const map = new Map<string, ArticleEntry>();
 
   // Verkoop: meest betrouwbare bron voor naam
-  const articleWeeks = await getAvailableArticleWeeks();
-  for (const w of articleWeeks) {
-    const data = await getArticleWeekData(w.year, w.week);
+  for (const w of getAvailableArticleWeeks()) {
+    const data = getArticleWeekData(w.year, w.week);
     if (!data) continue;
     for (const a of data.articles) {
       const cur = map.get(a.artikelNr);
@@ -66,8 +62,7 @@ async function gatherAllArticles(): Promise<ArticleEntry[]> {
   }
 
   // Derving: voeg art.nrs toe die nog niet bestaan
-  const dervingWeeks = getAvailableDervingWeeks(); // Momenteel nog synchroon in derving-storage
-  for (const w of dervingWeeks) {
+  for (const w of getAvailableDervingWeeks()) {
     const data = getDervingWeek(w.year, w.week);
     if (!data) continue;
     for (const a of data.articles) {
@@ -92,7 +87,6 @@ async function gatherAllArticles(): Promise<ArticleEntry[]> {
 export default function ArtikelenBeheer() {
   const metaFile = useArticleMetaFile();
   const [articles, setArticles] = useState<ArticleEntry[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [bgFilter, setBgFilter] = useState('');
   const [tagFilter, setTagFilter] = useState('');
@@ -102,13 +96,7 @@ export default function ArtikelenBeheer() {
   const [newTagInput, setNewTagInput] = useState('');
 
   useEffect(() => {
-    const load = async () => {
-      setIsLoading(true);
-      const all = await gatherAllArticles();
-      setArticles(all);
-      setIsLoading(false);
-    };
-    load();
+    setArticles(gatherAllArticles());
   }, []);
 
   const filtered = useMemo(() => {
@@ -168,8 +156,6 @@ export default function ArtikelenBeheer() {
 
   // Stats
   const zonderBg = articles.filter(a => !metaFile.meta[a.artikelNr]?.bestelgroep).length;
-
-  if (isLoading) return <LoadingScreen message="Artikelbestand wordt opgebouwd..." />;
 
   return (
     <div className="min-h-screen bg-background">

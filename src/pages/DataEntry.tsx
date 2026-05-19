@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
-import { DAYS, DAY_LABELS, WeekData, calcBesteding, weekTotals, getWeeksInYear, getISOWeek, getEmptyWeekData } from '@/lib/kpi-types';
+import { DAYS, DAY_LABELS, WeekData, calcBesteding, weekTotals, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
 import { getWeekData, saveWeekData } from '@/lib/kpi-storage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,39 +21,31 @@ const DataEntry = () => {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [week, setWeek] = useState(getISOWeek(now));
-  const [data, setData] = useState<WeekData | null>(null);
+  const [data, setData] = useState<WeekData>(getWeekData(year, week));
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const loadData = async () => {
-      setLoading(true);
-      const wd = await getWeekData(year, week);
-      setData(wd);
-      setLoading(false);
-    };
-    loadData();
+    setData(getWeekData(year, week));
   }, [year, week]);
 
   const updateDay = (day: typeof DAYS[number], field: 'omzet' | 'klanten', value: string) => {
-    if (!data) return;
     const num = value === '' ? 0 : parseFloat(value);
     if (isNaN(num)) return;
-    setData(prev => prev ? ({
+    setData(prev => ({
       ...prev,
       days: {
         ...prev.days,
         [day]: { ...prev.days[day], [field]: num },
       },
-    }) : null);
+    }));
   };
 
-  const handleSave = async () => {
-    if (!data) return;
-    await saveWeekData(data);
+  const handleSave = () => {
+    saveWeekData(data);
     toast.success(`Week ${week} van ${year} opgeslagen!`);
   };
 
-  const totals = data ? weekTotals(data) : { omzet: 0, klanten: 0, besteding: 0 };
+  const totals = weekTotals(data);
   const weeksInYear = getWeeksInYear(year);
 
   const prevWeek = () => {
@@ -76,7 +68,7 @@ const DataEntry = () => {
       setLoading(true);
       try {
         const parsed = await parseArticlePdf(file);
-        await saveArticleWeekData(parsed);
+        saveArticleWeekData(parsed);
         setYear(parsed.year);
         setWeek(parsed.week);
         toast.success(`Verkoop PDF: ${parsed.articles.length} artikelen geladen voor W${parsed.week}`);
@@ -98,13 +90,13 @@ const DataEntry = () => {
       setLoading(true);
       try {
         const parsed = await parseDervingPdf(file);
-        await saveDervingWeek(parsed);
+        saveDervingWeek(parsed);
         // Sync to manual KPI data
-        const wd = await getWeekData(parsed.year, parsed.week);
+        const wd = getWeekData(parsed.year, parsed.week);
         wd.dervingEuro = Math.round(parsed.totaalDervingEuro);
         const t = weekTotals(wd);
         if (t.omzet > 0) wd.dervingPercentage = (parsed.totaalDervingEuro / t.omzet) * 100;
-        await saveWeekData(wd);
+        saveWeekData(wd);
         setData(wd);
         setYear(parsed.year);
         setWeek(parsed.week);
@@ -116,8 +108,6 @@ const DataEntry = () => {
     };
     input.click();
   };
-
-  if (!data && loading) return <div className="p-8 text-center">Laden...</div>;
 
   return (
     <div className="min-h-screen bg-background">
@@ -162,93 +152,89 @@ const DataEntry = () => {
           </CardContent>
         </Card>
 
-        {data && (
-          <>
-            <Card className="shadow-none border">
-              <CardContent className="p-0">
-                <table className="w-full text-[11px]">
-                  <thead className="bg-muted/50 border-b">
-                    <tr>
-                      <th className="px-2 py-2 text-left w-10">Dag</th>
-                      <th className="px-1 py-2 text-center">Omzet (€)</th>
-                      <th className="px-1 py-2 text-center">Klanten</th>
-                      <th className="px-1 py-2 text-right pr-2">Best.</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {DAYS.map(day => (
-                      <tr key={day} className="border-b">
-                        <td className="px-2 py-1.5 font-bold text-muted-foreground">{DAY_LABELS[day]}</td>
-                        <td className="px-1 py-1">
-                          <Input
-                            type="number"
-                            value={data.days[day].omzet || ''}
-                            onChange={e => updateDay(day, 'omzet', e.target.value)}
-                            className="h-7 text-center font-mono text-[11px] p-0"
-                          />
-                        </td>
-                        <td className="px-1 py-1">
-                          <Input
-                            type="number"
-                            value={data.days[day].klanten || ''}
-                            onChange={e => updateDay(day, 'klanten', e.target.value)}
-                            className="h-7 text-center font-mono text-[11px] p-0"
-                          />
-                        </td>
-                        <td className="px-1 py-1 text-right pr-2 font-mono opacity-60">
-                          {calcBesteding(data.days[day].omzet, data.days[day].klanten).toFixed(2)}
-                        </td>
-                      </tr>
-                    ))}
-                    <tr className="bg-muted/30 font-bold">
-                      <td className="px-2 py-2">Tot.</td>
-                      <td className="px-1 py-1">
-                        <Input
-                          type="number"
-                          value={data.weekOmzet || ''}
-                          onChange={e => setData(prev => prev ? ({ ...prev, weekOmzet: parseFloat(e.target.value) || 0 }) : null)}
-                          placeholder={Object.values(data.days).reduce((s, d) => s + d.omzet, 0).toString()}
-                          className="h-7 text-center font-mono text-[11px] font-bold border-primary/30"
-                        />
-                      </td>
-                      <td className="px-1 py-2 text-center font-mono">{totals.klanten}</td>
-                      <td className="px-1 py-2 text-right pr-2 font-mono">€{totals.besteding.toFixed(2)}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </CardContent>
-            </Card>
+        <Card className="shadow-none border">
+          <CardContent className="p-0">
+            <table className="w-full text-[11px]">
+              <thead className="bg-muted/50 border-b">
+                <tr>
+                  <th className="px-2 py-2 text-left w-10">Dag</th>
+                  <th className="px-1 py-2 text-center">Omzet (€)</th>
+                  <th className="px-1 py-2 text-center">Klanten</th>
+                  <th className="px-1 py-2 text-right pr-2">Best.</th>
+                </tr>
+              </thead>
+              <tbody>
+                {DAYS.map(day => (
+                  <tr key={day} className="border-b">
+                    <td className="px-2 py-1.5 font-bold text-muted-foreground">{DAY_LABELS[day]}</td>
+                    <td className="px-1 py-1">
+                      <Input
+                        type="number"
+                        value={data.days[day].omzet || ''}
+                        onChange={e => updateDay(day, 'omzet', e.target.value)}
+                        className="h-7 text-center font-mono text-[11px] p-0"
+                      />
+                    </td>
+                    <td className="px-1 py-1">
+                      <Input
+                        type="number"
+                        value={data.days[day].klanten || ''}
+                        onChange={e => updateDay(day, 'klanten', e.target.value)}
+                        className="h-7 text-center font-mono text-[11px] p-0"
+                      />
+                    </td>
+                    <td className="px-1 py-1 text-right pr-2 font-mono opacity-60">
+                      {calcBesteding(data.days[day].omzet, data.days[day].klanten).toFixed(2)}
+                    </td>
+                  </tr>
+                ))}
+                <tr className="bg-muted/30 font-bold">
+                  <td className="px-2 py-2">Tot.</td>
+                  <td className="px-1 py-1">
+                    <Input
+                      type="number"
+                      value={data.weekOmzet || ''}
+                      onChange={e => setData(prev => ({ ...prev, weekOmzet: parseFloat(e.target.value) || 0 }))}
+                      placeholder={Object.values(data.days).reduce((s, d) => s + d.omzet, 0).toString()}
+                      className="h-7 text-center font-mono text-[11px] font-bold border-primary/30"
+                    />
+                  </td>
+                  <td className="px-1 py-2 text-center font-mono">{totals.klanten}</td>
+                  <td className="px-1 py-2 text-right pr-2 font-mono">€{totals.besteding.toFixed(2)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
 
-            <Card className="shadow-none border">
-              <CardHeader className="py-2 px-3 bg-muted/20 border-b">
-                <CardTitle className="text-[10px] uppercase tracking-wider flex items-center gap-1.5">
-                  <AlertTriangle className="h-3 w-3 text-destructive" /> Derving (handmatig/sync)
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-3 grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Derving (€)</label>
-                  <Input
-                    type="number"
-                    value={data.dervingEuro || ''}
-                    onChange={e => setData(prev => prev ? ({ ...prev, dervingEuro: parseInt(e.target.value, 10) || 0 }) : null)}
-                    className="h-8 text-center font-mono text-xs"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Derving (%)</label>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    value={data.dervingPercentage || ''}
-                    onChange={e => setData(prev => prev ? ({ ...prev, dervingPercentage: parseFloat(e.target.value) || 0 }) : null)}
-                    className="h-8 text-center font-mono text-xs"
-                  />
-                </div>
-              </CardContent>
-            </Card>
-          </>
-        )}
+        <Card className="shadow-none border">
+          <CardHeader className="py-2 px-3 bg-muted/20 border-b">
+            <CardTitle className="text-[10px] uppercase tracking-wider flex items-center gap-1.5">
+              <AlertTriangle className="h-3 w-3 text-destructive" /> Derving (handmatig/sync)
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-3 grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Derving (€)</label>
+              <Input
+                type="number"
+                value={data.dervingEuro || ''}
+                onChange={e => setData(prev => ({ ...prev, dervingEuro: parseInt(e.target.value, 10) || 0 }))}
+                className="h-8 text-center font-mono text-xs"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[9px] font-bold uppercase text-muted-foreground ml-1">Derving (%)</label>
+              <Input
+                type="number"
+                step="0.01"
+                value={data.dervingPercentage || ''}
+                onChange={e => setData(prev => ({ ...prev, dervingPercentage: parseFloat(e.target.value) || 0 }))}
+                className="h-8 text-center font-mono text-xs"
+              />
+            </div>
+          </CardContent>
+        </Card>
       </main>
     </div>
   );

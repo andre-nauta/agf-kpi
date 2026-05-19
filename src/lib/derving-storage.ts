@@ -1,5 +1,3 @@
-"use client";
-
 import { WeekDervingData, DervingArticleRow, DervDay } from './derving-types';
 import { getArticleWeekData, getAvailableArticleWeeks } from './article-storage';
 
@@ -8,20 +6,20 @@ export interface EnrichedDervingArticle extends DervingArticleRow {
   omschrijving: string;
   inhoud: string;
   prijs: number;
-  omzetEuro: number;
+  omzetEuro: number; // Toegevoegd voor financiële derving berekening
 }
 
 /**
  * Verrijkt de afgeslankte dervingsregels met merk/omschrijving/inhoud/prijs/omzet
  * uit de verkoop-PDF door te joinen op artikelNr.
  */
-export async function enrichDervingArticles(
+export function enrichDervingArticles(
   year: number,
   week: number,
   articles: DervingArticleRow[]
-): Promise<EnrichedDervingArticle[]> {
+): EnrichedDervingArticle[] {
   // Primaire bron: dezelfde week
-  const artData = await getArticleWeekData(year, week);
+  const artData = getArticleWeekData(year, week);
   const artMap = new Map<string, any>(
     artData ? artData.articles.map(a => [a.artikelNr, a]) : []
   );
@@ -29,19 +27,17 @@ export async function enrichDervingArticles(
   // Fallback: zoek artikelinfo in andere weken (dichtstbijzijnde eerst)
   const missing = articles.filter(d => !artMap.has(d.artikelNr)).map(d => d.artikelNr);
   if (missing.length > 0) {
-    const allWeeks = await getAvailableArticleWeeks();
-    const sortedWeeks = allWeeks
+    const allWeeks = getAvailableArticleWeeks()
       .filter(w => !(w.year === year && w.week === week))
       .sort((a, b) => {
         const da = Math.abs((a.year - year) * 53 + (a.week - week));
         const db = Math.abs((b.year - year) * 53 + (b.week - week));
         return da - db;
       });
-      
     const stillMissing = new Set(missing);
-    for (const w of sortedWeeks) {
+    for (const w of allWeeks) {
       if (stillMissing.size === 0) break;
-      const wd = await getArticleWeekData(w.year, w.week);
+      const wd = getArticleWeekData(w.year, w.week);
       if (!wd) continue;
       for (const a of wd.articles) {
         if (stillMissing.has(a.artikelNr)) {
@@ -60,6 +56,7 @@ export async function enrichDervingArticles(
       omschrijving: m?.omschrijving || `Artikel ${d.artikelNr}`,
       inhoud: m?.inhoud || '',
       prijs: m?.prijs || 0,
+      // Alleen de omzet van de HUIDIGE week gebruiken als de match uit de juiste week komt
       omzetEuro: (m && artData?.articles.some(a => a.artikelNr === d.artikelNr)) ? m.totaalOmzet : 0,
     };
   });
