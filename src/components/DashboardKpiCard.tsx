@@ -111,7 +111,7 @@ const DashboardKpiCard = ({
           </span>
         </div>
 
-        {/* Sparkline with dots */}
+        {/* Sparkline with dots and straight lines */}
         <div className="h-12 -mx-3 mb-2 mt-auto relative">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={sparkData}>
@@ -124,17 +124,21 @@ const DashboardKpiCard = ({
               <YAxis 
                 hide 
                 domain={([dataMin, dataMax]) => {
+                  // Voorkom NaN fouten als data leeg is of ongeldig
+                  const minVal = isFinite(dataMin) ? dataMin : 0;
+                  const maxVal = isFinite(dataMax) ? dataMax : 10;
+                  
                   if (targetValue !== undefined) {
-                    // Zorg dat de normlijn altijd in beeld is, maar zoom in op de data
-                    const min = Math.min(dataMin, targetValue);
-                    const max = Math.max(dataMax, targetValue);
-                    const padding = (max - min) * 0.2 || 0.1;
-                    return [min - padding, max + padding];
+                    const finalMin = Math.min(minVal, targetValue);
+                    const finalMax = Math.max(maxVal, targetValue);
+                    const padding = (finalMax - finalMin) * 0.2 || 0.1;
+                    return [finalMin - padding, finalMax + padding];
                   }
-                  return ['dataMin - 0.1', 'dataMax + 0.1'];
+                  const padding = (maxVal - minVal) * 0.1 || 0.1;
+                  return [minVal - padding, maxVal + padding];
                 }} 
               />
-              {targetValue && (
+              {targetValue !== undefined && (
                 <ReferenceLine 
                   y={targetValue} 
                   stroke="#ef4444" 
@@ -144,14 +148,14 @@ const DashboardKpiCard = ({
                 />
               )}
               <Area 
-                type="monotone" 
+                type="linear" 
                 dataKey="value" 
                 stroke={strokeColor} 
                 strokeWidth={1.5} 
                 fillOpacity={1} 
                 fill={`url(#${gradientId})`} 
                 isAnimationActive={false}
-                dot={{ r: 1.5, fill: strokeColor, strokeWidth: 0 }}
+                dot={{ r: 2, fill: strokeColor, strokeWidth: 0 }}
               />
             </AreaChart>
           </ResponsiveContainer>
@@ -174,7 +178,7 @@ const DashboardKpiCard = ({
           <div className="flex justify-between items-center text-[9px]">
             <span className="text-muted-foreground">Gem. dit jaar</span>
             <div className="flex items-center gap-1.5">
-              {targetValue && (
+              {targetValue !== undefined && (
                 <span className={cn("text-[7px] font-extrabold px-1 rounded-sm border", targetBadgeClass)}>
                   NORM: {targetValue.toFixed(1)}%
                 </span>
