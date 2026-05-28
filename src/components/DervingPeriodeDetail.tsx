@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { X, TrendingUp, Euro, Percent, AlertTriangle } from 'lucide-react';
+import { X, TrendingUp, TrendingDown, Euro, Percent, AlertTriangle, Package, ShoppingCart } from 'lucide-react';
 import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 interface DervingPeriodeDetailProps {
@@ -13,7 +13,7 @@ interface DervingPeriodeDetailProps {
     inhoud: string;
     isWeighed: boolean;
     periods: { omzet: number; derving: number; pct: number }[];
-    weeklyData: { omzet: number; derving: number }[];
+    weeklyData: { omzet: number; derving: number; salesQty: number }[];
   };
   weeks: { year: number; week: number; label: string }[];
   onClose: () => void;
@@ -21,6 +21,9 @@ interface DervingPeriodeDetailProps {
 
 export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriodeDetailProps) {
   
+  // Suffix for volume units (stuks of kilogram)
+  const unitSuffix = article.isWeighed ? 'kg' : 'st';
+
   // Format weekly data for the Recharts chart
   const chartData = useMemo(() => {
     return article.weeklyData.map((d, idx) => {
@@ -30,6 +33,7 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
         weekLabel: w ? `W${w.week}` : `Wk ${idx + 1}`,
         omzet: parseFloat(d.omzet.toFixed(2)),
         derving: parseFloat(d.derving.toFixed(2)),
+        salesQty: parseFloat(d.salesQty.toFixed(1)),
         pct: parseFloat(pct.toFixed(1))
       };
     });
@@ -39,9 +43,51 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
   const totals = useMemo(() => {
     const totalOmzet = article.weeklyData.reduce((sum, d) => sum + d.omzet, 0);
     const totalDerving = article.weeklyData.reduce((sum, d) => sum + d.derving, 0);
+    const totalQty = article.weeklyData.reduce((sum, d) => sum + d.salesQty, 0);
     const avgPct = totalOmzet > 0 ? (totalDerving / totalOmzet) * 100 : 0;
-    return { totalOmzet, totalDerving, avgPct };
+    return { totalOmzet, totalDerving, totalQty, avgPct };
   }, [article]);
+
+  // Trend detection algorithms (3 consecutive weeks)
+  const consecutiveDervingRise = useMemo(() => {
+    const data = article.weeklyData;
+    if (data.length < 3) return false;
+    const len = data.length;
+    return data[len - 1].derving > data[len - 2].derving && data[len - 2].derving > data[len - 3].derving;
+  }, [article.weeklyData]);
+
+  const consecutiveSalesDrop = useMemo(() => {
+    const data = article.weeklyData;
+    if (data.length < 3) return false;
+    const len = data.length;
+    return data[len - 1].salesQty < data[len - 2].salesQty && data[len - 2].salesQty < data[len - 3].salesQty;
+  }, [article.weeklyData]);
+
+  // Conclude order advice recommendation
+  const adviceRecommendation = useMemo(() => {
+    if (consecutiveDervingRise && consecutiveSalesDrop) {
+      return {
+        type: 'critical',
+        text: 'Bestelhoeveelheid direct verlagen. De afzet daalt terwijl de derving toeneemt.'
+      };
+    }
+    if (consecutiveDervingRise) {
+      return {
+        type: 'warning',
+        text: 'Kritieke dervingsstijging. Controleer houdbaarheidsdata of verhoog kortingsafschrijvingen.'
+      };
+    }
+    if (consecutiveSalesDrop) {
+      return {
+        type: 'info',
+        text: 'Structureel volume-verlies. Overweeg promoties of controleer presentatie in de schappen.'
+      };
+    }
+    return {
+      type: 'good',
+      text: 'Gezonde trend. De verkoop en derving verhouden zich stabiel over de gevolgde periode.'
+    };
+  }, [consecutiveDervingRise, consecutiveSalesDrop]);
 
   return (
     <Card className="border-primary/40 shadow-md mb-4 animate-in fade-in slide-in-from-top-3 duration-300">
@@ -52,7 +98,7 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
             <span className="text-[10px] font-normal text-muted-foreground">({article.artikelNr} · {article.inhoud})</span>
           </CardTitle>
           <CardDescription className="text-[10px]">
-            Wekelijkse analyse van omzet versus derving over alle geselecteerde periodes
+            Wekelijkse analyse van omzet, fysieke afzet en derving over alle geselecteerde periodes
           </CardDescription>
         </div>
         <Button variant="ghost" size="icon" onClick={onClose} className="h-7 w-7 text-muted-foreground hover:text-foreground">
@@ -63,44 +109,76 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
         
         {/* Left pane: Financial KPI Summaries */}
         <div className="space-y-3 flex flex-col justify-between">
-          <div className="grid grid-cols-3 gap-2">
-            <Card className="p-2.5 bg-muted/20 border-none shadow-none">
-              <span className="text-[9px] uppercase font-bold text-muted-foreground flex items-center gap-1">
+          <div className="grid grid-cols-4 gap-1.5">
+            <Card className="p-2 bg-muted/20 border-none shadow-none">
+              <span className="text-[8px] uppercase font-bold text-muted-foreground flex items-center gap-0.5">
                 <Euro className="h-3 w-3" /> Omzet
               </span>
-              <p className="text-sm font-extrabold mt-1">€{totals.totalOmzet.toFixed(0)}</p>
+              <p className="text-xs font-extrabold mt-1">€{totals.totalOmzet.toFixed(0)}</p>
             </Card>
-            <Card className="p-2.5 bg-destructive/5 border-none shadow-none">
-              <span className="text-[9px] uppercase font-bold text-destructive flex items-center gap-1">
+            <Card className="p-2 bg-muted/20 border-none shadow-none">
+              <span className="text-[8px] uppercase font-bold text-muted-foreground flex items-center gap-0.5">
+                <Package className="h-3 w-3" /> Afzet
+              </span>
+              <p className="text-xs font-extrabold mt-1">{totals.totalQty.toFixed(0)} {unitSuffix}</p>
+            </Card>
+            <Card className="p-2 bg-destructive/5 border-none shadow-none">
+              <span className="text-[8px] uppercase font-bold text-destructive flex items-center gap-0.5">
                 <AlertTriangle className="h-3 w-3" /> Derving
               </span>
-              <p className="text-sm font-extrabold text-destructive mt-1">€{totals.totalDerving.toFixed(0)}</p>
+              <p className="text-xs font-extrabold text-destructive mt-1">€{totals.totalDerving.toFixed(0)}</p>
             </Card>
-            <Card className="p-2.5 bg-primary/5 border-none shadow-none">
-              <span className="text-[9px] uppercase font-bold text-primary flex items-center gap-1">
+            <Card className="p-2 bg-primary/5 border-none shadow-none">
+              <span className="text-[8px] uppercase font-bold text-primary flex items-center gap-0.5">
                 <Percent className="h-3 w-3" /> Derv %
               </span>
-              <p className="text-sm font-extrabold text-primary mt-1">{totals.avgPct.toFixed(1)}%</p>
+              <p className="text-xs font-extrabold text-primary mt-1">{totals.avgPct.toFixed(1)}%</p>
             </Card>
           </div>
 
+          {/* Active warnings and order advice */}
+          <div className="space-y-1.5">
+            {consecutiveDervingRise && (
+              <Badge variant="destructive" className="w-full justify-start text-[9px] py-1 gap-1">
+                <AlertTriangle className="h-3 w-3" /> AL 3 WEKEN STIJGENDE DERVING
+              </Badge>
+            )}
+            {consecutiveSalesDrop && (
+              <Badge className="w-full justify-start text-[9px] py-1 gap-1 bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-950/60 dark:text-orange-300 hover:bg-orange-100">
+                <TrendingDown className="h-3 w-3" /> AL 3 WEKEN DALENDE VERKOOP VOLUME
+              </Badge>
+            )}
+            <div className={cn(
+              "p-2 rounded border text-[10px] font-semibold leading-relaxed",
+              adviceRecommendation.type === 'critical' && "bg-red-50 border-red-200 text-red-900",
+              adviceRecommendation.type === 'warning' && "bg-orange-50 border-orange-200 text-orange-900",
+              adviceRecommendation.type === 'info' && "bg-blue-50 border-blue-200 text-blue-900",
+              adviceRecommendation.type === 'good' && "bg-emerald-50 border-emerald-200 text-emerald-900"
+            )}>
+              <span className="uppercase text-[8px] block font-bold tracking-wider mb-0.5">Besteladvies / Actie-aanbeveling:</span>
+              {adviceRecommendation.text}
+            </div>
+          </div>
+
           {/* Exact values table */}
-          <div className="border rounded-md overflow-hidden max-h-[150px] overflow-y-auto">
+          <div className="border rounded-md overflow-hidden max-h-[120px] overflow-y-auto">
             <table className="w-full text-[10px]">
               <thead className="bg-muted/50 sticky top-0">
                 <tr className="border-b">
-                  <th className="px-2 py-1.5 text-left font-bold">Week</th>
-                  <th className="px-2 py-1.5 text-right font-bold">Omzet</th>
-                  <th className="px-2 py-1.5 text-right font-bold">Derving</th>
-                  <th className="px-2 py-1.5 text-right font-bold">Derv %</th>
+                  <th className="px-2 py-1 text-left font-bold">Week</th>
+                  <th className="px-2 py-1 text-right font-bold">Omzet</th>
+                  <th className="px-2 py-1 text-right font-bold">Afzet</th>
+                  <th className="px-2 py-1 text-right font-bold">Derving</th>
+                  <th className="px-2 py-1 text-right font-bold">Derv %</th>
                 </tr>
               </thead>
               <tbody>
                 {chartData.map((d, idx) => (
                   <tr key={idx} className="border-b hover:bg-muted/20">
                     <td className="px-2 py-1 font-bold">{d.weekLabel}</td>
-                    <td className="px-2 py-1 text-right font-mono">€{d.omzet.toFixed(2)}</td>
-                    <td className="px-2 py-1 text-right font-mono text-destructive">€{d.derving.toFixed(2)}</td>
+                    <td className="px-2 py-1 text-right font-mono">€{d.omzet.toFixed(0)}</td>
+                    <td className="px-2 py-1 text-right font-mono text-muted-foreground">{d.salesQty} {unitSuffix}</td>
+                    <td className="px-2 py-1 text-right font-mono text-destructive">€{d.derving.toFixed(1)}</td>
                     <td className="px-2 py-1 text-right font-mono font-bold">
                       {d.pct > 0 ? `${d.pct.toFixed(1)}%` : '-'}
                     </td>
@@ -114,9 +192,10 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
         {/* Right pane: Composed Chart */}
         <div className="lg:col-span-2 space-y-2">
           <div className="flex items-center justify-between text-[10px] font-bold text-muted-foreground px-1">
-            <span className="flex items-center gap-1"><TrendingUp className="h-3.5 w-3.5" /> Trend grafiek</span>
+            <span className="flex items-center gap-1"><TrendingUp className="h-3.5 w-3.5" /> Wekelijkse Trend</span>
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1"><span className="w-3 h-1.5 bg-[#3b82f6] rounded-sm" /> Omzet (€)</div>
+              <div className="flex items-center gap-1"><span className="w-3 h-1.5 bg-[#eab308] rounded-sm" /> Afzet ({unitSuffix})</div>
               <div className="flex items-center gap-1"><span className="w-3 h-0.5 bg-[#ef4444]" /> Derving (€)</div>
             </div>
           </div>
@@ -131,12 +210,14 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
                   contentStyle={{ fontSize: '11px', borderRadius: '8px' }}
                   formatter={(v: number, name: string) => {
                     if (name === 'pct') return [`${v.toFixed(1)}%`, 'Derving %'];
-                    return [`€${v.toFixed(2)}`, name === 'derving' ? 'Derving' : 'Omzet'];
+                    if (name === 'salesQty') return [`${v} ${unitSuffix}`, 'Afzet volume'];
+                    return [`€${v.toFixed(0)}`, name === 'derving' ? 'Derving' : 'Omzet'];
                   }}
                 />
-                <Bar yAxisId="left" dataKey="omzet" fill="#3b82f6" opacity={0.6} radius={[2, 2, 0, 0]} name="omzet" />
+                <Bar yAxisId="left" dataKey="omzet" fill="#3b82f6" opacity={0.5} radius={[2, 2, 0, 0]} name="omzet" />
+                <Bar yAxisId="left" dataKey="salesQty" fill="#eab308" opacity={0.5} radius={[2, 2, 0, 0]} name="salesQty" />
                 <Line yAxisId="left" type="monotone" dataKey="derving" stroke="#ef4444" strokeWidth={2} dot={{ r: 3, fill: '#ef4444' }} name="derving" isAnimationActive={false} />
-                <Line yAxisId="right" type="monotone" dataKey="pct" stroke="#eab308" strokeWidth={1.5} strokeDasharray="3 3" dot={false} name="pct" isAnimationActive={false} />
+                <Line yAxisId="right" type="monotone" dataKey="pct" stroke="#f97316" strokeWidth={1.5} strokeDasharray="3 3" dot={false} name="pct" isAnimationActive={false} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>

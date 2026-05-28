@@ -15,7 +15,7 @@ import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles } from 
 import { getMeta, setTags, addTag } from '@/lib/article-meta-storage';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { 
-  SlidersHorizontal, Star, Search, ArrowUpDown, ArrowUp, ArrowDown, HelpCircle, AlertTriangle, Euro, Percent, Package
+  SlidersHorizontal, Star, Search, ArrowUpDown, ArrowUp, ArrowDown, HelpCircle, AlertTriangle, Euro, Percent, Package, TrendingUp, TrendingDown
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
@@ -120,7 +120,7 @@ export default function DervingPeriode() {
       inhoud: string;
       isWeighed: boolean;
       periods: { omzet: number; derving: number; pct: number }[];
-      weeklyData: { omzet: number; derving: number }[];
+      weeklyData: { omzet: number; derving: number; salesQty: number }[];
     }>();
 
     periods.forEach((period, pIdx) => {
@@ -138,13 +138,14 @@ export default function DervingPeriode() {
                 inhoud: art.inhoud,
                 isWeighed: art.isWeighed,
                 periods: Array.from({ length: numPeriods }, () => ({ omzet: 0, derving: 0, pct: 0 })),
-                weeklyData: Array.from({ length: allRangeWeeks.length }, () => ({ omzet: 0, derving: 0 }))
+                weeklyData: Array.from({ length: allRangeWeeks.length }, () => ({ omzet: 0, derving: 0, salesQty: 0 }))
               });
             }
             const entry = map.get(art.artikelNr)!;
             entry.periods[pIdx].omzet += art.totaalOmzet;
             if (wIdx !== undefined) {
               entry.weeklyData[wIdx].omzet += art.totaalOmzet;
+              entry.weeklyData[wIdx].salesQty += art.totaalAantal;
             }
             if (art.isWeighed) {
               entry.isWeighed = true;
@@ -168,7 +169,7 @@ export default function DervingPeriode() {
                 inhoud: art.inhoud,
                 isWeighed: false,
                 periods: Array.from({ length: numPeriods }, () => ({ omzet: 0, derving: 0, pct: 0 })),
-                weeklyData: Array.from({ length: allRangeWeeks.length }, () => ({ omzet: 0, derving: 0 }))
+                weeklyData: Array.from({ length: allRangeWeeks.length }, () => ({ omzet: 0, derving: 0, salesQty: 0 }))
               });
             }
             const entry = map.get(art.artikelNr)!;
@@ -517,6 +518,13 @@ export default function DervingPeriode() {
                   {processedArticles.map(art => {
                     const isTopper = metaFile.meta[art.artikelNr]?.tags?.includes('Derving topper') || false;
                     const bestelgroep = metaFile.meta[art.artikelNr]?.bestelgroep;
+                    
+                    // Quick pre-check for inline table indicators
+                    const wData = art.weeklyData;
+                    const len = wData.length;
+                    const inlineDervingRise = len >= 3 && wData[len-1].derving > wData[len-2].derving && wData[len-2].derving > wData[len-3].derving;
+                    const inlineSalesDrop = len >= 3 && wData[len-1].salesQty < wData[len-2].salesQty && wData[len-2].salesQty < wData[len-3].salesQty;
+
                     return (
                       <tr 
                         key={art.artikelNr} 
@@ -545,7 +553,11 @@ export default function DervingPeriode() {
                         {/* Sticky Description column */}
                         <td className="sticky left-[75px] bg-card z-30 border-r px-2 py-1.5 font-medium min-w-[150px] max-w-[200px] truncate leading-tight">
                           <div className="flex flex-col">
-                            <span className="truncate font-semibold text-foreground">{art.omschrijving}</span>
+                            <span className="truncate font-semibold text-foreground flex items-center gap-1">
+                              {art.omschrijving}
+                              {inlineDervingRise && <AlertTriangle className="h-3 w-3 text-red-500 shrink-0" title="Al 3 weken stijgende derving!" />}
+                              {inlineSalesDrop && <TrendingDown className="h-3 w-3 text-orange-500 shrink-0" title="Al 3 weken dalende verkoop!" />}
+                            </span>
                             <span className="text-[9px] text-muted-foreground truncate font-normal">
                               {bestelgroep && <span className="text-primary font-medium mr-1">{bestelgroep}</span>}
                               {art.inhoud}
