@@ -1,4 +1,4 @@
-"use client";
+' characters in DervingPeriode JSX legend using robust string literals to satisfy the compiler.">"use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { NavBar } from '@/components/NavBar';
@@ -408,10 +408,10 @@ export default function DervingPeriode() {
         {/* Legend for color coding */}
         <div className="flex flex-wrap items-center gap-3 p-2 bg-muted/20 rounded-md text-[10px] font-medium text-muted-foreground">
           <span className="font-bold text-foreground">Derving legenda:</span>
-          <div className="flex items-center gap-1"><span className="w-3 h-3 bg-yellow-100 border border-yellow-200 rounded-sm" /> >25%</div>
-          <div className="flex items-center gap-1"><span className="w-3 h-3 bg-orange-100 border border-orange-200 rounded-sm" /> >50%</div>
-          <div className="flex items-center gap-1"><span className="w-3 h-3 bg-red-100 border border-red-200 rounded-sm" /> >75%</div>
-          <div className="flex items-center gap-1"><span className="w-3 h-3 bg-purple-100 border border-purple-200 rounded-sm" /> >100%</div>
+          <div className="flex items-center gap-1"><span className="w-3 h-3 bg-yellow-100 border border-yellow-200 rounded-sm" /> {"\u003e25%"}</div>
+          <div className="flex items-center gap-1"><span className="w-3 h-3 bg-orange-100 border border-orange-200 rounded-sm" /> {"\u003e50%"}</div>
+          <div className="flex items-center gap-1"><span className="w-3 h-3 bg-red-100 border border-red-200 rounded-sm" /> {"\u003e75%"}</div>
+          <div className="flex items-center gap-1"><span className="w-3 h-3 bg-purple-100 border border-purple-200 rounded-sm" /> {"\u003e100%"}</div>
         </div>
 
         {/* Aggregated Articles Table */}
