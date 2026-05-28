@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
+import { CompositeSparkline } from '@/components/CompositeSparkline';
 
 type SortField = 'artikelNr' | 'omschrijving' | 'merk' | `p${number}_omzet` | `p${number}_derving` | `p${number}_pct`;
 type SortDir = 'asc' | 'desc';
@@ -92,9 +93,24 @@ export default function DervingPeriode() {
     return list;
   }, [availableWeeks, weeksPerPeriod, numPeriods]);
 
+  // Flattened chronological list of all weeks in the selected range (oldest to newest)
+  const allRangeWeeks = useMemo(() => {
+    const list: { year: number; week: number }[] = [];
+    const chronPeriods = [...periods].reverse(); // Reverse so P_N (oldest) comes first
+    chronPeriods.forEach(p => {
+      p.weeks.forEach(w => {
+        list.push(w);
+      });
+    });
+    return list;
+  }, [periods]);
+
   // Aggregate sales and waste data over the periods
   const processedArticles = useMemo(() => {
     if (periods.length === 0) return [];
+
+    const weekKey = (w: { year: number, week: number }) => `${w.year}-W${String(w.week).padStart(2, '0')}`;
+    const weekIndices = new Map(allRangeWeeks.map((w, idx) => [weekKey(w), idx]));
 
     const map = new Map<string, {
       artikelNr: string;
@@ -102,12 +118,14 @@ export default function DervingPeriode() {
       inhoud: string;
       isWeighed: boolean;
       periods: { omzet: number; derving: number; pct: number }[];
+      weeklyData: { omzet: number; derving: number }[];
     }>();
 
     periods.forEach((period, pIdx) => {
       period.weeks.forEach(w => {
         const salesData = getArticleWeekData(w.year, w.week);
         const dervData = getDervingWeek(w.year, w.week);
+        const wIdx = weekIndices.get(weekKey(w));
 
         if (salesData) {
           salesData.articles.forEach(art => {
@@ -117,11 +135,15 @@ export default function DervingPeriode() {
                 omschrijving: art.omschrijving,
                 inhoud: art.inhoud,
                 isWeighed: art.isWeighed,
-                periods: Array.from({ length: numPeriods }, () => ({ omzet: 0, derving: 0, pct: 0 }))
+                periods: Array.from({ length: numPeriods }, () => ({ omzet: 0, derving: 0, pct: 0 })),
+                weeklyData: Array.from({ length: allRangeWeeks.length }, () => ({ omzet: 0, derving: 0 }))
               });
             }
             const entry = map.get(art.artikelNr)!;
             entry.periods[pIdx].omzet += art.totaalOmzet;
+            if (wIdx !== undefined) {
+              entry.weeklyData[wIdx].omzet += art.totaalOmzet;
+            }
             if (art.isWeighed) {
               entry.isWeighed = true;
             }
@@ -143,11 +165,15 @@ export default function DervingPeriode() {
                 omschrijving: art.omschrijving,
                 inhoud: art.inhoud,
                 isWeighed: false,
-                periods: Array.from({ length: numPeriods }, () => ({ omzet: 0, derving: 0, pct: 0 }))
+                periods: Array.from({ length: numPeriods }, () => ({ omzet: 0, derving: 0, pct: 0 })),
+                weeklyData: Array.from({ length: allRangeWeeks.length }, () => ({ omzet: 0, derving: 0 }))
               });
             }
             const entry = map.get(art.artikelNr)!;
             entry.periods[pIdx].derving += art.totaalDervingExclBtw;
+            if (wIdx !== undefined) {
+              entry.weeklyData[wIdx].derving += art.totaalDervingExclBtw;
+            }
             if (!entry.omschrijving && art.omschrijving) {
               entry.omschrijving = art.omschrijving;
             }
@@ -234,7 +260,7 @@ export default function DervingPeriode() {
     });
 
     return list;
-  }, [periods, numPeriods, searchTerm, bgFilter, tagFilter, topperOnly, sortField, sortDir, metaFile]);
+  }, [periods, numPeriods, searchTerm, bgFilter, tagFilter, topperOnly, sortField, sortDir, metaFile, allRangeWeeks]);
 
   // Handle setting/unsetting "Derving topper" tag
   const toggleTopper = (artikelNr: string) => {
@@ -428,6 +454,9 @@ export default function DervingPeriode() {
                     <th className="sticky left-[75px] top-0 z-50 bg-card border-b border-r px-2 py-2 text-left font-bold min-w-[150px]">
                       Omschrijving
                     </th>
+                    <th className="sticky top-0 z-40 bg-card border-b border-r px-2 py-2 text-center font-bold w-[110px]">
+                      Trend
+                    </th>
                     {periods.map(p => (
                       <th 
                         key={p.index} 
@@ -442,6 +471,7 @@ export default function DervingPeriode() {
                   <tr className="bg-card text-[10px] text-muted-foreground border-b sticky top-[33px] z-40">
                     <th className="sticky left-0 bg-card border-b border-r px-2 py-1"></th>
                     <th className="sticky left-[75px] bg-card border-b border-r px-2 py-1"></th>
+                    <th className="sticky bg-card border-b border-r px-2 py-1"></th>
                     {periods.map(p => (
                       <React.Fragment key={p.index}>
                         <th 
@@ -504,6 +534,13 @@ export default function DervingPeriode() {
                           </div>
                         </td>
 
+                        {/* Sparkline Column */}
+                        <td className="border-r px-2 py-1.5 align-middle text-center">
+                          <div className="inline-flex items-center justify-center bg-muted/5 p-1 rounded border border-muted/20">
+                            <CompositeSparkline data={art.weeklyData} />
+                          </div>
+                        </td>
+
                         {/* Period Columns */}
                         {periods.map(p => {
                           const pData = art.periods[p.index - 1] || { omzet: 0, derving: 0, pct: 0 };
@@ -531,7 +568,7 @@ export default function DervingPeriode() {
 
                   {processedArticles.length === 0 && (
                     <tr>
-                      <td colSpan={2 + numPeriods * 3} className="text-center py-12 text-xs text-muted-foreground">
+                      <td colSpan={3 + numPeriods * 3} className="text-center py-12 text-xs text-muted-foreground">
                         Geen artikelen gevonden die aan de filters voldoen.
                       </td>
                     </tr>
