@@ -196,7 +196,6 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
             <span className="flex items-center gap-1"><TrendingUp className="h-3.5 w-3.5" /> Wekelijkse Trend</span>
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1"><span className="w-3 h-1.5 bg-[#3b82f6] rounded-sm" /> Omzet (€)</div>
-              <div className="flex items-center gap-1"><span className="w-3 h-1.5 bg-[#eab308] rounded-sm" /> Afzet ({unitSuffix})</div>
               <div className="flex items-center gap-1"><span className="w-3 h-0.5 bg-[#ef4444]" /> Derving (€)</div>
             </div>
           </div>
@@ -216,7 +215,6 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
                   }}
                 />
                 <Bar yAxisId="left" dataKey="omzet" fill="#3b82f6" opacity={0.5} radius={[2, 2, 0, 0]} name="omzet" />
-                <Bar yAxisId="left" dataKey="salesQty" fill="#eab308" opacity={0.5} radius={[2, 2, 0, 0]} name="salesQty" />
                 <Line yAxisId="left" type="monotone" dataKey="derving" stroke="#ef4444" strokeWidth={2} dot={{ r: 3, fill: '#ef4444' }} name="derving" isAnimationActive={false} />
                 <Line yAxisId="right" type="monotone" dataKey="pct" stroke="#f97316" strokeWidth={1.5} strokeDasharray="3 3" dot={false} name="pct" isAnimationActive={false} />
               </ComposedChart>
