@@ -1,3 +1,4 @@
+' tokens in the DervingPeriode JSX layout to prevent Vite build errors.">
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
