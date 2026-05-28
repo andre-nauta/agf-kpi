@@ -20,6 +20,7 @@ import {
 import { cn } from '@/lib/utils';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { CompositeSparkline } from '@/components/CompositeSparkline';
+import { DervingPeriodeDetail } from '@/components/DervingPeriodeDetail';
 
 type SortField = 'artikelNr' | 'omschrijving' | 'merk' | `p${number}_omzet` | `p${number}_derving` | `p${number}_pct`;
 type SortDir = 'asc' | 'desc';
@@ -47,6 +48,7 @@ export default function DervingPeriode() {
   const [sortField, setSortField] = useState<SortField>(`p1_pct`);
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [refreshTick, setRefreshTick] = useState(0);
+  const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
 
   const metaFile = useArticleMetaFile();
 
@@ -316,6 +318,12 @@ export default function DervingPeriode() {
     return `${v.toFixed(1).replace('.', ',')}%`;
   };
 
+  // Find currently selected article data
+  const selectedArticle = useMemo(() => {
+    if (!selectedArticleNr) return null;
+    return processedArticles.find(a => a.artikelNr === selectedArticleNr) || null;
+  }, [selectedArticleNr, processedArticles]);
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
@@ -431,6 +439,15 @@ export default function DervingPeriode() {
           </Button>
         </div>
 
+        {/* Selected Article Detail Panel (expanded from list click) */}
+        {selectedArticle && (
+          <DervingPeriodeDetail 
+            article={selectedArticle}
+            weeks={allRangeWeeks}
+            onClose={() => setSelectedArticleNr(null)}
+          />
+        )}
+
         {/* Legend for color coding */}
         <div className="flex flex-wrap items-center gap-3 p-2 bg-muted/20 rounded-md text-[10px] font-medium text-muted-foreground">
           <span className="font-bold text-foreground">Derving legenda:</span>
@@ -504,9 +521,11 @@ export default function DervingPeriode() {
                       <tr 
                         key={art.artikelNr} 
                         className={cn(
-                          "border-b hover:bg-muted/30 transition-colors",
-                          isTopper && "bg-amber-50/20"
+                          "border-b hover:bg-muted/30 transition-colors cursor-pointer",
+                          isTopper && "bg-amber-50/20",
+                          selectedArticleNr === art.artikelNr && "bg-primary/5 font-semibold"
                         )}
+                        onClick={() => setSelectedArticleNr(art.artikelNr === selectedArticleNr ? null : art.artikelNr)}
                       >
                         {/* Sticky Article ID column */}
                         <td className="sticky left-0 bg-card z-30 border-r px-2 py-1.5 font-mono text-[10px] text-muted-foreground flex items-center gap-1 h-full align-middle">

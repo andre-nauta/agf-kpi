@@ -1,0 +1,148 @@
+"use client";
+
+import React, { useMemo } from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { X, TrendingUp, Euro, Percent, AlertTriangle } from 'lucide-react';
+import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+
+interface DervingPeriodeDetailProps {
+  article: {
+    artikelNr: string;
+    omschrijving: string;
+    inhoud: string;
+    isWeighed: boolean;
+    periods: { omzet: number; derving: number; pct: number }[];
+    weeklyData: { omzet: number; derving: number }[];
+  };
+  weeks: { year: number; week: number; label: string }[];
+  onClose: () => void;
+}
+
+export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriodeDetailProps) {
+  
+  // Format weekly data for the Recharts chart
+  const chartData = useMemo(() => {
+    return article.weeklyData.map((d, idx) => {
+      const w = weeks[idx];
+      const pct = d.omzet > 0 ? (d.derving / d.omzet) * 100 : 0;
+      return {
+        weekLabel: w ? `W${w.week}` : `Wk ${idx + 1}`,
+        omzet: parseFloat(d.omzet.toFixed(2)),
+        derving: parseFloat(d.derving.toFixed(2)),
+        pct: parseFloat(pct.toFixed(1))
+      };
+    });
+  }, [article, weeks]);
+
+  // Aggregate totals
+  const totals = useMemo(() => {
+    const totalOmzet = article.weeklyData.reduce((sum, d) => sum + d.omzet, 0);
+    const totalDerving = article.weeklyData.reduce((sum, d) => sum + d.derving, 0);
+    const avgPct = totalOmzet > 0 ? (totalDerving / totalOmzet) * 100 : 0;
+    return { totalOmzet, totalDerving, avgPct };
+  }, [article]);
+
+  return (
+    <Card className="border-primary/40 shadow-md mb-4 animate-in fade-in slide-in-from-top-3 duration-300">
+      <CardHeader className="py-2.5 px-4 bg-primary/5 flex flex-row items-center justify-between border-b">
+        <div>
+          <CardTitle className="text-sm font-bold text-primary flex items-center gap-2">
+            Details & Trendverloop: {article.omschrijving}
+            <span className="text-[10px] font-normal text-muted-foreground">({article.artikelNr} · {article.inhoud})</span>
+          </CardTitle>
+          <CardDescription className="text-[10px]">
+            Wekelijkse analyse van omzet versus derving over alle geselecteerde periodes
+          </CardDescription>
+        </div>
+        <Button variant="ghost" size="icon" onClick={onClose} className="h-7 w-7 text-muted-foreground hover:text-foreground">
+          <X className="h-4 w-4" />
+        </Button>
+      </CardHeader>
+      <CardContent className="p-4 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        {/* Left pane: Financial KPI Summaries */}
+        <div className="space-y-3 flex flex-col justify-between">
+          <div className="grid grid-cols-3 gap-2">
+            <Card className="p-2.5 bg-muted/20 border-none shadow-none">
+              <span className="text-[9px] uppercase font-bold text-muted-foreground flex items-center gap-1">
+                <Euro className="h-3 w-3" /> Omzet
+              </span>
+              <p className="text-sm font-extrabold mt-1">€{totals.totalOmzet.toFixed(0)}</p>
+            </Card>
+            <Card className="p-2.5 bg-destructive/5 border-none shadow-none">
+              <span className="text-[9px] uppercase font-bold text-destructive flex items-center gap-1">
+                <AlertTriangle className="h-3 w-3" /> Derving
+              </span>
+              <p className="text-sm font-extrabold text-destructive mt-1">€{totals.totalDerving.toFixed(0)}</p>
+            </Card>
+            <Card className="p-2.5 bg-primary/5 border-none shadow-none">
+              <span className="text-[9px] uppercase font-bold text-primary flex items-center gap-1">
+                <Percent className="h-3 w-3" /> Derv %
+              </span>
+              <p className="text-sm font-extrabold text-primary mt-1">{totals.avgPct.toFixed(1)}%</p>
+            </Card>
+          </div>
+
+          {/* Exact values table */}
+          <div className="border rounded-md overflow-hidden max-h-[150px] overflow-y-auto">
+            <table className="w-full text-[10px]">
+              <thead className="bg-muted/50 sticky top-0">
+                <tr className="border-b">
+                  <th className="px-2 py-1.5 text-left font-bold">Week</th>
+                  <th className="px-2 py-1.5 text-right font-bold">Omzet</th>
+                  <th className="px-2 py-1.5 text-right font-bold">Derving</th>
+                  <th className="px-2 py-1.5 text-right font-bold">Derv %</th>
+                </tr>
+              </thead>
+              <tbody>
+                {chartData.map((d, idx) => (
+                  <tr key={idx} className="border-b hover:bg-muted/20">
+                    <td className="px-2 py-1 font-bold">{d.weekLabel}</td>
+                    <td className="px-2 py-1 text-right font-mono">€{d.omzet.toFixed(2)}</td>
+                    <td className="px-2 py-1 text-right font-mono text-destructive">€{d.derving.toFixed(2)}</td>
+                    <td className="px-2 py-1 text-right font-mono font-bold">
+                      {d.pct > 0 ? `${d.pct.toFixed(1)}%` : '-'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Right pane: Composed Chart */}
+        <div className="lg:col-span-2 space-y-2">
+          <div className="flex items-center justify-between text-[10px] font-bold text-muted-foreground px-1">
+            <span className="flex items-center gap-1"><TrendingUp className="h-3.5 w-3.5" /> Trend grafiek</span>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1"><span className="w-3 h-1.5 bg-[#3b82f6] rounded-sm" /> Omzet (€)</div>
+              <div className="flex items-center gap-1"><span className="w-3 h-0.5 bg-[#ef4444]" /> Derving (€)</div>
+            </div>
+          </div>
+          <div className="h-44 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={chartData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                <XAxis dataKey="weekLabel" fontSize={9} tickLine={false} />
+                <YAxis yAxisId="left" fontSize={9} axisLine={false} tickLine={false} />
+                <YAxis yAxisId="right" orientation="right" fontSize={9} axisLine={false} tickLine={false} tickFormatter={v => `${v}%`} />
+                <Tooltip 
+                  contentStyle={{ fontSize: '11px', borderRadius: '8px' }}
+                  formatter={(v: number, name: string) => {
+                    if (name === 'pct') return [`${v.toFixed(1)}%`, 'Derving %'];
+                    return [`€${v.toFixed(2)}`, name === 'derving' ? 'Derving' : 'Omzet'];
+                  }}
+                />
+                <Bar yAxisId="left" dataKey="omzet" fill="#3b82f6" opacity={0.6} radius={[2, 2, 0, 0]} name="omzet" />
+                <Line yAxisId="left" type="monotone" dataKey="derving" stroke="#ef4444" strokeWidth={2} dot={{ r: 3, fill: '#ef4444' }} name="derving" isAnimationActive={false} />
+                <Line yAxisId="right" type="monotone" dataKey="pct" stroke="#eab308" strokeWidth={1.5} strokeDasharray="3 3" dot={false} name="pct" isAnimationActive={false} />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+      </CardContent>
+    </Card>
+  );
+}
