@@ -1,10 +1,19 @@
+import React, { useState, useMemo } from 'react';
 import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DAYS, calcBesteding } from '@/lib/kpi-types';
 import { getWeekData } from '@/lib/kpi-storage';
-import { Egg, TrendingUp, TrendingDown, Users, ShoppingCart, CreditCard } from 'lucide-react';
+import { getArticleWeekData } from '@/lib/article-storage';
+import { useArticleMetaFile } from '@/lib/use-article-meta';
+import { BESTELGROEPEN } from '@/lib/article-meta-types';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Egg, TrendingUp, TrendingDown, Users, ShoppingCart, CreditCard, Layers, ShoppingBasket, Search, ArrowUpDown, ArrowUp, ArrowDown, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 const DAY_SHORT: Record<string, string> = {
   maandag: 'Ma', dinsdag: 'Di', woensdag: 'Wo',
@@ -40,10 +49,6 @@ function fmtDec(v: number) {
   return v === 0 ? '-' : v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function fmtEuro(v: number) {
-  return v === 0 ? '-' : '€' + v.toLocaleString('nl-NL', { maximumFractionDigits: 0 });
-}
-
 function index(cur: number, prev: number) {
   if (prev === 0) return '-';
   return ((cur / prev) * 100).toFixed(1);
@@ -70,11 +75,6 @@ function indexColor(cur: number, prev: number) {
   if (idx >= 100) return 'text-green-600';
   if (idx >= 95) return 'text-orange-600';
   return 'text-red-600 font-bold';
-}
-
-function pctChange(cur: number, prev: number) {
-  if (prev === 0) return 0;
-  return ((cur - prev) / prev) * 100;
 }
 
 function ComparisonTable({ title, subtitle, rows, col1Label, col2Label }: {
@@ -113,7 +113,7 @@ function ComparisonTable({ title, subtitle, rows, col1Label, col2Label }: {
                 <th className="px-1 py-0.5"></th>
                 {[0, 1, 2].map(gi => (
                   <React.Fragment key={gi}>
-                    <th className={`px-1 py-0.5 text-center ${gi === 0 ? 'border-l' : 'border-l'}`}>{col1Label}</th>
+                    <th className="px-1 py-0.5 text-center border-l">{col1Label}</th>
                     <th className="px-1 py-0.5 text-center">{col2Label}</th>
                     <th className="px-1 py-0.5 text-center">+/-</th>
                     <th className="px-1 py-0.5 text-center">Idx</th>
@@ -161,8 +161,6 @@ function ComparisonTable({ title, subtitle, rows, col1Label, col2Label }: {
     </Card>
   );
 }
-
-import React from 'react';
 
 function KpiSummaryCard({ label, icon: Icon, value1, value2, prefix, decimals }: {
   label: string; icon: React.ElementType; value1: number; value2: number; prefix?: string; decimals?: boolean;
@@ -218,15 +216,30 @@ function KpiSummaryCard({ label, icon: Icon, value1, value2, prefix, decimals }:
 }
 
 const Pasen = () => {
-  // Paasweek vergelijking: 2025 vs 2026
-  const easterRows = buildRows(2025, 16, 2026, 14);
+  const metaFile = useArticleMetaFile();
 
-  // Week vóór pasen vs paasweek — 2026
-  const pre2026Rows = buildRows(2026, 13, 2026, 14);
-  // Week vóór pasen vs paasweek — 2025
+  // Tab control states
+  const [activeTab, setActiveTab] = useState<string>('cijfers');
+
+  // Easter year selector state for details tab
+  const [selectedYear, setSelectedYear] = useState<number>(2026);
+  const [bgFilter, setBgFilter] = useState<string>('');
+  const [detailSearch, setDetailSearch] = useState<string>('');
+  
+  // Sorting states
+  const [sortField, setSortField] = useState<string>('artikelNr');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc'); // Default to descending by article number
+
+  // Easter week mapping: 2026 -> Week 14, 2025 -> Week 16
+  const selectedEasterWeek = useMemo(() => {
+    return selectedYear === 2026 ? 14 : 16;
+  }, [selectedYear]);
+
+  // Pasen vergelijkingen
+  const easterRows = buildRows(2025, 16, 2026, 14);
+  const pre2026Rows = buildRows(2026, 2026 === 2026 ? 13 : 15, 2026, 14);
   const pre2025Rows = buildRows(2025, 15, 2025, 16);
 
-  // Only use days where current year (col2) has data for KPI summary
   const activeDays = easterRows.filter(r => r.omzet2 > 0 || r.klanten2 > 0);
   const easterTotals = activeDays.reduce(
     (acc, r) => ({
@@ -238,73 +251,412 @@ const Pasen = () => {
   const besteding1 = calcBesteding(easterTotals.omzet1, easterTotals.klanten1);
   const besteding2 = calcBesteding(easterTotals.omzet2, easterTotals.klanten2);
 
+  // Fetch verkoop details data dynamically for the chosen Easter year
+  const detailRows = useMemo(() => {
+    const currentWeekData = getArticleWeekData(selectedYear, selectedEasterWeek);
+    const previousWeekData = getArticleWeekData(selectedYear, selectedEasterWeek - 1);
+
+    if (!currentWeekData) return [];
+
+    const prevMap = new Map<string, any>();
+    if (previousWeekData) {
+      previousWeekData.articles.forEach(art => {
+        prevMap.set(art.artikelNr, art);
+      });
+    }
+
+    return currentWeekData.articles.map(art => {
+      const prevArt = prevMap.get(art.artikelNr);
+      const wo = art.dagen['woensdag']?.aantal || 0;
+      const doVal = art.dagen['donderdag']?.aantal || 0;
+      const vr = art.dagen['vrijdag']?.aantal || 0;
+      const za = art.dagen['zaterdag']?.aantal || 0;
+      const totaal = wo + doVal + vr + za;
+
+      const lift = art.totaalAantal - (prevArt?.totaalAantal || 0);
+      const indexVal = prevArt && prevArt.totaalAantal > 0 
+        ? (art.totaalAantal / prevArt.totaalAantal) * 100 
+        : (art.totaalAantal > 0 ? 100 : 0);
+
+      return {
+        artikelNr: art.artikelNr,
+        omschrijving: art.omschrijving,
+        inhoud: art.inhoud,
+        isWeighed: art.isWeighed,
+        wo,
+        do: doVal,
+        vr,
+        za,
+        totaal,
+        lift,
+        indexVal,
+      };
+    });
+  }, [selectedYear, selectedEasterWeek]);
+
+  // Filter and Sort detail rows
+  const sortedDetails = useMemo(() => {
+    const list = detailRows.filter(row => {
+      // filter by bestelgroep
+      if (bgFilter) {
+        const m = metaFile.meta[row.artikelNr];
+        if (bgFilter === '__none__') {
+          if (m?.bestelgroep) return false;
+        } else {
+          if (!m || m.bestelgroep !== bgFilter) return false;
+        }
+      }
+      // search filter
+      if (detailSearch) {
+        const term = detailSearch.toLowerCase();
+        const name = metaFile.meta[row.artikelNr]?.naamOverride || row.omschrijving || '';
+        if (!name.toLowerCase().includes(term) && !row.artikelNr.toLowerCase().includes(term)) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    list.sort((a, b) => {
+      let va: any;
+      let vb: any;
+
+      if (sortField === 'artikelNr') {
+        va = a.artikelNr;
+        vb = b.artikelNr;
+      } else if (sortField === 'omschrijving') {
+        const nameA = metaFile.meta[a.artikelNr]?.naamOverride || a.omschrijving || '';
+        const nameB = metaFile.meta[b.artikelNr]?.naamOverride || b.omschrijving || '';
+        va = nameA;
+        vb = nameB;
+      } else if (sortField === 'wo') {
+        va = a.wo; vb = b.wo;
+      } else if (sortField === 'do') {
+        va = a.do; vb = b.do;
+      } else if (sortField === 'vr') {
+        va = a.vr; vb = b.vr;
+      } else if (sortField === 'za') {
+        va = a.za; vb = b.za;
+      } else if (sortField === 'totaal') {
+        va = a.totaal; vb = b.totaal;
+      } else if (sortField === 'lift') {
+        va = a.lift; vb = b.lift;
+      } else if (sortField === 'index') {
+        va = a.indexVal; vb = b.indexVal;
+      } else {
+        va = 0; vb = 0;
+      }
+
+      if (typeof va === 'string') {
+        const cmp = va.localeCompare(vb);
+        return sortDir === 'asc' ? cmp : -cmp;
+      }
+      return sortDir === 'asc' ? va - vb : vb - va;
+    });
+
+    return list;
+  }, [detailRows, bgFilter, detailSearch, sortField, sortDir, metaFile]);
+
+  const toggleSort = (field: string) => {
+    if (sortField === field) {
+      setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDir('desc');
+    }
+  };
+
+  const SortIcon = ({ field }: { field: string }) => {
+    if (sortField !== field) return <ArrowUpDown className="h-3 w-3 opacity-30" />;
+    return sortDir === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
+        <LogoBanner />
         <div className="container mx-auto px-4 py-2 flex items-center justify-between">
           <NavBar />
           <AppMenu />
         </div>
-        <LogoBanner />
       </header>
 
-      <main className="container mx-auto px-4 py-6 space-y-6">
-        {/* KPI Summary Cards */}
-        <div>
-          <h2 className="text-sm font-semibold mb-2 flex items-center gap-1.5">
-            <Egg className="h-4 w-4 text-primary" /> Paasweek samenvatting — 2025 vs 2026
-          </h2>
-          <div className="grid grid-cols-3 gap-2">
-            <KpiSummaryCard
-              label="Omzet"
-              icon={ShoppingCart}
-              value1={easterTotals.omzet1}
-              value2={easterTotals.omzet2}
-              prefix="€"
-            />
-            <KpiSummaryCard
-              label="Klanten"
-              icon={Users}
-              value1={easterTotals.klanten1}
-              value2={easterTotals.klanten2}
-            />
-            <KpiSummaryCard
-              label="Besteding"
-              icon={CreditCard}
-              value1={besteding1}
-              value2={besteding2}
-              prefix="€"
-              decimals
-            />
+      <main className="container mx-auto px-4 py-4 space-y-4">
+        {/* Title and Tabs Trigger Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-2">
+          <div className="flex items-center gap-2">
+            <Egg className="h-5 w-5 text-primary" />
+            <h1 className="text-base font-black">Pasen Analyse</h1>
           </div>
+
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full sm:w-auto">
+            <TabsList className="grid grid-cols-2 h-8 p-1 w-full sm:w-60">
+              <TabsTrigger value="cijfers" className="text-[11px] font-bold uppercase gap-1">
+                <Layers className="h-3.5 w-3.5" /> Cijfers
+              </TabsTrigger>
+              <TabsTrigger value="verkoop-details" className="text-[11px] font-bold uppercase gap-1">
+                <ShoppingBasket className="h-3.5 w-3.5" /> Verkoop details
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
 
-        {/* Table 1: Easter week 2025 vs 2026 */}
-        <ComparisonTable
-          title="Paasweek — 2025 vs 2026"
-          subtitle="2025 week 16 vs 2026 week 14"
-          rows={easterRows}
-          col1Label="2025"
-          col2Label="2026"
-        />
+        {/* Cijfers Tab Content */}
+        {activeTab === 'cijfers' && (
+          <div className="space-y-6 animate-in fade-in duration-300">
+            {/* KPI Summary Cards */}
+            <div>
+              <h2 className="text-sm font-semibold mb-2 flex items-center gap-1.5">
+                <Egg className="h-4 w-4 text-primary" /> Paasweek samenvatting — 2025 vs 2026
+              </h2>
+              <div className="grid grid-cols-3 gap-2">
+                <KpiSummaryCard
+                  label="Omzet"
+                  icon={ShoppingCart}
+                  value1={easterTotals.omzet1}
+                  value2={easterTotals.omzet2}
+                  prefix="€"
+                />
+                <KpiSummaryCard
+                  label="Klanten"
+                  icon={Users}
+                  value1={easterTotals.klanten1}
+                  value2={easterTotals.klanten2}
+                />
+                <KpiSummaryCard
+                  label="Besteding"
+                  icon={CreditCard}
+                  value1={besteding1}
+                  value2={besteding2}
+                  prefix="€"
+                  decimals
+                />
+              </div>
+            </div>
 
-        {/* Table 2: Week before vs easter week 2026 */}
-        <ComparisonTable
-          title="Pasen 2026 — week ervoor vs paasweek"
-          subtitle="Week 13 vs week 14 (2026)"
-          rows={pre2026Rows}
-          col1Label="W13"
-          col2Label="W14"
-        />
+            {/* Table 1: Easter week 2025 vs 2026 */}
+            <ComparisonTable
+              title="Paasweek — 2025 vs 2026"
+              subtitle="2025 week 16 vs 2026 week 14"
+              rows={easterRows}
+              col1Label="2025"
+              col2Label="2026"
+            />
 
-        {/* Table 3: Week before vs easter week 2025 */}
-        <ComparisonTable
-          title="Pasen 2025 — week ervoor vs paasweek"
-          subtitle="Week 15 vs week 16 (2025)"
-          rows={pre2025Rows}
-          col1Label="W15"
-          col2Label="W16"
-        />
+            {/* Table 2: Week before vs easter week 2026 */}
+            <ComparisonTable
+              title="Pasen 2026 — week ervoor vs paasweek"
+              subtitle="Week 13 vs week 14 (2026)"
+              rows={pre2026Rows}
+              col1Label="W13"
+              col2Label="W14"
+            />
+
+            {/* Table 3: Week before vs easter week 2025 */}
+            <ComparisonTable
+              title="Pasen 2025 — week ervoor vs paasweek"
+              subtitle="Week 15 vs week 16 (2025)"
+              rows={pre2025Rows}
+              col1Label="W15"
+              col2Label="W16"
+            />
+          </div>
+        )}
+
+        {/* Verkoop Details Tab Content */}
+        {activeTab === 'verkoop-details' && (
+          <div className="space-y-4 animate-in fade-in duration-300">
+            {/* Filtering and Controls Bar */}
+            <div className="flex flex-wrap items-center gap-2 bg-muted/30 p-2 rounded-lg">
+              {/* Year Selector */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-bold text-muted-foreground whitespace-nowrap">Paasjaar:</span>
+                <Select value={String(selectedYear)} onValueChange={v => setSelectedYear(Number(v))}>
+                  <SelectTrigger className="w-28 h-8 text-xs font-bold">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="2026">2026 (W14)</SelectItem>
+                    <SelectItem value="2025">2025 (W16)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Bestelgroep Selector */}
+              <div className="flex items-center gap-1.5 ml-auto sm:ml-0">
+                <span className="text-xs font-bold text-muted-foreground whitespace-nowrap">Groep:</span>
+                <Select value={bgFilter || '__all__'} onValueChange={v => setBgFilter(v === '__all__' ? '' : v)}>
+                  <SelectTrigger className="w-36 h-8 text-xs font-semibold">
+                    <SelectValue placeholder="Alle bestelgroepen" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">Alle bestelgroepen</SelectItem>
+                    <SelectItem value="__none__">⚠︎ Zonder groep</SelectItem>
+                    {BESTELGROEPEN.map(bg => (
+                      <SelectItem key={bg} value={bg}>{bg}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Live Search Input */}
+              <div className="relative flex-1 min-w-[160px] max-w-xs">
+                <Search className="absolute left-2 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                <Input
+                  value={detailSearch}
+                  onChange={e => setDetailSearch(e.target.value)}
+                  placeholder="Zoek artikel..."
+                  className="h-8 pl-8 pr-7 text-xs bg-background"
+                />
+                {detailSearch && (
+                  <button 
+                    onClick={() => setDetailSearch('')} 
+                    className="absolute right-2.5 top-2.5 hover:text-foreground text-muted-foreground p-0.5"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Articles Details Table */}
+            <Card className="border shadow-none overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-[10px] sm:text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-muted/50 border-b">
+                      <th 
+                        className="px-2 py-2 text-left font-bold cursor-pointer select-none hover:bg-muted"
+                        onClick={() => toggleSort('artikelNr')}
+                      >
+                        <span className="flex items-center gap-1">Art.nr <SortIcon field="artikelNr" /></span>
+                      </th>
+                      <th 
+                        className="px-2 py-2 text-left font-bold cursor-pointer select-none hover:bg-muted min-w-[120px]"
+                        onClick={() => toggleSort('omschrijving')}
+                      >
+                        <span className="flex items-center gap-1">Artikelnaam <SortIcon field="omschrijving" /></span>
+                      </th>
+                      <th 
+                        className="px-1 py-2 text-right font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
+                        onClick={() => toggleSort('wo')}
+                      >
+                        <span className="flex items-center justify-end gap-0.5">Wo <SortIcon field="wo" /></span>
+                      </th>
+                      <th 
+                        className="px-1 py-2 text-right font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
+                        onClick={() => toggleSort('do')}
+                      >
+                        <span className="flex items-center justify-end gap-0.5">Do <SortIcon field="do" /></span>
+                      </th>
+                      <th 
+                        className="px-1 py-2 text-right font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
+                        onClick={() => toggleSort('vr')}
+                      >
+                        <span className="flex items-center justify-end gap-0.5">Vr <SortIcon field="vr" /></span>
+                      </th>
+                      <th 
+                        className="px-1 py-2 text-right font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
+                        onClick={() => toggleSort('za')}
+                      >
+                        <span className="flex items-center justify-end gap-0.5">Za <SortIcon field="za" /></span>
+                      </th>
+                      <th 
+                        className="px-1.5 py-2 text-right font-black cursor-pointer select-none hover:bg-muted w-14 sm:w-16 border-l bg-muted/20"
+                        onClick={() => toggleSort('totaal')}
+                      >
+                        <span className="flex items-center justify-end gap-0.5">Totaal <SortIcon field="totaal" /></span>
+                      </th>
+                      <th 
+                        className="px-1.5 py-2 text-right font-bold cursor-pointer select-none hover:bg-muted w-14 sm:w-16 border-l"
+                        onClick={() => toggleSort('lift')}
+                      >
+                        <span className="flex items-center justify-end gap-0.5">Lift <SortIcon field="lift" /></span>
+                      </th>
+                      <th 
+                        className="px-1.5 py-2 text-right font-bold cursor-pointer select-none hover:bg-muted w-14 sm:w-16 border-l"
+                        onClick={() => toggleSort('index')}
+                      >
+                        <span className="flex items-center justify-end gap-0.5">Index <SortIcon field="index" /></span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sortedDetails.map((row) => {
+                      const finalName = metaFile.meta[row.artikelNr]?.naamOverride || row.omschrijving;
+                      const liftVal = row.lift;
+                      const idxVal = row.indexVal;
+                      const isUp = liftVal > 0;
+                      const isDown = liftVal < 0;
+
+                      return (
+                        <tr key={row.artikelNr} className="border-b hover:bg-muted/30 transition-colors text-[9px] sm:text-xs">
+                          {/* Art.nr */}
+                          <td className="px-2 py-1.5 font-mono text-muted-foreground whitespace-nowrap">
+                            {row.artikelNr}
+                          </td>
+
+                          {/* Product omschrijving */}
+                          <td className="px-2 py-1.5 font-semibold">
+                            <div className="flex flex-col leading-tight">
+                              <span className="truncate max-w-[140px] sm:max-w-xs">{finalName}</span>
+                              {row.inhoud && <span className="text-[8px] sm:text-[9px] text-muted-foreground font-normal">{row.inhoud}</span>}
+                            </div>
+                          </td>
+
+                          {/* Daily columns (Woensdag - Zaterdag) */}
+                          <td className="px-1 py-1.5 text-right font-mono tabular-nums border-l">
+                            {row.wo > 0 ? (row.isWeighed ? row.wo.toFixed(1) : Math.round(row.wo)) : '-'}
+                          </td>
+                          <td className="px-1 py-1.5 text-right font-mono tabular-nums border-l">
+                            {row.do > 0 ? (row.isWeighed ? row.do.toFixed(1) : Math.round(row.do)) : '-'}
+                          </td>
+                          <td className="px-1 py-1.5 text-right font-mono tabular-nums border-l">
+                            {row.vr > 0 ? (row.isWeighed ? row.vr.toFixed(1) : Math.round(row.vr)) : '-'}
+                          </td>
+                          <td className="px-1 py-1.5 text-right font-mono tabular-nums border-l">
+                            {row.za > 0 ? (row.isWeighed ? row.za.toFixed(1) : Math.round(row.za)) : '-'}
+                          </td>
+
+                          {/* 4 Days Easter week Total */}
+                          <td className="px-1.5 py-1.5 text-right font-bold font-mono tabular-nums border-l bg-muted/10">
+                            {row.totaal > 0 ? (row.isWeighed ? row.totaal.toFixed(1) : Math.round(row.totaal)) : '-'}
+                          </td>
+
+                          {/* Lift (vs preceding week total) */}
+                          <td className={cn(
+                            "px-1.5 py-1.5 text-right font-bold font-mono tabular-nums border-l",
+                            isUp && "text-green-600",
+                            isDown && "text-red-600"
+                          )}>
+                            {liftVal > 0 ? `+${row.isWeighed ? liftVal.toFixed(1) : Math.round(liftVal)}` : (liftVal < 0 ? (row.isWeighed ? liftVal.toFixed(1) : Math.round(liftVal)) : '-')}
+                          </td>
+
+                          {/* Index (vs preceding week total) */}
+                          <td className={cn(
+                            "px-1.5 py-1.5 text-right font-bold font-mono tabular-nums border-l",
+                            idxVal > 100 && "text-green-600",
+                            idxVal < 100 && idxVal > 0 && "text-red-600"
+                          )}>
+                            {idxVal > 0 ? `${idxVal.toFixed(1)}%` : '-'}
+                          </td>
+                        </tr>
+                      );
+                    })}
+
+                    {sortedDetails.length === 0 && (
+                      <tr>
+                        <td colSpan={9} className="text-center py-8 text-muted-foreground">
+                          Geen verkoopgegevens beschikbaar of gevonden voor dit filter.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          </div>
+        )}
       </main>
     </div>
   );
