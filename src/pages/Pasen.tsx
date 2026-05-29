@@ -267,11 +267,26 @@ const Pasen = () => {
 
     return currentWeekData.articles.map(art => {
       const prevArt = prevMap.get(art.artikelNr);
+      
       const wo = art.dagen['woensdag']?.aantal || 0;
       const doVal = art.dagen['donderdag']?.aantal || 0;
       const vr = art.dagen['vrijdag']?.aantal || 0;
       const za = art.dagen['zaterdag']?.aantal || 0;
       const totaal = wo + doVal + vr + za;
+
+      // Previous week day values
+      const woPrev = prevArt?.dagen['woensdag']?.aantal || 0;
+      const doPrev = prevArt?.dagen['donderdag']?.aantal || 0;
+      const vrPrev = prevArt?.dagen['vrijdag']?.aantal || 0;
+      const zaPrev = prevArt?.dagen['zaterdag']?.aantal || 0;
+      const totaalPrev = woPrev + doPrev + vrPrev + zaPrev;
+
+      // Daily differences
+      const woLift = wo - woPrev;
+      const doLift = doVal - doPrev;
+      const vrLift = vr - vrPrev;
+      const zaLift = za - zaPrev;
+      const totaalLift = totaal - totaalPrev;
 
       const lift = art.totaalAantal - (prevArt?.totaalAantal || 0);
       const indexVal = prevArt && prevArt.totaalAantal > 0 
@@ -288,6 +303,11 @@ const Pasen = () => {
         vr,
         za,
         totaal,
+        woLift,
+        doLift,
+        vrLift,
+        zaLift,
+        totaalLift,
         lift,
         indexVal,
       };
@@ -369,6 +389,35 @@ const Pasen = () => {
   const SortIcon = ({ field }: { field: string }) => {
     if (sortField !== field) return <ArrowUpDown className="h-3 w-3 opacity-30" />;
     return sortDir === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
+  };
+
+  const renderDailyValueCell = (val: number, lift: number, isWeighed: boolean) => {
+    const formattedVal = val > 0 ? (isWeighed ? val.toFixed(1) : Math.round(val).toString()) : '-';
+    
+    // Lift text formatting
+    let liftText = '';
+    let liftClass = 'text-muted-foreground/40';
+    
+    if (lift > 0.05) {
+      liftText = `+${isWeighed ? lift.toFixed(1) : Math.round(lift)}`;
+      liftClass = 'text-green-600 font-bold';
+    } else if (lift < -0.05) {
+      liftText = `${isWeighed ? lift.toFixed(1) : Math.round(lift)}`;
+      liftClass = 'text-red-500 font-bold';
+    } else if (val > 0) {
+      liftText = '0';
+    }
+
+    return (
+      <div className="flex flex-col items-center justify-center leading-tight">
+        <span className="font-mono tabular-nums">{formattedVal}</span>
+        {liftText && (
+          <span className={cn("text-[8px] font-mono select-none tracking-tight", liftClass)}>
+            {liftText}
+          </span>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -538,34 +587,34 @@ const Pasen = () => {
                         <span className="flex items-center gap-1">Artikelnaam <SortIcon field="omschrijving" /></span>
                       </th>
                       <th 
-                        className="px-1 py-2 text-right font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
+                        className="px-1 py-2 text-center font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
                         onClick={() => toggleSort('wo')}
                       >
-                        <span className="flex items-center justify-end gap-0.5">Wo <SortIcon field="wo" /></span>
+                        <span className="flex items-center justify-center gap-0.5">Wo <SortIcon field="wo" /></span>
                       </th>
                       <th 
-                        className="px-1 py-2 text-right font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
+                        className="px-1 py-2 text-center font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
                         onClick={() => toggleSort('do')}
                       >
-                        <span className="flex items-center justify-end gap-0.5">Do <SortIcon field="do" /></span>
+                        <span className="flex items-center justify-center gap-0.5">Do <SortIcon field="do" /></span>
                       </th>
                       <th 
-                        className="px-1 py-2 text-right font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
+                        className="px-1 py-2 text-center font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
                         onClick={() => toggleSort('vr')}
                       >
-                        <span className="flex items-center justify-end gap-0.5">Vr <SortIcon field="vr" /></span>
+                        <span className="flex items-center justify-center gap-0.5">Vr <SortIcon field="vr" /></span>
                       </th>
                       <th 
-                        className="px-1 py-2 text-right font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
+                        className="px-1 py-2 text-center font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
                         onClick={() => toggleSort('za')}
                       >
-                        <span className="flex items-center justify-end gap-0.5">Za <SortIcon field="za" /></span>
+                        <span className="flex items-center justify-center gap-0.5">Za <SortIcon field="za" /></span>
                       </th>
                       <th 
-                        className="px-1.5 py-2 text-right font-black cursor-pointer select-none hover:bg-muted w-14 sm:w-16 border-l bg-muted/20"
+                        className="px-1.5 py-2 text-center font-black cursor-pointer select-none hover:bg-muted w-14 sm:w-16 border-l bg-muted/20"
                         onClick={() => toggleSort('totaal')}
                       >
-                        <span className="flex items-center justify-end gap-0.5">Totaal <SortIcon field="totaal" /></span>
+                        <span className="flex items-center justify-center gap-0.5">Totaal <SortIcon field="totaal" /></span>
                       </th>
                       <th 
                         className="px-1.5 py-2 text-right font-bold cursor-pointer select-none hover:bg-muted w-14 sm:w-16 border-l"
@@ -592,12 +641,12 @@ const Pasen = () => {
                       return (
                         <tr key={row.artikelNr} className="border-b hover:bg-muted/30 transition-colors text-[9px] sm:text-xs">
                           {/* Art.nr */}
-                          <td className="px-2 py-1.5 font-mono text-muted-foreground whitespace-nowrap">
+                          <td className="px-2 py-1.5 font-mono text-muted-foreground whitespace-nowrap align-middle">
                             {row.artikelNr}
                           </td>
 
                           {/* Product omschrijving */}
-                          <td className="px-2 py-1.5 font-semibold">
+                          <td className="px-2 py-1.5 font-semibold align-middle">
                             <div className="flex flex-col leading-tight">
                               <span className="truncate max-w-[140px] sm:max-w-xs">{finalName}</span>
                               {row.inhoud && <span className="text-[8px] sm:text-[9px] text-muted-foreground font-normal">{row.inhoud}</span>}
@@ -605,36 +654,36 @@ const Pasen = () => {
                           </td>
 
                           {/* Daily columns (Woensdag - Zaterdag) */}
-                          <td className="px-1 py-1.5 text-right font-mono tabular-nums border-l">
-                            {row.wo > 0 ? (row.isWeighed ? row.wo.toFixed(1) : Math.round(row.wo)) : '-'}
+                          <td className="px-1 py-1.5 text-center border-l align-middle">
+                            {renderDailyValueCell(row.wo, row.woLift, row.isWeighed)}
                           </td>
-                          <td className="px-1 py-1.5 text-right font-mono tabular-nums border-l">
-                            {row.do > 0 ? (row.isWeighed ? row.do.toFixed(1) : Math.round(row.do)) : '-'}
+                          <td className="px-1 py-1.5 text-center border-l align-middle">
+                            {renderDailyValueCell(row.do, row.doLift, row.isWeighed)}
                           </td>
-                          <td className="px-1 py-1.5 text-right font-mono tabular-nums border-l">
-                            {row.vr > 0 ? (row.isWeighed ? row.vr.toFixed(1) : Math.round(row.vr)) : '-'}
+                          <td className="px-1 py-1.5 text-center border-l align-middle">
+                            {renderDailyValueCell(row.vr, row.vrLift, row.isWeighed)}
                           </td>
-                          <td className="px-1 py-1.5 text-right font-mono tabular-nums border-l">
-                            {row.za > 0 ? (row.isWeighed ? row.za.toFixed(1) : Math.round(row.za)) : '-'}
-                          </td>
-
-                          {/* 4 Days Easter week Total */}
-                          <td className="px-1.5 py-1.5 text-right font-bold font-mono tabular-nums border-l bg-muted/10">
-                            {row.totaal > 0 ? (row.isWeighed ? row.totaal.toFixed(1) : Math.round(row.totaal)) : '-'}
+                          <td className="px-1 py-1.5 text-center border-l align-middle">
+                            {renderDailyValueCell(row.za, row.zaLift, row.isWeighed)}
                           </td>
 
-                          {/* Lift (vs preceding week total) */}
+                          {/* 4 Days Easter week Total & total 4-day lift */}
+                          <td className="px-1.5 py-1.5 text-center border-l bg-muted/10 align-middle">
+                            {renderDailyValueCell(row.totaal, row.totaalLift, row.isWeighed)}
+                          </td>
+
+                          {/* Lift (vs preceding full week total) */}
                           <td className={cn(
-                            "px-1.5 py-1.5 text-right font-bold font-mono tabular-nums border-l",
+                            "px-1.5 py-1.5 text-right font-bold font-mono tabular-nums border-l align-middle",
                             isUp && "text-green-600",
                             isDown && "text-red-600"
                           )}>
                             {liftVal > 0 ? `+${row.isWeighed ? liftVal.toFixed(1) : Math.round(liftVal)}` : (liftVal < 0 ? (row.isWeighed ? liftVal.toFixed(1) : Math.round(liftVal)) : '-')}
                           </td>
 
-                          {/* Index (vs preceding week total) */}
+                          {/* Index (vs preceding full week total) */}
                           <td className={cn(
-                            "px-1.5 py-1.5 text-right font-bold font-mono tabular-nums border-l",
+                            "px-1.5 py-1.5 text-right font-bold font-mono tabular-nums border-l align-middle",
                             idxVal > 100 && "text-green-600",
                             idxVal < 100 && idxVal > 0 && "text-red-600"
                           )}>
