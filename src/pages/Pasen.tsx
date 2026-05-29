@@ -425,7 +425,7 @@ const Pasen = () => {
       <div className="flex flex-col items-center justify-center leading-tight">
         <span className="font-mono tabular-nums">{formattedVal}</span>
         {liftText && (
-          <span className={cn("text-[8px] font-mono select-none tracking-tight", liftClass)}>
+          <span className={cn("text-[7.5px] sm:text-[8px] font-mono select-none tracking-tighter sm:tracking-tight", liftClass)}>
             {liftText}
           </span>
         )}
@@ -443,7 +443,7 @@ const Pasen = () => {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-4 space-y-4">
+      <main className="container mx-auto px-2 sm:px-4 py-4 space-y-4">
         {/* Title and Tabs Trigger Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-2">
           <div className="flex items-center gap-2">
@@ -584,74 +584,74 @@ const Pasen = () => {
             {/* Articles Details Table */}
             <Card className="border shadow-none overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-[10px] sm:text-xs border-collapse">
+                <table className="w-full border-collapse">
                   <thead>
-                    <tr className="bg-muted/50 border-b">
+                    <tr className="bg-muted/50 border-b text-[9px] sm:text-[11px]">
                       <th 
-                        className="px-2 py-2 text-left font-bold cursor-pointer select-none hover:bg-muted"
+                        className="px-1 py-1 text-left font-bold cursor-pointer select-none hover:bg-muted w-14 sm:w-16"
                         onClick={() => toggleSort('artikelNr')}
                       >
-                        <span className="flex items-center gap-1">Art.nr <SortIcon field="artikelNr" /></span>
+                        <span className="flex items-center gap-0.5">Art.nr <SortIcon field="artikelNr" /></span>
                       </th>
                       <th 
-                        className="px-2 py-2 text-left font-bold cursor-pointer select-none hover:bg-muted min-w-[120px]"
+                        className="px-1 py-1 text-left font-bold cursor-pointer select-none hover:bg-muted min-w-[100px] sm:min-w-[140px]"
                         onClick={() => toggleSort('omschrijving')}
                       >
-                        <span className="flex items-center gap-1">Artikelnaam <SortIcon field="omschrijving" /></span>
+                        <span className="flex items-center gap-0.5">Artikelnaam <SortIcon field="omschrijving" /></span>
                       </th>
                       <th 
-                        className="px-1 py-2 text-center font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
+                        className="px-0.5 py-1 text-center font-bold cursor-pointer select-none hover:bg-muted w-8 sm:w-11 border-l"
                         onClick={() => toggleSort('ma')}
                       >
                         <span className="flex items-center justify-center gap-0.5">Ma <SortIcon field="ma" /></span>
                       </th>
                       <th 
-                        className="px-1 py-2 text-center font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
+                        className="px-0.5 py-1 text-center font-bold cursor-pointer select-none hover:bg-muted w-8 sm:w-11 border-l"
                         onClick={() => toggleSort('di')}
                       >
                         <span className="flex items-center justify-center gap-0.5">Di <SortIcon field="di" /></span>
                       </th>
                       <th 
-                        className="px-1 py-2 text-center font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
+                        className="px-0.5 py-1 text-center font-bold cursor-pointer select-none hover:bg-muted w-8 sm:w-11 border-l"
                         onClick={() => toggleSort('wo')}
                       >
                         <span className="flex items-center justify-center gap-0.5">Wo <SortIcon field="wo" /></span>
                       </th>
                       <th 
-                        className="px-1 py-2 text-center font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
+                        className="px-0.5 py-1 text-center font-bold cursor-pointer select-none hover:bg-muted w-8 sm:w-11 border-l"
                         onClick={() => toggleSort('do')}
                       >
                         <span className="flex items-center justify-center gap-0.5">Do <SortIcon field="do" /></span>
                       </th>
                       <th 
-                        className="px-1 py-2 text-center font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
+                        className="px-0.5 py-1 text-center font-bold cursor-pointer select-none hover:bg-muted w-8 sm:w-11 border-l"
                         onClick={() => toggleSort('vr')}
                       >
                         <span className="flex items-center justify-center gap-0.5">Vr <SortIcon field="vr" /></span>
                       </th>
                       <th 
-                        className="px-1 py-2 text-center font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
+                        className="px-0.5 py-1 text-center font-bold cursor-pointer select-none hover:bg-muted w-8 sm:w-11 border-l"
                         onClick={() => toggleSort('za')}
                       >
                         <span className="flex items-center justify-center gap-0.5">Za <SortIcon field="za" /></span>
                       </th>
                       <th 
-                        className="px-1.5 py-2 text-center font-black cursor-pointer select-none hover:bg-muted w-14 sm:w-16 border-l bg-muted/20"
+                        className="px-1 py-1 text-center font-black cursor-pointer select-none hover:bg-muted w-10 sm:w-14 border-l bg-muted/20"
                         onClick={() => toggleSort('totaal')}
                       >
                         <span className="flex items-center justify-center gap-0.5">Totaal <SortIcon field="totaal" /></span>
                       </th>
                       <th 
-                        className="px-1.5 py-2 text-right font-bold cursor-pointer select-none hover:bg-muted w-14 sm:w-16 border-l"
+                        className="px-1 py-1 text-right font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-14 border-l"
                         onClick={() => toggleSort('lift')}
                       >
                         <span className="flex items-center justify-end gap-0.5">Lift <SortIcon field="lift" /></span>
                       </th>
                       <th 
-                        className="px-1.5 py-2 text-right font-bold cursor-pointer select-none hover:bg-muted w-14 sm:w-16 border-l"
+                        className="px-1 py-1 text-right font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-14 border-l"
                         onClick={() => toggleSort('index')}
                       >
-                        <span className="flex items-center justify-end gap-0.5">Index <SortIcon field="index" /></span>
+                        <span className="flex items-center justify-end gap-0.5">Idx <SortIcon field="index" /></span>
                       </th>
                     </tr>
                   </thead>
@@ -664,48 +664,50 @@ const Pasen = () => {
                       const isDown = liftVal < 0;
 
                       return (
-                        <tr key={row.artikelNr} className="border-b hover:bg-muted/30 transition-colors text-[9px] sm:text-xs">
+                        <tr key={row.artikelNr} className="border-b hover:bg-muted/30 transition-colors text-[8px] sm:text-[11px]">
                           {/* Art.nr */}
-                          <td className="px-2 py-1.5 font-mono text-muted-foreground whitespace-nowrap align-middle">
+                          <td className="px-1 py-1 font-mono text-muted-foreground whitespace-nowrap align-middle">
                             {row.artikelNr}
                           </td>
 
                           {/* Product omschrijving */}
-                          <td className="px-2 py-1.5 font-semibold align-middle">
-                            <div className="flex flex-col leading-tight">
-                              <span className="truncate max-w-[140px] sm:max-w-xs">{finalName}</span>
-                              {row.inhoud && <span className="text-[8px] sm:text-[9px] text-muted-foreground font-normal">{row.inhoud}</span>}
+                          <td className="px-1 py-1 font-medium align-middle">
+                            <div className="flex flex-col leading-none">
+                              <span className="truncate max-w-[90px] sm:max-w-xs text-[8px] sm:text-[10px] font-bold text-foreground">
+                                {finalName}
+                              </span>
+                              {row.inhoud && <span className="text-[6.5px] sm:text-[8px] text-muted-foreground font-normal mt-0.5">{row.inhoud}</span>}
                             </div>
                           </td>
 
                           {/* Daily columns */}
-                          <td className="px-1 py-1.5 text-center border-l align-middle">
+                          <td className="px-0.5 py-1 text-center border-l align-middle">
                             {renderDailyValueCell(row.ma, row.maLift, row.isWeighed)}
                           </td>
-                          <td className="px-1 py-1.5 text-center border-l align-middle">
+                          <td className="px-0.5 py-1 text-center border-l align-middle">
                             {renderDailyValueCell(row.di, row.diLift, row.isWeighed)}
                           </td>
-                          <td className="px-1 py-1.5 text-center border-l align-middle">
+                          <td className="px-0.5 py-1 text-center border-l align-middle">
                             {renderDailyValueCell(row.wo, row.woLift, row.isWeighed)}
                           </td>
-                          <td className="px-1 py-1.5 text-center border-l align-middle">
+                          <td className="px-0.5 py-1 text-center border-l align-middle">
                             {renderDailyValueCell(row.do, row.doLift, row.isWeighed)}
                           </td>
-                          <td className="px-1 py-1.5 text-center border-l align-middle">
+                          <td className="px-0.5 py-1 text-center border-l align-middle">
                             {renderDailyValueCell(row.vr, row.vrLift, row.isWeighed)}
                           </td>
-                          <td className="px-1 py-1.5 text-center border-l align-middle">
+                          <td className="px-0.5 py-1 text-center border-l align-middle">
                             {renderDailyValueCell(row.za, row.zaLift, row.isWeighed)}
                           </td>
 
                           {/* Weekly Easter Total & total weekly lift */}
-                          <td className="px-1.5 py-1.5 text-center border-l bg-muted/10 align-middle">
+                          <td className="px-1 py-1 text-center border-l bg-muted/10 align-middle">
                             {renderDailyValueCell(row.totaal, liftVal, row.isWeighed)}
                           </td>
 
                           {/* Lift (vs preceding full week total) */}
                           <td className={cn(
-                            "px-1.5 py-1.5 text-right font-bold font-mono tabular-nums border-l align-middle",
+                            "px-1 py-1 text-right font-bold font-mono tabular-nums border-l align-middle",
                             isUp && "text-green-600",
                             isDown && "text-red-600"
                           )}>
@@ -714,7 +716,7 @@ const Pasen = () => {
 
                           {/* Index (vs preceding full week total) */}
                           <td className={cn(
-                            "px-1.5 py-1.5 text-right font-bold font-mono tabular-nums border-l align-middle",
+                            "px-1 py-1 text-right font-bold font-mono tabular-nums border-l align-middle",
                             idxVal > 100 && "text-green-600",
                             idxVal < 100 && idxVal > 0 && "text-red-600"
                           )}>
