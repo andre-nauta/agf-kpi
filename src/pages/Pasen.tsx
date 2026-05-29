@@ -226,9 +226,9 @@ const Pasen = () => {
   const [bgFilter, setBgFilter] = useState<string>('');
   const [detailSearch, setDetailSearch] = useState<string>('');
   
-  // Sorting states
+  // Sorting states: Default to ascending on article number
   const [sortField, setSortField] = useState<string>('artikelNr');
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc'); // Default to descending by article number
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
 
   // Easter week mapping: 2026 -> Week 14, 2025 -> Week 16
   const selectedEasterWeek = useMemo(() => {
@@ -268,26 +268,32 @@ const Pasen = () => {
     return currentWeekData.articles.map(art => {
       const prevArt = prevMap.get(art.artikelNr);
       
+      const ma = art.dagen['maandag']?.aantal || 0;
+      const di = art.dagen['dinsdag']?.aantal || 0;
       const wo = art.dagen['woensdag']?.aantal || 0;
       const doVal = art.dagen['donderdag']?.aantal || 0;
       const vr = art.dagen['vrijdag']?.aantal || 0;
       const za = art.dagen['zaterdag']?.aantal || 0;
-      const totaal = wo + doVal + vr + za;
+      
+      const totaal = art.totaalAantal; // Total calculated over the entire week
 
       // Previous week day values
+      const maPrev = prevArt?.dagen['maandag']?.aantal || 0;
+      const diPrev = prevArt?.dagen['dinsdag']?.aantal || 0;
       const woPrev = prevArt?.dagen['woensdag']?.aantal || 0;
       const doPrev = prevArt?.dagen['donderdag']?.aantal || 0;
       const vrPrev = prevArt?.dagen['vrijdag']?.aantal || 0;
       const zaPrev = prevArt?.dagen['zaterdag']?.aantal || 0;
-      const totaalPrev = woPrev + doPrev + vrPrev + zaPrev;
 
-      // Daily differences
+      // Daily differences (lift)
+      const maLift = ma - maPrev;
+      const diLift = di - diPrev;
       const woLift = wo - woPrev;
       const doLift = doVal - doPrev;
       const vrLift = vr - vrPrev;
       const zaLift = za - zaPrev;
-      const totaalLift = totaal - totaalPrev;
 
+      // Lift and Index calculated over the entire week
       const lift = art.totaalAantal - (prevArt?.totaalAantal || 0);
       const indexVal = prevArt && prevArt.totaalAantal > 0 
         ? (art.totaalAantal / prevArt.totaalAantal) * 100 
@@ -298,16 +304,19 @@ const Pasen = () => {
         omschrijving: art.omschrijving,
         inhoud: art.inhoud,
         isWeighed: art.isWeighed,
+        ma,
+        di,
         wo,
         do: doVal,
         vr,
         za,
         totaal,
+        maLift,
+        diLift,
         woLift,
         doLift,
         vrLift,
         zaLift,
-        totaalLift,
         lift,
         indexVal,
       };
@@ -349,6 +358,10 @@ const Pasen = () => {
         const nameB = metaFile.meta[b.artikelNr]?.naamOverride || b.omschrijving || '';
         va = nameA;
         vb = nameB;
+      } else if (sortField === 'ma') {
+        va = a.ma; vb = b.ma;
+      } else if (sortField === 'di') {
+        va = a.di; vb = b.di;
       } else if (sortField === 'wo') {
         va = a.wo; vb = b.wo;
       } else if (sortField === 'do') {
@@ -382,7 +395,7 @@ const Pasen = () => {
       setSortDir(d => d === 'asc' ? 'desc' : 'asc');
     } else {
       setSortField(field);
-      setSortDir('desc');
+      setSortDir('asc'); // Default sorting asc
     }
   };
 
@@ -588,6 +601,18 @@ const Pasen = () => {
                       </th>
                       <th 
                         className="px-1 py-2 text-center font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
+                        onClick={() => toggleSort('ma')}
+                      >
+                        <span className="flex items-center justify-center gap-0.5">Ma <SortIcon field="ma" /></span>
+                      </th>
+                      <th 
+                        className="px-1 py-2 text-center font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
+                        onClick={() => toggleSort('di')}
+                      >
+                        <span className="flex items-center justify-center gap-0.5">Di <SortIcon field="di" /></span>
+                      </th>
+                      <th 
+                        className="px-1 py-2 text-center font-bold cursor-pointer select-none hover:bg-muted w-10 sm:w-12 border-l"
                         onClick={() => toggleSort('wo')}
                       >
                         <span className="flex items-center justify-center gap-0.5">Wo <SortIcon field="wo" /></span>
@@ -653,7 +678,13 @@ const Pasen = () => {
                             </div>
                           </td>
 
-                          {/* Daily columns (Woensdag - Zaterdag) */}
+                          {/* Daily columns */}
+                          <td className="px-1 py-1.5 text-center border-l align-middle">
+                            {renderDailyValueCell(row.ma, row.maLift, row.isWeighed)}
+                          </td>
+                          <td className="px-1 py-1.5 text-center border-l align-middle">
+                            {renderDailyValueCell(row.di, row.diLift, row.isWeighed)}
+                          </td>
                           <td className="px-1 py-1.5 text-center border-l align-middle">
                             {renderDailyValueCell(row.wo, row.woLift, row.isWeighed)}
                           </td>
@@ -667,9 +698,9 @@ const Pasen = () => {
                             {renderDailyValueCell(row.za, row.zaLift, row.isWeighed)}
                           </td>
 
-                          {/* 4 Days Easter week Total & total 4-day lift */}
+                          {/* Weekly Easter Total & total weekly lift */}
                           <td className="px-1.5 py-1.5 text-center border-l bg-muted/10 align-middle">
-                            {renderDailyValueCell(row.totaal, row.totaalLift, row.isWeighed)}
+                            {renderDailyValueCell(row.totaal, liftVal, row.isWeighed)}
                           </td>
 
                           {/* Lift (vs preceding full week total) */}
@@ -695,7 +726,7 @@ const Pasen = () => {
 
                     {sortedDetails.length === 0 && (
                       <tr>
-                        <td colSpan={9} className="text-center py-8 text-muted-foreground">
+                        <td colSpan={11} className="text-center py-8 text-muted-foreground">
                           Geen verkoopgegevens beschikbaar of gevonden voor dit filter.
                         </td>
                       </tr>
