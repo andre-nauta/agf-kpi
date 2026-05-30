@@ -7,7 +7,8 @@ import { weekTotals, getISOWeek } from '@/lib/kpi-types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { CalendarDays, TrendingUp, Users, ShoppingCart, CheckCircle2, Circle, Clock3, Clock6, Clock9 } from 'lucide-react';
+import { CalendarDays, TrendingUp, Users, ShoppingCart, CheckCircle2, Circle, Clock3, Clock6, Clock9, AlertTriangle, Percent } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 const PERIODS = 13;
 
@@ -20,6 +21,7 @@ function calcPeriodTotals(year: number, period: number) {
   const weeks = getPeriodWeeks(period);
   let omzet = 0;
   let klanten = 0;
+  let dervingEuro = 0;
   let weeksWithData = 0;
   
   for (const w of weeks) {
@@ -29,6 +31,7 @@ function calcPeriodTotals(year: number, period: number) {
       weeksWithData++;
       omzet += t.omzet;
       klanten += t.klanten;
+      dervingEuro += t.dervingEuro ?? 0;
     }
   }
   
@@ -36,6 +39,8 @@ function calcPeriodTotals(year: number, period: number) {
     omzet, 
     klanten, 
     besteding: klanten > 0 ? omzet / klanten : 0,
+    dervingEuro,
+    dervingPercentage: omzet > 0 ? (dervingEuro / omzet) * 100 : 0,
     weeksWithData
   };
 }
@@ -60,6 +65,12 @@ const Periodes = () => {
   const formatBesteding = (n: number) =>
     new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 
+  const formatDervingEuro = (n: number) =>
+    new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n);
+
+  const formatDervingPercentage = (n: number) =>
+    `${n.toFixed(2).replace('.', ',')}%`;
+
   const calcIndex = (current: number, prev: number) => {
     if (prev === 0) return current > 0 ? 999.0 : 100.0;
     return (current / prev) * 100;
@@ -78,6 +89,16 @@ const Periodes = () => {
   const formatDiffBesteding = (n: number) => {
     const prefix = n > 0 ? '+' : '';
     return prefix + new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  };
+
+  const formatDiffDervingEuro = (n: number) => {
+    const prefix = n > 0 ? '+' : '';
+    return prefix + new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n);
+  };
+
+  const formatDiffDervingPercentage = (n: number) => {
+    const prefix = n > 0 ? '+' : '';
+    return prefix + n.toFixed(2).replace('.', ',') + '%';
   };
 
   const data = useMemo(() => {
@@ -105,59 +126,107 @@ const Periodes = () => {
         indexOmzet: calcIndex(curr.omzet, prev.omzet),
         indexKlanten: calcIndex(curr.klanten, prev.klanten),
         indexBesteding: calcIndex(curr.besteding, prev.besteding),
+        indexDervingEuro: calcIndex(curr.dervingEuro, prev.dervingEuro),
+        indexDervingPct: calcIndex(curr.dervingPercentage, prev.dervingPercentage),
       };
     });
   }, [year, currentWeek]);
 
   const pastTotals = useMemo(() => {
     const pastData = data.filter(d => d.status === 'past');
-    const curr = pastData.reduce((acc, d) => ({ omzet: acc.omzet + d.curr.omzet, klanten: acc.klanten + d.curr.klanten }), { omzet: 0, klanten: 0 });
-    const prev = pastData.reduce((acc, d) => ({ omzet: acc.omzet + d.prev.omzet, klanten: acc.klanten + d.prev.klanten }), { omzet: 0, klanten: 0 });
+    const curr = pastData.reduce((acc, d) => ({ 
+      omzet: acc.omzet + d.curr.omzet, 
+      klanten: acc.klanten + d.curr.klanten,
+      dervingEuro: acc.dervingEuro + d.curr.dervingEuro
+    }), { omzet: 0, klanten: 0, dervingEuro: 0 });
+    
+    const prev = pastData.reduce((acc, d) => ({ 
+      omzet: acc.omzet + d.prev.omzet, 
+      klanten: acc.klanten + d.prev.klanten,
+      dervingEuro: acc.dervingEuro + d.prev.dervingEuro
+    }), { omzet: 0, klanten: 0, dervingEuro: 0 });
     
     const lastPastIndex = data.reduce((acc, d, idx) => d.status === 'past' ? idx : acc, -1);
+
+    const currBesteding = curr.klanten > 0 ? curr.omzet / curr.klanten : 0;
+    const prevBesteding = prev.klanten > 0 ? prev.omzet / prev.klanten : 0;
+    const currDervPct = curr.omzet > 0 ? (curr.dervingEuro / curr.omzet) * 100 : 0;
+    const prevDervPct = prev.omzet > 0 ? (prev.dervingEuro / prev.omzet) * 100 : 0;
 
     return {
       count: pastData.length,
       lastPastIndex,
-      curr: { ...curr, besteding: curr.klanten > 0 ? curr.omzet / curr.klanten : 0 },
-      prev: { ...prev, besteding: prev.klanten > 0 ? prev.omzet / prev.klanten : 0 },
+      curr: { ...curr, besteding: currBesteding, dervingPercentage: currDervPct },
+      prev: { ...prev, besteding: prevBesteding, dervingPercentage: prevDervPct },
       indexOmzet: calcIndex(curr.omzet, prev.omzet),
       indexKlanten: calcIndex(curr.klanten, prev.klanten),
-      indexBesteding: calcIndex(
-        curr.klanten > 0 ? curr.omzet / curr.klanten : 0,
-        prev.klanten > 0 ? prev.omzet / prev.klanten : 0
-      ),
+      indexBesteding: calcIndex(currBesteding, prevBesteding),
+      indexDervingEuro: calcIndex(curr.dervingEuro, prev.dervingEuro),
+      indexDervingPct: calcIndex(currDervPct, prevDervPct),
     };
   }, [data]);
 
   const totals = useMemo(() => {
-    const curr = data.reduce((acc, d) => ({ omzet: acc.omzet + d.curr.omzet, klanten: acc.klanten + d.curr.klanten }), { omzet: 0, klanten: 0 });
-    const prev = data.reduce((acc, d) => ({ omzet: acc.omzet + d.prev.omzet, klanten: acc.klanten + d.prev.klanten }), { omzet: 0, klanten: 0 });
+    const curr = data.reduce((acc, d) => ({ 
+      omzet: acc.omzet + d.curr.omzet, 
+      klanten: acc.klanten + d.curr.klanten,
+      dervingEuro: acc.dervingEuro + d.curr.dervingEuro
+    }), { omzet: 0, klanten: 0, dervingEuro: 0 });
+    
+    const prev = data.reduce((acc, d) => ({ 
+      omzet: acc.omzet + d.prev.omzet, 
+      klanten: acc.klanten + d.prev.klanten,
+      dervingEuro: acc.dervingEuro + d.prev.dervingEuro
+    }), { omzet: 0, klanten: 0, dervingEuro: 0 });
+
+    const currBesteding = curr.klanten > 0 ? curr.omzet / curr.klanten : 0;
+    const prevBesteding = prev.klanten > 0 ? prev.omzet / prev.klanten : 0;
+    const currDervPct = curr.omzet > 0 ? (curr.dervingEuro / curr.omzet) * 100 : 0;
+    const prevDervPct = prev.omzet > 0 ? (prev.dervingEuro / prev.omzet) * 100 : 0;
+
     return {
-      curr: { ...curr, besteding: curr.klanten > 0 ? curr.omzet / curr.klanten : 0 },
-      prev: { ...prev, besteding: prev.klanten > 0 ? prev.omzet / prev.klanten : 0 },
+      curr: { ...curr, besteding: currBesteding, dervingPercentage: currDervPct },
+      prev: { ...prev, besteding: prevBesteding, dervingPercentage: prevDervPct },
       indexOmzet: calcIndex(curr.omzet, prev.omzet),
       indexKlanten: calcIndex(curr.klanten, prev.klanten),
-      indexBesteding: calcIndex(
-        curr.klanten > 0 ? curr.omzet / curr.klanten : 0,
-        prev.klanten > 0 ? prev.omzet / prev.klanten : 0
-      ),
+      indexBesteding: calcIndex(currBesteding, prevBesteding),
+      indexDervingEuro: calcIndex(curr.dervingEuro, prev.dervingEuro),
+      indexDervingPct: calcIndex(currDervPct, prevDervPct),
     };
   }, [data]);
 
-  const IndexBadge = ({ value }: { value: number }) => (
-    <span className={`inline-flex items-center rounded-full px-1.5 py-0 text-[10px] font-semibold ${
-      value >= 100 ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
-    }`}>
-      {value.toFixed(1)}
-    </span>
-  );
+  const IndexBadge = ({ value, inverse = false }: { value: number; inverse?: boolean }) => {
+    const isGood = inverse ? value <= 100 : value >= 100;
+    return (
+      <span className={`inline-flex items-center rounded-full px-1.5 py-0 text-[10px] font-semibold ${
+        isGood ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
+      }`}>
+        {value.toFixed(1)}
+      </span>
+    );
+  };
 
-  const DiffCell = ({ value, type }: { value: number; type?: 'omzet' | 'besteding' }) => (
-    <span className={`font-mono text-[9px] md:text-[10px] ${value > 0 ? 'text-accent' : value < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
-      {type === 'omzet' ? formatDiffOmzet(value) : type === 'besteding' ? formatDiffBesteding(value) : formatDiff(value)}
-    </span>
-  );
+  const DiffCell = ({ value, type }: { value: number; type?: 'omzet' | 'besteding' | 'dervingEuro' | 'dervingPct' }) => {
+    let colorClass = 'text-muted-foreground';
+    if (value > 0) {
+      colorClass = (type === 'dervingEuro' || type === 'dervingPct') ? 'text-destructive' : 'text-accent';
+    } else if (value < 0) {
+      colorClass = (type === 'dervingEuro' || type === 'dervingPct') ? 'text-accent' : 'text-destructive';
+    }
+
+    let text = '';
+    if (type === 'omzet') text = formatDiffOmzet(value);
+    else if (type === 'besteding') text = formatDiffBesteding(value);
+    else if (type === 'dervingEuro') text = formatDiffDervingEuro(value);
+    else if (type === 'dervingPct') text = formatDiffDervingPercentage(value);
+    else text = formatDiff(value);
+
+    return (
+      <span className={cn("font-mono text-[9px] md:text-[10px]", colorClass)}>
+        {text}
+      </span>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -186,7 +255,7 @@ const Periodes = () => {
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <Table className="text-[10px] border-collapse">
+              <Table className="text-[10px] border-collapse min-w-[1000px]">
                 <TableHeader>
                   <TableRow className="bg-muted/50">
                     <TableHead className="w-20 px-2 py-1 border-r border-border h-auto">
@@ -198,6 +267,10 @@ const Periodes = () => {
                     <TableHead className="text-right px-2 py-1 h-auto"><span className="inline-flex items-center gap-1 justify-end font-semibold text-foreground"><Users className="h-3 w-3 text-primary hidden md:inline" />Klanten</span></TableHead>
                     <TableHead className="text-right px-2 py-1 h-auto border-r border-border font-semibold text-foreground">Verschil</TableHead>
                     <TableHead className="text-right px-2 py-1 h-auto"><span className="inline-flex items-center gap-1 justify-end font-semibold text-foreground"><ShoppingCart className="h-3 w-3 text-primary hidden md:inline" />Besteding</span></TableHead>
+                    <TableHead className="text-right px-2 py-1 h-auto border-r border-border font-semibold text-foreground">Verschil</TableHead>
+                    <TableHead className="text-right px-2 py-1 h-auto"><span className="inline-flex items-center gap-1 justify-end font-semibold text-foreground"><AlertTriangle className="h-3 w-3 text-primary hidden md:inline" />Derving €</span></TableHead>
+                    <TableHead className="text-right px-2 py-1 h-auto border-r border-border font-semibold text-foreground">Verschil</TableHead>
+                    <TableHead className="text-right px-2 py-1 h-auto"><span className="inline-flex items-center gap-1 justify-end font-semibold text-foreground"><Percent className="h-3 w-3 text-primary hidden md:inline" />Derving %</span></TableHead>
                     <TableHead className="text-right px-2 py-1 h-auto font-semibold text-foreground">Verschil</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -242,9 +315,25 @@ const Periodes = () => {
                           <div className="leading-tight">{formatBesteding(d.curr.besteding)}</div>
                           <div className="text-[9px] text-muted-foreground leading-tight">{formatBesteding(d.prev.besteding)}</div>
                         </TableCell>
-                        <TableCell className="text-right px-2 py-1 align-top">
+                        <TableCell className="text-right px-2 py-1 border-r border-border align-top">
                           <div className="leading-tight"><DiffCell value={d.curr.besteding - d.prev.besteding} type="besteding" /></div>
                           <div className="leading-tight mt-0.5"><IndexBadge value={d.indexBesteding} /></div>
+                        </TableCell>
+                        <TableCell className="text-right font-mono px-2 py-1 align-top tabular-nums">
+                          <div className="leading-tight">{formatDervingEuro(d.curr.dervingEuro)}</div>
+                          <div className="text-[9px] text-muted-foreground leading-tight">{formatDervingEuro(d.prev.dervingEuro)}</div>
+                        </TableCell>
+                        <TableCell className="text-right px-2 py-1 border-r border-border align-top">
+                          <div className="leading-tight"><DiffCell value={d.curr.dervingEuro - d.prev.dervingEuro} type="dervingEuro" /></div>
+                          <div className="leading-tight mt-0.5"><IndexBadge value={d.indexDervingEuro} inverse /></div>
+                        </TableCell>
+                        <TableCell className="text-right font-mono px-2 py-1 align-top tabular-nums">
+                          <div className="leading-tight">{formatDervingPercentage(d.curr.dervingPercentage)}</div>
+                          <div className="text-[9px] text-muted-foreground leading-tight">{formatDervingPercentage(d.prev.dervingPercentage)}</div>
+                        </TableCell>
+                        <TableCell className="text-right px-2 py-1 align-top">
+                          <div className="leading-tight"><DiffCell value={d.curr.dervingPercentage - d.prev.dervingPercentage} type="dervingPct" /></div>
+                          <div className="leading-tight mt-0.5"><IndexBadge value={d.indexDervingPct} inverse /></div>
                         </TableCell>
                       </TableRow>
 
@@ -274,9 +363,25 @@ const Periodes = () => {
                             <div className={`leading-tight ${pastTotals.indexBesteding >= 100 ? 'text-accent' : 'text-destructive'}`}>{formatBesteding(pastTotals.curr.besteding)}</div>
                             <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatBesteding(pastTotals.prev.besteding)}</div>
                           </TableCell>
-                          <TableCell className={`text-right px-2 py-1.5 ${pastTotals.indexBesteding >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                          <TableCell className={`text-right px-2 py-1.5 border-r border-border ${pastTotals.indexBesteding >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
                             <div className="leading-tight"><DiffCell value={pastTotals.curr.besteding - pastTotals.prev.besteding} type="besteding" /></div>
                             <div className="leading-tight mt-0.5"><IndexBadge value={pastTotals.indexBesteding} /></div>
+                          </TableCell>
+                          <TableCell className={`text-right font-mono px-2 py-1.5 tabular-nums ${pastTotals.indexDervingEuro <= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                            <div className={`leading-tight ${pastTotals.indexDervingEuro <= 100 ? 'text-accent' : 'text-destructive'}`}>{formatDervingEuro(pastTotals.curr.dervingEuro)}</div>
+                            <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatDervingEuro(pastTotals.prev.dervingEuro)}</div>
+                          </TableCell>
+                          <TableCell className={`text-right px-2 py-1.5 border-r border-border ${pastTotals.indexDervingEuro <= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                            <div className="leading-tight"><DiffCell value={pastTotals.curr.dervingEuro - pastTotals.prev.dervingEuro} type="dervingEuro" /></div>
+                            <div className="leading-tight mt-0.5"><IndexBadge value={pastTotals.indexDervingEuro} inverse /></div>
+                          </TableCell>
+                          <TableCell className={`text-right font-mono px-2 py-1.5 tabular-nums ${pastTotals.indexDervingPct <= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                            <div className={`leading-tight ${pastTotals.indexDervingPct <= 100 ? 'text-accent' : 'text-destructive'}`}>{formatDervingPercentage(pastTotals.curr.dervingPercentage)}</div>
+                            <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatDervingPercentage(pastTotals.prev.dervingPercentage)}</div>
+                          </TableCell>
+                          <TableCell className={`text-right px-2 py-1.5 ${pastTotals.indexDervingPct <= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                            <div className="leading-tight"><DiffCell value={pastTotals.curr.dervingPercentage - pastTotals.prev.dervingPercentage} type="dervingPct" /></div>
+                            <div className="leading-tight mt-0.5"><IndexBadge value={pastTotals.indexDervingPct} inverse /></div>
                           </TableCell>
                         </TableRow>
                       )}
@@ -305,9 +410,25 @@ const Periodes = () => {
                       <div className="leading-tight">{formatBesteding(totals.curr.besteding)}</div>
                       <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatBesteding(totals.prev.besteding)}</div>
                     </TableCell>
-                    <TableCell className="text-right px-2 py-1.5">
+                    <TableCell className="text-right px-2 py-1.5 border-r border-border">
                       <div className="leading-tight"><DiffCell value={totals.curr.besteding - totals.prev.besteding} type="besteding" /></div>
                       <div className="leading-tight mt-0.5"><IndexBadge value={totals.indexBesteding} /></div>
+                    </TableCell>
+                    <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
+                      <div className="leading-tight">{formatDervingEuro(totals.curr.dervingEuro)}</div>
+                      <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatDervingEuro(totals.prev.dervingEuro)}</div>
+                    </TableCell>
+                    <TableCell className="text-right px-2 py-1.5 border-r border-border">
+                      <div className="leading-tight"><DiffCell value={totals.curr.dervingEuro - totals.prev.dervingEuro} type="dervingEuro" /></div>
+                      <div className="leading-tight mt-0.5"><IndexBadge value={totals.indexDervingEuro} inverse /></div>
+                    </TableCell>
+                    <TableCell className="text-right font-mono px-2 py-1.5 tabular-nums">
+                      <div className="leading-tight">{formatDervingPercentage(totals.curr.dervingPercentage)}</div>
+                      <div className="text-[9px] text-muted-foreground leading-tight font-normal">{formatDervingPercentage(totals.prev.dervingPercentage)}</div>
+                    </TableCell>
+                    <TableCell className="text-right px-2 py-1.5">
+                      <div className="leading-tight"><DiffCell value={totals.curr.dervingPercentage - totals.prev.dervingPercentage} type="dervingPct" /></div>
+                      <div className="leading-tight mt-0.5"><IndexBadge value={totals.indexDervingPct} inverse /></div>
                     </TableCell>
                   </TableRow>
                 </TableBody>
