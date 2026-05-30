@@ -17,7 +17,7 @@ import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles } from 
 import { getMeta, setTags, addTag } from '@/lib/article-meta-storage';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { 
-  SlidersHorizontal, Star, Search, ArrowUpDown, ArrowUp, ArrowDown, HelpCircle, AlertTriangle, Euro, Percent, Package, TrendingUp, TrendingDown
+  SlidersHorizontal, Star, Search, ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle, Euro, Percent, Package, TrendingUp, TrendingDown
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
@@ -49,6 +49,7 @@ export default function DervingPeriode() {
   const [topperOnly, setTopperOnly] = useState(false);
   const [filterDervingRise, setFilterDervingRise] = useState(false);
   const [filterSalesDrop, setFilterSalesDrop] = useState(false);
+  const [minDervingPct, setMinDervingPct] = useState<number>(0);
   const [sortField, setSortField] = useState<SortField>(`p1_pct`);
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [refreshTick, setRefreshTick] = useState(0);
@@ -242,6 +243,10 @@ export default function DervingPeriode() {
       list = list.filter(a => a.inlineSalesDrop);
     }
 
+    if (minDervingPct > 0) {
+      list = list.filter(a => a.periods.some(p => p.pct >= minDervingPct));
+    }
+
     // Sort the list
     list.sort((a, b) => {
       let va: any;
@@ -287,7 +292,7 @@ export default function DervingPeriode() {
     });
 
     return list;
-  }, [periods, numPeriods, searchTerm, bgFilter, tagFilter, topperOnly, filterDervingRise, filterSalesDrop, sortField, sortDir, metaFile, allRangeWeeks]);
+  }, [periods, numPeriods, searchTerm, bgFilter, tagFilter, topperOnly, filterDervingRise, filterSalesDrop, minDervingPct, sortField, sortDir, metaFile, allRangeWeeks]);
 
   // Handle setting/unsetting "Derving topper" tag
   const toggleTopper = (artikelNr: string) => {
@@ -499,13 +504,27 @@ export default function DervingPeriode() {
           />
         )}
 
-        {/* Legend for color coding */}
-        <div className="flex flex-wrap items-center gap-3 p-2 bg-muted/20 rounded-md text-[10px] font-medium text-muted-foreground">
-          <span className="font-bold text-foreground">Derving legenda:</span>
-          <div className="flex items-center gap-1"><span className="w-3 h-3 bg-yellow-100 border border-yellow-200 rounded-sm" /> {"\u003e25%"}</div>
-          <div className="flex items-center gap-1"><span className="w-3 h-3 bg-orange-100 border border-orange-200 rounded-sm" /> {"\u003e50%"}</div>
-          <div className="flex items-center gap-1"><span className="w-3 h-3 bg-red-100 border border-red-200 rounded-sm" /> {"\u003e75%"}</div>
-          <div className="flex items-center gap-1"><span className="w-3 h-3 bg-purple-100 border border-purple-200 rounded-sm" /> {"\u003e100%"}</div>
+        {/* Legend & Minimum Derving Percentage Filter */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-3 bg-muted/20 rounded-lg border text-[10px] font-medium text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-bold text-foreground">Derving legenda:</span>
+            <div className="flex items-center gap-1"><span className="w-3 h-3 bg-yellow-100 border border-yellow-200 rounded-sm" /> {">25%"}</div>
+            <div className="flex items-center gap-1"><span className="w-3 h-3 bg-orange-100 border border-orange-200 rounded-sm" /> {">50%"}</div>
+            <div className="flex items-center gap-1"><span className="w-3 h-3 bg-red-100 border border-red-200 rounded-sm" /> {">75%"}</div>
+            <div className="flex items-center gap-1"><span className="w-3 h-3 bg-purple-100 border border-purple-200 rounded-sm" /> {">100%"}</div>
+          </div>
+          <div className="flex items-center gap-3 min-w-[250px] w-full md:w-auto">
+            <span className="font-bold text-foreground whitespace-nowrap">Min. derving %:</span>
+            <Slider
+              min={0}
+              max={100}
+              step={5}
+              value={[minDervingPct]}
+              onValueChange={(val) => setMinDervingPct(val[0])}
+              className="flex-1"
+            />
+            <span className="font-mono font-bold text-primary min-w-[35px] text-right">{minDervingPct}%</span>
+          </div>
         </div>
 
         {/* Aggregated Articles Table */}
