@@ -181,7 +181,7 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
                   <td className="px-2 py-1 font-bold border-r bg-muted/10">Omzet</td>
                   {chartData.map((d, idx) => (
                     <td key={idx} className="px-2 py-1 text-center font-mono border-r last:border-r-0">
-                      €{d.omzet.toFixed(0)}
+                      €{d.omzet.toFixed(2).replace('.', ',')}
                     </td>
                   ))}
                 </tr>
@@ -199,7 +199,7 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
                   <td className="px-2 py-1 font-bold border-r bg-muted/10">Derving</td>
                   {chartData.map((d, idx) => (
                     <td key={idx} className="px-2 py-1 text-center font-mono text-destructive border-r last:border-r-0">
-                      €{d.derving.toFixed(1)}
+                      €{d.derving.toFixed(2).replace('.', ',')}
                     </td>
                   ))}
                 </tr>
@@ -211,7 +211,7 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
                       "px-2 py-1 text-center font-mono font-bold border-r last:border-r-0",
                       d.pct > 50 ? "text-destructive" : (d.pct > 25 ? "text-orange-600" : "")
                     )}>
-                      {d.pct > 0 ? `${d.pct.toFixed(1)}%` : '-'}
+                      {d.pct > 0 ? `${d.pct.toFixed(1).replace('.', ',')}%` : '-'}
                     </td>
                   ))}
                 </tr>
@@ -241,7 +241,7 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
                   formatter={(v: number, name: string) => {
                     if (name === 'pct') return [`${v.toFixed(1)}%`, 'Derving %'];
                     if (name === 'salesQty') return [`${v} ${unitSuffix}`, 'Afzet volume'];
-                    return [`€${v.toFixed(0)}`, name === 'derving' ? 'Derving' : 'Omzet'];
+                    return [`€${v.toFixed(2).replace('.', ',')}`, name === 'derving' ? 'Derving' : 'Omzet'];
                   }}
                 />
                 <Bar yAxisId="left" dataKey="omzet" fill="#3b82f6" opacity={0.5} radius={[2, 2, 0, 0]} name="omzet" />
