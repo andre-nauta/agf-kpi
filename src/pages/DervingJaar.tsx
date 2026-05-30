@@ -123,8 +123,11 @@ export default function DervingJaar() {
         displayTotal = weekValues.reduce((a, b) => a + b, 0);
       }
       
+      const salesValues = Object.values(art.weeks).map(w => w.salesQty).filter(v => v > 0);
+      const totalSalesQty = salesValues.reduce((a, b) => a + b, 0);
+
       const ov = metaFile.meta[art.artikelNr]?.naamOverride;
-      return { ...art, omschrijving: ov || art.omschrijving, displayTotal };
+      return { ...art, omschrijving: ov || art.omschrijving, displayTotal, totalSalesQty };
     });
 
     if (searchTerm) {
@@ -402,7 +405,12 @@ export default function DervingJaar() {
                         </div>
                       </td>
                       <td className="sticky left-[220px] z-30 bg-card border-b border-r px-1 py-1 font-bold text-center min-w-[55px] tabular-nums">
-                        {fmtCell(art.displayTotal)}
+                        <div className="leading-tight">{fmtCell(art.displayTotal)}</div>
+                        {showSales && (
+                          <div className="text-[8px] text-primary/80 font-normal leading-tight mt-0.5">
+                            {fmtSales(art.totalSalesQty, art.isWeighed)}
+                          </div>
+                        )}
                       </td>
                       {Array.from({ length: weeksInYear }, (_, i) => {
                         const w = i + 1;
