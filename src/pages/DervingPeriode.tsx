@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { getWeeksInYear } from '@/lib/kpi-types';
 import { getAvailableArticleWeeks, getArticleWeekData } from '@/lib/article-storage';
 import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
@@ -45,6 +47,8 @@ export default function DervingPeriode() {
   const [bgFilter, setBgFilter] = useState('');
   const [tagFilter, setTagFilter] = useState('');
   const [topperOnly, setTopperOnly] = useState(false);
+  const [filterDervingRise, setFilterDervingRise] = useState(false);
+  const [filterSalesDrop, setFilterSalesDrop] = useState(false);
   const [sortField, setSortField] = useState<SortField>(`p1_pct`);
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [refreshTick, setRefreshTick] = useState(0);
@@ -200,7 +204,17 @@ export default function DervingPeriode() {
     // Convert map to array and apply filters
     let list = Array.from(map.values()).map(a => {
       const ov = metaFile.meta[a.artikelNr]?.naamOverride;
-      return { ...a, omschrijving: ov || a.omschrijving };
+      const wData = a.weeklyData;
+      const len = wData.length;
+      const inlineDervingRise = len >= 3 && wData[len-1].derving > wData[len-2].derving && wData[len-2].derving > wData[len-3].derving;
+      const inlineSalesDrop = len >= 3 && wData[len-1].salesQty < wData[len-2].salesQty && wData[len-2].salesQty < wData[len-3].salesQty;
+
+      return { 
+        ...a, 
+        omschrijving: ov || a.omschrijving,
+        inlineDervingRise,
+        inlineSalesDrop
+      };
     });
 
     // Apply filters
@@ -220,6 +234,14 @@ export default function DervingPeriode() {
       list = list.filter(a => metaFile.meta[a.artikelNr]?.tags?.includes('Derving topper'));
     }
 
+    if (filterDervingRise) {
+      list = list.filter(a => a.inlineDervingRise);
+    }
+
+    if (filterSalesDrop) {
+      list = list.filter(a => a.inlineSalesDrop);
+    }
+
     // Sort the list
     list.sort((a, b) => {
       let va: any;
@@ -229,8 +251,10 @@ export default function DervingPeriode() {
         va = a.artikelNr;
         vb = b.artikelNr;
       } else if (sortField === 'omschrijving') {
-        va = a.omschrijving;
-        vb = b.omschrijving;
+        const nameA = metaFile.meta[a.artikelNr]?.naamOverride || a.omschrijving || '';
+        const nameB = metaFile.meta[b.artikelNr]?.naamOverride || b.omschrijving || '';
+        va = nameA;
+        vb = nameB;
       } else {
         const match = sortField.match(/^p(\d+)_(omzet|derving|pct)$/);
         if (match) {
@@ -263,7 +287,7 @@ export default function DervingPeriode() {
     });
 
     return list;
-  }, [periods, numPeriods, searchTerm, bgFilter, tagFilter, topperOnly, sortField, sortDir, metaFile, allRangeWeeks]);
+  }, [periods, numPeriods, searchTerm, bgFilter, tagFilter, topperOnly, filterDervingRise, filterSalesDrop, sortField, sortDir, metaFile, allRangeWeeks]);
 
   // Handle setting/unsetting "Derving topper" tag
   const toggleTopper = (artikelNr: string) => {
@@ -406,7 +430,7 @@ export default function DervingPeriode() {
         </Card>
 
         {/* Filters */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-4 bg-card p-3 rounded-lg border">
           <div className="relative flex-1 min-w-[200px] max-w-sm">
             <Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
@@ -426,11 +450,37 @@ export default function DervingPeriode() {
             }}
           />
 
+          <div className="flex flex-wrap items-center gap-4 border-l pl-4 border-muted">
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="dervingRise" 
+                checked={filterDervingRise} 
+                onCheckedChange={(checked) => setFilterDervingRise(!!checked)}
+              />
+              <Label htmlFor="dervingRise" className="text-xs font-semibold flex items-center gap-1 cursor-pointer">
+                <AlertTriangle className="h-3.5 w-3.5 text-red-500" />
+                Stijgende derving (3 wkn)
+              </Label>
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="salesDrop" 
+                checked={filterSalesDrop} 
+                onCheckedChange={(checked) => setFilterSalesDrop(!!checked)}
+              />
+              <Label htmlFor="salesDrop" className="text-xs font-semibold flex items-center gap-1 cursor-pointer">
+                <TrendingDown className="h-3.5 w-3.5 text-orange-500" />
+                Dalende afzet (3 wkn)
+              </Label>
+            </div>
+          </div>
+
           <Button
             size="sm"
             variant={topperOnly ? "default" : "outline"}
             className={cn(
-              "h-8 text-xs font-bold gap-1.5",
+              "h-8 text-xs font-bold gap-1.5 ml-auto",
               topperOnly && "bg-amber-500 hover:bg-amber-600 text-white"
             )}
             onClick={() => setTopperOnly(!topperOnly)}
@@ -519,11 +569,8 @@ export default function DervingPeriode() {
                     const isTopper = metaFile.meta[art.artikelNr]?.tags?.includes('Derving topper') || false;
                     const bestelgroep = metaFile.meta[art.artikelNr]?.bestelgroep;
                     
-                    // Quick pre-check for inline table indicators
-                    const wData = art.weeklyData;
-                    const len = wData.length;
-                    const inlineDervingRise = len >= 3 && wData[len-1].derving > wData[len-2].derving && wData[len-2].derving > wData[len-3].derving;
-                    const inlineSalesDrop = len >= 3 && wData[len-1].salesQty < wData[len-2].salesQty && wData[len-2].salesQty < wData[len-3].salesQty;
+                    const inlineDervingRise = art.inlineDervingRise;
+                    const inlineSalesDrop = art.inlineSalesDrop;
 
                     return (
                       <tr 
