@@ -4,7 +4,7 @@ import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { X, TrendingUp, TrendingDown, Euro, Percent, AlertTriangle, Package, ShoppingCart } from 'lucide-react';
+import { X, TrendingUp, TrendingDown, Euro, Percent, AlertTriangle, Package } from 'lucide-react';
 import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { cn } from '@/lib/utils';
 
@@ -162,30 +162,59 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
             </div>
           </div>
 
-          {/* Exact values table */}
-          <div className="border rounded-md overflow-hidden max-h-[120px] overflow-y-auto">
-            <table className="w-full text-[10px]">
-              <thead className="bg-muted/50 sticky top-0">
+          {/* Transposed exact values table */}
+          <div className="border rounded-md overflow-x-auto">
+            <table className="w-full text-[10px] whitespace-nowrap">
+              <thead className="bg-muted/50">
                 <tr className="border-b">
-                  <th className="px-2 py-1 text-left font-bold">Week</th>
-                  <th className="px-2 py-1 text-right font-bold">Omzet</th>
-                  <th className="px-2 py-1 text-right font-bold">Afzet</th>
-                  <th className="px-2 py-1 text-right font-bold">Derving</th>
-                  <th className="px-2 py-1 text-right font-bold">Derv %</th>
+                  <th className="px-2 py-1 text-left font-bold border-r">Metriek</th>
+                  {chartData.map((d, idx) => (
+                    <th key={idx} className="px-2 py-1 text-center font-bold border-r last:border-r-0">
+                      {d.weekLabel}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {chartData.map((d, idx) => (
-                  <tr key={idx} className="border-b hover:bg-muted/20">
-                    <td className="px-2 py-1 font-bold">{d.weekLabel}</td>
-                    <td className="px-2 py-1 text-right font-mono">€{d.omzet.toFixed(0)}</td>
-                    <td className="px-2 py-1 text-right font-mono text-muted-foreground">{d.salesQty} {unitSuffix}</td>
-                    <td className="px-2 py-1 text-right font-mono text-destructive">€{d.derving.toFixed(1)}</td>
-                    <td className="px-2 py-1 text-right font-mono font-bold">
+                {/* Row 1: Omzet */}
+                <tr className="border-b hover:bg-muted/10">
+                  <td className="px-2 py-1 font-bold border-r bg-muted/10">Omzet</td>
+                  {chartData.map((d, idx) => (
+                    <td key={idx} className="px-2 py-1 text-center font-mono border-r last:border-r-0">
+                      €{d.omzet.toFixed(0)}
+                    </td>
+                  ))}
+                </tr>
+                {/* Row 2: Afzet */}
+                <tr className="border-b hover:bg-muted/10">
+                  <td className="px-2 py-1 font-bold border-r bg-muted/10">Afzet</td>
+                  {chartData.map((d, idx) => (
+                    <td key={idx} className="px-2 py-1 text-center font-mono text-muted-foreground border-r last:border-r-0">
+                      {d.salesQty} {unitSuffix}
+                    </td>
+                  ))}
+                </tr>
+                {/* Row 3: Derving */}
+                <tr className="border-b hover:bg-muted/10">
+                  <td className="px-2 py-1 font-bold border-r bg-muted/10">Derving</td>
+                  {chartData.map((d, idx) => (
+                    <td key={idx} className="px-2 py-1 text-center font-mono text-destructive border-r last:border-r-0">
+                      €{d.derving.toFixed(1)}
+                    </td>
+                  ))}
+                </tr>
+                {/* Row 4: Derv % */}
+                <tr className="hover:bg-muted/10">
+                  <td className="px-2 py-1 font-bold border-r bg-muted/10">Derv %</td>
+                  {chartData.map((d, idx) => (
+                    <td key={idx} className={cn(
+                      "px-2 py-1 text-center font-mono font-bold border-r last:border-r-0",
+                      d.pct > 50 ? "text-destructive" : (d.pct > 25 ? "text-orange-600" : "")
+                    )}>
                       {d.pct > 0 ? `${d.pct.toFixed(1)}%` : '-'}
                     </td>
-                  </tr>
-                ))}
+                  ))}
+                </tr>
               </tbody>
             </table>
           </div>
