@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { CalendarDays, TrendingUp, Users, ShoppingCart, CheckCircle2, Circle, Clock3, Clock6, Clock9, AlertTriangle, Percent, Euro } from 'lucide-react';
+import { CalendarDays, TrendingUp, Users, ShoppingCart, CheckCircle2, Circle, Clock3, Clock6, Clock9, AlertTriangle, Percent } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const PERIODS = 13;
@@ -137,6 +137,58 @@ const Periodes = () => {
       };
     });
   }, [year, currentWeek]);
+
+  // Actual Year-To-Date (YTD) totals calculated only for weeks of the current year that contain data
+  const ytdTotals = useMemo(() => {
+    let activeWeeks: number[] = [];
+    for (let w = 1; w <= 53; w++) {
+      const wData = getWeekData(year, w);
+      const t = weekTotals(wData);
+      if (t.omzet > 0) {
+        activeWeeks.push(w);
+      }
+    }
+
+    let currOmzet = 0;
+    let currKlanten = 0;
+    let currDervingEuro = 0;
+    
+    let prevOmzet = 0;
+    let prevKlanten = 0;
+    let prevDervingEuro = 0;
+
+    for (const w of activeWeeks) {
+      const currData = getWeekData(year, w);
+      const prevData = getWeekData(year - 1, w);
+      const ct = weekTotals(currData);
+      const pt = weekTotals(prevData);
+
+      currOmzet += ct.omzet;
+      currKlanten += ct.klanten;
+      currDervingEuro += ct.dervingEuro ?? 0;
+
+      prevOmzet += pt.omzet;
+      prevKlanten += pt.klanten;
+      prevDervingEuro += pt.dervingEuro ?? 0;
+    }
+
+    const currBesteding = currKlanten > 0 ? currOmzet / currKlanten : 0;
+    const prevBesteding = prevKlanten > 0 ? prevOmzet / prevKlanten : 0;
+    const currDervPct = currOmzet > 0 ? (currDervingEuro / currOmzet) * 100 : 0;
+    const prevDervPct = prevOmzet > 0 ? (prevDervingEuro / prevOmzet) * 100 : 0;
+
+    return {
+      weeksCount: activeWeeks.length,
+      maxWeek: activeWeeks.length > 0 ? Math.max(...activeWeeks) : 0,
+      curr: { omzet: currOmzet, klanten: currKlanten, besteding: currBesteding, dervingEuro: currDervingEuro, dervingPercentage: currDervPct },
+      prev: { omzet: prevOmzet, klanten: prevKlanten, besteding: prevBesteding, dervingEuro: prevDervingEuro, dervingPercentage: prevDervPct },
+      indexOmzet: calcIndex(currOmzet, prevOmzet),
+      indexKlanten: calcIndex(currKlanten, prevKlanten),
+      indexBesteding: calcIndex(currBesteding, prevBesteding),
+      indexDervingEuro: calcIndex(currDervingEuro, prevDervingEuro),
+      indexDervingPct: calcIndex(currDervPct, prevDervPct),
+    };
+  }, [year]);
 
   const pastTotals = useMemo(() => {
     const pastData = data.filter(d => d.status === 'past');
@@ -418,6 +470,76 @@ const Periodes = () => {
                           <div className="leading-tight mt-0.5"><IndexBadge value={d.indexDervingPct} inverse /></div>
                         </TableCell>
                       </TableRow>
+
+                      {/* Actual Year-To-Date (YTD) Row shown directly underneath the active/current period */}
+                      {d.status === 'current' && ytdTotals.weeksCount > 0 && (
+                        <TableRow className="border-t border-b font-bold bg-primary/10 h-auto">
+                          <TableCell className="px-1.5 py-1 border-r border-border font-bold text-primary whitespace-nowrap">
+                            Actueel YTD
+                            <div className="text-[7.5px] font-normal text-muted-foreground mt-0.5">W1–W{ytdTotals.maxWeek} (Actueel)</div>
+                          </TableCell>
+                          
+                          {/* Omzet */}
+                          {!showOnlyDiff && (
+                            <TableCell className={`text-right font-mono px-1.5 py-1 tabular-nums whitespace-nowrap ${ytdTotals.indexOmzet >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                              <div className={`leading-tight font-bold ${ytdTotals.indexOmzet >= 100 ? 'text-accent' : 'text-destructive'}`}>{formatOmzet(ytdTotals.curr.omzet)}</div>
+                              <div className="text-[7.5px] text-muted-foreground/65 leading-tight font-normal">{formatOmzet(ytdTotals.prev.omzet)}</div>
+                            </TableCell>
+                          )}
+                          <TableCell className={`text-right px-1.5 py-1 border-r border-border whitespace-nowrap ${ytdTotals.indexOmzet >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                            <div className="leading-tight"><DiffCell value={ytdTotals.curr.omzet - ytdTotals.prev.omzet} type="omzet" /></div>
+                            <div className="leading-tight mt-0.5"><IndexBadge value={ytdTotals.indexOmzet} /></div>
+                          </TableCell>
+
+                          {/* Klanten */}
+                          {!showOnlyDiff && (
+                            <TableCell className={`text-right font-mono px-1.5 py-1 tabular-nums whitespace-nowrap ${ytdTotals.indexKlanten >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                              <div className={`leading-tight font-bold ${ytdTotals.indexKlanten >= 100 ? 'text-accent' : 'text-destructive'}`}>{ytdTotals.curr.klanten.toLocaleString('nl-NL')}</div>
+                              <div className="text-[7.5px] text-muted-foreground/65 leading-tight font-normal">{ytdTotals.prev.klanten.toLocaleString('nl-NL')}</div>
+                            </TableCell>
+                          )}
+                          <TableCell className={`text-right px-1.5 py-1 border-r border-border whitespace-nowrap ${ytdTotals.indexKlanten >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                            <div className="leading-tight"><DiffCell value={ytdTotals.curr.klanten - ytdTotals.prev.klanten} /></div>
+                            <div className="leading-tight mt-0.5"><IndexBadge value={ytdTotals.indexKlanten} /></div>
+                          </TableCell>
+
+                          {/* Besteding */}
+                          {!showOnlyDiff && (
+                            <TableCell className={`text-right font-mono px-1.5 py-1 tabular-nums whitespace-nowrap ${ytdTotals.indexBesteding >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                              <div className={`leading-tight font-bold ${ytdTotals.indexBesteding >= 100 ? 'text-accent' : 'text-destructive'}`}>{formatBesteding(ytdTotals.curr.besteding)}</div>
+                              <div className="text-[7.5px] text-muted-foreground/65 leading-tight font-normal">{formatBesteding(ytdTotals.prev.besteding)}</div>
+                            </TableCell>
+                          )}
+                          <TableCell className={`text-right px-1.5 py-1 border-r border-border whitespace-nowrap ${ytdTotals.indexBesteding >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                            <div className="leading-tight"><DiffCell value={ytdTotals.curr.besteding - ytdTotals.prev.besteding} type="besteding" /></div>
+                            <div className="leading-tight mt-0.5"><IndexBadge value={ytdTotals.indexBesteding} /></div>
+                          </TableCell>
+
+                          {/* Derving € */}
+                          {!showOnlyDiff && (
+                            <TableCell className={`text-right font-mono px-1.5 py-1 tabular-nums whitespace-nowrap ${ytdTotals.indexDervingEuro <= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                              <div className={`leading-tight font-bold ${ytdTotals.indexDervingEuro <= 100 ? 'text-accent' : 'text-destructive'}`}>{formatDervingEuro(ytdTotals.curr.dervingEuro)}</div>
+                              <div className="text-[7.5px] text-muted-foreground/65 leading-tight font-normal">{formatDervingEuro(ytdTotals.prev.dervingEuro)}</div>
+                            </TableCell>
+                          )}
+                          <TableCell className={`text-right px-1.5 py-1 border-r border-border whitespace-nowrap ${ytdTotals.indexDervingEuro <= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                            <div className="leading-tight"><DiffCell value={ytdTotals.curr.dervingEuro - ytdTotals.prev.dervingEuro} type="dervingEuro" /></div>
+                            <div className="leading-tight mt-0.5"><IndexBadge value={ytdTotals.indexDervingEuro} inverse /></div>
+                          </TableCell>
+
+                          {/* Derving % */}
+                          {!showOnlyDiff && (
+                            <TableCell className={`text-right font-mono px-1.5 py-1 tabular-nums whitespace-nowrap ${ytdTotals.indexDervingPct <= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                              <div className={`leading-tight font-bold ${ytdTotals.indexDervingPct <= 100 ? 'text-accent' : 'text-destructive'}`}>{formatDervingPercentage(ytdTotals.curr.dervingPercentage)}</div>
+                              <div className="text-[7.5px] text-muted-foreground/65 leading-tight font-normal">{formatDervingPercentage(ytdTotals.prev.dervingPercentage)}</div>
+                            </TableCell>
+                          )}
+                          <TableCell className={`text-right px-1.5 py-1 whitespace-nowrap ${ytdTotals.indexDervingPct <= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                            <div className="leading-tight"><DiffCell value={ytdTotals.curr.dervingPercentage - ytdTotals.prev.dervingPercentage} type="dervingPct" /></div>
+                            <div className="leading-tight mt-0.5"><IndexBadge value={ytdTotals.indexDervingPct} inverse /></div>
+                          </TableCell>
+                        </TableRow>
+                      )}
 
                       {index === pastTotals.lastPastIndex && (
                         <TableRow className="border-t border-b font-bold bg-muted/20 h-auto">
