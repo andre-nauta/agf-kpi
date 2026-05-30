@@ -55,51 +55,83 @@ export default function DervingJaar() {
     setIsLoading(true);
     const timer = setTimeout(() => {
       const map = new Map<string, AggregatedDerving>();
+      const dervingArticleNrs = new Set<string>();
 
+      // Stap 1: Verzamel alle artikelen die dit jaar minstens één keer derving hebben gehad
       for (let w = 1; w <= weeksInYear; w++) {
         const dervData = getDervingWeek(year, w);
-        if (!dervData) continue;
+        if (dervData) {
+          dervData.articles.forEach(art => {
+            dervingArticleNrs.add(art.artikelNr);
+          });
+        }
+      }
 
+      // Stap 2: Verzamel dervings- én verkoopgegevens voor alle weken voor deze geselecteerde artikelen
+      for (let w = 1; w <= weeksInYear; w++) {
+        const dervData = getDervingWeek(year, w);
         const salesData = getArticleWeekData(year, w);
-        const salesMap = new Map<string, { totaalAantal: number, isWeighed: boolean }>();
+
+        // Bouw een verkoop-map voor snelle lookup deze week
+        const salesMap = new Map<string, { totaalAantal: number, isWeighed: boolean, omschrijving: string, inhoud: string }>();
         if (salesData) {
           salesData.articles.forEach(sa => {
-            salesMap.set(sa.artikelNr, { totaalAantal: sa.totaalAantal, isWeighed: sa.isWeighed });
+            salesMap.set(sa.artikelNr, { 
+              totaalAantal: sa.totaalAantal, 
+              isWeighed: sa.isWeighed,
+              omschrijving: sa.omschrijving,
+              inhoud: sa.inhoud
+            });
           });
         }
 
-        const enriched = enrichDervingArticles(year, w, dervData.articles);
+        // Bouw een verrijkte derving-map voor snelle lookup deze week
+        const dervMap = new Map<string, any>();
+        if (dervData) {
+          const enriched = enrichDervingArticles(year, w, dervData.articles);
+          enriched.forEach(art => {
+            dervMap.set(art.artikelNr, art);
+          });
+        }
 
-        for (const art of enriched) {
-          if (!map.has(art.artikelNr)) {
-            map.set(art.artikelNr, {
-              artikelNr: art.artikelNr,
-              omschrijving: art.omschrijving,
-              inhoud: art.inhoud,
+        // Vul voor elk dervingsartikel de data in voor deze week
+        dervingArticleNrs.forEach(artNr => {
+          if (!map.has(artNr)) {
+            map.set(artNr, {
+              artikelNr: artNr,
+              omschrijving: '',
+              inhoud: '',
               isWeighed: false,
               displayTotal: 0,
               weeks: {}
             });
           }
-          
-          const entry = map.get(art.artikelNr)!;
-          const salesInfo = salesMap.get(art.artikelNr);
+
+          const entry = map.get(artNr)!;
+          const dervArt = dervMap.get(artNr);
+          const salesInfo = salesMap.get(artNr);
+
+          // Update omschrijving, inhoud en isWeighed indien beschikbaar
+          if (dervArt) {
+            if (!entry.omschrijving && dervArt.omschrijving) entry.omschrijving = dervArt.omschrijving;
+            if (!entry.inhoud && dervArt.inhoud) entry.inhoud = dervArt.inhoud;
+          }
           if (salesInfo) {
+            if (!entry.omschrijving && salesInfo.omschrijving) entry.omschrijving = salesInfo.omschrijving;
+            if (!entry.inhoud && salesInfo.inhoud) entry.inhoud = salesInfo.inhoud;
             entry.isWeighed = salesInfo.isWeighed;
-          } else if (!entry.isWeighed) {
-            entry.isWeighed = /gr|kg/i.test(art.inhoud || '');
+          } else if (dervArt && !entry.isWeighed) {
+            entry.isWeighed = /gr|kg/i.test(dervArt.inhoud || '');
           }
 
+          // Sla wekelijkse gegevens op
           entry.weeks[w] = {
-            stuks: art.dervingStuks,
-            euro: art.totaalDervingExclBtw,
-            pct: art.dervingPercentage,
+            stuks: dervArt ? dervArt.dervingStuks : 0,
+            euro: dervArt ? dervArt.totaalDervingExclBtw : 0,
+            pct: dervArt ? dervArt.dervingPercentage : 0,
             salesQty: salesInfo ? salesInfo.totaalAantal : 0
           };
-          if (!entry.inhoud && art.inhoud) {
-            entry.inhoud = art.inhoud;
-          }
-        }
+        });
       }
       
       const result = Array.from(map.values());
