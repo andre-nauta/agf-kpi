@@ -8,8 +8,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { getWeeksInYear } from '@/lib/kpi-types';
 import { getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
+import { getArticleWeekData } from '@/lib/article-storage';
 import { Search, AlertTriangle, Calendar, BarChart3, Euro, Percent, Package, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DervingHistoryGrid } from '@/components/DervingHistoryGrid';
@@ -26,8 +29,9 @@ interface AggregatedDerving {
   artikelNr: string;
   omschrijving: string;
   inhoud: string;
+  isWeighed: boolean;
   displayTotal: number;
-  weeks: Record<number, { stuks: number, euro: number, pct: number }>;
+  weeks: Record<number, { stuks: number, euro: number, pct: number, salesQty: number }>;
 }
 
 export default function DervingJaar() {
@@ -35,6 +39,7 @@ export default function DervingJaar() {
   const [year, setYear] = useState(now.getFullYear());
   const [searchTerm, setSearchTerm] = useState('');
   const [mode, setMode] = useState<'euro' | 'pct' | 'stuks'>('euro');
+  const [showSales, setShowSales] = useState<boolean>(false);
   const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [articleData, setArticleData] = useState<AggregatedDerving[]>([]);
@@ -55,6 +60,14 @@ export default function DervingJaar() {
         const dervData = getDervingWeek(year, w);
         if (!dervData) continue;
 
+        const salesData = getArticleWeekData(year, w);
+        const salesMap = new Map<string, { totaalAantal: number, isWeighed: boolean }>();
+        if (salesData) {
+          salesData.articles.forEach(sa => {
+            salesMap.set(sa.artikelNr, { totaalAantal: sa.totaalAantal, isWeighed: sa.isWeighed });
+          });
+        }
+
         const enriched = enrichDervingArticles(year, w, dervData.articles);
 
         for (const art of enriched) {
@@ -63,16 +76,25 @@ export default function DervingJaar() {
               artikelNr: art.artikelNr,
               omschrijving: art.omschrijving,
               inhoud: art.inhoud,
+              isWeighed: false,
               displayTotal: 0,
               weeks: {}
             });
           }
           
           const entry = map.get(art.artikelNr)!;
+          const salesInfo = salesMap.get(art.artikelNr);
+          if (salesInfo) {
+            entry.isWeighed = salesInfo.isWeighed;
+          } else if (!entry.isWeighed) {
+            entry.isWeighed = /gr|kg/i.test(art.inhoud || '');
+          }
+
           entry.weeks[w] = {
             stuks: art.dervingStuks,
             euro: art.totaalDervingExclBtw,
-            pct: art.dervingPercentage
+            pct: art.dervingPercentage,
+            salesQty: salesInfo ? salesInfo.totaalAantal : 0
           };
           if (!entry.inhoud && art.inhoud) {
             entry.inhoud = art.inhoud;
@@ -118,7 +140,8 @@ export default function DervingJaar() {
     }
 
     arr.sort((a, b) => {
-      let va: any, vb: any;
+      let va: any;
+      let vb: any;
       if (sortField.startsWith('week_')) {
         const wNum = parseInt(sortField.split('_')[1]);
         const wa = a.weeks[wNum];
@@ -176,6 +199,11 @@ export default function DervingJaar() {
     return Math.round(val).toString();
   };
 
+  const fmtSales = (val: number | undefined, isWeighed: boolean) => {
+    if (val === undefined || val === 0) return '-';
+    return isWeighed ? val.toFixed(1).replace('.', ',') : Math.round(val).toString();
+  };
+
   const chartConfig = {
     euro: { label: "Derving (€)", color: "hsl(var(--destructive))" },
     pct: { label: "Derving (%)", color: "hsl(var(--primary))" },
@@ -230,9 +258,14 @@ export default function DervingJaar() {
         )}
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <AlertTriangle className="h-4 w-4 text-destructive" />
             <h1 className="text-sm font-semibold">Derving Jaaroverzicht</h1>
+            {showSales && (
+              <span className="text-[9px] text-primary font-bold bg-primary/10 px-2 py-0.5 rounded animate-in fade-in duration-300">
+                Blauwe getallen tonen wekelijkse verkoopafzet (st of kg)
+              </span>
+            )}
           </div>
           
           <div className="flex flex-wrap items-center gap-2">
@@ -261,6 +294,17 @@ export default function DervingJaar() {
               >
                 <Package className="h-3 w-3" /> Stuks
               </Button>
+            </div>
+
+            <div className="flex items-center space-x-2 bg-card px-2.5 h-7 rounded-md border text-[10px] font-semibold">
+              <Checkbox 
+                id="showSales" 
+                checked={showSales} 
+                onCheckedChange={(checked) => setShowSales(!!checked)} 
+              />
+              <Label htmlFor="showSales" className="text-[10px] font-semibold cursor-pointer select-none text-muted-foreground hover:text-foreground transition-colors">
+                Toon verkoopafzet
+              </Label>
             </div>
 
             <div className="relative w-full md:w-56">
@@ -364,12 +408,18 @@ export default function DervingJaar() {
                         const w = i + 1;
                         const data = art.weeks[w];
                         const val = data ? (mode === 'euro' ? data.euro : (mode === 'pct' ? data.pct : data.stuks)) : 0;
+                        const salesVal = data?.salesQty ?? 0;
                         return (
                           <td key={w} className={cn(
                             "text-center px-0.5 py-1 border-b border-r tabular-nums min-w-[42px]",
                             val > 0 ? "font-semibold text-foreground" : "text-muted-foreground/20 font-normal"
                           )}>
-                            {fmtCell(data ? val : undefined)}
+                            <div className="leading-tight">{fmtCell(data ? val : undefined)}</div>
+                            {showSales && (
+                              <div className="text-[8px] text-primary/80 font-normal leading-tight mt-0.5">
+                                {fmtSales(data ? salesVal : undefined, art.isWeighed)}
+                              </div>
+                            )}
                           </td>
                         );
                       })}
