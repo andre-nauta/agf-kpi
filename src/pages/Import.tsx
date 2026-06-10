@@ -49,11 +49,11 @@ const Import = () => {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
+        <LogoBanner />
         <div className="container mx-auto px-4 py-2 flex items-center justify-between">
           <NavBar />
           <AppMenu />
         </div>
-        <LogoBanner />
       </header>
 
       <main className="container mx-auto px-4 py-8 space-y-6">
