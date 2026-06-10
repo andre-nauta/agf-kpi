@@ -621,8 +621,8 @@ export default function DervingPeriode() {
                           <div className="flex flex-col">
                             <span className="truncate font-semibold text-foreground flex items-center gap-1">
                               {art.omschrijving}
-                              {inlineDervingRise && <AlertTriangle className="h-3 w-3 text-red-500 shrink-0"><title>Al 3 weken stijgende derving!</title></AlertTriangle>}
-                              {inlineSalesDrop && <TrendingDown className="h-3 w-3 text-orange-500 shrink-0"><title>Al 3 weken dalende verkoop!</title></TrendingDown>}
+                              {inlineDervingRise && <span title="Al 3 weken stijgende derving!"><AlertTriangle className="h-3 w-3 text-red-500 shrink-0" /></span>}
+                              {inlineSalesDrop && <span title="Al 3 weken dalende verkoop!"><TrendingDown className="h-3 w-3 text-orange-500 shrink-0" /></span>}
                             </span>
                             <span className="text-[9px] text-muted-foreground truncate font-normal">
                               {bestelgroep && <span className="text-primary font-medium mr-1">{bestelgroep}</span>}
