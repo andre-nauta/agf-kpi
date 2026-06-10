@@ -102,11 +102,11 @@ export default function DervingPeriode() {
 
   // Flattened chronological list of all weeks in the selected range (oldest to newest)
   const allRangeWeeks = useMemo(() => {
-    const list: { year: number; week: number }[] = [];
+    const list: { year: number; week: number; label: string }[] = [];
     const chronPeriods = [...periods].reverse(); // Reverse so P_N (oldest) comes first
     chronPeriods.forEach(p => {
       p.weeks.forEach(w => {
-        list.push(w);
+        list.push({ year: w.year, week: w.week, label: `${w.year}-W${String(w.week).padStart(2, '0')}` });
       });
     });
     return list;
@@ -621,8 +621,8 @@ export default function DervingPeriode() {
                           <div className="flex flex-col">
                             <span className="truncate font-semibold text-foreground flex items-center gap-1">
                               {art.omschrijving}
-                              {inlineDervingRise && <AlertTriangle className="h-3 w-3 text-red-500 shrink-0" title="Al 3 weken stijgende derving!" />}
-                              {inlineSalesDrop && <TrendingDown className="h-3 w-3 text-orange-500 shrink-0" title="Al 3 weken dalende verkoop!" />}
+                              {inlineDervingRise && <AlertTriangle className="h-3 w-3 text-red-500 shrink-0"><title>Al 3 weken stijgende derving!</title></AlertTriangle>}
+                              {inlineSalesDrop && <TrendingDown className="h-3 w-3 text-orange-500 shrink-0"><title>Al 3 weken dalende verkoop!</title></TrendingDown>}
                             </span>
                             <span className="text-[9px] text-muted-foreground truncate font-normal">
                               {bestelgroep && <span className="text-primary font-medium mr-1">{bestelgroep}</span>}
