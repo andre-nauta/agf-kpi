@@ -1,13 +1,50 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Home, TrendingUp, Users, ShoppingCart, CalendarDays, FileText } from 'lucide-react';
+import {
+  Home,
+  CalendarDays,
+  FileText,
+  BarChart3,
+  ShoppingBasket,
+  AlertTriangle,
+  ChevronDown,
+  TrendingUp,
+  Users,
+  ShoppingCart,
+  Columns,
+  LayoutList,
+  ListFilter,
+  SlidersHorizontal,
+  Activity,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getLoadedFilename } from '@/lib/kpi-file';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu';
 
-const mainNavItems = [
-  { label: 'Home', path: '/', icon: Home },
+type SubItem = { label: string; path: string; icon: any };
+
+const cijfersItems: SubItem[] = [
   { label: 'Omzet', path: '/omzet', icon: TrendingUp },
   { label: 'Klanten', path: '/klanten', icon: Users },
   { label: 'Besteding', path: '/besteding', icon: ShoppingCart },
+];
+
+const verkoopItems: SubItem[] = [
+  { label: 'Verkoop per artikel', path: '/verkoop', icon: ShoppingBasket },
+  { label: 'Verkoop per groep', path: '/verkoop-groep', icon: Columns },
+  { label: 'Artikelen jaar', path: '/artikelen', icon: LayoutList },
+  { label: 'Verkoop Statistieken', path: '/verkoop-statistieken', icon: BarChart3 },
+];
+
+const dervingItems: SubItem[] = [
+  { label: 'Derving', path: '/derving', icon: AlertTriangle },
+  { label: 'Derving jaar', path: '/derving-jaar', icon: ListFilter },
+  { label: 'Derving per periode', path: '/derving-periode', icon: SlidersHorizontal },
+  { label: 'Derving trend analyse', path: '/derving-analyse', icon: Activity },
 ];
 
 const linkClasses = (active: boolean) =>
@@ -18,6 +55,44 @@ const linkClasses = (active: boolean) =>
       : 'text-muted-foreground hover:bg-muted hover:text-foreground'
   );
 
+function NavDropdown({
+  label,
+  icon: Icon,
+  items,
+}: {
+  label: string;
+  icon: any;
+  items: SubItem[];
+}) {
+  const { pathname } = useLocation();
+  const active = items.some((i) => i.path === pathname);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className={linkClasses(active)}>
+        <Icon className="h-3.5 w-3.5" />
+        <span>{label}</span>
+        <ChevronDown className="h-3 w-3 opacity-70" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-52">
+        {items.map(({ label, path, icon: ItemIcon }) => (
+          <DropdownMenuItem key={path} asChild>
+            <Link
+              to={path}
+              className={cn(
+                'flex items-center gap-2',
+                pathname === path && 'bg-muted font-medium'
+              )}
+            >
+              <ItemIcon className="h-3.5 w-3.5" />
+              <span>{label}</span>
+            </Link>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 export function NavBar() {
   const { pathname } = useLocation();
   const filename = getLoadedFilename();
@@ -25,12 +100,13 @@ export function NavBar() {
   return (
     <div className="flex items-center gap-2">
       <nav className="flex items-center gap-1">
-        {mainNavItems.map(({ label, path, icon: Icon }) => (
-          <Link key={path} to={path} className={linkClasses(pathname === path)}>
-            <Icon className="h-3.5 w-3.5" />
-            <span>{label}</span>
-          </Link>
-        ))}
+        <Link to="/" className={linkClasses(pathname === '/')}>
+          <Home className="h-3.5 w-3.5" />
+          <span>Home</span>
+        </Link>
+        <NavDropdown label="Cijfers" icon={BarChart3} items={cijfersItems} />
+        <NavDropdown label="Verkoop" icon={ShoppingBasket} items={verkoopItems} />
+        <NavDropdown label="Derving" icon={AlertTriangle} items={dervingItems} />
       </nav>
       {filename && (
         <span className="hidden sm:inline-flex items-center gap-1 text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
