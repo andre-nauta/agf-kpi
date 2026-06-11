@@ -226,8 +226,13 @@ export default function DervingGroep() {
     const dervEuro = rows.reduce((s, r) => s + r.dervEuro, 0);
     const omzetEuro = rows.reduce((s, r) => s + r.omzetEuro, 0);
     const pct = omzetEuro > 0 ? (dervEuro / omzetEuro) * 100 : 0;
+    
+    // Bereken actuele waardes voor 1e en 2e helft
+    const firstHalfEuro = rows.reduce((s, r) => s + r.prevEuro, 0);
     const deltaEuro = rows.reduce((s, r) => s + r.deltaEuro, 0);
-    return { dervEuro, omzetEuro, pct, deltaEuro };
+    const secondHalfEuro = firstHalfEuro + deltaEuro;
+
+    return { dervEuro, omzetEuro, pct, deltaEuro, firstHalfEuro, secondHalfEuro };
   }, [rows]);
 
   const stackedChartData = useMemo(() => {
@@ -396,9 +401,15 @@ export default function DervingGroep() {
                       <p className="mb-1.5">
                         <strong>Formule:</strong> (Derving 2e helft) − (Derving 1e helft).
                       </p>
-                      <p>
+                      <p className="mb-2">
                         Een negatieve waarde (groen met −) betekent dat de derving is gedaald ten opzichte van de eerste helft, wat positief is!
                       </p>
+                      <p className="border-t pt-1.5 font-semibold text-muted-foreground">Actuele waarden:</p>
+                      <ul className="space-y-0.5 list-disc list-inside font-mono">
+                        <li>1e helft: {fmtEuro(totals.firstHalfEuro)}</li>
+                        <li>2e helft: {fmtEuro(totals.secondHalfEuro)}</li>
+                        <li>Verschil: <span className={totals.deltaEuro > 0 ? "text-destructive font-bold" : "text-emerald-600 font-bold"}>{totals.deltaEuro > 0 ? "+" : ""}{fmtEuro(totals.deltaEuro)}</span></li>
+                      </ul>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -594,7 +605,30 @@ export default function DervingGroep() {
                     <th className="px-3 py-2 text-right border-r font-bold">Omzet €</th>
                     <Th onClick={() => handleSort('pct')} active={sortKey === 'pct'} dir={sortDir} align="right">Derving %</Th>
                     <Th onClick={() => handleSort('trend')} active={sortKey === 'trend'} dir={sortDir} align="right">Δ € (2e vs 1e helft)</Th>
-                    <th className="px-3 py-2 text-right border-r font-bold">Δ %</th>
+                    <th className="px-3 py-2 text-right border-r font-bold flex items-center justify-end gap-1">
+                      <span>Δ %</span>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button className="text-muted-foreground hover:text-foreground focus:outline-none">
+                              <HelpCircle className="h-3 w-3" />
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-[260px] p-2 text-xs leading-normal">
+                            <p className="font-bold mb-1">Berekening Delta % (Δ %):</p>
+                            <p className="mb-1">
+                              Dit toont de stijging of daling van het <strong>dervingspercentage</strong> tussen beide helften.
+                            </p>
+                            <p className="font-mono text-[10px] bg-muted p-1 rounded mb-1">
+                              Formule: Derv % (2e helft) − Derv % (1e helft)
+                            </p>
+                            <p>
+                              Dit wordt uitgedrukt in <strong>procentpunten</strong>. Een daling (groene −) is gewenst!
+                            </p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </th>
                     <th className="px-3 py-2 text-left font-bold w-32">Trend</th>
                   </tr>
                 </thead>
