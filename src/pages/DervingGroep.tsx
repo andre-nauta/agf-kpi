@@ -65,6 +65,9 @@ export default function DervingGroep() {
   const [ready, setReady] = useState(false);
   const metaFile = useArticleMetaFile();
 
+  // Groepen of tags die uitgeschakeld/verborgen zijn in de grafiek
+  const [hiddenGroups, setHiddenGroups] = useState<Set<string>>(new Set());
+
   // Wekelijkse tabel sortering statussen
   const [weeklySortKey, setWeeklySortKey] = useState<string>('week');
   const [weeklySortDir, setWeeklySortDir] = useState<'asc' | 'desc'>('asc');
@@ -78,6 +81,11 @@ export default function DervingGroep() {
     const t = setTimeout(() => setIsLoading(false), 150);
     return () => clearTimeout(t);
   }, [year, weekFrom, weekTo, bestelgroepFilter, tagFilter, mode, ready]);
+
+  // Reset de verborgen reeksen wanneer er geswitcht wordt tussen Bestelgroep en Tag
+  useEffect(() => {
+    setHiddenGroups(new Set());
+  }, [mode]);
 
   const availableYears = useMemo(() => {
     if (!ready) return [year];
@@ -310,6 +318,35 @@ export default function DervingGroep() {
     );
   };
 
+  // Legenda formatter om inactieve/uitgeschakelde reeksen door te strepen
+  const legendFormatter = (value: string) => {
+    const isHidden = hiddenGroups.has(value);
+    return (
+      <span className={cn(
+        "cursor-pointer select-none",
+        isHidden ? "text-muted-foreground/45 line-through decoration-1" : "text-foreground font-semibold"
+      )}>
+        {value}
+      </span>
+    );
+  };
+
+  // Legenda klik-handler om weergave in grafiek in/uit te schakelen
+  const handleLegendClick = (props: any) => {
+    const { dataKey } = props;
+    if (typeof dataKey === 'string') {
+      setHiddenGroups(prev => {
+        const next = new Set(prev);
+        if (next.has(dataKey)) {
+          next.delete(dataKey);
+        } else {
+          next.add(dataKey);
+        }
+        return next;
+      });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {isLoading && <LoadingScreen message="Dervingsgegevens worden berekend..." />}
@@ -425,7 +462,7 @@ export default function DervingGroep() {
             <CardHeader className="py-2 px-4 flex flex-row items-center justify-between space-y-0">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
                 <TrendingUp className="h-4 w-4 text-primary" />
-                Wekelijkse derving per {mode === 'bestelgroep' ? 'bestelgroep' : 'tag'}
+                Wekelijkse derving per {mode === 'bestelgroep' ? 'bestelgroep' : 'tag'} (klik op legenda om reeksen in/uit te schakelen)
               </CardTitle>
               <div className="flex bg-muted p-0.5 rounded-md">
                 <Button size="sm" variant={chartMetric === 'euro' ? 'default' : 'ghost'}
@@ -444,9 +481,9 @@ export default function DervingGroep() {
                     <XAxis dataKey="week" fontSize={10} />
                     <YAxis fontSize={10} tickFormatter={v => `€${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`} />
                     <RechartsTooltip formatter={(v: number) => fmtEuro(v)} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />
-                    <Legend iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
+                    <Legend iconType="circle" onClick={handleLegendClick} formatter={legendFormatter} wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
                     {groupNames.map(g => (
-                      <Bar key={g} dataKey={g} stackId="1" fill={colorFor(g)} name={g} />
+                      <Bar key={g} dataKey={g} stackId="1" fill={colorFor(g)} name={g} hide={hiddenGroups.has(g)} />
                     ))}
                   </BarChart>
                 ) : (
@@ -455,9 +492,9 @@ export default function DervingGroep() {
                     <XAxis dataKey="week" fontSize={10} />
                     <YAxis fontSize={10} tickFormatter={v => `${v.toFixed(1)}%`} />
                     <RechartsTooltip formatter={(v: number) => fmtPct(v)} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />
-                    <Legend iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
+                    <Legend iconType="circle" onClick={handleLegendClick} formatter={legendFormatter} wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
                     {groupNames.map(g => (
-                      <Line key={g} type="monotone" dataKey={g} stroke={colorFor(g)} strokeWidth={2} dot={false} name={g} />
+                      <Line key={g} type="monotone" dataKey={g} stroke={colorFor(g)} strokeWidth={2} dot={false} name={g} hide={hiddenGroups.has(g)} />
                     ))}
                   </LineChart>
                 )}
