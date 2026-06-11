@@ -14,11 +14,12 @@ import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  ResponsiveContainer, Tooltip, Legend, PieChart, Pie, Cell, LineChart, Line,
+  ResponsiveContainer, Tooltip as RechartsTooltip, Legend, PieChart, Pie, Cell, LineChart, Line,
 } from 'recharts';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   AlertTriangle, TrendingUp, TrendingDown, Minus, Euro, Percent,
-  ArrowUpDown, Search,
+  ArrowUpDown, Search, HelpCircle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles, initDervingStorage } from '@/lib/derving-storage';
@@ -63,6 +64,10 @@ export default function DervingGroep() {
   const [isLoading, setIsLoading] = useState(true);
   const [ready, setReady] = useState(false);
   const metaFile = useArticleMetaFile();
+
+  // Wekelijkse tabel sortering statussen
+  const [weeklySortKey, setWeeklySortKey] = useState<string>('week');
+  const [weeklySortDir, setWeeklySortDir] = useState<'asc' | 'desc'>('asc');
 
   useEffect(() => {
     initDervingStorage().then(() => setReady(true));
@@ -237,6 +242,45 @@ export default function DervingGroep() {
     });
   }, [weekData, groupNames, mode, chartMetric]);
 
+  // Berekening wekelijkse detailtabel rijen
+  const weeklyTableRows = useMemo(() => {
+    return weekData.map(w => {
+      const entry: any = { 
+        week: w.label, 
+        weekNum: w.week,
+        year: w.year 
+      };
+      
+      let totDerv = 0;
+      let totOmz = 0;
+      
+      const src = mode === 'bestelgroep' ? w.groups : w.tagGroups;
+      groupNames.forEach(g => {
+        const v = src[g] || { euro: 0, omzet: 0 };
+        entry[g] = chartMetric === 'euro' ? v.euro : (v.omzet > 0 ? (v.euro / v.omzet) * 100 : 0);
+        totDerv += v.euro;
+        totOmz += v.omzet;
+      });
+
+      entry.total = chartMetric === 'euro' ? totDerv : (totOmz > 0 ? (totDerv / totOmz) * 100 : 0);
+      return entry;
+    });
+  }, [weekData, groupNames, mode, chartMetric]);
+
+  // Sortering van de wekelijkse detailtabel
+  const sortedWeeklyRows = useMemo(() => {
+    const dir = weeklySortDir === 'asc' ? 1 : -1;
+    return [...weeklyTableRows].sort((a, b) => {
+      if (weeklySortKey === 'week') {
+        if (a.year !== b.year) return (a.year - b.year) * dir;
+        return (a.weekNum - b.weekNum) * dir;
+      }
+      const va = a[weeklySortKey] ?? 0;
+      const vb = b[weeklySortKey] ?? 0;
+      return (va - vb) * dir;
+    });
+  }, [weeklyTableRows, weeklySortKey, weeklySortDir]);
+
   const pieData = useMemo(() => rows.map(r => ({ name: r.name, value: r.dervEuro })).filter(d => d.value > 0), [rows]);
 
   const handleSort = (key: SortKey) => {
@@ -335,8 +379,31 @@ export default function DervingGroep() {
           </Card>
           <Card className="border-l-4 border-l-violet-500">
             <CardContent className="p-3">
-              <p className="text-[10px] font-bold uppercase text-muted-foreground">Trend (2e helft vs 1e helft)</p>
-              <p className="text-xl"><TrendBadge delta={totals.deltaEuro} /></p>
+              <div className="flex items-center gap-1">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">Trend (2e helft vs 1e helft)</p>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button className="text-muted-foreground hover:text-foreground focus:outline-none">
+                        <HelpCircle className="h-3.5 w-3.5" />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-[280px] p-2.5 text-xs leading-normal">
+                      <p className="font-bold mb-1">Berekening Trend KPI:</p>
+                      <p className="mb-1.5">
+                        De geselecteerde reeks van actieve weken wordt in twee gelijke helften verdeeld.
+                      </p>
+                      <p className="mb-1.5">
+                        <strong>Formule:</strong> (Derving 2e helft) − (Derving 1e helft).
+                      </p>
+                      <p>
+                        Een negatieve waarde (groen met −) betekent dat de derving is gedaald ten opzichte van de eerste helft, wat positief is!
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
+              <p className="text-xl font-bold"><TrendBadge delta={totals.deltaEuro} /></p>
             </CardContent>
           </Card>
         </div>
@@ -365,7 +432,7 @@ export default function DervingGroep() {
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                     <XAxis dataKey="week" fontSize={10} />
                     <YAxis fontSize={10} tickFormatter={v => `€${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`} />
-                    <Tooltip formatter={(v: number) => fmtEuro(v)} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />
+                    <RechartsTooltip formatter={(v: number) => fmtEuro(v)} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />
                     <Legend iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
                     {groupNames.map(g => (
                       <Bar key={g} dataKey={g} stackId="1" fill={colorFor(g)} name={g} />
@@ -376,7 +443,7 @@ export default function DervingGroep() {
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                     <XAxis dataKey="week" fontSize={10} />
                     <YAxis fontSize={10} tickFormatter={v => `${v.toFixed(1)}%`} />
-                    <Tooltip formatter={(v: number) => fmtPct(v)} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />
+                    <RechartsTooltip formatter={(v: number) => fmtPct(v)} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />
                     <Legend iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
                     {groupNames.map(g => (
                       <Line key={g} type="monotone" dataKey={g} stroke={colorFor(g)} strokeWidth={2} dot={false} name={g} />
@@ -398,7 +465,7 @@ export default function DervingGroep() {
                     <Pie data={pieData} cx="50%" cy="50%" outerRadius={80} dataKey="value" stroke="none">
                       {pieData.map((d, i) => <Cell key={i} fill={colorFor(d.name)} />)}
                     </Pie>
-                    <Tooltip formatter={(v: number) => fmtEuro(v)} />
+                    <RechartsTooltip formatter={(v: number) => fmtEuro(v)} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
@@ -418,6 +485,95 @@ export default function DervingGroep() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Wekelijkse Tabel onder de grafiek */}
+        <Card>
+          <CardHeader className="py-2.5 px-4 border-b">
+            <div>
+              <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
+                <TrendingUp className="h-4 w-4 text-primary" /> Wekelijkse waarden per {mode === 'bestelgroep' ? 'bestelgroep' : 'tag'} ({chartMetric === 'euro' ? 'Euro' : 'Percentage'})
+              </CardTitle>
+              <p className="text-[10px] text-muted-foreground">
+                Sorteer de wekelijkse trendgrafiek hieronder op Week, een specifieke groep, of op Totaal.
+              </p>
+            </div>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="overflow-auto max-h-[300px]">
+              <table className="w-full text-[10px] border-collapse">
+                <thead>
+                  <tr className="bg-muted/50 sticky top-0 z-10 border-b">
+                    <th 
+                      onClick={() => {
+                        if (weeklySortKey === 'week') setWeeklySortDir(d => d === 'asc' ? 'desc' : 'asc');
+                        else { setWeeklySortKey('week'); setWeeklySortDir('asc'); }
+                      }}
+                      className="px-3 py-2 text-left border-r font-bold cursor-pointer select-none hover:bg-muted/70 w-24"
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        Week
+                        <ArrowUpDown className={cn('h-3 w-3', weeklySortKey === 'week' ? 'opacity-100 text-primary' : 'opacity-30')} />
+                      </span>
+                    </th>
+                    {groupNames.map(g => (
+                      <th 
+                        key={g}
+                        onClick={() => {
+                          if (weeklySortKey === g) setWeeklySortDir(d => d === 'asc' ? 'desc' : 'asc');
+                          else { setWeeklySortKey(g); setWeeklySortDir('desc'); }
+                        }}
+                        className="px-3 py-2 text-right border-r font-bold cursor-pointer select-none hover:bg-muted/70"
+                        style={{ borderBottom: `2px solid ${colorFor(g)}` }}
+                      >
+                        <span className="inline-flex items-center justify-end gap-1">
+                          {g}
+                          <ArrowUpDown className={cn('h-3 w-3', weeklySortKey === g ? 'opacity-100 text-primary' : 'opacity-30')} />
+                        </span>
+                      </th>
+                    ))}
+                    <th 
+                      onClick={() => {
+                        if (weeklySortKey === 'total') setWeeklySortDir(d => d === 'asc' ? 'desc' : 'asc');
+                        else { setWeeklySortKey('total'); setWeeklySortDir('desc'); }
+                      }}
+                      className="px-3 py-2 text-right font-bold cursor-pointer select-none hover:bg-muted/70 w-28 bg-muted/20"
+                    >
+                      <span className="inline-flex items-center justify-end gap-1">
+                        Totaal
+                        <ArrowUpDown className={cn('h-3 w-3', weeklySortKey === 'total' ? 'opacity-100 text-primary' : 'opacity-30')} />
+                      </span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedWeeklyRows.map(row => (
+                    <tr key={row.week} className="border-b hover:bg-muted/30 transition-colors">
+                      <td className="px-3 py-1.5 border-r font-bold bg-muted/5">{row.week}</td>
+                      {groupNames.map(g => {
+                        const val = row[g] ?? 0;
+                        return (
+                          <td key={g} className={cn("px-3 py-1.5 text-right border-r font-mono tabular-nums", val === 0 && "opacity-20")}>
+                            {val > 0 ? (chartMetric === 'euro' ? fmtEuro(val) : fmtPct(val)) : '-'}
+                          </td>
+                        );
+                      })}
+                      <td className="px-3 py-1.5 text-right font-mono font-bold tabular-nums bg-muted/5">
+                        {row.total > 0 ? (chartMetric === 'euro' ? fmtEuro(row.total) : fmtPct(row.total)) : '-'}
+                      </td>
+                    </tr>
+                  ))}
+                  {sortedWeeklyRows.length === 0 && (
+                    <tr>
+                      <td colSpan={groupNames.length + 2} className="py-8 text-center text-muted-foreground text-xs">
+                        Geen gegevens beschikbaar voor de geselecteerde periode.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Tabel */}
         <Card>
