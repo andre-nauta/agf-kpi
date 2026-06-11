@@ -42,6 +42,7 @@ const verkoopItems: SubItem[] = [
 
 const dervingItems: SubItem[] = [
   { label: 'Derving', path: '/derving', icon: AlertTriangle },
+  { label: 'Derving per groep', path: '/derving-groep', icon: Columns },
   { label: 'Derving jaar', path: '/derving-jaar', icon: ListFilter },
   { label: 'Derving per periode', path: '/derving-periode', icon: SlidersHorizontal },
   { label: 'Derving trend analyse', path: '/derving-analyse', icon: Activity },
