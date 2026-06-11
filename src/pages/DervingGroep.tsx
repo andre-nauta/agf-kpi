@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles, initDervingStorage } from '@/lib/derving-storage';
+import { getArticleWeekData } from '@/lib/article-storage';
 
 const GROUP_COLORS: Record<string, string> = {
   'AGF DC': 'hsl(220 70% 45%)',
@@ -97,13 +98,30 @@ export default function DervingGroep() {
           const m = metaFile.meta[a.artikelNr];
           const gName = m?.bestelgroep || 'Onbekend';
           groups[gName].euro += a.totaalDervingExclBtw || 0;
-          groups[gName].omzet += a.omzetEuro || 0;
 
           const tags = m?.tags && m.tags.length > 0 ? m.tags : ['(geen tag)'];
           for (const t of tags) {
             if (!tagGroups[t]) tagGroups[t] = { euro: 0, omzet: 0 };
             tagGroups[t].euro += a.totaalDervingExclBtw || 0;
-            tagGroups[t].omzet += a.omzetEuro || 0;
+          }
+        }
+      }
+
+      // Omzet per groep: gebaseerd op ALLE artikelen in de verkoop-week, ook
+      // wanneer er geen derving op zit. Dit zorgt voor een correcte noemer.
+      const artData = getArticleWeekData(y, week);
+      if (artData) {
+        for (const a of artData.articles) {
+          if (!matchesArticleFilter(a.artikelNr, metaFile.meta, bestelgroepFilter, tagFilter)) continue;
+          const m = metaFile.meta[a.artikelNr];
+          const gName = m?.bestelgroep || 'Onbekend';
+          if (!groups[gName]) groups[gName] = { euro: 0, omzet: 0 };
+          groups[gName].omzet += a.totaalOmzet || 0;
+
+          const tags = m?.tags && m.tags.length > 0 ? m.tags : ['(geen tag)'];
+          for (const t of tags) {
+            if (!tagGroups[t]) tagGroups[t] = { euro: 0, omzet: 0 };
+            tagGroups[t].omzet += a.totaalOmzet || 0;
           }
         }
       }
