@@ -11,6 +11,7 @@ import { Slider } from '@/components/ui/slider';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { getWeeksInYear } from '@/lib/kpi-types';
 import { getAvailableArticleWeeks, getArticleWeekData } from '@/lib/article-storage';
 import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
@@ -35,6 +36,15 @@ const GROUP_COLORS: Record<string, string> = {
   'Fruity Pack': 'hsl(350 65% 55%)',
   'Extern': 'hsl(280 55% 55%)',
   'Onbekend': 'hsl(220 10% 60%)',
+};
+
+type MetricKey = 'omzet' | 'derving' | 'pct' | 'salesQty';
+
+const METRIC_LABELS: Record<MetricKey, string> = {
+  omzet: "Omzet (€)",
+  derving: "Derving (€)",
+  pct: "Derving (%)",
+  salesQty: "Verkoop Volume"
 };
 
 function subtractWeeks(year: number, week: number, n: number): { year: number; week: number } {
@@ -64,6 +74,11 @@ export default function DervingPeriode() {
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [refreshTick, setRefreshTick] = useState(0);
   const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
+
+  // States voor de as-indeling van de bubble grafiek
+  const [bubbleXKey, setBubbleXKey] = useState<MetricKey>('omzet');
+  const [bubbleYKey, setBubbleYKey] = useState<MetricKey>('pct');
+  const [bubbleZKey, setBubbleZKey] = useState<MetricKey>('derving');
 
   const metaFile = useArticleMetaFile();
 
@@ -314,6 +329,7 @@ export default function DervingPeriode() {
       const totalDerving = art.periods.reduce((sum, p) => sum + p.derving, 0);
       const totalOmzet = art.periods.reduce((sum, p) => sum + p.omzet, 0);
       const avgPct = totalOmzet > 0 ? (totalDerving / totalOmzet) * 100 : (totalDerving > 0 ? 100 : 0);
+      const totalQty = art.weeklyData.reduce((sum, d) => sum + d.salesQty, 0);
 
       return {
         artikelNr: art.artikelNr,
@@ -321,7 +337,8 @@ export default function DervingPeriode() {
         group,
         omzet: Math.round(totalOmzet),
         derving: Math.round(totalDerving),
-        pct: parseFloat(avgPct.toFixed(2))
+        pct: parseFloat(avgPct.toFixed(2)),
+        salesQty: Math.round(totalQty)
       };
     }).filter(d => d.derving > 0 || d.omzet > 0);
 
@@ -387,6 +404,28 @@ export default function DervingPeriode() {
     if (v === 0) return '-';
     if (v >= 9999) return '100%+';
     return `${v.toFixed(1).replace('.', ',')}%`;
+  };
+
+  // Helper om de assen in de bubble grafiek correct op te maken
+  const formatAxisLabel = (value: number, metric: MetricKey) => {
+    if (metric === 'omzet' || metric === 'derving') {
+      return `€${value >= 1000 ? `${(value / 1000).toFixed(0)}k` : value}`;
+    }
+    if (metric === 'pct') {
+      return `${value}%`;
+    }
+    return value.toLocaleString('nl-NL');
+  };
+
+  // Helper om waardes in tooltips van de bubble grafiek te tonen
+  const formatTooltipValue = (value: number, metric: MetricKey) => {
+    if (metric === 'omzet' || metric === 'derving') {
+      return `€${value.toLocaleString('nl-NL')}`;
+    }
+    if (metric === 'pct') {
+      return `${value}%`;
+    }
+    return value.toLocaleString('nl-NL');
   };
 
   // Find currently selected article data
@@ -722,92 +761,134 @@ export default function DervingPeriode() {
           <Card className="border shadow-none">
             <CardHeader className="py-2.5 px-4 bg-muted/20 border-b">
               <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
-                <CircleDot className="h-4 w-4 text-primary" /> Matrix-analyse: Omzet vs. Dervingspercentage (Kruistabel)
+                <CircleDot className="h-4 w-4 text-primary" /> Matrix-analyse: Assen & Bel-grootte Instelbaar (Kruistabel)
               </CardTitle>
               <CardDescription className="text-[10px]">
-                Elke bubble is een artikel uit de bovenstaande lijst. <strong>Y-as:</strong> Dervingspercentage (%). <strong>X-as:</strong> Omzet in € (schaal). <strong>Grootte van bubble:</strong> Absoluut dervingsverlies in €. Perfect om dure uitschieters met een hoog dervingsrisico direct te lokaliseren.
+                Elke bubble is een artikel uit de bovenstaande lijst. Gebruik de selectiemenu's hieronder om dynamisch in te stellen welke meetwaarden op de assen worden geprojecteerd en de grootte bepalen.
               </CardDescription>
             </CardHeader>
-            <CardContent className="h-96 px-2 pb-6 pt-4">
-              <ResponsiveContainer width="100%" height="100%">
-                <ScatterChart margin={{ top: 10, right: 30, bottom: 20, left: -10 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={true} strokeOpacity={0.3} />
-                  <XAxis 
-                    type="number" 
-                    dataKey="omzet" 
-                    name="Omzet" 
-                    unit="€" 
-                    fontSize={9} 
-                    tickFormatter={v => `€${v}`}
-                    label={{ value: 'Totaal Omzet (€)', position: 'bottom', fontSize: 10, offset: 0 }}
-                  />
-                  <YAxis 
-                    type="number" 
-                    dataKey="pct" 
-                    name="Derving %" 
-                    unit="%" 
-                    fontSize={9}
-                    tickFormatter={v => `${v}%`}
-                    label={{ value: 'Dervingspercentage (%)', angle: -90, position: 'insideLeft', fontSize: 10, offset: 5 }}
-                  />
-                  <ZAxis 
-                    type="number" 
-                    dataKey="derving" 
-                    range={[40, 600]} 
-                    name="Derving" 
-                    unit="€" 
-                  />
-                  <RechartsTooltip 
-                    cursor={{ strokeDasharray: '3 3' }}
-                    contentStyle={{ fontSize: '11px', borderRadius: '12px' }}
-                    formatter={(value: any, name: string, props: any) => {
-                      if (name === 'Derving %') return [`${value}%`, name];
-                      if (name === 'Derving' || name === 'Omzet') return [`€${value.toLocaleString('nl-NL')}`, name];
-                      return [value, name];
-                    }}
-                    labelFormatter={() => ''}
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        const data = payload[0].payload;
-                        return (
-                          <div className="bg-background p-3 rounded-lg border shadow-md space-y-1 text-xs">
-                            <p className="font-extrabold text-foreground">{data.omschrijving}</p>
-                            <p className="text-[10px] text-muted-foreground font-mono">Artikel: {data.artikelNr}</p>
-                            <div className="h-px bg-slate-100 my-1.5" />
-                            <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 font-mono">
-                              <span className="text-muted-foreground">Bestelgroep:</span>
-                              <span className="font-bold text-right text-primary">{data.group}</span>
-                              <span className="text-muted-foreground">Omzet:</span>
-                              <span className="font-bold text-right">€{data.omzet.toLocaleString('nl-NL')}</span>
-                              <span className="text-muted-foreground">Derving €:</span>
-                              <span className="font-bold text-right text-destructive">€{data.derving.toLocaleString('nl-NL')}</span>
-                              <span className="text-muted-foreground">Derving %:</span>
-                              <span className="font-black text-right text-destructive">{data.pct}%</span>
-                            </div>
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                  <Legend 
-                    iconType="circle" 
-                    verticalAlign="top" 
-                    height={36} 
-                    wrapperStyle={{ fontSize: '10px', paddingBottom: '10px' }} 
-                  />
-                  {Object.entries(bubbleChartDataByGroup).map(([group, points]) => (
-                    <Scatter 
-                      key={group} 
-                      name={group} 
-                      data={points} 
-                      fill={GROUP_COLORS[group] || 'hsl(220 10% 60%)'} 
-                      onClick={(data) => setSelectedArticleNr(data.artikelNr === selectedArticleNr ? null : data.artikelNr)}
-                      className="cursor-pointer"
+            <CardContent className="space-y-4 pt-4">
+              <div className="h-96 px-2 pb-2">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ScatterChart margin={{ top: 10, right: 30, bottom: 20, left: -10 }}>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={true} strokeOpacity={0.3} />
+                    <XAxis 
+                      type="number" 
+                      dataKey={bubbleXKey} 
+                      name={METRIC_LABELS[bubbleXKey]} 
+                      fontSize={9} 
+                      tickFormatter={v => formatAxisLabel(v, bubbleXKey)}
+                      label={{ value: METRIC_LABELS[bubbleXKey], position: 'bottom', fontSize: 10, offset: 0 }}
                     />
-                  ))}
-                </ScatterChart>
-              </ResponsiveContainer>
+                    <YAxis 
+                      type="number" 
+                      dataKey={bubbleYKey} 
+                      name={METRIC_LABELS[bubbleYKey]} 
+                      fontSize={9}
+                      tickFormatter={v => formatAxisLabel(v, bubbleYKey)}
+                      label={{ value: METRIC_LABELS[bubbleYKey], angle: -90, position: 'insideLeft', fontSize: 10, offset: 5 }}
+                    />
+                    <ZAxis 
+                      type="number" 
+                      dataKey={bubbleZKey} 
+                      range={[40, 600]} 
+                      name={METRIC_LABELS[bubbleZKey]} 
+                    />
+                    <RechartsTooltip 
+                      cursor={{ strokeDasharray: '3 3' }}
+                      contentStyle={{ fontSize: '11px', borderRadius: '12px' }}
+                      labelFormatter={() => ''}
+                      content={({ active, payload }) => {
+                        if (active && payload && payload.length) {
+                          const data = payload[0].payload;
+                          return (
+                            <div className="bg-background p-3 rounded-lg border shadow-md space-y-1 text-xs">
+                              <p className="font-extrabold text-foreground">{data.omschrijving}</p>
+                              <p className="text-[10px] text-muted-foreground font-mono">Artikel: {data.artikelNr}</p>
+                              <div className="h-px bg-slate-100 my-1.5" />
+                              <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 font-mono">
+                                <span className="text-muted-foreground">Bestelgroep:</span>
+                                <span className="font-bold text-right text-primary">{data.group}</span>
+                                
+                                <span className="text-muted-foreground">{METRIC_LABELS[bubbleXKey]} (X):</span>
+                                <span className="font-bold text-right">{formatTooltipValue(data[bubbleXKey], bubbleXKey)}</span>
+                                
+                                <span className="text-muted-foreground">{METRIC_LABELS[bubbleYKey]} (Y):</span>
+                                <span className="font-bold text-right text-destructive">{formatTooltipValue(data[bubbleYKey], bubbleYKey)}</span>
+                                
+                                <span className="text-muted-foreground">{METRIC_LABELS[bubbleZKey]} (Grootte):</span>
+                                <span className="font-black text-right text-destructive">{formatTooltipValue(data[bubbleZKey], bubbleZKey)}</span>
+                              </div>
+                            </div>
+                          );
+                        }
+                        return null;
+                      }}
+                    />
+                    <Legend 
+                      iconType="circle" 
+                      verticalAlign="top" 
+                      height={36} 
+                      wrapperStyle={{ fontSize: '10px', paddingBottom: '10px' }} 
+                    />
+                    {Object.entries(bubbleChartDataByGroup).map(([group, points]) => (
+                      <Scatter 
+                        key={group} 
+                        name={group} 
+                        data={points} 
+                        fill={GROUP_COLORS[group] || 'hsl(220 10% 60%)'} 
+                        onClick={(data) => setSelectedArticleNr(data.artikelNr === selectedArticleNr ? null : data.artikelNr)}
+                        className="cursor-pointer"
+                      />
+                    ))}
+                  </ScatterChart>
+                </ResponsiveContainer>
+              </div>
+
+              {/* Instellingen paneel onder de grafiek */}
+              <div className="border-t pt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 bg-muted/10 p-3 rounded-lg border border-dashed">
+                <div className="space-y-1">
+                  <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">X-as waarde (horizontaal)</Label>
+                  <Select value={bubbleXKey} onValueChange={v => setBubbleXKey(v as MetricKey)}>
+                    <SelectTrigger className="h-8 text-xs bg-background">
+                      <SelectValue placeholder="Kies meetwaarde" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(METRIC_LABELS).map(([k, label]) => (
+                        <SelectItem key={k} value={k}>{label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Y-as waarde (verticaal)</Label>
+                  <Select value={bubbleYKey} onValueChange={v => setBubbleYKey(v as MetricKey)}>
+                    <SelectTrigger className="h-8 text-xs bg-background">
+                      <SelectValue placeholder="Kies meetwaarde" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(METRIC_LABELS).map(([k, label]) => (
+                        <SelectItem key={k} value={k}>{label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Grootte van de bel (Z)</Label>
+                  <Select value={bubbleZKey} onValueChange={v => setBubbleZKey(v as MetricKey)}>
+                    <SelectTrigger className="h-8 text-xs bg-background">
+                      <SelectValue placeholder="Kies meetwaarde" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(METRIC_LABELS).map(([k, label]) => (
+                        <SelectItem key={k} value={k}>{label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
             </CardContent>
           </Card>
         )}
