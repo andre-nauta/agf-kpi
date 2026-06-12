@@ -17,15 +17,25 @@ import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles } from 
 import { getMeta, setTags, addTag } from '@/lib/article-meta-storage';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { 
-  SlidersHorizontal, Star, Search, ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle, Euro, Percent, Package, TrendingUp, TrendingDown
+  SlidersHorizontal, Star, Search, ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle, Euro, Percent, Package, TrendingUp, TrendingDown, BubbleChart
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { CompositeSparkline } from '@/components/CompositeSparkline';
 import { DervingPeriodeDetail } from '@/components/DervingPeriodeDetail';
+import { ScatterChart, Scatter, XAxis, YAxis, ZAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer } from 'recharts';
 
 type SortField = 'artikelNr' | 'omschrijving' | 'merk' | `p${number}_omzet` | `p${number}_derving` | `p${number}_pct`;
 type SortDir = 'asc' | 'desc';
+
+const GROUP_COLORS: Record<string, string> = {
+  'AGF DC': 'hsl(220 70% 45%)',
+  'Maaltijden DC': 'hsl(160 60% 42%)',
+  'Heemskerk': 'hsl(35 90% 55%)',
+  'Fruity Pack': 'hsl(350 65% 55%)',
+  'Extern': 'hsl(280 55% 55%)',
+  'Onbekend': 'hsl(220 10% 60%)',
+};
 
 function subtractWeeks(year: number, week: number, n: number): { year: number; week: number } {
   let y = year;
@@ -293,6 +303,37 @@ export default function DervingPeriode() {
 
     return list;
   }, [periods, numPeriods, searchTerm, bgFilter, tagFilter, topperOnly, filterDervingRise, filterSalesDrop, minDervingPct, sortField, sortDir, metaFile, allRangeWeeks]);
+
+  // Bubble chart dataset mapping based on current filtered table results
+  const bubbleChartDataByGroup = useMemo(() => {
+    const dataPoints = processedArticles.map(art => {
+      const m = metaFile.meta[art.artikelNr];
+      const group = m?.bestelgroep || 'Onbekend';
+      
+      // Sum values across all active periods for this chart
+      const totalDerving = art.periods.reduce((sum, p) => sum + p.derving, 0);
+      const totalOmzet = art.periods.reduce((sum, p) => sum + p.omzet, 0);
+      const avgPct = totalOmzet > 0 ? (totalDerving / totalOmzet) * 100 : (totalDerving > 0 ? 100 : 0);
+
+      return {
+        artikelNr: art.artikelNr,
+        omschrijving: art.omschrijving,
+        group,
+        omzet: Math.round(totalOmzet),
+        derving: Math.round(totalDerving),
+        pct: parseFloat(avgPct.toFixed(2))
+      };
+    }).filter(d => d.derving > 0 || d.omzet > 0);
+
+    // Group the points by Bestelgroep to allow custom coloring & legends
+    const groups: Record<string, typeof dataPoints> = {};
+    dataPoints.forEach(p => {
+      if (!groups[p.group]) groups[p.group] = [];
+      groups[p.group].push(p);
+    });
+
+    return groups;
+  }, [processedArticles, metaFile]);
 
   // Handle setting/unsetting "Derving topper" tag
   const toggleTopper = (artikelNr: string) => {
@@ -675,6 +716,101 @@ export default function DervingPeriode() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Visual Bubble Matrix Outlier Chart */}
+        {processedArticles.length > 0 && (
+          <Card className="border shadow-none">
+            <CardHeader className="py-2.5 px-4 bg-muted/20 border-b">
+              <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
+                <BubbleChart className="h-4 w-4 text-primary" /> Matrix-analyse: Omzet vs. Dervingspercentage (Kruistabel)
+              </CardTitle>
+              <CardDescription className="text-[10px]">
+                Elke bubble is een artikel uit de bovenstaande lijst. <strong>Y-as:</strong> Dervingspercentage (%). <strong>X-as:</strong> Omzet in € (schaal). <strong>Grootte van bubble:</strong> Absoluut dervingsverlies in €. Perfect om dure uitschieters met een hoog dervingsrisico direct te lokaliseren.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="h-96 px-2 pb-6 pt-4">
+              <ResponsiveContainer width="100%" height="100%">
+                <ScatterChart margin={{ top: 10, right: 30, bottom: 20, left: -10 }}>
+                  <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={true} strokeOpacity={0.3} />
+                  <XAxis 
+                    type="number" 
+                    dataKey="omzet" 
+                    name="Omzet" 
+                    unit="€" 
+                    fontSize={9} 
+                    tickFormatter={v => `€${v}`}
+                    label={{ value: 'Totaal Omzet (€)', position: 'bottom', fontSize: 10, offset: 0 }}
+                  />
+                  <YAxis 
+                    type="number" 
+                    dataKey="pct" 
+                    name="Derving %" 
+                    unit="%" 
+                    fontSize={9}
+                    tickFormatter={v => `${v}%`}
+                    label={{ value: 'Dervingspercentage (%)', angle: -90, position: 'insideLeft', fontSize: 10, offset: 5 }}
+                  />
+                  <ZAxis 
+                    type="number" 
+                    dataKey="derving" 
+                    range={[40, 600]} 
+                    name="Derving" 
+                    unit="€" 
+                  />
+                  <RechartsTooltip 
+                    cursor={{ strokeDasharray: '3 3' }}
+                    contentStyle={{ fontSize: '11px', borderRadius: '12px' }}
+                    formatter={(value: any, name: string, props: any) => {
+                      if (name === 'Derving %') return [`${value}%`, name];
+                      if (name === 'Derving' || name === 'Omzet') return [`€${value.toLocaleString('nl-NL')}`, name];
+                      return [value, name];
+                    }}
+                    labelFormatter={() => ''}
+                    content={({ active, payload }) => {
+                      if (active && payload && payload.length) {
+                        const data = payload[0].payload;
+                        return (
+                          <div className="bg-background p-3 rounded-lg border shadow-md space-y-1 text-xs">
+                            <p className="font-extrabold text-foreground">{data.omschrijving}</p>
+                            <p className="text-[10px] text-muted-foreground font-mono">Artikel: {data.artikelNr}</p>
+                            <div className="h-px bg-slate-100 my-1.5" />
+                            <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 font-mono">
+                              <span className="text-muted-foreground">Bestelgroep:</span>
+                              <span className="font-bold text-right text-primary">{data.group}</span>
+                              <span className="text-muted-foreground">Omzet:</span>
+                              <span className="font-bold text-right">€{data.omzet.toLocaleString('nl-NL')}</span>
+                              <span className="text-muted-foreground">Derving €:</span>
+                              <span className="font-bold text-right text-destructive">€{data.derving.toLocaleString('nl-NL')}</span>
+                              <span className="text-muted-foreground">Derving %:</span>
+                              <span className="font-black text-right text-destructive">{data.pct}%</span>
+                            </div>
+                          </div>
+                        );
+                      }
+                      return null;
+                    }}
+                  />
+                  <Legend 
+                    iconType="circle" 
+                    verticalAlign="top" 
+                    height={36} 
+                    wrapperStyle={{ fontSize: '10px', paddingBottom: '10px' }} 
+                  />
+                  {Object.entries(bubbleChartDataByGroup).map(([group, points]) => (
+                    <Scatter 
+                      key={group} 
+                      name={group} 
+                      data={points} 
+                      fill={GROUP_COLORS[group] || 'hsl(220 10% 60%)'} 
+                      onClick={(data) => setSelectedArticleNr(data.artikelNr === selectedArticleNr ? null : data.artikelNr)}
+                      className="cursor-pointer"
+                    />
+                  ))}
+                </ScatterChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        )}
       </main>
     </div>
   );
