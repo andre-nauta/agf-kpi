@@ -17,7 +17,7 @@ import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles } from 
 import { getMeta, setTags, addTag } from '@/lib/article-meta-storage';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { 
-  SlidersHorizontal, Star, Search, ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle, Euro, Percent, Package, TrendingUp, TrendingDown, CircleDot
+  SlidersHorizontal, Star, Search, ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle, Euro, Percent, Package, TrendingUp, TrendingDown, CircleDot, Sliders
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
@@ -64,6 +64,10 @@ export default function DervingPeriode() {
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [refreshTick, setRefreshTick] = useState(0);
   const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
+
+  // Custom as-bereiken voor de bubble-grafiek
+  const [xDomainRange, setXDomainRange] = useState<[number, number]>([0, 10000]);
+  const [yDomainRange, setYDomainRange] = useState<[number, number]>([0, 50]);
 
   const metaFile = useArticleMetaFile();
 
@@ -334,6 +338,24 @@ export default function DervingPeriode() {
 
     return groups;
   }, [processedArticles, metaFile]);
+
+  // Bepaal de maximale omzet- en dervingwaarden uit de actieve gegevens
+  const maxLimits = useMemo(() => {
+    const points = Object.values(bubbleChartDataByGroup).flat();
+    if (points.length === 0) return { omzet: 10000, pct: 50 };
+    const maxOmzet = Math.max(...points.map(p => p.omzet));
+    const maxPct = Math.max(...points.map(p => p.pct));
+    return {
+      omzet: Math.ceil((maxOmzet * 1.25) / 1000) * 1000 || 10000,
+      pct: Math.ceil((maxPct * 1.25) / 10) * 10 || 50
+    };
+  }, [bubbleChartDataByGroup]);
+
+  // Pas de assen-ranges automatisch aan wanneer de datasets/filters wijzigen
+  useEffect(() => {
+    setXDomainRange([0, maxLimits.omzet]);
+    setYDomainRange([0, maxLimits.pct]);
+  }, [maxLimits]);
 
   // Handle setting/unsetting "Derving topper" tag
   const toggleTopper = (artikelNr: string) => {
@@ -728,86 +750,133 @@ export default function DervingPeriode() {
                 Elke bubble is een artikel uit de bovenstaande lijst. <strong>Y-as:</strong> Dervingspercentage (%). <strong>X-as:</strong> Omzet in € (schaal). <strong>Grootte van bubble:</strong> Absoluut dervingsverlies in €. Perfect om dure uitschieters met een hoog dervingsrisico direct te lokaliseren.
               </CardDescription>
             </CardHeader>
-            <CardContent className="h-96 px-2 pb-6 pt-4">
-              <ResponsiveContainer width="100%" height="100%">
-                <ScatterChart margin={{ top: 10, right: 30, bottom: 20, left: -10 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={true} strokeOpacity={0.3} />
-                  <XAxis 
-                    type="number" 
-                    dataKey="omzet" 
-                    name="Omzet" 
-                    unit="€" 
-                    fontSize={9} 
-                    tickFormatter={v => `€${v}`}
-                    label={{ value: 'Totaal Omzet (€)', position: 'bottom', fontSize: 10, offset: 0 }}
-                  />
-                  <YAxis 
-                    type="number" 
-                    dataKey="pct" 
-                    name="Derving %" 
-                    unit="%" 
-                    fontSize={9}
-                    tickFormatter={v => `${v}%`}
-                    label={{ value: 'Dervingspercentage (%)', angle: -90, position: 'insideLeft', fontSize: 10, offset: 5 }}
-                  />
-                  <ZAxis 
-                    type="number" 
-                    dataKey="derving" 
-                    range={[40, 600]} 
-                    name="Derving" 
-                    unit="€" 
-                  />
-                  <RechartsTooltip 
-                    cursor={{ strokeDasharray: '3 3' }}
-                    contentStyle={{ fontSize: '11px', borderRadius: '12px' }}
-                    formatter={(value: any, name: string, props: any) => {
-                      if (name === 'Derving %') return [`${value}%`, name];
-                      if (name === 'Derving' || name === 'Omzet') return [`€${value.toLocaleString('nl-NL')}`, name];
-                      return [value, name];
-                    }}
-                    labelFormatter={() => ''}
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        const data = payload[0].payload;
-                        return (
-                          <div className="bg-background p-3 rounded-lg border shadow-md space-y-1 text-xs">
-                            <p className="font-extrabold text-foreground">{data.omschrijving}</p>
-                            <p className="text-[10px] text-muted-foreground font-mono">Artikel: {data.artikelNr}</p>
-                            <div className="h-px bg-slate-100 my-1.5" />
-                            <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 font-mono">
-                              <span className="text-muted-foreground">Bestelgroep:</span>
-                              <span className="font-bold text-right text-primary">{data.group}</span>
-                              <span className="text-muted-foreground">Omzet:</span>
-                              <span className="font-bold text-right">€{data.omzet.toLocaleString('nl-NL')}</span>
-                              <span className="text-muted-foreground">Derving €:</span>
-                              <span className="font-bold text-right text-destructive">€{data.derving.toLocaleString('nl-NL')}</span>
-                              <span className="text-muted-foreground">Derving %:</span>
-                              <span className="font-black text-right text-destructive">{data.pct}%</span>
-                            </div>
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                  <Legend 
-                    iconType="circle" 
-                    verticalAlign="top" 
-                    height={36} 
-                    wrapperStyle={{ fontSize: '10px', paddingBottom: '10px' }} 
-                  />
-                  {Object.entries(bubbleChartDataByGroup).map(([group, points]) => (
-                    <Scatter 
-                      key={group} 
-                      name={group} 
-                      data={points} 
-                      fill={GROUP_COLORS[group] || 'hsl(220 10% 60%)'} 
-                      onClick={(data) => setSelectedArticleNr(data.artikelNr === selectedArticleNr ? null : data.artikelNr)}
-                      className="cursor-pointer"
+            <CardContent className="p-4 space-y-4">
+              <div className="h-96 px-2 pb-2">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ScatterChart margin={{ top: 10, right: 30, bottom: 20, left: -10 }}>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={true} strokeOpacity={0.3} />
+                    <XAxis 
+                      type="number" 
+                      dataKey="omzet" 
+                      name="Omzet" 
+                      unit="€" 
+                      fontSize={9} 
+                      domain={xDomainRange}
+                      allowDataOverflow={true}
+                      tickFormatter={v => `€${v}`}
+                      label={{ value: 'Totaal Omzet (€)', position: 'bottom', fontSize: 10, offset: 0 }}
                     />
-                  ))}
-                </ScatterChart>
-              </ResponsiveContainer>
+                    <YAxis 
+                      type="number" 
+                      dataKey="pct" 
+                      name="Derving %" 
+                      unit="%" 
+                      fontSize={9}
+                      domain={yDomainRange}
+                      allowDataOverflow={true}
+                      tickFormatter={v => `${v}%`}
+                      label={{ value: 'Dervingspercentage (%)', angle: -90, position: 'insideLeft', fontSize: 10, offset: 5 }}
+                    />
+                    <ZAxis 
+                      type="number" 
+                      dataKey="derving" 
+                      range={[40, 600]} 
+                      name="Derving" 
+                      unit="€" 
+                    />
+                    <RechartsTooltip 
+                      cursor={{ strokeDasharray: '3 3' }}
+                      contentStyle={{ fontSize: '11px', borderRadius: '12px' }}
+                      formatter={(value: any, name: string, props: any) => {
+                        if (name === 'Derving %') return [`${value}%`, name];
+                        if (name === 'Derving' || name === 'Omzet') return [`€${value.toLocaleString('nl-NL')}`, name];
+                        return [value, name];
+                      }}
+                      labelFormatter={() => ''}
+                      content={({ active, payload }) => {
+                        if (active && payload && payload.length) {
+                          const data = payload[0].payload;
+                          return (
+                            <div className="bg-background p-3 rounded-lg border shadow-md space-y-1 text-xs">
+                              <p className="font-extrabold text-foreground">{data.omschrijving}</p>
+                              <p className="text-[10px] text-muted-foreground font-mono">Artikel: {data.artikelNr}</p>
+                              <div className="h-px bg-slate-100 my-1.5" />
+                              <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 font-mono">
+                                <span className="text-muted-foreground">Bestelgroep:</span>
+                                <span className="font-bold text-right text-primary">{data.group}</span>
+                                <span className="text-muted-foreground">Omzet:</span>
+                                <span className="font-bold text-right">€{data.omzet.toLocaleString('nl-NL')}</span>
+                                <span className="text-muted-foreground">Derving €:</span>
+                                <span className="font-bold text-right text-destructive">€{data.derving.toLocaleString('nl-NL')}</span>
+                                <span className="text-muted-foreground">Derving %:</span>
+                                <span className="font-black text-right text-destructive">{data.pct}%</span>
+                              </div>
+                            </div>
+                          );
+                        }
+                        return null;
+                      }}
+                    />
+                    <Legend 
+                      iconType="circle" 
+                      verticalAlign="top" 
+                      height={36} 
+                      wrapperStyle={{ fontSize: '10px', paddingBottom: '10px' }} 
+                    />
+                    {Object.entries(bubbleChartDataByGroup).map(([group, points]) => (
+                      <Scatter 
+                        key={group} 
+                        name={group} 
+                        data={points} 
+                        fill={GROUP_COLORS[group] || 'hsl(220 10% 60%)'} 
+                        onClick={(data) => setSelectedArticleNr(data.artikelNr === selectedArticleNr ? null : data.artikelNr)}
+                        className="cursor-pointer"
+                      />
+                    ))}
+                  </ScatterChart>
+                </ResponsiveContainer>
+              </div>
+
+              {/* Axis Controls Footer Section */}
+              <div className="mt-4 pt-4 border-t border-dashed grid grid-cols-1 md:grid-cols-2 gap-6 bg-muted/10 p-3.5 rounded-lg">
+                <div className="space-y-2">
+                  <div className="flex justify-between text-[11px] font-bold">
+                    <span className="flex items-center gap-1.5 text-muted-foreground"><Sliders className="h-3 w-3" /> Horizontale as bereik (Omzet):</span>
+                    <span className="text-primary font-mono">€{xDomainRange[0]} - €{xDomainRange[1]}</span>
+                  </div>
+                  <Slider 
+                    min={0} 
+                    max={maxLimits.omzet * 2 || 50000} 
+                    step={100} 
+                    value={[xDomainRange[0], xDomainRange[1]]} 
+                    onValueChange={(val) => setXDomainRange([val[0], val[1]])} 
+                  />
+                  <div className="flex justify-between text-[8.5px] text-muted-foreground">
+                    <span>€0 (Min)</span>
+                    <span>Gebruik de slider om in te zoomen op lagere/hogere omzetklassen</span>
+                    <span>€{maxLimits.omzet * 2 || 50000} (Max)</span>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex justify-between text-[11px] font-bold">
+                    <span className="flex items-center gap-1.5 text-muted-foreground"><Sliders className="h-3 w-3" /> Verticale as bereik (Derving %):</span>
+                    <span className="text-primary font-mono">{yDomainRange[0]}% - {yDomainRange[1]}%</span>
+                  </div>
+                  <Slider 
+                    min={0} 
+                    max={maxLimits.pct * 2 || 200} 
+                    step={1} 
+                    value={[yDomainRange[0], yDomainRange[1]]} 
+                    onValueChange={(val) => setYDomainRange([val[0], val[1]])} 
+                  />
+                  <div className="flex justify-between text-[8.5px] text-muted-foreground">
+                    <span>0% (Min)</span>
+                    <span>Inzoomen om de verdeling binnen kritieke dervingsmarges te analyseren</span>
+                    <span>{maxLimits.pct * 2 || 200}% (Max)</span>
+                  </div>
+                </div>
+              </div>
             </CardContent>
           </Card>
         )}
