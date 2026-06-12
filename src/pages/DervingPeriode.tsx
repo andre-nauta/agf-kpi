@@ -80,6 +80,9 @@ export default function DervingPeriode() {
   const [bubbleYKey, setBubbleYKey] = useState<MetricKey>('pct');
   const [bubbleZKey, setBubbleZKey] = useState<MetricKey>('derving');
 
+  // State om bij te houden welke bestelgroepen verborgen zijn in de grafiek
+  const [hiddenGroups, setHiddenGroups] = useState<Set<string>>(new Set());
+
   const metaFile = useArticleMetaFile();
 
   // Ensure "Derving topper" tag exists in global tags list
@@ -428,6 +431,33 @@ export default function DervingPeriode() {
     return value.toLocaleString('nl-NL');
   };
 
+  // Legenda klik-handler om weergave in grafiek in/uit te schakelen
+  const handleLegendClick = (props: any) => {
+    const { value } = props;
+    setHiddenGroups(prev => {
+      const next = new Set(prev);
+      if (next.has(value)) {
+        next.delete(value);
+      } else {
+        next.add(value);
+      }
+      return next;
+    });
+  };
+
+  // Legenda formatter om inactieve/uitgeschakelde reeksen door te strepen
+  const legendFormatter = (value: string) => {
+    const isHidden = hiddenGroups.has(value);
+    return (
+      <span className={cn(
+        "cursor-pointer select-none",
+        isHidden ? "text-muted-foreground/45 line-through decoration-1" : "text-foreground font-semibold"
+      )}>
+        {value}
+      </span>
+    );
+  };
+
   // Find currently selected article data
   const selectedArticle = useMemo(() => {
     if (!selectedArticleNr) return null;
@@ -764,7 +794,7 @@ export default function DervingPeriode() {
                 <CircleDot className="h-4 w-4 text-primary" /> Matrix-analyse: Assen & Bel-grootte Instelbaar (Kruistabel)
               </CardTitle>
               <CardDescription className="text-[10px]">
-                Elke bubble is een artikel uit de bovenstaande lijst. Gebruik de selectiemenu's hieronder om dynamisch in te stellen welke meetwaarden op de assen worden geprojecteerd en de grootte bepalen.
+                Elke bubble is een artikel uit de bovenstaande lijst. Gebruik de selectiemenu's hieronder om dynamisch in te stellen welke meetwaarden op de assen worden geprojecteerd en de grootte bepalen. Klik op een bestelgroep in de legenda om deze te tonen of te verbergen.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 pt-4">
@@ -829,6 +859,8 @@ export default function DervingPeriode() {
                       iconType="circle" 
                       verticalAlign="top" 
                       height={36} 
+                      onClick={handleLegendClick}
+                      formatter={legendFormatter}
                       wrapperStyle={{ fontSize: '10px', paddingBottom: '10px' }} 
                     />
                     {Object.entries(bubbleChartDataByGroup).map(([group, points]) => (
@@ -839,6 +871,7 @@ export default function DervingPeriode() {
                         fill={GROUP_COLORS[group] || 'hsl(220 10% 60%)'} 
                         onClick={(data) => setSelectedArticleNr(data.artikelNr === selectedArticleNr ? null : data.artikelNr)}
                         className="cursor-pointer"
+                        hide={hiddenGroups.has(group)}
                       />
                     ))}
                   </ScatterChart>
