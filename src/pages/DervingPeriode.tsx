@@ -17,7 +17,7 @@ import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles } from 
 import { getMeta, setTags, addTag } from '@/lib/article-meta-storage';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { 
-  SlidersHorizontal, Star, Search, ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle, Euro, Percent, Package, TrendingUp, TrendingDown, BubbleChart
+  SlidersHorizontal, Star, Search, ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle, Euro, Percent, Package, TrendingUp, TrendingDown, CircleDot
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
@@ -722,7 +722,7 @@ export default function DervingPeriode() {
           <Card className="border shadow-none">
             <CardHeader className="py-2.5 px-4 bg-muted/20 border-b">
               <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
-                <BubbleChart className="h-4 w-4 text-primary" /> Matrix-analyse: Omzet vs. Dervingspercentage (Kruistabel)
+                <CircleDot className="h-4 w-4 text-primary" /> Matrix-analyse: Omzet vs. Dervingspercentage (Kruistabel)
               </CardTitle>
               <CardDescription className="text-[10px]">
                 Elke bubble is een artikel uit de bovenstaande lijst. <strong>Y-as:</strong> Dervingspercentage (%). <strong>X-as:</strong> Omzet in € (schaal). <strong>Grootte van bubble:</strong> Absoluut dervingsverlies in €. Perfect om dure uitschieters met een hoog dervingsrisico direct te lokaliseren.
