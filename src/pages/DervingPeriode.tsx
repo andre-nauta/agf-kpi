@@ -355,6 +355,34 @@ export default function DervingPeriode() {
     return groups;
   }, [processedArticles, metaFile]);
 
+  // Flatten currently visible active points to calculate responsive domains
+  const activeDataPoints = useMemo(() => {
+    return Object.entries(bubbleChartDataByGroup)
+      .filter(([group]) => !hiddenGroups.has(group))
+      .flatMap(([_, points]) => points);
+  }, [bubbleChartDataByGroup, hiddenGroups]);
+
+  // Dynamically calculate tight, padded bounds for X and Y axes
+  const xAxisDomain = useMemo(() => {
+    if (activeDataPoints.length === 0) return [0, 100];
+    const values = activeDataPoints.map(d => d[bubbleXKey]);
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const diff = max - min;
+    const padding = diff * 0.1 || (max * 0.05) || 10;
+    return [Math.max(0, min - padding), max + padding];
+  }, [activeDataPoints, bubbleXKey]);
+
+  const yAxisDomain = useMemo(() => {
+    if (activeDataPoints.length === 0) return [0, 100];
+    const values = activeDataPoints.map(d => d[bubbleYKey]);
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const diff = max - min;
+    const padding = diff * 0.1 || (max * 0.05) || 5;
+    return [Math.max(0, min - padding), max + padding];
+  }, [activeDataPoints, bubbleYKey]);
+
   // Handle setting/unsetting "Derving topper" tag
   const toggleTopper = (artikelNr: string) => {
     const meta = getMeta(artikelNr);
@@ -794,7 +822,7 @@ export default function DervingPeriode() {
                 <CircleDot className="h-4 w-4 text-primary" /> Matrix-analyse: Assen & Bel-grootte Instelbaar (Kruistabel)
               </CardTitle>
               <CardDescription className="text-[10px]">
-                Elke bubble is een artikel uit de bovenstaande lijst. Gebruik de selectiemenu's hieronder om dynamisch in te stellen welke meetwaarden op de assen worden geprojecteerd en de grootte bepalen. Klik op een bestelgroep in de legenda om deze te tonen of te verbergen.
+                Elke bubble is een artikel uit de bovenstaande lijst. Gebruik de selectiemenu's hieronder om dynamisch in te stellen welke meetwaarden op de assen worden geprojecteerd en de grootte bepalen. Klik op een bestelgroep in de legenda om deze te tonen of te verbergen. De assen schalen nu automatisch responsief mee.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 pt-4">
@@ -807,6 +835,8 @@ export default function DervingPeriode() {
                       dataKey={bubbleXKey} 
                       name={METRIC_LABELS[bubbleXKey]} 
                       fontSize={9} 
+                      domain={xAxisDomain}
+                      allowDataOverflow={true}
                       tickFormatter={v => formatAxisLabel(v, bubbleXKey)}
                       label={{ value: METRIC_LABELS[bubbleXKey], position: 'bottom', fontSize: 10, offset: 0 }}
                     />
@@ -815,6 +845,8 @@ export default function DervingPeriode() {
                       dataKey={bubbleYKey} 
                       name={METRIC_LABELS[bubbleYKey]} 
                       fontSize={9}
+                      domain={yAxisDomain}
+                      allowDataOverflow={true}
                       tickFormatter={v => formatAxisLabel(v, bubbleYKey)}
                       label={{ value: METRIC_LABELS[bubbleYKey], angle: -90, position: 'insideLeft', fontSize: 10, offset: 5 }}
                     />
