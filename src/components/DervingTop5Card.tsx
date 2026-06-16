@@ -32,7 +32,7 @@ export default function DervingTop5Card({ bestelgroep, year, week, color }: Prop
       .slice(0, 5);
 
     return top.map(a => {
-      const spark: { week: number; pct: number | null }[] = [];
+      const spark: { week: number; euro: number | null }[] = [];
       let sumPct = 0, cntPct = 0;
       let sumEuro = 0, cntEuro = 0;
       for (let i = 7; i >= 0; i--) {
@@ -41,11 +41,10 @@ export default function DervingTop5Card({ bestelgroep, year, week, color }: Prop
         while (w < 1) { y -= 1; w += 52; }
         const ww = getDervingWeek(y, w);
         const row = ww?.articles.find(r => r.artikelNr === a.artikelNr);
-        const pct = row && row.dervingPercentage > 0 ? row.dervingPercentage : null;
         const euro = row && row.totaalDervingExclBtw > 0 ? row.totaalDervingExclBtw : null;
-        spark.push({ week: w, pct });
-        if (pct != null) { sumPct += pct; cntPct++; }
+        spark.push({ week: w, euro });
         if (euro != null) { sumEuro += euro; cntEuro++; }
+        if (row && row.dervingPercentage > 0) { sumPct += row.dervingPercentage; cntPct++; }
       }
       const avg8Pct = cntPct ? sumPct / cntPct : 0;
       const avg8Euro = cntEuro ? sumEuro / cntEuro : 0;
@@ -111,11 +110,11 @@ export default function DervingTop5Card({ bestelgroep, year, week, color }: Prop
                       <YAxis hide domain={[0, 'dataMax']} />
                       <Tooltip
                         contentStyle={{ fontSize: '9px', padding: '1px 4px', borderRadius: 4, lineHeight: 1 }}
-                        formatter={(v: any) => v != null ? fmtPct(v) : '-'}
+                        formatter={(v: any) => v != null ? fmtEuro(v) : '-'}
                         labelFormatter={(l: any) => `W${l}`}
                       />
                       <Bar
-                        dataKey="pct"
+                        dataKey="euro"
                         fill={color}
                         radius={[1, 1, 0, 0]}
                         isAnimationActive={false}
