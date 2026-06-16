@@ -300,6 +300,13 @@ const Dashboard = () => {
           />
         </div>
 
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+          <DervingTop5Card bestelgroep="AGF DC" year={year} week={selectedWeek} color="hsl(220 70% 45%)" />
+          <DervingTop5Card bestelgroep="Maaltijden DC" year={year} week={selectedWeek} color="hsl(160 60% 42%)" />
+          <DervingTop5Card bestelgroep="Heemskerk" year={year} week={selectedWeek} color="hsl(35 90% 55%)" />
+          <DervingTop5Card bestelgroep="Fruity Pack" year={year} week={selectedWeek} color="hsl(350 65% 55%)" />
+        </div>
+
         <Tabs defaultValue="dag" className="space-y-4">
           <TabsList className="bg-muted/50 p-1 h-9">
             <TabsTrigger value="dag" className="text-[10px] font-bold uppercase gap-1.5"><Layers className="h-3 w-3" /> Dag</TabsTrigger>
