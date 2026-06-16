@@ -14,6 +14,7 @@ import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
 import DashboardKpiCard from '@/components/DashboardKpiCard';
+import DervingTop5Card from '@/components/DervingTop5Card';
 
 const calcDomain = (data: any[], key: string, buffer = 0.15): [number, number] => {
   const values = data.map(d => d[key]).filter((v): v is number => v !== null && v !== undefined && !isNaN(v));
