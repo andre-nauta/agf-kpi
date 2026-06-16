@@ -14,6 +14,7 @@ import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
 import DashboardKpiCard from '@/components/DashboardKpiCard';
+import DervingTop5Card from '@/components/DervingTop5Card';
 
 const calcDomain = (data: any[], key: string, buffer = 0.15): [number, number] => {
   const values = data.map(d => d[key]).filter((v): v is number => v !== null && v !== undefined && !isNaN(v));
@@ -297,6 +298,13 @@ const Dashboard = () => {
             diffVal={fmtDiff(ct.dervingPercentage - pt.dervingPercentage, "", true)}
             isDiffPositive={ct.dervingPercentage >= pt.dervingPercentage}
           />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+          <DervingTop5Card bestelgroep="AGF DC" year={year} week={selectedWeek} color="hsl(220 70% 45%)" />
+          <DervingTop5Card bestelgroep="Maaltijden DC" year={year} week={selectedWeek} color="hsl(160 60% 42%)" />
+          <DervingTop5Card bestelgroep="Heemskerk" year={year} week={selectedWeek} color="hsl(35 90% 55%)" />
+          <DervingTop5Card bestelgroep="Fruity Pack" year={year} week={selectedWeek} color="hsl(350 65% 55%)" />
         </div>
 
         <Tabs defaultValue="dag" className="space-y-4">
