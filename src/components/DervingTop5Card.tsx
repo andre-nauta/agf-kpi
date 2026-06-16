@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { LineChart, Line, ResponsiveContainer, YAxis, Tooltip } from 'recharts';
+import { BarChart, Bar, ResponsiveContainer, YAxis, Tooltip } from 'recharts';
 import { getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
-import { getArticleMetaFile } from '@/lib/article-meta-storage';
 import { useArticleMetaFile } from '@/lib/use-article-meta';
 import { Bestelgroep } from '@/lib/article-meta-types';
 import { AlertTriangle } from 'lucide-react';
@@ -19,7 +18,6 @@ const fmtEuro = (v: number) =>
 const fmtPct = (v: number) => `${v.toFixed(2)}%`;
 
 export default function DervingTop5Card({ bestelgroep, year, week, color }: Props) {
-  // Subscribe to meta changes so card refreshes when bestelgroep wijzigt
   const metaFile = useArticleMetaFile();
   const meta = metaFile.meta;
 
@@ -35,7 +33,8 @@ export default function DervingTop5Card({ bestelgroep, year, week, color }: Prop
 
     return top.map(a => {
       const spark: { week: number; pct: number | null }[] = [];
-      let sum = 0, cnt = 0;
+      let sumPct = 0, cntPct = 0;
+      let sumEuro = 0, cntEuro = 0;
       for (let i = 7; i >= 0; i--) {
         let w = week - i;
         let y = year;
@@ -43,17 +42,21 @@ export default function DervingTop5Card({ bestelgroep, year, week, color }: Prop
         const ww = getDervingWeek(y, w);
         const row = ww?.articles.find(r => r.artikelNr === a.artikelNr);
         const pct = row && row.dervingPercentage > 0 ? row.dervingPercentage : null;
+        const euro = row && row.totaalDervingExclBtw > 0 ? row.totaalDervingExclBtw : null;
         spark.push({ week: w, pct });
-        if (pct != null) { sum += pct; cnt++; }
+        if (pct != null) { sumPct += pct; cntPct++; }
+        if (euro != null) { sumEuro += euro; cntEuro++; }
       }
-      const avg8 = cnt ? sum / cnt : 0;
+      const avg8Pct = cntPct ? sumPct / cntPct : 0;
+      const avg8Euro = cntEuro ? sumEuro / cntEuro : 0;
       const name = meta[a.artikelNr]?.naamOverride || a.omschrijving;
       return {
         artikelNr: a.artikelNr,
         name,
         derEuro: a.totaalDervingExclBtw,
         derPct: a.dervingPercentage,
-        avg8,
+        avg8Pct,
+        avg8Euro,
         spark,
       };
     });
@@ -62,65 +65,62 @@ export default function DervingTop5Card({ bestelgroep, year, week, color }: Prop
   return (
     <Card className="overflow-hidden">
       <CardHeader
-        className="py-2 px-3 border-b"
+        className="py-1.5 px-2 border-b"
         style={{ borderLeft: `4px solid ${color}` }}
       >
-        <CardTitle className="text-xs font-bold flex items-center gap-1.5">
+        <CardTitle className="text-[10px] font-bold flex items-center gap-1">
           <AlertTriangle className="h-3 w-3" style={{ color }} />
           {bestelgroep} — Top 5 derving
         </CardTitle>
       </CardHeader>
-      <CardContent className="p-2">
+      <CardContent className="p-1.5">
         {data.length === 0 ? (
-          <div className="text-[10px] text-muted-foreground text-center py-6">
+          <div className="text-[10px] text-muted-foreground text-center py-4">
             Geen derving voor deze groep in week {week}
           </div>
         ) : (
-          <div className="space-y-0.5">
-            <div className="grid grid-cols-[1fr_60px_50px_56px] gap-1.5 items-center text-[9px] uppercase font-semibold text-muted-foreground px-1 pb-1 border-b">
+          <div className="space-y-0">
+            <div className="grid grid-cols-[1fr_52px_40px_48px] gap-1 items-center text-[8px] uppercase font-bold text-muted-foreground px-1 pb-0.5 border-b">
               <div>Artikel</div>
-              <div className="text-right">Derving</div>
+              <div className="text-right">Derv</div>
               <div className="text-right">%</div>
-              <div className="text-center">8w trend</div>
+              <div className="text-center">8w</div>
             </div>
             {data.map((a, i) => (
               <div
                 key={a.artikelNr}
-                className="grid grid-cols-[1fr_60px_50px_56px] gap-1.5 items-center text-[10px] py-1 border-b border-border/30 last:border-0"
+                className="grid grid-cols-[1fr_52px_40px_48px] gap-1 items-start text-[9px] py-0.5 border-b border-border/30 last:border-0"
               >
-                <div className="min-w-0">
+                <div className="min-w-0 leading-tight">
                   <div className="font-medium truncate" title={a.name}>
                     {i + 1}. {a.name}
                   </div>
-                  <div className="text-muted-foreground text-[9px]">
-                    8w gem: {fmtPct(a.avg8)}
+                  <div className="text-muted-foreground text-[8px] leading-none mt-px">
+                    8w gem: {fmtEuro(a.avg8Euro)} — {fmtPct(a.avg8Pct)}
                   </div>
                 </div>
-                <div className="text-right tabular-nums font-semibold text-red-600">
+                <div className="text-right tabular-nums font-semibold text-red-600 leading-tight">
                   {fmtEuro(a.derEuro)}
                 </div>
-                <div className="text-right tabular-nums font-semibold text-orange-600">
+                <div className="text-right tabular-nums font-semibold text-orange-600 leading-tight">
                   {fmtPct(a.derPct)}
                 </div>
-                <div className="h-8 w-14 mx-auto">
+                <div className="h-7 w-12 mx-auto leading-none">
                   <ResponsiveContainer>
-                    <LineChart data={a.spark} margin={{ top: 2, bottom: 2, left: 0, right: 0 }}>
+                    <BarChart data={a.spark} margin={{ top: 1, bottom: 1, left: 0, right: 0 }}>
                       <YAxis hide domain={[0, 'dataMax']} />
                       <Tooltip
-                        contentStyle={{ fontSize: '10px', padding: '2px 6px', borderRadius: 6 }}
+                        contentStyle={{ fontSize: '9px', padding: '1px 4px', borderRadius: 4, lineHeight: 1 }}
                         formatter={(v: any) => v != null ? fmtPct(v) : '-'}
                         labelFormatter={(l: any) => `W${l}`}
                       />
-                      <Line
-                        type="monotone"
+                      <Bar
                         dataKey="pct"
-                        stroke={color}
-                        strokeWidth={1.5}
-                        dot={{ r: 1.5, fill: color }}
+                        fill={color}
+                        radius={[1, 1, 0, 0]}
                         isAnimationActive={false}
-                        connectNulls
                       />
-                    </LineChart>
+                    </BarChart>
                   </ResponsiveContainer>
                 </div>
               </div>
