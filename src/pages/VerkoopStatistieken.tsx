@@ -174,9 +174,47 @@ export default function VerkoopStatistieken() {
     return res;
   }, [yearWeeksData]);
 
+  const aankoopStats = useMemo(() => {
+    const res: Record<string, { stuks: any, gewicht: any }> = {};
+    const keys = [...SALE_DAYS, 'total'];
+    for (const key of keys) {
+      const stValues = yearWeeksData.map(w => {
+        const k = key === 'total' ? w.totalKlanten : w.days[key].klanten;
+        const s = key === 'total' ? w.totalStuks : w.days[key].stuks;
+        return k > 0 ? s / k : 0;
+      }).filter(v => v > 0);
+      const gwValues = yearWeeksData.map(w => {
+        const k = key === 'total' ? w.totalKlanten : w.days[key].klanten;
+        const g = key === 'total' ? w.totalGewicht : w.days[key].gewicht;
+        return k > 0 ? g / k : 0;
+      }).filter(v => v > 0);
+      res[key] = {
+        stuks: stValues.length > 0 ? { min: Math.min(...stValues), max: Math.max(...stValues), avg: stValues.reduce((a, b) => a + b, 0) / stValues.length } : { min: 0, max: 0, avg: 0 },
+        gewicht: gwValues.length > 0 ? { min: Math.min(...gwValues), max: Math.max(...gwValues), avg: gwValues.reduce((a, b) => a + b, 0) / gwValues.length } : { min: 0, max: 0, avg: 0 }
+      };
+    }
+    return res;
+  }, [yearWeeksData]);
+
   const getHeatColor = (val: number, type: 'stuks' | 'gewicht', key: string) => {
     if (val <= 0) return '';
     const s = yearStats[key]?.[type];
+    if (!s || s.avg === 0) return '';
+    if (val < s.avg) {
+      const range = s.avg - s.min;
+      const intensity = range > 0 ? (s.avg - val) / range : 0;
+      return `rgb(255, ${Math.round(255 - 135 * intensity)}, ${Math.round(255 - 135 * intensity)})`;
+    } else if (val > s.avg) {
+      const range = s.max - s.avg;
+      const intensity = range > 0 ? (val - s.avg) / range : 0;
+      return `rgb(${Math.round(255 - 135 * intensity)}, 255, ${Math.round(255 - 135 * intensity)})`;
+    }
+    return '';
+  };
+
+  const getAankoopHeatColor = (val: number, type: 'stuks' | 'gewicht', key: string) => {
+    if (val <= 0) return '';
+    const s = aankoopStats[key]?.[type];
     if (!s || s.avg === 0) return '';
     if (val < s.avg) {
       const range = s.avg - s.min;
