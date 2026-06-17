@@ -405,15 +405,17 @@ export default function VerkoopStatistieken() {
                         <td className="px-2 py-1 font-medium">{w.week}</td>
                         {SALE_DAYS.map(d => {
                           const k = w.days[d].klanten;
+                          const stVal = k > 0 ? w.days[d].stuks / k : 0;
+                          const gwVal = k > 0 ? w.days[d].gewicht / k : 0;
                           return (
                             <React.Fragment key={d}>
-                              <td className="px-1 py-1 text-center tabular-nums border-l">{k > 0 ? (w.days[d].stuks / k).toFixed(2) : '-'}</td>
-                              <td className="px-1 py-1 text-center tabular-nums text-muted-foreground">{k > 0 ? (w.days[d].gewicht / k).toFixed(2) : '-'}</td>
+                              <td className="px-1 py-1 text-center tabular-nums border-l" style={{ backgroundColor: getAankoopHeatColor(stVal, 'stuks', d) }}>{k > 0 ? stVal.toFixed(2) : '-'}</td>
+                              <td className="px-1 py-1 text-center tabular-nums text-muted-foreground" style={{ backgroundColor: getAankoopHeatColor(gwVal, 'gewicht', d) }}>{k > 0 ? gwVal.toFixed(2) : '-'}</td>
                             </React.Fragment>
                           );
                         })}
-                        <td className="px-1 py-1 text-center font-bold tabular-nums border-l">{w.totalKlanten > 0 ? (w.totalStuks / w.totalKlanten).toFixed(2) : '-'}</td>
-                        <td className="px-1 py-1 text-center font-bold tabular-nums text-muted-foreground">{w.totalKlanten > 0 ? (w.totalGewicht / w.totalKlanten).toFixed(2) : '-'}</td>
+                        <td className="px-1 py-1 text-center font-bold tabular-nums border-l" style={{ backgroundColor: getAankoopHeatColor(w.totalKlanten > 0 ? w.totalStuks / w.totalKlanten : 0, 'stuks', 'total') }}>{w.totalKlanten > 0 ? (w.totalStuks / w.totalKlanten).toFixed(2) : '-'}</td>
+                        <td className="px-1 py-1 text-center font-bold tabular-nums text-muted-foreground" style={{ backgroundColor: getAankoopHeatColor(w.totalKlanten > 0 ? w.totalGewicht / w.totalKlanten : 0, 'gewicht', 'total') }}>{w.totalKlanten > 0 ? (w.totalGewicht / w.totalKlanten).toFixed(2) : '-'}</td>
                       </tr>
                     ))}
                   </tbody>
