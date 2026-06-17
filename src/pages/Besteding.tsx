@@ -134,20 +134,20 @@ const Besteding = () => {
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <table className="w-full text-xs" style={{ borderCollapse: 'collapse' }}>
+              <table className="w-full text-[10px] font-sans" style={{ borderCollapse: 'collapse' }}>
                 <thead>
                   <tr className="border-b bg-muted/50">
-                    <th className="px-1.5 py-1 text-left font-semibold w-10">Wk</th>
+                    <th className="px-1 py-0.5 text-left font-semibold w-10">Wk</th>
                     {DAYS.map(day => (
-                      <th key={day} className="px-1 py-1 text-center font-semibold">{DAY_LABELS[day]}</th>
+                      <th key={day} className="px-1 py-0.5 text-center font-semibold">{DAY_LABELS[day]}</th>
                     ))}
-                    <th className="px-1 py-1 text-center font-semibold">Gem.</th>
+                    <th className="px-1 py-0.5 text-center font-semibold">Gem.</th>
                   </tr>
                 </thead>
                 <tbody>
                   {currentYearData.map(row => (
                     <tr key={row.week} className="border-b">
-                      <td className="px-1.5 py-0.5 font-medium">{row.week}</td>
+                      <td className="px-1 py-px font-medium">{row.week}</td>
                       {DAYS.map(day => {
                         const val = row[day] as number;
                         const s = dayStats[day];
@@ -156,7 +156,7 @@ const Besteding = () => {
                           <td 
                             key={day} 
                             className={cn(
-                              "px-1 py-0.5 text-center font-mono",
+                              "px-1 py-px text-center font-sans",
                               val > 0 && val === s.min ? "text-red-700 font-bold" : "",
                               val > 0 && val === s.max ? "text-green-700 font-bold" : ""
                             )}
@@ -168,7 +168,7 @@ const Besteding = () => {
                       })}
                       <td 
                         className={cn(
-                          "px-1 py-0.5 text-center font-mono font-bold",
+                          "px-1 py-px text-center font-sans font-bold",
                           row.total > 0 && row.total === dayStats.total.min ? "text-red-700" : "",
                           row.total > 0 && row.total === dayStats.total.max ? "text-green-700" : ""
                         )}
@@ -184,13 +184,13 @@ const Besteding = () => {
 
                     return (
                       <tr className="border-t-2 bg-muted/50 font-bold">
-                        <td className="px-1.5 py-1 font-bold">Gem.</td>
+                        <td className="px-1 py-0.5 font-bold">Gem.</td>
                         {DAYS.map(day => (
-                          <td key={day} className="px-1 py-1 text-center font-mono font-bold">
+                          <td key={day} className="px-1 py-0.5 text-center font-sans font-bold">
                             {dayStats[day].avg > 0 ? formatCurrency(dayStats[day].avg) : '-'}
                           </td>
                         ))}
-                        <td className="px-1 py-1 text-center font-mono font-bold">{dayStats.total.avg > 0 ? formatCurrency(dayStats.total.avg) : '-'}</td>
+                        <td className="px-1 py-0.5 text-center font-sans font-bold">{dayStats.total.avg > 0 ? formatCurrency(dayStats.total.avg) : '-'}</td>
                       </tr>
                     );
                   })()}
@@ -206,14 +206,14 @@ const Besteding = () => {
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <table className="w-full text-xs" style={{ borderCollapse: 'collapse' }}>
+              <table className="w-full text-[10px] font-sans" style={{ borderCollapse: 'collapse' }}>
                 <thead>
                   <tr className="border-b bg-muted/50">
-                    <th className="px-1.5 py-1 text-left font-semibold w-10">Wk</th>
+                    <th className="px-1 py-0.5 text-left font-semibold w-10">Wk</th>
                     {DAYS.map(day => (
-                      <th key={day} className="px-1 py-1 text-center font-semibold">{DAY_LABELS[day]}</th>
+                      <th key={day} className="px-1 py-0.5 text-center font-semibold">{DAY_LABELS[day]}</th>
                     ))}
-                    <th className="px-1 py-1 text-center font-semibold">Gem.</th>
+                    <th className="px-1 py-0.5 text-center font-semibold">Gem.</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -269,17 +269,17 @@ const Besteding = () => {
                       const totalPct = maxPerKey['total'] > 0 && row.total > 0 ? Math.round((row.total / maxPerKey['total']) * 100) : 0;
                       return (
                         <tr key={row.week} className="border-b">
-                          <td className="px-1.5 py-0.5 font-medium">{row.week}</td>
+                          <td className="px-1 py-px font-medium">{row.week}</td>
                           {DAYS.map(day => {
                             const val = row[day] as number;
                             const pct = maxPerKey[day] > 0 && val > 0 ? Math.round((val / maxPerKey[day]) * 100) : 0;
                             return (
-                              <td key={day} className="px-1 py-0.5 text-center font-mono" style={{ backgroundColor: pct > 0 ? getPctColor(pct, day) : '' }}>
+                              <td key={day} className="px-1 py-px text-center font-sans" style={{ backgroundColor: pct > 0 ? getPctColor(pct, day) : '' }}>
                                 {pct > 0 ? pct : '-'}
                               </td>
                             );
                           })}
-                          <td className="px-1 py-0.5 text-center font-mono font-bold" style={{ backgroundColor: totalPct > 0 ? getPctColor(totalPct, 'total') : '' }}>
+                          <td className="px-1 py-px text-center font-sans font-bold" style={{ backgroundColor: totalPct > 0 ? getPctColor(totalPct, 'total') : '' }}>
                             {totalPct > 0 ? totalPct : '-'}
                           </td>
                         </tr>
