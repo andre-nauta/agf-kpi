@@ -174,9 +174,47 @@ export default function VerkoopStatistieken() {
     return res;
   }, [yearWeeksData]);
 
+  const aankoopStats = useMemo(() => {
+    const res: Record<string, { stuks: any, gewicht: any }> = {};
+    const keys = [...SALE_DAYS, 'total'];
+    for (const key of keys) {
+      const stValues = yearWeeksData.map(w => {
+        const k = key === 'total' ? w.totalKlanten : w.days[key].klanten;
+        const s = key === 'total' ? w.totalStuks : w.days[key].stuks;
+        return k > 0 ? s / k : 0;
+      }).filter(v => v > 0);
+      const gwValues = yearWeeksData.map(w => {
+        const k = key === 'total' ? w.totalKlanten : w.days[key].klanten;
+        const g = key === 'total' ? w.totalGewicht : w.days[key].gewicht;
+        return k > 0 ? g / k : 0;
+      }).filter(v => v > 0);
+      res[key] = {
+        stuks: stValues.length > 0 ? { min: Math.min(...stValues), max: Math.max(...stValues), avg: stValues.reduce((a, b) => a + b, 0) / stValues.length } : { min: 0, max: 0, avg: 0 },
+        gewicht: gwValues.length > 0 ? { min: Math.min(...gwValues), max: Math.max(...gwValues), avg: gwValues.reduce((a, b) => a + b, 0) / gwValues.length } : { min: 0, max: 0, avg: 0 }
+      };
+    }
+    return res;
+  }, [yearWeeksData]);
+
   const getHeatColor = (val: number, type: 'stuks' | 'gewicht', key: string) => {
     if (val <= 0) return '';
     const s = yearStats[key]?.[type];
+    if (!s || s.avg === 0) return '';
+    if (val < s.avg) {
+      const range = s.avg - s.min;
+      const intensity = range > 0 ? (s.avg - val) / range : 0;
+      return `rgb(255, ${Math.round(255 - 135 * intensity)}, ${Math.round(255 - 135 * intensity)})`;
+    } else if (val > s.avg) {
+      const range = s.max - s.avg;
+      const intensity = range > 0 ? (val - s.avg) / range : 0;
+      return `rgb(${Math.round(255 - 135 * intensity)}, 255, ${Math.round(255 - 135 * intensity)})`;
+    }
+    return '';
+  };
+
+  const getAankoopHeatColor = (val: number, type: 'stuks' | 'gewicht', key: string) => {
+    if (val <= 0) return '';
+    const s = aankoopStats[key]?.[type];
     if (!s || s.avg === 0) return '';
     if (val < s.avg) {
       const range = s.avg - s.min;
@@ -367,15 +405,17 @@ export default function VerkoopStatistieken() {
                         <td className="px-2 py-1 font-medium">{w.week}</td>
                         {SALE_DAYS.map(d => {
                           const k = w.days[d].klanten;
+                          const stVal = k > 0 ? w.days[d].stuks / k : 0;
+                          const gwVal = k > 0 ? w.days[d].gewicht / k : 0;
                           return (
                             <React.Fragment key={d}>
-                              <td className="px-1 py-1 text-center tabular-nums border-l">{k > 0 ? (w.days[d].stuks / k).toFixed(2) : '-'}</td>
-                              <td className="px-1 py-1 text-center tabular-nums text-muted-foreground">{k > 0 ? (w.days[d].gewicht / k).toFixed(2) : '-'}</td>
+                              <td className="px-1 py-1 text-center tabular-nums border-l" style={{ backgroundColor: getAankoopHeatColor(stVal, 'stuks', d) }}>{k > 0 ? stVal.toFixed(2) : '-'}</td>
+                              <td className="px-1 py-1 text-center tabular-nums text-muted-foreground" style={{ backgroundColor: getAankoopHeatColor(gwVal, 'gewicht', d) }}>{k > 0 ? gwVal.toFixed(2) : '-'}</td>
                             </React.Fragment>
                           );
                         })}
-                        <td className="px-1 py-1 text-center font-bold tabular-nums border-l">{w.totalKlanten > 0 ? (w.totalStuks / w.totalKlanten).toFixed(2) : '-'}</td>
-                        <td className="px-1 py-1 text-center font-bold tabular-nums text-muted-foreground">{w.totalKlanten > 0 ? (w.totalGewicht / w.totalKlanten).toFixed(2) : '-'}</td>
+                        <td className="px-1 py-1 text-center font-bold tabular-nums border-l" style={{ backgroundColor: getAankoopHeatColor(w.totalKlanten > 0 ? w.totalStuks / w.totalKlanten : 0, 'stuks', 'total') }}>{w.totalKlanten > 0 ? (w.totalStuks / w.totalKlanten).toFixed(2) : '-'}</td>
+                        <td className="px-1 py-1 text-center font-bold tabular-nums text-muted-foreground" style={{ backgroundColor: getAankoopHeatColor(w.totalKlanten > 0 ? w.totalGewicht / w.totalKlanten : 0, 'gewicht', 'total') }}>{w.totalKlanten > 0 ? (w.totalGewicht / w.totalKlanten).toFixed(2) : '-'}</td>
                       </tr>
                     ))}
                   </tbody>
