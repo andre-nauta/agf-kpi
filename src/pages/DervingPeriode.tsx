@@ -74,6 +74,7 @@ export default function DervingPeriode() {
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [refreshTick, setRefreshTick] = useState(0);
   const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
+  const [tooltipKey, setTooltipKey] = useState(0);
 
   // States voor de as-indeling van de bubble grafiek
   const [bubbleXKey, setBubbleXKey] = useState<MetricKey>('omzet');
