@@ -837,6 +837,7 @@ export default function DervingPeriode() {
                       fontSize={9} 
                       domain={xAxisDomain}
                       allowDataOverflow={true}
+                      allowDecimals={false}
                       tickFormatter={v => formatAxisLabel(v, bubbleXKey)}
                       label={{ value: METRIC_LABELS[bubbleXKey], position: 'bottom', fontSize: 10, offset: 0 }}
                     />
@@ -847,6 +848,7 @@ export default function DervingPeriode() {
                       fontSize={9}
                       domain={yAxisDomain}
                       allowDataOverflow={true}
+                      allowDecimals={false}
                       tickFormatter={v => formatAxisLabel(v, bubbleYKey)}
                       label={{ value: METRIC_LABELS[bubbleYKey], angle: -90, position: 'insideLeft', fontSize: 10, offset: 5 }}
                     />
@@ -858,28 +860,41 @@ export default function DervingPeriode() {
                     />
                     <RechartsTooltip 
                       cursor={{ strokeDasharray: '3 3' }}
-                      contentStyle={{ fontSize: '11px', borderRadius: '12px' }}
+                      contentStyle={{ fontSize: '10px', borderRadius: '8px', pointerEvents: 'auto' }}
                       labelFormatter={() => ''}
                       content={({ active, payload }) => {
                         if (active && payload && payload.length) {
                           const data = payload[0].payload;
+                          const closeTooltip = () => {
+                            const wrapper = document.querySelector('.recharts-tooltip-wrapper');
+                            if (wrapper) {
+                              (wrapper as HTMLElement).style.display = 'none';
+                            }
+                          };
                           return (
-                            <div className="bg-background p-3 rounded-lg border shadow-md space-y-1 text-xs">
-                              <p className="font-extrabold text-foreground">{data.omschrijving}</p>
-                              <p className="text-[10px] text-muted-foreground font-mono">Artikel: {data.artikelNr}</p>
-                              <div className="h-px bg-slate-100 my-1.5" />
-                              <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 font-mono">
+                            <div className="bg-background p-2 rounded-lg border shadow-md space-y-0.5 text-[10px] font-sans relative min-w-[180px]">
+                              <button
+                                onClick={(e) => { e.stopPropagation(); closeTooltip(); }}
+                                className="absolute top-1 right-1 h-5 w-5 flex items-center justify-center rounded-full hover:bg-muted transition-colors"
+                                title="Sluiten"
+                              >
+                                <span className="text-xs leading-none">&times;</span>
+                              </button>
+                              <p className="font-bold text-foreground pr-5 leading-tight">{data.omschrijving}</p>
+                              <p className="text-[9px] text-muted-foreground">Artikel: {data.artikelNr}</p>
+                              <div className="h-px bg-border my-1" />
+                              <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-px leading-tight">
                                 <span className="text-muted-foreground">Bestelgroep:</span>
-                                <span className="font-bold text-right text-primary">{data.group}</span>
+                                <span className="font-semibold text-right text-primary">{data.group}</span>
                                 
                                 <span className="text-muted-foreground">{METRIC_LABELS[bubbleXKey]} (X):</span>
-                                <span className="font-bold text-right">{formatTooltipValue(data[bubbleXKey], bubbleXKey)}</span>
+                                <span className="font-semibold text-right">{formatTooltipValue(data[bubbleXKey], bubbleXKey)}</span>
                                 
                                 <span className="text-muted-foreground">{METRIC_LABELS[bubbleYKey]} (Y):</span>
-                                <span className="font-bold text-right text-destructive">{formatTooltipValue(data[bubbleYKey], bubbleYKey)}</span>
+                                <span className="font-semibold text-right text-destructive">{formatTooltipValue(data[bubbleYKey], bubbleYKey)}</span>
                                 
                                 <span className="text-muted-foreground">{METRIC_LABELS[bubbleZKey]} (Grootte):</span>
-                                <span className="font-black text-right text-destructive">{formatTooltipValue(data[bubbleZKey], bubbleZKey)}</span>
+                                <span className="font-bold text-right text-destructive">{formatTooltipValue(data[bubbleZKey], bubbleZKey)}</span>
                               </div>
                             </div>
                           );
