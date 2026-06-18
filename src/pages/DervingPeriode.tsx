@@ -440,12 +440,12 @@ export default function DervingPeriode() {
   // Helper om de assen in de bubble grafiek correct op te maken
   const formatAxisLabel = (value: number, metric: MetricKey) => {
     if (metric === 'omzet' || metric === 'derving') {
-      return `€${value >= 1000 ? `${(value / 1000).toFixed(0)}k` : value}`;
+      return `€${value >= 1000 ? `${Math.round(value / 1000)}k` : Math.round(value)}`;
     }
     if (metric === 'pct') {
-      return `${value}%`;
+      return `${Math.round(value)}%`;
     }
-    return value.toLocaleString('nl-NL');
+    return Math.round(value).toLocaleString('nl-NL');
   };
 
   // Helper om waardes in tooltips van de bubble grafiek te tonen
@@ -456,7 +456,7 @@ export default function DervingPeriode() {
     if (metric === 'pct') {
       return `${value}%`;
     }
-    return value.toLocaleString('nl-NL');
+    return Math.round(value).toLocaleString('nl-NL');
   };
 
   // Legenda klik-handler om weergave in grafiek in/uit te schakelen
