@@ -16,7 +16,7 @@ import {
   getAllWeather,
   mergeWeather,
 } from '@/lib/weather-storage';
-import { WeatherMap } from '@/lib/weather-types';
+import { WeatherMap, WMO_DESCRIPTIONS } from '@/lib/weather-types';
 
 interface RowInfo {
   date: string;
