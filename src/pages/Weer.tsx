@@ -175,7 +175,7 @@ const Weer = () => {
                   })}
                   {!rows.length && (
                     <tr>
-                      <td colSpan={7} className="px-2 py-4 text-center text-muted-foreground">
+                      <td colSpan={8} className="px-2 py-4 text-center text-muted-foreground">
                         Nog geen omzetdagen gevonden.
                       </td>
                     </tr>
