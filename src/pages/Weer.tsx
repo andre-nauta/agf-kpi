@@ -16,7 +16,7 @@ import {
   getAllWeather,
   mergeWeather,
 } from '@/lib/weather-storage';
-import { WeatherMap } from '@/lib/weather-types';
+import { WeatherMap, WMO_DESCRIPTIONS } from '@/lib/weather-types';
 
 interface RowInfo {
   date: string;
@@ -144,6 +144,7 @@ const Weer = () => {
                     <th className="px-2 py-1.5 font-medium text-right">Max °C</th>
                     <th className="px-2 py-1.5 font-medium text-right">Neerslag mm</th>
                     <th className="px-2 py-1.5 font-medium text-right">WMO</th>
+                    <th className="px-2 py-1.5 font-medium">Weer</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -166,12 +167,15 @@ const Weer = () => {
                         <td className="px-2 py-1 text-right tabular-nums">
                           {w ? w.wmoCode : '—'}
                         </td>
+                        <td className="px-2 py-1">
+                          {w ? WMO_DESCRIPTIONS[w.wmoCode] || 'Onbekend' : '—'}
+                        </td>
                       </tr>
                     );
                   })}
                   {!rows.length && (
                     <tr>
-                      <td colSpan={7} className="px-2 py-4 text-center text-muted-foreground">
+                      <td colSpan={8} className="px-2 py-4 text-center text-muted-foreground">
                         Nog geen omzetdagen gevonden.
                       </td>
                     </tr>
