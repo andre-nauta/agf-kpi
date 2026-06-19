@@ -8,12 +8,20 @@ import { WeekArticleData } from './article-types';
 import { DERV_DAYS } from './derving-types';
 import { DAYS } from './kpi-types';
 import { replaceAllDervingData, exportDervingData } from './derving-storage';
+import {
+  clearAllWeather,
+  decodeWeather,
+  encodeWeather,
+  exportWeatherCompact,
+  getAllWeather,
+  replaceAllWeather,
+} from './weather-storage';
 
 const STORAGE_KEY = 'kpi-data';
 const ARTICLE_META_KEY = 'kpi-article-meta';
 const FILENAME_KEY = 'kpi-filename';
 
-const FILE_VERSION = 5;
+const FILE_VERSION = 6;
 
 // ============ COMPACT ENCODING ============
 // Reduces file size by replacing repeated keys (omzet/klanten/maandag/...) with arrays.
@@ -226,6 +234,12 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
               const migrated = migrateDervingData(dervingData);
               await replaceAllDervingData(migrated);
             }
+            // Weerdata (optioneel, vanaf v6).
+            if (parsed.weatherData) {
+              replaceAllWeather(decodeWeather(parsed.weatherData));
+            } else {
+              clearAllWeather();
+            }
             if (parsed.articleMeta) {
               localStorage.setItem(ARTICLE_META_KEY, JSON.stringify(parsed.articleMeta));
             }
@@ -277,6 +291,7 @@ export function saveFile(filename?: string): void {
     weekData: encodeWeekData(weekData),
     articleData: encodeArticleData(allArticleData),
     dervingData: encodeDervingData(dervingData),
+    weatherData: exportWeatherCompact(),
   };
   if (articleMeta) combined.articleMeta = articleMeta;
   const name = filename || localStorage.getItem(FILENAME_KEY) || getDefaultName();
@@ -304,6 +319,7 @@ export function closeFile(): void {
   // Wis IDB data
   clearAllArticleData();
   replaceAllDervingData({});
+  clearAllWeather();
 }
 
 /** Create a new empty data file */
@@ -313,4 +329,5 @@ export function newFile(): void {
   localStorage.setItem(FILENAME_KEY, getDefaultName());
   clearAllArticleData();
   replaceAllDervingData({});
+  clearAllWeather();
 }
