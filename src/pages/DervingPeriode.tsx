@@ -643,15 +643,6 @@ export default function DervingPeriode() {
           </Button>
         </div>
 
-        {/* Selected Article Detail Panel (expanded from list click) */}
-        {selectedArticle && (
-          <DervingPeriodeDetail 
-            article={selectedArticle}
-            weeks={allRangeWeeks}
-            onClose={() => setSelectedArticleNr(null)}
-          />
-        )}
-
         {/* Legend & Minimum Derving Percentage Filter */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-3 bg-muted/20 rounded-lg border text-[10px] font-medium text-muted-foreground">
           <div className="flex flex-wrap items-center gap-3">
@@ -819,6 +810,15 @@ export default function DervingPeriode() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Selected Article Detail Panel (MOVED: now below table, above chart) */}
+        {selectedArticle && (
+          <DervingPeriodeDetail 
+            article={selectedArticle}
+            weeks={allRangeWeeks}
+            onClose={() => setSelectedArticleNr(null)}
+          />
+        )}
 
         {/* Visual Bubble Matrix Outlier Chart */}
         {processedArticles.length > 0 && (
