@@ -771,48 +771,30 @@ export default function DervingPeriode() {
                           </div>
                         </td>
 
-                        {/* Daily columns */}
-                        <td className="px-0.5 py-1 text-center border-l align-middle">
-                          {renderDailyValueCell(art.ma, art.maLift, art.isWeighed)}
-                        </td>
-                        <td className="px-0.5 py-1 text-center border-l align-middle">
-                          {renderDailyValueCell(art.di, art.diLift, art.isWeighed)}
-                        </td>
-                        <td className="px-0.5 py-1 text-center border-l align-middle">
-                          {renderDailyValueCell(art.wo, art.woLift, art.isWeighed)}
-                        </td>
-                        <td className="px-0.5 py-1 text-center border-l align-middle">
-                          {renderDailyValueCell(art.do, art.doLift, art.isWeighed)}
-                        </td>
-                        <td className="px-0.5 py-1 text-center border-l align-middle">
-                          {renderDailyValueCell(art.vr, art.vrLift, art.isWeighed)}
-                        </td>
-                        <td className="px-0.5 py-1 text-center border-l align-middle">
-                          {renderDailyValueCell(art.za, art.zaLift, art.isWeighed)}
+                        {/* Trend/Sparkline column */}
+                        <td className="border-r px-2 py-1.5 align-middle">
+                          <div className="h-8 w-24">
+                            <CompositeSparkline data={art.weeklyData} />
+                          </div>
                         </td>
 
-                        {/* Weekly Easter Total & total weekly lift */}
-                        <td className="px-1 py-1 text-center border-l bg-muted/10 align-middle">
-                          {renderDailyValueCell(art.totaal, liftVal, art.isWeighed)}
-                        </td>
-
-                        {/* Lift (vs preceding full week total) */}
-                        <td className={cn(
-                          "px-1 py-1 text-right font-bold font-mono tabular-nums border-l align-middle",
-                          isUp && "text-green-600",
-                          isDown && "text-red-600"
-                        )}>
-                          {liftVal > 0 ? `+${art.isWeighed ? liftVal.toFixed(1) : Math.round(liftVal)}` : (liftVal < 0 ? (art.isWeighed ? liftVal.toFixed(1) : Math.round(liftVal)) : '-')}
-                        </td>
-
-                        {/* Index (vs preceding full week total) */}
-                        <td className={cn(
-                          "px-1 py-1 text-right font-bold font-mono tabular-nums border-l align-middle",
-                          idxVal > 100 && "text-green-600",
-                          idxVal < 100 && idxVal > 0 && "text-red-600"
-                        )}>
-                          {idxVal > 0 ? `${idxVal.toFixed(1)}%` : '-'}
-                        </td>
+                        {/* Period Columns (dynamisch) */}
+                        {art.periods.map((p, pIdx) => (
+                          <React.Fragment key={pIdx}>
+                            <td className="px-1.5 py-1.5 text-right font-mono tabular-nums align-middle">
+                              {formatEuro(p.omzet)}
+                            </td>
+                            <td className="px-1.5 py-1.5 text-right font-mono tabular-nums border-l align-middle text-destructive font-semibold">
+                              {formatEuro(p.derving)}
+                            </td>
+                            <td className={cn(
+                              "px-1.5 py-1.5 text-right font-mono tabular-nums border-l border-r align-middle font-bold",
+                              getPctColorClass(p.pct)
+                            )}>
+                              {formatPct(p.pct)}
+                            </td>
+                          </React.Fragment>
+                        ))}
                       </tr>
                     );
                   })}
