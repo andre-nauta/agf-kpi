@@ -144,6 +144,7 @@ const Weer = () => {
                     <th className="px-2 py-1.5 font-medium text-right">Max °C</th>
                     <th className="px-2 py-1.5 font-medium text-right">Neerslag mm</th>
                     <th className="px-2 py-1.5 font-medium text-right">WMO</th>
+                    <th className="px-2 py-1.5 font-medium">Weer</th>
                   </tr>
                 </thead>
                 <tbody>
