@@ -43,3 +43,35 @@ export type WeatherMap = Record<string, WeatherDay>;
 export const BARENDRECHT_COORDS = { latitude: 51.85, longitude: 4.53 } as const;
 export const BARENDRECHT_TIMEZONE = 'Europe/Amsterdam';
 export const OPEN_METEO_ARCHIVE_URL = 'https://archive-api.open-meteo.com/v1/archive';
+
+/** WMO weather interpretation code → Nederlandse beschrijving. */
+export const WMO_DESCRIPTIONS: Record<number, string> = {
+  0: 'Helder',
+  1: 'Overwegend helder',
+  2: 'Gedeeltelijk bewolkt',
+  3: 'Bewolkt',
+  45: 'Mist',
+  48: 'IJsmist',
+  51: 'Lichte motregen',
+  53: 'Matige motregen',
+  55: 'Dichte motregen',
+  56: 'Lichte ijzelmotregen',
+  57: 'Matige ijzelmotregen',
+  61: 'Lichte regen',
+  63: 'Matige regen',
+  65: 'Zware regen',
+  66: 'Lichte ijzelregen',
+  67: 'Matige ijzelregen',
+  71: 'Lichte sneeuwval',
+  73: 'Matige sneeuwval',
+  75: 'Zware sneeuwval',
+  77: 'Sneeuwkorrels',
+  80: 'Lichte regenbuien',
+  81: 'Matige regenbuien',
+  82: 'Zware regenbuien',
+  85: 'Lichte sneeuwbuien',
+  86: 'Zware sneeuwbuien',
+  95: 'Onweer',
+  96: 'Onweer met hagel',
+  99: 'Zwaar onweer met hagel',
+};
