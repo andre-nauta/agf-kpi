@@ -167,6 +167,9 @@ const Weer = () => {
                         <td className="px-2 py-1 text-right tabular-nums">
                           {w ? w.wmoCode : '—'}
                         </td>
+                        <td className="px-2 py-1">
+                          {w ? WMO_DESCRIPTIONS[w.wmoCode] || 'Onbekend' : '—'}
+                        </td>
                       </tr>
                     );
                   })}
