@@ -61,6 +61,14 @@ function subtractWeeks(year: number, week: number, n: number): { year: number; w
   return { year: y, week: w };
 }
 
+const colorFor = (name: string) => {
+  if (name === 'Onbekend' || GROUP_COLORS[name]) return GROUP_COLORS[name] || 'hsl(220 10% 60%)';
+  // tags: hash text to hue
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
+  return `hsl(${h} 60% 50%)`;
+};
+
 export default function DervingPeriode() {
   const isMobile = useIsMobile();
   const [weeksPerPeriod, setWeeksPerPeriod] = useState<number>(4);
