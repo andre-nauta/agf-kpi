@@ -17,6 +17,7 @@ import { getAvailableArticleWeeks, getArticleWeekData } from '@/lib/article-stor
 import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
 import { getMeta, setTags, addTag } from '@/lib/article-meta-storage';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { 
   SlidersHorizontal, Star, Search, ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle, Euro, Percent, Package, TrendingUp, TrendingDown, CircleDot
 } from 'lucide-react';
@@ -61,6 +62,7 @@ function subtractWeeks(year: number, week: number, n: number): { year: number; w
 }
 
 export default function DervingPeriode() {
+  const isMobile = useIsMobile();
   const [weeksPerPeriod, setWeeksPerPeriod] = useState<number>(4);
   const [numPeriods, setNumPeriods] = useState<number>(1);
   const [searchTerm, setSearchTerm] = useState('');
@@ -74,7 +76,6 @@ export default function DervingPeriode() {
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [refreshTick, setRefreshTick] = useState(0);
   const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
-  const [tooltipKey, setTooltipKey] = useState(0);
 
   // States voor de as-indeling van de bubble grafiek
   const [bubbleXKey, setBubbleXKey] = useState<MetricKey>('omzet');
@@ -770,34 +771,48 @@ export default function DervingPeriode() {
                           </div>
                         </td>
 
-                        {/* Sparkline Column */}
-                        <td className="border-r px-2 py-1.5 align-middle text-center">
-                          <div className="inline-flex items-center justify-center bg-muted/5 p-1 rounded border border-muted/20">
-                            <CompositeSparkline data={art.weeklyData} />
-                          </div>
+                        {/* Daily columns */}
+                        <td className="px-0.5 py-1 text-center border-l align-middle">
+                          {renderDailyValueCell(art.ma, art.maLift, art.isWeighed)}
+                        </td>
+                        <td className="px-0.5 py-1 text-center border-l align-middle">
+                          {renderDailyValueCell(art.di, art.diLift, art.isWeighed)}
+                        </td>
+                        <td className="px-0.5 py-1 text-center border-l align-middle">
+                          {renderDailyValueCell(art.wo, art.woLift, art.isWeighed)}
+                        </td>
+                        <td className="px-0.5 py-1 text-center border-l align-middle">
+                          {renderDailyValueCell(art.do, art.doLift, art.isWeighed)}
+                        </td>
+                        <td className="px-0.5 py-1 text-center border-l align-middle">
+                          {renderDailyValueCell(art.vr, art.vrLift, art.isWeighed)}
+                        </td>
+                        <td className="px-0.5 py-1 text-center border-l align-middle">
+                          {renderDailyValueCell(art.za, art.zaLift, art.isWeighed)}
                         </td>
 
-                        {/* Period Columns */}
-                        {periods.map(p => {
-                          const pData = art.periods[p.index - 1] || { omzet: 0, derving: 0, pct: 0 };
-                          const colorClass = getPctColorClass(pData.pct);
-                          return (
-                            <React.Fragment key={p.index}>
-                              <td className="px-1.5 py-1.5 text-right font-mono tabular-nums">
-                                {formatEuro(pData.omzet)}
-                              </td>
-                              <td className="px-1.5 py-1.5 text-right font-mono tabular-nums border-l">
-                                {formatEuro(pData.derving)}
-                              </td>
-                              <td className={cn(
-                                "px-1.5 py-1.5 text-right font-mono tabular-nums border-l border-r transition-all duration-200",
-                                colorClass
-                              )}>
-                                {formatPct(pData.pct)}
-                              </td>
-                            </React.Fragment>
-                          );
-                        })}
+                        {/* Weekly Easter Total & total weekly lift */}
+                        <td className="px-1 py-1 text-center border-l bg-muted/10 align-middle">
+                          {renderDailyValueCell(art.totaal, liftVal, art.isWeighed)}
+                        </td>
+
+                        {/* Lift (vs preceding full week total) */}
+                        <td className={cn(
+                          "px-1 py-1 text-right font-bold font-mono tabular-nums border-l align-middle",
+                          isUp && "text-green-600",
+                          isDown && "text-red-600"
+                        )}>
+                          {liftVal > 0 ? `+${art.isWeighed ? liftVal.toFixed(1) : Math.round(liftVal)}` : (liftVal < 0 ? (art.isWeighed ? liftVal.toFixed(1) : Math.round(liftVal)) : '-')}
+                        </td>
+
+                        {/* Index (vs preceding full week total) */}
+                        <td className={cn(
+                          "px-1 py-1 text-right font-bold font-mono tabular-nums border-l align-middle",
+                          idxVal > 100 && "text-green-600",
+                          idxVal < 100 && idxVal > 0 && "text-red-600"
+                        )}>
+                          {idxVal > 0 ? `${idxVal.toFixed(1)}%` : '-'}
+                        </td>
                       </tr>
                     );
                   })}
@@ -838,66 +853,54 @@ export default function DervingPeriode() {
                       fontSize={9} 
                       domain={xAxisDomain}
                       allowDataOverflow={true}
-                      allowDecimals={false}
                       tickFormatter={v => formatAxisLabel(v, bubbleXKey)}
-                      label={{ value: METRIC_LABELS[bubbleXKey], position: 'bottom', fontSize: 10, offset: 0 }}
                     />
                     <YAxis 
                       type="number" 
                       dataKey={bubbleYKey} 
                       name={METRIC_LABELS[bubbleYKey]} 
-                      fontSize={9}
+                      fontSize={9} 
                       domain={yAxisDomain}
                       allowDataOverflow={true}
-                      allowDecimals={false}
                       tickFormatter={v => formatAxisLabel(v, bubbleYKey)}
-                      label={{ value: METRIC_LABELS[bubbleYKey], angle: -90, position: 'insideLeft', fontSize: 10, offset: 5 }}
                     />
                     <ZAxis 
                       type="number" 
                       dataKey={bubbleZKey} 
-                      range={[40, 600]} 
-                      name={METRIC_LABELS[bubbleZKey]} 
+                      range={[20, 450]} 
                     />
-                    <RechartsTooltip
-                      key={tooltipKey}
-                      cursor={{ strokeDasharray: '3 3' }}
-                      contentStyle={{ fontSize: '10px', borderRadius: '8px', pointerEvents: 'auto' }}
-                      labelFormatter={() => ''}
-                      content={({ active, payload }) => {
-                        if (active && payload && payload.length) {
-                          const data = payload[0].payload;
-                          return (
-                            <div className="bg-background p-2 rounded-lg border shadow-md space-y-0.5 text-[10px] font-sans relative min-w-[180px]">
-                              <button
-                                onClick={(e) => { e.stopPropagation(); setTooltipKey(k => k + 1); }}
-                                className="absolute top-1 right-1 h-5 w-5 flex items-center justify-center rounded-full hover:bg-muted transition-colors"
-                                title="Sluiten"
-                              >
-                                <span className="text-xs leading-none">&times;</span>
-                              </button>
-                              <p className="font-bold text-foreground pr-5 leading-tight">{data.omschrijving}</p>
-                              <p className="text-[9px] text-muted-foreground">Artikel: {data.artikelNr}</p>
-                              <div className="h-px bg-border my-1" />
-                              <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-px leading-tight">
-                                <span className="text-muted-foreground">Bestelgroep:</span>
-                                <span className="font-semibold text-right text-primary">{data.group}</span>
+                    {!isMobile && (
+                      <RechartsTooltip
+                        cursor={{ strokeDasharray: '3 3' }}
+                        contentStyle={{ fontSize: '10px', borderRadius: '8px' }}
+                        content={({ active, payload }) => {
+                          if (active && payload && payload.length) {
+                            const data = payload[0].payload;
+                            return (
+                              <div className="bg-background p-2 rounded-lg border shadow-md space-y-0.5 text-[10px] font-sans min-w-[180px]">
+                                <p className="font-bold text-foreground pr-5 leading-tight">{data.omschrijving}</p>
+                                <p className="text-[9px] text-muted-foreground">Artikel: {data.artikelNr}</p>
+                                <div className="h-px bg-border my-1" />
+                                <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-px leading-tight">
+                                  <span className="text-muted-foreground">Bestelgroep:</span>
+                                  <span className="font-semibold text-right text-primary">{data.group}</span>
 
-                                <span className="text-muted-foreground">{METRIC_LABELS[bubbleXKey]} (X):</span>
-                                <span className="font-semibold text-right">{formatTooltipValue(data[bubbleXKey], bubbleXKey)}</span>
+                                  <span className="text-muted-foreground">{METRIC_LABELS[bubbleXKey]} (X):</span>
+                                  <span className="font-semibold text-right">{formatTooltipValue(data[bubbleXKey], bubbleXKey)}</span>
 
-                                <span className="text-muted-foreground">{METRIC_LABELS[bubbleYKey]} (Y):</span>
-                                <span className="font-semibold text-right text-destructive">{formatTooltipValue(data[bubbleYKey], bubbleYKey)}</span>
+                                  <span className="text-muted-foreground">{METRIC_LABELS[bubbleYKey]} (Y):</span>
+                                  <span className="font-semibold text-right text-destructive">{formatTooltipValue(data[bubbleYKey], bubbleYKey)}</span>
 
-                                <span className="text-muted-foreground">{METRIC_LABELS[bubbleZKey]} (Grootte):</span>
-                                <span className="font-bold text-right text-destructive">{formatTooltipValue(data[bubbleZKey], bubbleZKey)}</span>
+                                  <span className="text-muted-foreground">{METRIC_LABELS[bubbleZKey]} (Grootte):</span>
+                                  <span className="font-bold text-right text-destructive">{formatTooltipValue(data[bubbleZKey], bubbleZKey)}</span>
+                                </div>
                               </div>
-                            </div>
-                          );
-                        }
-                        return null;
-                      }}
-                    />
+                            );
+                          }
+                          return null;
+                        }}
+                      />
+                    )}
                     <Legend 
                       iconType="circle" 
                       verticalAlign="top" 
@@ -911,7 +914,7 @@ export default function DervingPeriode() {
                         key={group} 
                         name={group} 
                         data={points} 
-                        fill={GROUP_COLORS[group] || 'hsl(220 10% 60%)'} 
+                        fill={colorFor(group)} 
                         onClick={(data) => setSelectedArticleNr(data.artikelNr === selectedArticleNr ? null : data.artikelNr)}
                         className="cursor-pointer"
                         hide={hiddenGroups.has(group)}
