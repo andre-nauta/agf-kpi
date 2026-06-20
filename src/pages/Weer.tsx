@@ -18,6 +18,7 @@ import {
   mergeWeather,
 } from '@/lib/weather-storage';
 import { WeatherMap, WMO_DESCRIPTIONS } from '@/lib/weather-types';
+import { repairWeekLabels, countMislabeledWeeks } from '@/lib/week-label-repair';
 
 interface RowInfo {
   date: string;
@@ -86,6 +87,26 @@ const Weer = () => {
     [rows, weather],
   );
 
+  const mislabeled = useMemo(() => countMislabeledWeeks(), [tick]);
+
+  const handleRepair = () => {
+    if (!mislabeled) {
+      toast.info('Geen verkeerd gelabelde weken gevonden.');
+      return;
+    }
+    if (!confirm(
+      `Er zijn ${mislabeled} weken met een fout (jaar, week) label ` +
+      `(bv. 2025 W53..W65 die feitelijk 2026 W1..W13 zijn).\n\n` +
+      `Hernoemen naar canoniek ISO label. Bij dubbele entries wordt de foutieve ` +
+      `verwijderd. Doorgaan?`
+    )) return;
+    const r = repairWeekLabels();
+    toast.success(
+      `Reparatie klaar: ${r.renamed} hernoemd, ${r.droppedDuplicate} duplicaten verwijderd.`
+    );
+    setTick(t => t + 1);
+  };
+
   const handleFetchMissing = async () => {
     if (!missingDates.length) {
       toast.info('Geen ontbrekende datums — alles is al opgehaald.');
@@ -146,6 +167,14 @@ const Weer = () => {
               </Button>
               <Button size="sm" variant="outline" onClick={handleFetchAll} disabled={loading}>
                 Alles verversen ({rows.length})
+              </Button>
+              <Button
+                size="sm"
+                variant={mislabeled ? 'destructive' : 'outline'}
+                onClick={handleRepair}
+                disabled={loading}
+              >
+                Repareer week-labels ({mislabeled})
               </Button>
               <span className="text-muted-foreground">
                 Opgeslagen: {Object.keys(weather).length} dagen
