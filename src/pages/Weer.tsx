@@ -11,6 +11,7 @@ import { getWeekData } from '@/lib/kpi-storage';
 import {
   fetchWeatherForDates,
   getDateFromWeekAndDay,
+  getIsoYearWeek,
 } from '@/lib/weather-service';
 import {
   getAllWeather,
@@ -49,8 +50,26 @@ function collectDaysWithOmzet(): RowInfo[] {
       }
     }
   }
-  rows.sort((a, b) => a.date.localeCompare(b.date));
-  return rows;
+  // Dedupe per datum: sommige weken zijn in storage verkeerd gelabeld
+  // (bv. 2025 W53..W65 die feitelijk 2026 W1..W13 zijn). Kies per datum
+  // de rij waarvan (year, week) overeenkomt met de canonieke ISO-week.
+  const byDate = new Map<string, RowInfo>();
+  for (const r of rows) {
+    const iso = getIsoYearWeek(r.date);
+    const isCanonical = iso.year === r.year && iso.week === r.week;
+    const existing = byDate.get(r.date);
+    if (!existing) {
+      byDate.set(r.date, r);
+    } else {
+      const existingIso = getIsoYearWeek(existing.date);
+      const existingCanonical =
+        existingIso.year === existing.year && existingIso.week === existing.week;
+      if (isCanonical && !existingCanonical) byDate.set(r.date, r);
+    }
+  }
+  const out = Array.from(byDate.values());
+  out.sort((a, b) => a.date.localeCompare(b.date));
+  return out;
 }
 
 const Weer = () => {
