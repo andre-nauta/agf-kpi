@@ -28,6 +28,19 @@ export function getDateFromWeekAndDay(year: number, week: number, day: Day): str
   return target.toISOString().slice(0, 10);
 }
 
+/** Bereken het canonieke ISO jaar + weeknummer voor een datum (YYYY-MM-DD). */
+export function getIsoYearWeek(date: string): { year: number; week: number } {
+  const [y, m, d] = date.split('-').map(Number);
+  // Donderdag van de huidige week bepaalt het ISO-jaar.
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  const dow = dt.getUTCDay() || 7;
+  dt.setUTCDate(dt.getUTCDate() + 4 - dow);
+  const isoYear = dt.getUTCFullYear();
+  const jan1 = new Date(Date.UTC(isoYear, 0, 1));
+  const week = Math.ceil(((dt.getTime() - jan1.getTime()) / 86400000 + 1) / 7);
+  return { year: isoYear, week };
+}
+
 /** Hulpfunctie om alle (datum, year, week, day) te verzamelen voor handige koppeling. */
 export interface DatedDayKey {
   date: string;
