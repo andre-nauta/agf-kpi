@@ -15,8 +15,9 @@ import { WeeklyHistoryTable } from '@/components/WeeklyHistoryTable';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from 'recharts';
+import { cn } from '@/lib/utils';
 
-type SortField = 'artikelNr' | 'omschrijving' | 'merk' | 'totaalAantal' | 'totaalOmzet' | 'prijs' | 'gemPrijs' | SortDayField;
+type SortField = 'artikelNr' | 'omschrijving' | 'merk' | 'totaalAantal' | 'diffPct' | 'totaalOmzet' | 'prijs' | 'gemPrijs' | SortDayField;
 type SortDayField = `dag_${'maandag' | 'dinsdag' | 'woensdag' | 'donderdag' | 'vrijdag' | 'zaterdag' | 'zondag'}`;
 type SortDir = 'asc' | 'desc';
 
@@ -91,7 +92,7 @@ function KpiCard({ label, icon: Icon, value, compareValue, unit, active, onClick
             {(noShare || !isFiltered) && hasCompare && <span className={`text-[10px] font-semibold ${trendColor} ml-auto`}>{((d / compareValue!) * 100).toFixed(1)}%</span>}
           </div>
         </div>
-        {hasCompare && (
+        {(noShare || !isFiltered) && hasCompare && (
           <div className="mt-1 flex gap-3 text-[10px] text-muted-foreground">
             <span>Vorig: {isEuro ? compareValue!.toLocaleString('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }) : compareValue!.toLocaleString('nl-NL', { maximumFractionDigits: unit === 'kg' ? 1 : 0 })}</span>
             <span className={trendColor}>{(d >= 0 ? '+' : '')}{isEuro ? d.toLocaleString('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }) : d.toLocaleString('nl-NL', { maximumFractionDigits: unit === 'kg' ? 1 : 0 })}</span>
@@ -191,6 +192,14 @@ export default function Verkoop() {
       } else if (sortField === 'gemPrijs') {
         va = a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
         vb = b.totaalAantal > 0 ? b.totaalOmzet / b.totaalAantal : 0;
+      } else if (sortField === 'diffPct' && compareMap) {
+        const getDiffPct = (art: ArticleRow) => {
+          const cmp = compareMap.get(art.artikelNr);
+          if (!cmp || cmp.totaalAantal === 0) return -999999;
+          return ((art.totaalAantal - cmp.totaalAantal) / cmp.totaalAantal) * 100;
+        };
+        va = getDiffPct(a);
+        vb = getDiffPct(b);
       } else { va = (a as any)[sortField]; vb = (b as any)[sortField]; }
       if (typeof va === 'string') {
         const cmp = va.localeCompare(vb);
@@ -199,7 +208,7 @@ export default function Verkoop() {
       return sortDir === 'asc' ? va - vb : vb - va;
     });
     return arr;
-  }, [weekData, sortField, sortDir, filterType, searchTerm, bgFilter, tagFilter, metaFile]);
+  }, [weekData, sortField, sortDir, filterType, searchTerm, bgFilter, tagFilter, metaFile, compareMap]);
 
   const globalTotals = useMemo(() => {
     if (!weekData) return { stuks: 0, gewicht: 0, actieStuks: 0, actieGewicht: 0, omzet: 0 };
@@ -344,6 +353,9 @@ export default function Verkoop() {
                       <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer" onClick={() => toggleSort('artikelNr')}>Art.nr <SortIcon field="artikelNr" /></th>
                       <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer" onClick={() => toggleSort('omschrijving')}>Product <SortIcon field="omschrijving" /></th>
                       <th className="bg-card px-1 py-1 text-right font-bold cursor-pointer border-l" onClick={() => toggleSort('totaalAantal')}>Totaal <SortIcon field="totaalAantal" /></th>
+                      {compareData && (
+                        <th className="bg-card px-1 py-1 text-center font-bold cursor-pointer border-l" onClick={() => toggleSort('diffPct')}>Verschil <SortIcon field="diffPct" /></th>
+                      )}
                       <th className="bg-card px-1 py-1 text-right font-semibold border-l cursor-pointer" onClick={() => toggleSort('gemPrijs')}>Gem. prijs <SortIcon field="gemPrijs" /></th>
                       <th className="bg-card px-1 py-1 text-right font-semibold border-l cursor-pointer" onClick={() => toggleSort('prijs')}>Prijs <SortIcon field="prijs" /></th>
                       {SALE_DAYS.map(day => <th key={day} className="bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l" onClick={() => toggleSort(`dag_${day}` as SortField)}>{SALE_DAY_LABELS[day]} <SortIcon field={`dag_${day}` as SortField} /></th>)}
@@ -359,11 +371,67 @@ export default function Verkoop() {
                         <tr key={article.artikelNr} className={`border-b hover:bg-muted/30 cursor-pointer ${isAanbieding ? 'bg-red-50 dark:bg-red-950/30' : ''} ${selectedArticleNr === article.artikelNr ? 'ring-1 ring-primary ring-inset' : ''}`} onClick={() => setSelectedArticleNr(article.artikelNr === selectedArticleNr ? null : article.artikelNr)}>
                           <td className="px-1 py-0.5 text-muted-foreground font-mono">{article.artikelNr}</td>
                           <td className="px-1 py-0.5"><div className="leading-tight font-medium">{article.omschrijving} <span className="text-[9px] text-muted-foreground font-normal">{article.inhoud}</span></div></td>
-                          <td className="px-1 py-0.5 text-right tabular-nums border-l"><div className="font-bold">{fmtNum(article.totaalAantal, article.isWeighed)}</div>{cmp && <div className="text-[8px] text-muted-foreground">{fmtNum(cmp.totaalAantal, article.isWeighed)} ({fmtPct(article.totaalAantal, cmp.totaalAantal)})</div>}</td>
+                          <td className="px-1 py-0.5 text-right tabular-nums border-l">
+                            <div className="font-bold">{fmtNum(article.totaalAantal, article.isWeighed)}</div>
+                            {cmp && (
+                              <div className="text-[8px] text-muted-foreground leading-none">
+                                vorig: {fmtNum(cmp.totaalAantal, article.isWeighed)}
+                              </div>
+                            )}
+                          </td>
+                          {compareData && (
+                            <td className="px-1 py-0.5 text-center border-l align-middle whitespace-nowrap font-bold tabular-nums">
+                              {(() => {
+                                if (!cmp) return <span className="text-muted-foreground">-</span>;
+                                const curVal = article.totaalAantal;
+                                const prevVal = cmp.totaalAantal;
+                                if (prevVal === 0) {
+                                  return curVal > 0 ? (
+                                    <span className="text-green-600 inline-flex items-center gap-0.5 bg-green-50 px-1 py-0.5 rounded text-[8.5px]">
+                                      <ArrowUp className="h-2.5 w-2.5" /> Nieuw
+                                    </span>
+                                  ) : '-';
+                                }
+                                const diff = curVal - prevVal;
+                                const pct = (diff / prevVal) * 100;
+                                if (Math.abs(pct) < 0.05) return <span className="text-muted-foreground">-</span>;
+                                const isUp = pct > 0;
+                                return (
+                                  <span className={cn(
+                                    "inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[9px] font-bold",
+                                    isUp ? "text-emerald-700 bg-emerald-50 dark:bg-emerald-950/30" : "text-rose-700 bg-rose-50 dark:bg-rose-950/30"
+                                  )}>
+                                    {isUp ? <TrendingUp className="h-2.5 w-2.5" /> : <TrendingDown className="h-2.5 w-2.5" />}
+                                    {isUp ? '+' : ''}{pct.toFixed(0)}%
+                                  </span>
+                                );
+                              })()}
+                            </td>
+                          )}
                           <td className={`px-1 py-0.5 text-right tabular-nums border-l ${isAanbieding ? 'text-red-600 font-bold' : ''}`}>{gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}</td>
                           <td className="px-1 py-0.5 text-right text-muted-foreground border-l tabular-nums">{fmtEuro(article.prijs)}</td>
-                          {SALE_DAYS.map(day => <td key={day} className="px-1 py-0.5 text-right tabular-nums border-l">{fmtNum(article.dagen[day].aantal, article.isWeighed)}</td>)}
-                          <td className="px-1 py-0.5 text-right tabular-nums border-l">{fmtEuro(article.totaalOmzet)}</td>
+                          {SALE_DAYS.map(day => {
+                            const curVal = article.dagen[day]?.aantal ?? 0;
+                            const cmpVal = cmp?.dagen[day]?.aantal ?? 0;
+                            return (
+                              <td key={day} className="px-1 py-0.5 text-right tabular-nums border-l">
+                                <div className="font-semibold">{fmtNum(curVal, article.isWeighed)}</div>
+                                {compareData && cmpVal > 0 && (
+                                  <div className="text-[8px] text-muted-foreground/60 leading-none">
+                                    {fmtNum(cmpVal, article.isWeighed)}
+                                  </div>
+                                )}
+                              </td>
+                            );
+                          })}
+                          <td className="px-1 py-0.5 text-right tabular-nums border-l">
+                            <div className="font-bold">{fmtEuro(article.totaalOmzet)}</div>
+                            {cmp && cmp.totaalOmzet > 0 && (
+                              <div className="text-[8px] text-muted-foreground/60 leading-none mt-0.5">
+                                {fmtEuro(cmp.totaalOmzet)}
+                              </div>
+                            )}
+                          </td>
                         </tr>
                       );
                     })}
@@ -371,10 +439,85 @@ export default function Verkoop() {
                   <tfoot className="sticky bottom-0 bg-muted/90 font-bold border-t-2">
                     <tr>
                       <td colSpan={2} className="px-2 py-1">TOTAAL</td>
-                      <td className="px-1 py-1 text-right border-l leading-tight"><div>{Math.round(tableTotals.totaalAantal.st)}</div><div className="text-primary">{tableTotals.totaalAantal.kg.toFixed(1)}</div></td>
+                      <td className="px-1 py-1 text-right border-l leading-tight">
+                        <div>{Math.round(tableTotals.totaalAantal.st)}</div>
+                        <div className="text-primary">{tableTotals.totaalAantal.kg.toFixed(1)}</div>
+                      </td>
+                      {compareData && (
+                        <td className="px-1 py-1 text-center border-l leading-tight">
+                          {(() => {
+                            let prevSt = 0;
+                            let prevKg = 0;
+                            sortedArticles.forEach(art => {
+                              const c = compareMap?.get(art.artikelNr);
+                              if (c) {
+                                if (art.isWeighed) prevKg += c.totaalAantal;
+                                else prevSt += c.totaalAantal;
+                              }
+                            });
+                            const curSt = tableTotals.totaalAantal.st;
+                            const curKg = tableTotals.totaalAantal.kg;
+                            const pctSt = prevSt > 0 ? ((curSt - prevSt) / prevSt) * 100 : 0;
+                            const pctKg = prevKg > 0 ? ((curKg - prevKg) / prevKg) * 100 : 0;
+                            return (
+                              <div className="text-[8.5px] font-bold leading-none">
+                                <div className={pctSt > 0 ? "text-emerald-700" : pctSt < 0 ? "text-rose-700" : "text-muted-foreground"}>
+                                  {prevSt > 0 ? `${pctSt > 0 ? '+' : ''}${pctSt.toFixed(0)}%` : '-'}
+                                </div>
+                                <div className={pctKg > 0 ? "text-emerald-700" : pctKg < 0 ? "text-rose-700" : "text-muted-foreground"}>
+                                  {prevKg > 0 ? `${pctKg > 0 ? '+' : ''}${pctKg.toFixed(0)}%` : '-'}
+                                </div>
+                              </div>
+                            );
+                          })()}
+                        </td>
+                      )}
                       <td className="border-l"></td><td className="border-l"></td>
-                      {SALE_DAYS.map(day => <td key={day} className="px-1 py-1 text-right border-l leading-tight"><div>{Math.round(tableTotals.dagen[day]?.st || 0)}</div><div className="text-primary">{(tableTotals.dagen[day]?.kg || 0).toFixed(1)}</div></td>)}
-                      <td className="px-1 py-1 text-right border-l">€{Math.round(tableTotals.totaalOmzet)}</td>
+                      {SALE_DAYS.map(day => {
+                        const curSt = tableTotals.dagen[day]?.st || 0;
+                        const curKg = tableTotals.dagen[day]?.kg || 0;
+                        let prevSt = 0;
+                        let prevKg = 0;
+                        if (compareData) {
+                          sortedArticles.forEach(art => {
+                            const c = compareMap?.get(art.artikelNr);
+                            if (c) {
+                              const dVal = c.dagen[day]?.aantal ?? 0;
+                              if (art.isWeighed) prevKg += dVal;
+                              else prevSt += dVal;
+                            }
+                          });
+                        }
+                        return (
+                          <td key={day} className="px-1 py-1 text-right border-l leading-tight">
+                            <div>
+                              <div>{Math.round(curSt)}</div>
+                              <div className="text-primary">{curKg.toFixed(1)}</div>
+                            </div>
+                            {compareData && (prevSt > 0 || prevKg > 0) && (
+                              <div className="text-[8px] text-muted-foreground font-normal border-t border-dashed mt-0.5 pt-0.5">
+                                <div>{Math.round(prevSt)}</div>
+                                <div className="text-primary">{prevKg.toFixed(1)}</div>
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })}
+                      <td className="px-1 py-1 text-right border-l leading-tight">
+                        <div>€{Math.round(tableTotals.totaalOmzet)}</div>
+                        {compareData && (
+                          <div className="text-[8px] text-muted-foreground font-normal border-t border-dashed mt-0.5 pt-0.5">
+                            {(() => {
+                              let prevOmzet = 0;
+                              sortedArticles.forEach(art => {
+                                const c = compareMap?.get(art.artikelNr);
+                                if (c) prevOmzet += c.totaalOmzet;
+                              });
+                              return `€${Math.round(prevOmzet)}`;
+                            })()}
+                          </div>
+                        )}
+                      </td>
                     </tr>
                   </tfoot>
                 </table>
