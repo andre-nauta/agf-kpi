@@ -14,7 +14,7 @@ import { useArticleMetaFile } from '@/lib/use-article-meta';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Legend, PieChart, Pie, Cell, BarChart, Bar, LineChart, Line } from 'recharts';
-import { LayoutList, TrendingUp, Euro, Package, Weight, Target, Info } from 'lucide-react';
+import { LayoutList, TrendingUp, Euro, Package, Weight, Target, Info, Percent } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import React from 'react';
 
