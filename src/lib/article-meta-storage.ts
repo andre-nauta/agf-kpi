@@ -23,7 +23,12 @@ function readFile(): ArticleMetaFile {
 
 function writeFile(file: ArticleMetaFile) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(file));
-  _cache = file;
+  // Create a shallow copy of both the object and its key records so that React detects 
+  // reference changes and triggers immediate live updates across subscribers
+  _cache = {
+    meta: { ...file.meta },
+    tags: [...file.tags]
+  };
   // Notify listeners (other tabs/components)
   window.dispatchEvent(new CustomEvent('article-meta-changed'));
 }

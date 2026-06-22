@@ -88,6 +88,7 @@ export default function ArtikelenBeheer() {
   const metaFile = useArticleMetaFile();
   const [articles, setArticles] = useState<ArticleEntry[]>([]);
   const [search, setSearch] = useState('');
+  const [tempSearch, setTempSearch] = useState('');
   const [bgFilter, setBgFilter] = useState('');
   const [tagFilter, setTagFilter] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -95,9 +96,26 @@ export default function ArtikelenBeheer() {
   const [editValue, setEditValue] = useState('');
   const [newTagInput, setNewTagInput] = useState('');
 
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 50;
+
   useEffect(() => {
     setArticles(gatherAllArticles());
   }, []);
+
+  // Debouncing search to prevent slow UI on fast typing
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(tempSearch);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [tempSearch]);
+
+  // Reset to first page when filtering changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, bgFilter, tagFilter]);
 
   const filtered = useMemo(() => {
     const term = search.toLowerCase();
@@ -109,6 +127,13 @@ export default function ArtikelenBeheer() {
       return matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter);
     });
   }, [articles, search, bgFilter, tagFilter, metaFile]);
+
+  // Paginated articles
+  const totalPages = Math.ceil(filtered.length / itemsPerPage);
+  const paginatedArticles = useMemo(() => {
+    const startIdx = (currentPage - 1) * itemsPerPage;
+    return filtered.slice(startIdx, startIdx + itemsPerPage);
+  }, [filtered, currentPage]);
 
   const allFilteredSelected = filtered.length > 0 && filtered.every(a => selected.has(a.artikelNr));
   const toggleSelectAll = () => {
@@ -139,8 +164,13 @@ export default function ArtikelenBeheer() {
 
   const toggleArticleTag = (nr: string, tag: string, checked: boolean) => {
     const cur = metaFile.meta[nr]?.tags || [];
-    if (checked) setTags(nr, [...cur, tag]);
-    else setTags(nr, cur.filter(t => t !== tag));
+    if (checked) {
+      setTags(nr, [...cur, tag]);
+      toast.success(`Tag "${tag}" toegevoegd aan artikel ${nr}`);
+    } else {
+      setTags(nr, cur.filter(t => t !== tag));
+      toast.success(`Tag "${tag}" verwijderd van artikel ${nr}`);
+    }
   };
 
   const handleAddTag = () => {
@@ -220,10 +250,10 @@ export default function ArtikelenBeheer() {
         {/* Filterbar + zoek */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[200px] max-w-sm">
-            <Search className="absolute left-2 top-2 h-3 w-3 text-muted-foreground" />
+            <Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
-              value={search}
-              onChange={e => setSearch(e.target.value)}
+              value={tempSearch}
+              onChange={e => setTempSearch(e.target.value)}
               placeholder="Zoek op naam of artikelnummer…"
               className="h-7 pl-7 text-xs" />
           </div>
@@ -306,7 +336,7 @@ export default function ArtikelenBeheer() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map(a => {
+                  {paginatedArticles.map(a => {
                     const m = metaFile.meta[a.artikelNr];
                     const fallback = a.omschrijving || `Artikel ${a.artikelNr}`;
                     const naam = m?.naamOverride || fallback;
@@ -418,6 +448,38 @@ export default function ArtikelenBeheer() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between px-3 py-2 bg-card border rounded-md text-xs shadow-sm">
+            <span className="text-muted-foreground">
+              Toont {Math.min(filtered.length, (currentPage - 1) * itemsPerPage + 1)}–{Math.min(filtered.length, currentPage * itemsPerPage)} van {filtered.length} artikelen
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 text-xs px-2.5"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+              >
+                Vorige
+              </Button>
+              <span className="font-semibold px-2">
+                Pagina {currentPage} van {totalPages}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 text-xs px-2.5"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+              >
+                Volgende
+              </Button>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );
