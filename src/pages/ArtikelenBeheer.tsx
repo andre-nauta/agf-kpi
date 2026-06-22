@@ -3,10 +3,10 @@ import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
 import { AppMenu } from '@/components/AppMenu';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
@@ -15,14 +15,14 @@ import {
   DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
   DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu';
-import { Settings2, Tags, Plus, Trash2, AlertTriangle, Search, X, Save } from 'lucide-react';
+import { Settings2, Tags, Plus, Trash2, AlertTriangle, Search, X, Save, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { getAvailableArticleWeeks, getArticleWeekData } from '@/lib/article-storage';
 import { getAvailableDervingWeeks, getDervingWeek } from '@/lib/derving-storage';
 import { BESTELGROEPEN, Bestelgroep } from '@/lib/article-meta-types';
 import {
-  getAllMeta, getAllTags, addTag, deleteTag,
+  getAllMeta, getAllTags, addTag, deleteTag, renameTag,
   setBestelgroep, setTags, setNaamOverride,
   bulkSetBestelgroep, bulkAddTag, bulkRemoveTag,
 } from '@/lib/article-meta-storage';
@@ -95,6 +95,10 @@ export default function ArtikelenBeheer() {
   const [editingName, setEditingName] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
   const [newTagInput, setNewTagInput] = useState('');
+
+  // States for renaming a tag globally
+  const [editingTag, setEditingTag] = useState<string | null>(null);
+  const [tagRenameValue, setTagRenameValue] = useState('');
 
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1);
@@ -181,6 +185,23 @@ export default function ArtikelenBeheer() {
     toast.success(`Tag "${t}" aangemaakt`);
   };
 
+  const handleStartRenameTag = (tag: string) => {
+    setEditingTag(tag);
+    setTagRenameValue(tag);
+  };
+
+  const handleSaveRenameTag = (oldTag: string) => {
+    const next = tagRenameValue.trim();
+    if (!next || next === oldTag) {
+      setEditingTag(null);
+      return;
+    }
+    
+    renameTag(oldTag, next);
+    setEditingTag(null);
+    toast.success(`Tag "${oldTag}" hernoemd naar "${next}"`);
+  };
+
   const selectedCount = selected.size;
   const allTags = getAllTags();
 
@@ -221,16 +242,48 @@ export default function ArtikelenBeheer() {
           </CardHeader>
           <CardContent className="p-3 pt-0">
             <div className="flex flex-wrap gap-1.5 mb-2">
-              {allTags.map(t => (
-                <Badge key={t} variant="secondary" className="text-[10px] gap-1 pr-1">
-                  {t}
-                  <button
-                    onClick={() => { if (confirm(`Tag "${t}" verwijderen van alle artikelen?`)) deleteTag(t); }}
-                    className="hover:bg-destructive/20 rounded-full p-0.5">
-                    <X className="h-2.5 w-2.5" />
-                  </button>
-                </Badge>
-              ))}
+              {allTags.map(t => {
+                const isRenamingThisTag = editingTag === t;
+                return (
+                  <Badge key={t} variant="secondary" className="text-[10px] gap-1 pr-1 py-0.5">
+                    {isRenamingThisTag ? (
+                      <div className="flex items-center gap-1">
+                        <Input
+                          autoFocus
+                          value={tagRenameValue}
+                          onChange={e => setTagRenameValue(e.target.value)}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter') handleSaveRenameTag(t);
+                            if (e.key === 'Escape') setEditingTag(null);
+                          }}
+                          className="h-5 text-[10px] px-1 w-24 bg-background border-primary" />
+                        <button onClick={() => handleSaveRenameTag(t)} className="p-0.5 hover:bg-primary/20 rounded">
+                          <Save className="h-2.5 w-2.5 text-primary" />
+                        </button>
+                        <button onClick={() => setEditingTag(null)} className="p-0.5 hover:bg-destructive/20 rounded">
+                          <X className="h-2.5 w-2.5 text-destructive" />
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <span>{t}</span>
+                        <button
+                          onClick={() => handleStartRenameTag(t)}
+                          className="hover:bg-primary/20 rounded p-0.5"
+                          title="Hernoemen">
+                          <Pencil className="h-2.5 w-2.5 text-muted-foreground hover:text-foreground" />
+                        </button>
+                        <button
+                          onClick={() => { if (confirm(`Tag "${t}" herroepen en verwijderen van alle artikelen?`)) deleteTag(t); }}
+                          className="hover:bg-destructive/20 rounded-full p-0.5"
+                          title="Verwijderen">
+                          <X className="h-2.5 w-2.5 text-destructive" />
+                        </button>
+                      </>
+                    )}
+                  </Badge>
+                );
+              })}
               {allTags.length === 0 && <span className="text-[10px] text-muted-foreground">Nog geen tags</span>}
             </div>
             <div className="flex items-center gap-1.5">

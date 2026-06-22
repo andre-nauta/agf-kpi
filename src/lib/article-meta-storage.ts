@@ -128,6 +128,28 @@ export function deleteTag(tag: string) {
   writeFile(file);
 }
 
+export function renameTag(oldTag: string, newTag: string) {
+  const oldT = oldTag.trim();
+  const newT = newTag.trim();
+  if (!oldT || !newT || oldT === newT) return;
+  const file = readFile();
+
+  // Update in global tags list
+  file.tags = file.tags.map(t => t === oldT ? newT : t);
+  file.tags = Array.from(new Set(file.tags));
+  file.tags.sort((a, b) => a.localeCompare(b));
+
+  // Update inside all article meta entries
+  for (const nr of Object.keys(file.meta)) {
+    const m = file.meta[nr];
+    if (m.tags) {
+      m.tags = m.tags.map(t => t === oldT ? newT : t);
+      m.tags = Array.from(new Set(m.tags));
+    }
+  }
+  writeFile(file);
+}
+
 /** Display naam: meta.naamOverride > fallback */
 export function displayName(artikelNr: string, fallback: string): string {
   const m = readFile().meta[artikelNr];
