@@ -369,7 +369,7 @@ export default function VerkoopGroep() {
                   <LineChart data={yearlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                     <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
-                    <YAxis fontSize={10} unit="%" domain={[0, 100]} />
+                    <YAxis fontSize={10} unit="%" domain={['auto', 'auto']} />
                     <Tooltip 
                       formatter={(v: number) => [`${v.toFixed(1)}%`, 'Aandeel']}
                       contentStyle={{ fontSize: '11px', borderRadius: '8px' }}
