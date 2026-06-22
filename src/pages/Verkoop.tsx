@@ -40,16 +40,8 @@ function fmtDiff(cur: number, prev: number, isWeighed: boolean) {
   return prefix + String(Math.round(d));
 }
 
-function fmtPct(cur: number, prev: number) {
-  if (prev === 0) return '-';
-  const pct = ((cur - prev) / prev) * 100;
-  if (Math.abs(pct) < 0.05) return '-';
-  return (pct > 0 ? '+' : '') + pct.toFixed(0) + '%';
-}
-
-function diffColor(cur: number, prev: number) {
-  if (prev === 0 || cur === prev) return '';
-  return cur > prev ? 'text-green-600' : 'text-red-600';
+function formatEuroDec(n: number) {
+  return `€${n.toFixed(2).replace('.', ',')}`;
 }
 
 function KpiCard({ label, icon: Icon, value, compareValue, unit, active, onClick, sharePercentage, isFiltered, noShare }: {
@@ -94,8 +86,8 @@ function KpiCard({ label, icon: Icon, value, compareValue, unit, active, onClick
         </div>
         {(noShare || !isFiltered) && hasCompare && (
           <div className="mt-1 flex gap-3 text-[10px] text-muted-foreground">
-            <span>Vorig: {isEuro ? compareValue!.toLocaleString('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }) : compareValue!.toLocaleString('nl-NL', { maximumFractionDigits: 0 })}</span>
-            <span>{(d >= 0 ? '+' : '')}{isEuro ? formatEuroDec(d) : d.toLocaleString('nl-NL', { maximumFractionDigits: 0 })}</span>
+            <span>Vorig: {isEuro ? compareValue!.toLocaleString('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }) : compareValue!.toLocaleString('nl-NL', { maximumFractionDigits: unit === 'kg' ? 1 : 0 })}</span>
+            <span className={trendColor}>{(d >= 0 ? '+' : '')}{isEuro ? d.toLocaleString('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }) : d.toLocaleString('nl-NL', { maximumFractionDigits: unit === 'kg' ? 1 : 0 })}</span>
           </div>
         )}
       </CardContent>
@@ -118,6 +110,8 @@ export default function Verkoop() {
   const [bgFilter, setBgFilter] = useState('');
   const [tagFilter, setTagFilter] = useState('');
   const [showCharts, setShowCharts] = useState(true);
+  const [sortField, setSortField] = useState<SortField>('totaalAantal');
+  const [sortDir, setSortDir] = useState<SortDir>('desc');
   const metaFile = useArticleMetaFile();
 
   const availableWeeks = useMemo(() => getAvailableArticleWeeks().reverse(), [weekData, refreshTick]);
@@ -341,7 +335,7 @@ export default function Verkoop() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <KpiCard label="Omzet" icon={Euro} value={kpiTotals.omzet} compareValue={kpiCompare?.omzet} unit="€" isFiltered={!!bgFilter || !!tagFilter} sharePercentage={globalTotals.omzet > 0 ? (kpiTotals.omzet / globalTotals.omzet) * 100 : 0} />
               <KpiCard label="Stuks" icon={Package} value={kpiTotals.stuks} compareValue={kpiCompare?.stuks} unit="st" active={metric === 'stuks'} onClick={() => setMetric(f => f === 'stuks' ? 'all' : 'stuks')} isFiltered={!!bgFilter || !!tagFilter} sharePercentage={globalTotals.stuks > 0 ? (kpiTotals.stuks / globalTotals.stuks) * 100 : 0} />
-              <KpiCard label="Actie" icon={Flame} value={kpiTotals.actieStuks} compareValue={kpiCompare?.actieStuks} unit="st" active={actieFilter === 'only'} onClick={() => setActieFilter(f => f === 'only' ? 'all' : 'only')} isFiltered={!!bgFilter || !!tagFilter} sharePercentage={globalTotals.actieStuks > 0 ? (kpiTotals.actieStuks / globalTotals.actieStuks) * 100 : 0} />
+              <KpiCard label="Actie" icon={Flame} value={kpiTotals.actieStuks} compareValue={kpiCompare?.actieStuks} unit="st" active={metric === 'all' && actieFilter === 'only'} onClick={() => setActieFilter(f => f === 'only' ? 'all' : 'only')} isFiltered={!!bgFilter || !!tagFilter} sharePercentage={globalTotals.actieStuks > 0 ? (kpiTotals.actieStuks / globalTotals.actieStuks) * 100 : 0} />
               <KpiCard label="Kg" icon={Weight} value={kpiTotals.gewicht} compareValue={kpiCompare?.gewicht} unit="kg" active={metric === 'gewicht'} onClick={() => setMetric(f => f === 'gewicht' ? 'all' : 'gewicht')} isFiltered={!!bgFilter || !!tagFilter} sharePercentage={globalTotals.gewicht > 0 ? (kpiTotals.gewicht / globalTotals.gewicht) * 100 : 0} />
             </div>
 
@@ -354,7 +348,7 @@ export default function Verkoop() {
 
             {showCharts && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Card><CardHeader className="py-2 px-3"><CardTitle className="text-xs font-semibold">Stuks per dag</CardTitle></CardHeader><CardContent className="h-48 px-1 pb-2"><ResponsiveContainer><BarChart data={dayChartData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} /><XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} /><YAxis fontSize={10} tickLine={false} axisLine={false} /><Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} formatter={(val: number) => [Math.round(val), 'Stuks']} /><Bar dataKey="stuks" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></CardContent></Card>
+                <Card><CardHeader className="py-2 px-3"><CardTitle className="text-xs font-semibold">Stuks per day</CardTitle></CardHeader><CardContent className="h-48 px-1 pb-2"><ResponsiveContainer><BarChart data={dayChartData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} /><XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} /><YAxis fontSize={10} tickLine={false} axisLine={false} /><Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} formatter={(val: number) => [Math.round(val), 'Stuks']} /><Bar dataKey="stuks" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></CardContent></Card>
                 <Card><CardHeader className="py-2 px-3"><CardTitle className="text-xs font-semibold">Kg per dag</CardTitle></CardHeader><CardContent className="h-48 px-1 pb-2"><ResponsiveContainer><BarChart data={dayChartData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} /><XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} /><YAxis fontSize={10} tickLine={false} axisLine={false} /><Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} formatter={(val: number) => [val.toFixed(1), 'kg']} /><Bar dataKey="gewicht" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></CardContent></Card>
               </div>
             )}
