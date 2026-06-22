@@ -13,7 +13,7 @@ import { BESTELGROEPEN } from '@/lib/article-meta-types';
 import { useArticleMetaFile } from '@/lib/use-article-meta';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { LoadingScreen } from '@/components/LoadingScreen';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Legend, PieChart, Pie, Cell } from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Legend, PieChart, Pie, Cell, BarChart, Bar, LineChart, Line } from 'recharts';
 import { LayoutList, TrendingUp, Euro, Package, Weight, Target, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import React from 'react';
@@ -32,10 +32,17 @@ export default function VerkoopGroep() {
   const [year, setYear] = useState(now.getFullYear());
   const [tagFilter, setTagFilter] = useState('');
   const [metric, setMetric] = useState<'omzet' | 'stuks' | 'gewicht'>('omzet');
+  const [chartMetric, setChartMetric] = useState<'euro' | 'pct'>('euro');
   const [isLoading, setIsLoading] = useState(true);
+  const [hiddenGroups, setHiddenGroups] = useState<Set<string>>(new Set());
   const metaFile = useArticleMetaFile();
 
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
+
+  // Reset hidden groups on metric or chartMetric switch
+  useEffect(() => {
+    setHiddenGroups(new Set());
+  }, [metric, tagFilter]);
 
   // Bouw één keer per jaar/tag de zware groepsdata op (alle metrics tegelijk),
   // zodat metric-wisselen geen herberekening triggert.
@@ -47,15 +54,15 @@ export default function VerkoopGroep() {
 
       const groupBase: Record<string, { omzet: number, stuks: number, gewicht: number }> = {};
       const groupTag: Record<string, { omzet: number, stuks: number, gewicht: number }> = {};
-      let weekTotalBase = { omzet: 0, stuks: 0, gewicht: 0 };
-      let weekTotalTag = { omzet: 0, stuks: 0, gewicht: 0 };
+      let weekTotalBase = { omzet: 0, klanten: 0, stuks: 0, gewicht: 0 };
+      let weekTotalTag = { omzet: 0, klanten: 0, stuks: 0, gewicht: 0 };
 
-      [...BESTELGROEPEN, 'Onbekend'].forEach(g => {
+      [...BESTELGROEPEN, 'Onbekend'].forEach(g => { 
         groupBase[g] = { omzet: 0, stuks: 0, gewicht: 0 };
         groupTag[g] = { omzet: 0, stuks: 0, gewicht: 0 };
       });
 
-      weekArtData.articles.forEach(art => {
+      for (const art of weekArtData.articles) {
         const m = metaFile.meta[art.artikelNr];
         const group = m?.bestelgroep || 'Onbekend';
         const hasTag = tagFilter ? m?.tags?.includes(tagFilter) : true;
@@ -66,16 +73,25 @@ export default function VerkoopGroep() {
         if (art.isWeighed) {
           groupBase[group].gewicht += val;
           weekTotalBase.gewicht += val;
-          if (hasTag) { groupTag[group].gewicht += val; weekTotalTag.gewicht += val; }
+          if (hasTag) { 
+            groupTag[group].gewicht += val; 
+            weekTotalTag.gewicht += val; 
+          }
         } else {
           groupBase[group].stuks += val;
           weekTotalBase.stuks += val;
-          if (hasTag) { groupTag[group].stuks += val; weekTotalTag.stuks += val; }
+          if (hasTag) { 
+            groupTag[group].stuks += val; 
+            weekTotalTag.stuks += val; 
+          }
         }
         groupBase[group].omzet += rev;
         weekTotalBase.omzet += rev;
-        if (hasTag) { groupTag[group].omzet += rev; weekTotalTag.omzet += rev; }
-      });
+        if (hasTag) { 
+          groupTag[group].omzet += rev; 
+          weekTotalTag.omzet += rev; 
+        }
+      }
 
       data.push({ week: w, groupBase, groupTag, totalBase: weekTotalBase, totalTag: weekTotalTag });
     }
@@ -121,7 +137,7 @@ export default function VerkoopGroep() {
     setIsLoading(true);
     const t = setTimeout(() => setIsLoading(false), 200);
     return () => clearTimeout(t);
-  }, [year, tagFilter, metric]);
+  }, [year, tagFilter, metric, chartMetric]);
 
   const formatVal = (v: number) => {
     if (metric === 'omzet') return `€${v.toLocaleString('nl-NL', { maximumFractionDigits: 0 })}`;
@@ -134,14 +150,53 @@ export default function VerkoopGroep() {
   };
 
   const pieData = useMemo(() => {
-    return [...BESTELGROEPEN, 'Onbekend']
-      .map(g => ({ name: g, value: tagFilter ? yearTotals.groups[g].tag : yearTotals.groups[g].base }))
-      .filter(d => d.value > 0);
+    return [...BESTELGROEPEN, 'Onbekend'].map(g => ({
+      name: g,
+      value: tagFilter ? yearTotals.groups[g].tag : yearTotals.groups[g].base
+    })).filter(d => d.value > 0);
   }, [yearTotals, tagFilter]);
 
+  const getGroupDataKey = (g: string) => {
+    if (chartMetric === 'euro') {
+      return tagFilter ? `${g}_tag` : `${g}_base`;
+    } else {
+      return tagFilter ? `${g}_share_tag` : `${g}_share_total`;
+    }
+  };
+
+  // Legenda klik-handler om weergave in grafiek in/uit te schakelen
+  const handleLegendClick = (props: any) => {
+    const { dataKey } = props;
+    if (typeof dataKey === 'string') {
+      const cleanKey = dataKey.replace('_tag', '').replace('_base', '').replace('_share_tag', '').replace('_share_total', '');
+      setHiddenGroups(prev => {
+        const next = new Set(prev);
+        if (next.has(cleanKey)) {
+          next.delete(cleanKey);
+        } else {
+          next.add(cleanKey);
+        }
+        return next;
+      });
+    }
+  };
+
+  // Legenda formatter om inactieve/uitgeschakelde reeksen door te strepen
+  const legendFormatter = (value: string) => {
+    const isHidden = hiddenGroups.has(value);
+    return (
+      <span className={cn(
+        "cursor-pointer select-none",
+        isHidden ? "text-muted-foreground/45 line-through decoration-1" : "text-foreground font-semibold"
+      )}>
+        {value}
+      </span>
+    );
+  };
+
   return (
-    <div className="min-h-screen bg-background">
-      {isLoading && <LoadingScreen message="Groepsdata wordt berekend..." />}
+    <div className="min-h-screen bg-background text-foreground">
+      {isLoading && <LoadingScreen />}
       
       <header className="border-b bg-card">
         <LogoBanner />
@@ -255,35 +310,86 @@ export default function VerkoopGroep() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <Card className="lg:col-span-2">
-            <CardHeader className="py-3 px-4">
+            <CardHeader className="py-2 px-4 flex flex-row items-center justify-between space-y-0">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
                 <TrendingUp className="h-4 w-4 text-primary" />
-                Wekelijkse Trend: {tagFilter ? `Aandeel ${tagFilter} per groep` : `Verdeling ${metric} per groep`}
+                Wekelijkse Trend: {tagFilter ? `Aandeel ${tagFilter} per groep` : `Verdeling per groep`}
               </CardTitle>
+              <div className="flex bg-muted p-0.5 rounded-md">
+                <Button 
+                  size="sm" 
+                  variant={chartMetric === 'euro' ? 'default' : 'ghost'}
+                  className={cn('h-6 px-2.5 text-[10px] gap-1', chartMetric === 'euro' && 'bg-primary text-primary-foreground shadow-sm')}
+                  onClick={() => setChartMetric('euro')}
+                >
+                  {metric === 'omzet' ? <Euro className="h-3 w-3" /> : <Package className="h-3 w-3" />}
+                  {metric === 'omzet' ? 'Euro' : metric === 'gewicht' ? 'Kg' : 'Stuks'}
+                </Button>
+                <Button 
+                  size="sm" 
+                  variant={chartMetric === 'pct' ? 'default' : 'ghost'}
+                  className={cn('h-6 px-2.5 text-[10px] gap-1', chartMetric === 'pct' && 'bg-primary text-primary-foreground shadow-sm')}
+                  onClick={() => setChartMetric('pct')}
+                >
+                  <Percent className="h-3 w-3" /> Percentage
+                </Button>
+              </div>
             </CardHeader>
-            <CardContent className="h-80 px-2 pb-10">
+            <CardContent className="h-80 px-2 pb-6">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={yearlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
-                  <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
-                  <YAxis fontSize={10} unit="%" domain={[0, 100]} />
-                  <Tooltip 
-                    formatter={(v: number) => [`${v.toFixed(1)}%`, 'Aandeel']}
-                    contentStyle={{ fontSize: '11px', borderRadius: '8px' }}
-                  />
-                  <Legend iconType="circle" verticalAlign="bottom" height={36} wrapperStyle={{ fontSize: '10px', paddingTop: '20px' }} />
-                  {[...BESTELGROEPEN, 'Onbekend'].reverse().map(g => (
-                    <Area 
-                      key={g} 
-                      type="monotone" 
-                      dataKey={tagFilter ? `${g}_share_tag` : `${g}_share_total`} 
-                      stackId="1" 
-                      stroke={GROUP_COLORS[g]} 
-                      fill={GROUP_COLORS[g]} 
-                      name={g}
+                {chartMetric === 'euro' ? (
+                  <BarChart data={yearlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                    <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
+                    <YAxis 
+                      fontSize={10} 
+                      tickFormatter={v => {
+                        if (metric === 'omzet') return `€${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`;
+                        if (metric === 'gewicht') return `${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v} kg`;
+                        return v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v;
+                      }}
                     />
-                  ))}
-                </AreaChart>
+                    <Tooltip 
+                      formatter={(v: number) => [formatVal(v), 'Waarde']}
+                      contentStyle={{ fontSize: '11px', borderRadius: '8px' }}
+                    />
+                    <Legend iconType="circle" onClick={handleLegendClick} formatter={legendFormatter} wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
+                    {[...BESTELGROEPEN, 'Onbekend'].map(g => (
+                      <Bar 
+                        key={g} 
+                        dataKey={getGroupDataKey(g)} 
+                        stackId="1" 
+                        fill={GROUP_COLORS[g]} 
+                        name={g}
+                        hide={hiddenGroups.has(g)}
+                      />
+                    ))}
+                  </BarChart>
+                ) : (
+                  <LineChart data={yearlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                    <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
+                    <YAxis fontSize={10} unit="%" domain={[0, 100]} />
+                    <Tooltip 
+                      formatter={(v: number) => [`${v.toFixed(1)}%`, 'Aandeel']}
+                      contentStyle={{ fontSize: '11px', borderRadius: '8px' }}
+                    />
+                    <Legend iconType="circle" onClick={handleLegendClick} formatter={legendFormatter} wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
+                    {[...BESTELGROEPEN, 'Onbekend'].map(g => (
+                      <Line 
+                        key={g} 
+                        type="monotone"
+                        dataKey={getGroupDataKey(g)} 
+                        stroke={GROUP_COLORS[g]} 
+                        strokeWidth={2}
+                        dot={false}
+                        name={g}
+                        hide={hiddenGroups.has(g)}
+                        isAnimationActive={false}
+                      />
+                    ))}
+                  </LineChart>
+                )}
               </ResponsiveContainer>
             </CardContent>
           </Card>
@@ -292,7 +398,7 @@ export default function VerkoopGroep() {
             <CardHeader className="py-3 px-4">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
                 <Info className="h-4 w-4 text-primary" />
-                Mix Jaartotaal ({tagFilter || 'Totaal'})
+                Verdeling totale verkoop ({tagFilter || 'Totaal'})
               </CardTitle>
             </CardHeader>
             <CardContent className="h-80 flex items-center pr-4">
@@ -304,7 +410,7 @@ export default function VerkoopGroep() {
                       cx="50%" cy="50%" outerRadius={80} paddingAngle={0} dataKey="value" stroke="none"
                     >
                       {pieData.map((d, index) => (
-                        <Cell key={index} fill={GROUP_COLORS[d.name]} />
+                        <Cell key={index} fill={GROUP_COLORS[d.name] || 'hsl(220 10% 60%)'} />
                       ))}
                     </Pie>
                     <Tooltip formatter={(v: number) => formatVal(v)} />
@@ -316,7 +422,7 @@ export default function VerkoopGroep() {
                 {pieData.map(d => (
                   <div key={d.name} className="flex flex-col">
                     <div className="flex items-center gap-1.5">
-                      <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: GROUP_COLORS[d.name] }} />
+                      <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: GROUP_COLORS[d.name] || 'hsl(220 10% 60%)' }} />
                       <span className="text-[10px] font-bold truncate leading-tight">{d.name}</span>
                     </div>
                     <span className="text-[9px] text-muted-foreground ml-3">
@@ -332,7 +438,7 @@ export default function VerkoopGroep() {
         <Card>
           <CardHeader className="py-2 px-4 border-b">
             <CardTitle className="text-sm font-semibold">
-              Wekelijks overzicht {tagFilter ? `Impact van ${tagFilter}` : `bijdrage per groep`}
+              Wekelijkse waarden per {tagFilter ? `Impact van ${tagFilter}` : `bijdrage per groep`}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
@@ -358,8 +464,8 @@ export default function VerkoopGroep() {
                         const val = tagFilter ? w[`${g}_tag`] : w[`${g}_base`];
                         const pct = tagFilter ? w[`${g}_tag_pct`] : (w.totalBase[metric] > 0 ? (w[`${g}_base`] / w.totalBase[metric]) * 100 : 0);
                         return (
-                          <td key={g} className="px-2 py-1.5 text-right border-r tabular-nums">
-                            <div className={cn("font-medium", val === 0 && "opacity-20")}>{val > 0 ? val.toLocaleString('nl-NL', { maximumFractionDigits: 0 }) : '-'}</div>
+                          <td key={g} className={cn("px-2 py-1.5 text-right border-r tabular-nums", val === 0 && "opacity-20")}>
+                            <div className="font-medium">{val > 0 ? val.toLocaleString('nl-NL', { maximumFractionDigits: 0 }) : '-'}</div>
                             <div className={cn("text-[9px]", pct > 20 ? "text-primary font-bold" : "text-muted-foreground")}>
                               {pct > 0 ? `${pct.toFixed(1)}%` : ''}
                             </div>
