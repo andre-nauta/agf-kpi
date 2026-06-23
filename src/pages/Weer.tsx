@@ -77,9 +77,6 @@ function collectDaysWithOmzet(): RowInfo[] {
       }
     }
   }
-  // Dedupe per datum: sommige weken zijn in storage verkeerd gelabeld
-  // (bv. 2025 W53..W65 die feitelijk 2026 W1..W13 zijn). Kies per datum
-  // de rij waarvan (year, week) overeenkomt met de canonieke ISO-week.
   const byDate = new Map<string, RowInfo>();
   for (const r of rows) {
     const iso = getIsoYearWeek(r.date);
@@ -104,7 +101,6 @@ const Weer = () => {
   const [loading, setLoading] = useState(false);
   const [tick, setTick] = useState(0);
 
-  // States for customizable temperature colors and WMO customizations
   const [colors, setColors] = useState<Record<number, string>>({});
   const [wmoCustoms, setWmoCustoms] = useState<Record<number, { description: string; icon: WeatherIconName }>>({});
   const [activeTab, setActiveTab] = useState('data');
@@ -178,7 +174,6 @@ const Weer = () => {
     }
   };
 
-  // Temperature color settings handlers
   const handleColorChange = (temp: number, hex: string) => {
     const updatedColors = { ...colors, [temp]: hex };
     setColors(updatedColors);
@@ -195,7 +190,6 @@ const Weer = () => {
     }
   };
 
-  // WMO customizations handlers
   const handleWmoDescriptionChange = (code: number, value: string) => {
     const item = wmoCustoms[code] || { description: '', icon: 'Cloud' };
     updateWmoCode(code, value, item.icon);
@@ -219,7 +213,6 @@ const Weer = () => {
     }
   };
 
-  // Sorted temperature entries for rendering
   const temperatureEntries = useMemo(() => {
     return Object.entries(colors)
       .map(([temp, hex]) => ({
@@ -229,7 +222,6 @@ const Weer = () => {
       .sort((a, b) => a.temp - b.temp);
   }, [colors]);
 
-  // Sorted WMO entries for rendering
   const wmoEntries = useMemo(() => {
     return Object.entries(wmoCustoms)
       .map(([code, details]) => ({
@@ -240,7 +232,6 @@ const Weer = () => {
       .sort((a, b) => a.code - b.code);
   }, [wmoCustoms]);
 
-  // Helper helper to render custom weather icon
   const renderWeatherIcon = (iconName: WeatherIconName, className: string = "h-4 w-4") => {
     const IconComp = AVAILABLE_WEATHER_ICONS[iconName] || AVAILABLE_WEATHER_ICONS.Cloud;
     return <IconComp className={className} />;
@@ -333,7 +324,6 @@ const Weer = () => {
                             <td className="px-2 py-1.5 text-right tabular-nums">
                               {(r.omzet / 1000).toFixed(1)}k
                             </td>
-                            {/* Dynamically styled Temp cell with gradient color background */}
                             <td 
                               className="px-2 py-1.5 text-center font-bold font-mono transition-colors"
                               style={{ 
@@ -395,12 +385,16 @@ const Weer = () => {
                 </Button>
               </CardHeader>
               <CardContent className="space-y-4">
-                {/* Visual Gradient Bar Preview */}
                 <div className="space-y-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Gradiënt Verloop Preview</span>
                   <div className="flex w-full h-8 rounded-lg overflow-hidden border shadow-sm">
                     {temperatureEntries.map(({ temp, hex }) => (
-                      <div )); 
+                      <div 
+                        key={temp}
+                        className="flex-1 h-full"
+                        style={{ backgroundColor: hex }}
+                        title={`${temp}°C`}
+                      />
                     ))}
                   </div>
                   <div className="flex justify-between text-[10px] text-muted-foreground font-mono font-bold px-1">
@@ -413,7 +407,6 @@ const Weer = () => {
                   </div>
                 </div>
 
-                {/* Grid of Inputs */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 pt-2 max-h-[50vh] overflow-y-auto pr-1 border-t">
                   {temperatureEntries.map(({ temp, hex }) => {
                     const isExtrapolated = EXTRAPOLATED_TEMPS.has(temp);
@@ -426,7 +419,6 @@ const Weer = () => {
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-extrabold text-sm">{temp}°C {isExtrapolated && '*'}</span>
-                          {/* Colored Swatch with dynamic text color based on contrast */}
                           <div 
                             className="w-8 h-5 rounded-md border border-black/10 flex items-center justify-center font-bold font-mono text-[9px] shadow-inner select-none transition-colors"
                             style={{ 
@@ -438,7 +430,6 @@ const Weer = () => {
                           </div>
                         </div>
 
-                        {/* Interactive Hex Code and color picker wrapper */}
                         <div className="flex gap-1.5">
                           <div className="relative flex-1">
                             <Input
@@ -450,7 +441,6 @@ const Weer = () => {
                               maxLength={7}
                             />
                           </div>
-                          {/* Native color picker */}
                           <input
                             type="color"
                             value={hex.startsWith('#') && hex.length === 7 ? hex : '#000000'}
