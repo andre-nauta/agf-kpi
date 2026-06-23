@@ -17,6 +17,12 @@ import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from 'recharts';
 import { cn } from '@/lib/utils';
 
+// Import weather utilities
+import { getDateFromWeekAndDay } from '@/lib/weather-service';
+import { getWeatherForDate } from '@/lib/weather-storage';
+import { getTemperatureColor, getContrastColor } from '@/lib/weather-colors-storage';
+import { getWmoDetails, AVAILABLE_WEATHER_ICONS } from '@/lib/weather-wmo-storage';
+
 type SortField = 'artikelNr' | 'omschrijving' | 'merk' | 'totaalAantal' | 'diffPct' | 'totaalOmzet' | 'prijs' | 'gemPrijs' | SortDayField;
 type SortDayField = `dag_${'maandag' | 'dinsdag' | 'woensdag' | 'donderdag' | 'vrijdag' | 'zaterdag' | 'zondag'}`;
 type SortDir = 'asc' | 'desc';
@@ -289,6 +295,39 @@ export default function Verkoop() {
     return { artikelNr: currentArt.artikelNr, omschrijving: currentArt.omschrijving, data: history.reverse() };
   }, [selectedArticleNr, weekData, refreshTick]);
 
+  // Weather data calculation for the selected week
+  const weekWeatherData = useMemo(() => {
+    if (!selectedWeek) return null;
+    const [yStr, wStr] = selectedWeek.split('-W');
+    const y = parseInt(yStr);
+    const w = parseInt(wStr);
+    
+    const weatherMap: Record<SaleDay, any> = {} as any;
+    
+    SALE_DAYS.forEach(day => {
+      const date = getDateFromWeekAndDay(y, w, day);
+      const weather = getWeatherForDate(date);
+      if (weather) {
+        const details = getWmoDetails(weather.wmoCode);
+        const bgColor = getTemperatureColor(weather.maxTemp);
+        const textColor = getContrastColor(bgColor);
+        weatherMap[day] = {
+          maxTemp: weather.maxTemp,
+          icon: details.icon,
+          bgColor,
+          textColor
+        };
+      }
+    });
+    
+    return weatherMap;
+  }, [selectedWeek]);
+
+  const renderWeatherIcon = (iconName: string, className: string = "h-3 w-3") => {
+    const IconComp = (AVAILABLE_WEATHER_ICONS as any)[iconName] || AVAILABLE_WEATHER_ICONS.Cloud;
+    return <IconComp className={className} />;
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
@@ -365,17 +404,43 @@ export default function Verkoop() {
               <CardContent className="p-0 overflow-auto max-h-[60vh]">
                 <table className="w-full text-[10px] border-collapse">
                   <thead>
-                    <tr className="bg-muted/50 sticky top-0 z-10 border-b">
-                      <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer" onClick={() => toggleSort('artikelNr')}>Art.nr <SortIcon field="artikelNr" /></th>
-                      <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer" onClick={() => toggleSort('omschrijving')}>Product <SortIcon field="omschrijving" /></th>
-                      <th className="bg-card px-1 py-1 text-right font-bold cursor-pointer border-l" onClick={() => toggleSort('totaalAantal')}>Totaal <SortIcon field="totaalAantal" /></th>
+                    <tr className="bg-muted/50 sticky top-0 z-20 border-b">
+                      <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer" rowSpan={2} onClick={() => toggleSort('artikelNr')}>Art.nr <SortIcon field="artikelNr" /></th>
+                      <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer" rowSpan={2} onClick={() => toggleSort('omschrijving')}>Product <SortIcon field="omschrijving" /></th>
+                      <th className="bg-card px-1 py-1 text-right font-bold cursor-pointer border-l" rowSpan={2} onClick={() => toggleSort('totaalAantal')}>Totaal <SortIcon field="totaalAantal" /></th>
                       {compareData && (
-                        <th className="bg-card px-1 py-1 text-center font-bold cursor-pointer border-l" onClick={() => toggleSort('diffPct')}>Verschil <SortIcon field="diffPct" /></th>
+                        <th className="bg-card px-1 py-1 text-center font-bold cursor-pointer border-l" rowSpan={2} onClick={() => toggleSort('diffPct')}>Verschil <SortIcon field="diffPct" /></th>
                       )}
-                      <th className="bg-card px-1 py-1 text-right font-semibold border-l cursor-pointer" onClick={() => toggleSort('gemPrijs')}>Gem. prijs <SortIcon field="gemPrijs" /></th>
-                      <th className="bg-card px-1 py-1 text-right font-semibold border-l cursor-pointer" onClick={() => toggleSort('prijs')}>Prijs <SortIcon field="prijs" /></th>
-                      {SALE_DAYS.map(day => <th key={day} className="bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l" onClick={() => toggleSort(`dag_${day}` as SortField)}>{SALE_DAY_LABELS[day]} <SortIcon field={`dag_${day}` as SortField} /></th>)}
-                      <th className="bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l" onClick={() => toggleSort('totaalOmzet')}>Omzet <SortIcon field="totaalOmzet" /></th>
+                      <th className="bg-card px-1 py-1 text-right font-semibold border-l cursor-pointer" rowSpan={2} onClick={() => toggleSort('gemPrijs')}>Gem. prijs <SortIcon field="gemPrijs" /></th>
+                      <th className="bg-card px-1 py-1 text-right font-semibold border-l cursor-pointer" rowSpan={2} onClick={() => toggleSort('prijs')}>Prijs <SortIcon field="prijs" /></th>
+                      {SALE_DAYS.map(day => (
+                        <th key={day} className="bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l" onClick={() => toggleSort(`dag_${day}` as SortField)}>
+                          {SALE_DAY_LABELS[day]} <SortIcon field={`dag_${day}` as SortField} />
+                        </th>
+                      ))}
+                      <th className="bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l" rowSpan={2} onClick={() => toggleSort('totaalOmzet')}>Omzet <SortIcon field="totaalOmzet" /></th>
+                    </tr>
+                    <tr className="bg-card sticky top-[21px] z-20 border-b h-6">
+                      {SALE_DAYS.map(day => {
+                        const weather = weekWeatherData?.[day];
+                        return (
+                          <th key={`weather-${day}`} 
+                              className="px-0 py-0 border-l transition-colors"
+                              style={{ 
+                                backgroundColor: weather?.bgColor || 'transparent',
+                                color: weather?.textColor || 'inherit'
+                              }}>
+                            {weather ? (
+                              <div className="flex items-center justify-center gap-1 font-bold text-[9px]">
+                                {renderWeatherIcon(weather.icon, "h-2.5 w-2.5")}
+                                <span>{Math.round(weather.maxTemp)}°</span>
+                              </div>
+                            ) : (
+                              <span className="text-muted-foreground/30">—</span>
+                            )}
+                          </th>
+                        );
+                      })}
                     </tr>
                   </thead>
                   <tbody>
