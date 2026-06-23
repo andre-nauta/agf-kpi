@@ -6,13 +6,11 @@ import {
   Cloud, 
   CloudFog, 
   CloudDrizzle, 
+  CloudSunRain,
   CloudRain, 
   CloudLightning, 
   CloudSnow, 
-  Snowflake, 
-  Wind,
-  Umbrella,
-  HelpCircle
+  Snowflake
 } from 'lucide-react';
 
 const WMO_STORAGE_KEY = 'kpi-wmo-customizations';
@@ -23,13 +21,11 @@ export const AVAILABLE_WEATHER_ICONS = {
   Cloud: Cloud,
   CloudFog: CloudFog,
   CloudDrizzle: CloudDrizzle,
+  CloudSunRain: CloudSunRain,
   CloudRain: CloudRain,
   CloudLightning: CloudLightning,
   CloudSnow: CloudSnow,
-  Snowflake: Snowflake,
-  Wind: Wind,
-  Umbrella: Umbrella,
-  HelpCircle: HelpCircle
+  Snowflake: Snowflake
 };
 
 export type WeatherIconName = keyof typeof AVAILABLE_WEATHER_ICONS;
@@ -47,12 +43,15 @@ export const DEFAULT_WMO_DATA: Record<number, { description: string; icon: Weath
   3: { description: 'Bewolkt', icon: 'Cloud' },
   45: { description: 'Mist', icon: 'CloudFog' },
   48: { description: 'IJsmist', icon: 'CloudFog' },
+  },
+                                 45: { description: 'Mist', icon: 'CloudFog' },
+  48: { description: 'IJsmist', icon: 'CloudFog' },
   51: { description: 'Lichte motregen', icon: 'CloudDrizzle' },
   53: { description: 'Matige motregen', icon: 'CloudDrizzle' },
-  55: { description: 'Dichte motregen', icon: 'CloudRain' },
+  55: { description: 'Dichte motregen', icon: 'CloudDrizzle' },
   56: { description: 'Lichte ijzelmotregen', icon: 'Snowflake' },
   57: { description: 'Matige ijzelmotregen', icon: 'Snowflake' },
-  61: { description: 'Lichte regen', icon: 'CloudDrizzle' },
+  61: { description: 'Lichte regen', icon: 'CloudSunRain' },
   63: { description: 'Matige regen', icon: 'CloudRain' },
   65: { description: 'Zware regen', icon: 'CloudRain' },
   66: { description: 'Lichte ijzelregen', icon: 'Snowflake' },
@@ -61,7 +60,7 @@ export const DEFAULT_WMO_DATA: Record<number, { description: string; icon: Weath
   73: { description: 'Matige sneeuwval', icon: 'CloudSnow' },
   75: { description: 'Zware sneeuwval', icon: 'CloudSnow' },
   77: { description: 'Sneeuwkorrels', icon: 'CloudSnow' },
-  80: { description: 'Lichte regenbuien', icon: 'CloudDrizzle' },
+  80: { description: 'Lichte regenbuien', icon: 'CloudSunRain' },
   81: { description: 'Matige regenbuien', icon: 'CloudRain' },
   82: { description: 'Zware regenbuien', icon: 'CloudRain' },
   85: { description: 'Lichte sneeuwbuien', icon: 'CloudSnow' },
@@ -95,5 +94,5 @@ export function updateWmoCode(code: number, description: string, icon: WeatherIc
 
 export function getWmoDetails(code: number): { description: string; icon: WeatherIconName } {
   const current = getWmoCustomizations();
-  return current[code] || { description: `Onbekend (${code})`, icon: 'HelpCircle' };
+  return current[code] || { description: `Onbekend (${code})`, icon: 'Cloud' };
 }

@@ -144,7 +144,7 @@ const Weer = () => {
 
   const handleFetchMissing = async () => {
     if (!missingDates.length) {
-      toast.info('Geen ontbrekende datums — alles is al opgehaald.');
+      toast.info('Geen ontbrekende datums datums — alles is al opgehaald.');
       return;
     }
     setLoading(true);
@@ -197,14 +197,14 @@ const Weer = () => {
 
   // WMO customizations handlers
   const handleWmoDescriptionChange = (code: number, value: string) => {
-    const item = wmoCustoms[code] || { description: '', icon: 'HelpCircle' };
+    const item = wmoCustoms[code] || { description: '', icon: 'Cloud' };
     updateWmoCode(code, value, item.icon);
     setWmoCustoms(getWmoCustomizations());
     setTick(t => t + 1);
   };
 
   const handleWmoIconChange = (code: number, iconName: WeatherIconName) => {
-    const item = wmoCustoms[code] || { description: '', icon: 'HelpCircle' };
+    const item = wmoCustoms[code] || { description: '', icon: 'Cloud' };
     updateWmoCode(code, item.description, iconName);
     setWmoCustoms(getWmoCustomizations());
     setTick(t => t + 1);
@@ -242,7 +242,7 @@ const Weer = () => {
 
   // Helper helper to render custom weather icon
   const renderWeatherIcon = (iconName: WeatherIconName, className: string = "h-4 w-4") => {
-    const IconComp = AVAILABLE_WEATHER_ICONS[iconName] || AVAILABLE_WEATHER_ICONS.HelpCircle;
+    const IconComp = AVAILABLE_WEATHER_ICONS[iconName] || AVAILABLE_WEATHER_ICONS.Cloud;
     return <IconComp className={className} />;
   };
 
@@ -400,16 +400,7 @@ const Weer = () => {
                   <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Gradiënt Verloop Preview</span>
                   <div className="flex w-full h-8 rounded-lg overflow-hidden border shadow-sm">
                     {temperatureEntries.map(({ temp, hex }) => (
-                      <div 
-                        key={temp} 
-                        className="flex-1 transition-colors relative group"
-                        style={{ backgroundColor: hex }}
-                        title={`${temp}°C: ${hex}`}
-                      >
-                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 bg-black text-white text-[9px] px-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none mb-1 whitespace-nowrap z-50">
-                          {temp}°C ({hex})
-                        </div>
-                      </div>
+                      <div )); 
                     ))}
                   </div>
                   <div className="flex justify-between text-[10px] text-muted-foreground font-mono font-bold px-1">
@@ -544,7 +535,7 @@ const Weer = () => {
                             </div>
                           </td>
                         </tr>
-                      ))}
+                      )}
                     </tbody>
                   </table>
                 </div>
