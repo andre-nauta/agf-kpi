@@ -6,7 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
-import { Cloud, RefreshCw, Settings2, RotateCcw, AlertCircle } from 'lucide-react';
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from '@/components/ui/select';
+import { Cloud, RefreshCw, Settings2, RotateCcw, AlertCircle, FileText, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import { DAYS, DAY_LABELS, Day } from '@/lib/kpi-types';
 import { getWeekData } from '@/lib/kpi-storage';
@@ -19,7 +26,7 @@ import {
   getAllWeather,
   mergeWeather,
 } from '@/lib/weather-storage';
-import { WeatherMap, WMO_DESCRIPTIONS } from '@/lib/weather-types';
+import { WeatherMap } from '@/lib/weather-types';
 import { repairWeekLabels, countMislabeledWeeks } from '@/lib/week-label-repair';
 import {
   getTemperatureColors,
@@ -29,6 +36,15 @@ import {
   DEFAULT_TEMPERATURE_COLORS,
   EXTRAPOLATED_TEMPS,
 } from '@/lib/weather-colors-storage';
+import {
+  getWmoCustomizations,
+  saveWmoCustomizations,
+  updateWmoCode,
+  getWmoDetails,
+  AVAILABLE_WEATHER_ICONS,
+  DEFAULT_WMO_DATA,
+  WeatherIconName
+} from '@/lib/weather-wmo-storage';
 
 interface RowInfo {
   date: string;
@@ -88,13 +104,15 @@ const Weer = () => {
   const [loading, setLoading] = useState(false);
   const [tick, setTick] = useState(0);
 
-  // States for customizable temperature colors
+  // States for customizable temperature colors and WMO customizations
   const [colors, setColors] = useState<Record<number, string>>({});
+  const [wmoCustoms, setWmoCustoms] = useState<Record<number, { description: string; icon: WeatherIconName }>>({});
   const [activeTab, setActiveTab] = useState('data');
 
   useEffect(() => { 
     setWeather(getAllWeather()); 
     setColors(getTemperatureColors());
+    setWmoCustoms(getWmoCustomizations());
   }, [tick]);
 
   const rows = useMemo(() => collectDaysWithOmzet(), [tick]);
@@ -165,7 +183,6 @@ const Weer = () => {
     const updatedColors = { ...colors, [temp]: hex };
     setColors(updatedColors);
     saveTemperatureColors(updatedColors);
-    // Trigger tick to re-evaluate components relying on storage
     setTick(t => t + 1);
   };
 
@@ -175,6 +192,30 @@ const Weer = () => {
       saveTemperatureColors(DEFAULT_TEMPERATURE_COLORS);
       setTick(t => t + 1);
       toast.success('Kleurinstellingen hersteld!');
+    }
+  };
+
+  // WMO customizations handlers
+  const handleWmoDescriptionChange = (code: number, value: string) => {
+    const item = wmoCustoms[code] || { description: '', icon: 'HelpCircle' };
+    updateWmoCode(code, value, item.icon);
+    setWmoCustoms(getWmoCustomizations());
+    setTick(t => t + 1);
+  };
+
+  const handleWmoIconChange = (code: number, iconName: WeatherIconName) => {
+    const item = wmoCustoms[code] || { description: '', icon: 'HelpCircle' };
+    updateWmoCode(code, item.description, iconName);
+    setWmoCustoms(getWmoCustomizations());
+    setTick(t => t + 1);
+  };
+
+  const handleResetWmo = () => {
+    if (confirm('Weet u zeker dat u alle WMO-code instellingen (verklaringen en icoontjes) wilt herstellen naar de standaardwaarden?')) {
+      saveWmoCustomizations(DEFAULT_WMO_DATA);
+      setWmoCustoms(DEFAULT_WMO_DATA);
+      setTick(t => t + 1);
+      toast.success('WMO instellingen hersteld!');
     }
   };
 
@@ -188,6 +229,23 @@ const Weer = () => {
       .sort((a, b) => a.temp - b.temp);
   }, [colors]);
 
+  // Sorted WMO entries for rendering
+  const wmoEntries = useMemo(() => {
+    return Object.entries(wmoCustoms)
+      .map(([code, details]) => ({
+        code: Number(code),
+        description: details.description,
+        iconName: details.icon
+      }))
+      .sort((a, b) => a.code - b.code);
+  }, [wmoCustoms]);
+
+  // Helper helper to render custom weather icon
+  const renderWeatherIcon = (iconName: WeatherIconName, className: string = "h-4 w-4") => {
+    const IconComp = AVAILABLE_WEATHER_ICONS[iconName] || AVAILABLE_WEATHER_ICONS.HelpCircle;
+    return <IconComp className={className} />;
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
@@ -200,12 +258,15 @@ const Weer = () => {
         <LogoBanner />
         
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid grid-cols-2 w-full max-w-md h-9 p-1">
+          <TabsList className="grid grid-cols-3 w-full max-w-lg h-9 p-1">
             <TabsTrigger value="data" className="text-xs font-bold gap-2">
               <Cloud className="h-3.5 w-3.5" /> Weergegevens
             </TabsTrigger>
             <TabsTrigger value="settings" className="text-xs font-bold gap-2">
               <Settings2 className="h-3.5 w-3.5" /> Kleurgradiënt
+            </TabsTrigger>
+            <TabsTrigger value="wmo" className="text-xs font-bold gap-2">
+              <FileText className="h-3.5 w-3.5" /> WMO Codes
             </TabsTrigger>
           </TabsList>
 
@@ -252,7 +313,8 @@ const Weer = () => {
                         <th className="px-2 py-1.5 font-medium text-center bg-muted w-24">Max °C</th>
                         <th className="px-2 py-1.5 font-medium text-right bg-muted">Neerslag mm</th>
                         <th className="px-2 py-1.5 font-medium text-right bg-muted">WMO</th>
-                        <th className="px-2 py-1.5 font-medium bg-muted">Weer</th>
+                        <th className="px-2 py-1.5 font-medium bg-muted w-36">Weerbeeld</th>
+                        <th className="px-2 py-1.5 font-medium bg-muted">Verklaring</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -261,6 +323,7 @@ const Weer = () => {
                         const hasTemp = w && !isNaN(w.maxTemp);
                         const cellBg = hasTemp ? getTemperatureColor(w.maxTemp) : 'transparent';
                         const cellText = hasTemp ? getContrastColor(cellBg) : 'inherit';
+                        const wmoDetails = w ? getWmoDetails(w.wmoCode) : null;
 
                         return (
                           <tr key={r.date} className="border-t border-border/50 hover:bg-muted/30">
@@ -286,15 +349,25 @@ const Weer = () => {
                             <td className="px-2 py-1.5 text-right tabular-nums">
                               {w ? w.wmoCode : '—'}
                             </td>
+                            <td className="px-2 py-1.5 font-medium align-middle">
+                              {wmoDetails ? (
+                                <div className="flex items-center gap-2">
+                                  <div className="text-primary/80 bg-primary/5 p-1 rounded">
+                                    {renderWeatherIcon(wmoDetails.icon, "h-4 w-4")}
+                                  </div>
+                                  <span className="font-semibold">{wmoDetails.icon}</span>
+                                </div>
+                              ) : '—'}
+                            </td>
                             <td className="px-2 py-1.5">
-                              {w ? WMO_DESCRIPTIONS[w.wmoCode] || 'Onbekend' : '—'}
+                              {wmoDetails ? wmoDetails.description : '—'}
                             </td>
                           </tr>
                         );
                       })}
                       {!rows.length && (
                         <tr>
-                          <td colSpan={8} className="px-2 py-4 text-center text-muted-foreground">
+                          <td colSpan={9} className="px-2 py-4 text-center text-muted-foreground">
                             Nog geen omzetdagen gevonden.
                           </td>
                         </tr>
@@ -402,6 +475,82 @@ const Weer = () => {
                 <div className="text-[10px] text-muted-foreground flex items-center gap-1.5 pt-2 border-t">
                   <AlertCircle className="h-3.5 w-3.5 text-primary shrink-0" />
                   <span>* = geëxtrapoleerd. U kunt de kleurcodes handmatig bewerken in de invoervelden of gebruik maken van de kleurkiezer-icoontjes.</span>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="wmo" className="space-y-3 animate-in fade-in duration-200">
+            <Card>
+              <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0 flex-wrap gap-4 border-b">
+                <div>
+                  <CardTitle className="text-base font-bold flex items-center gap-2">
+                    <Cloud className="h-4 w-4" /> WMO Weercode Verklaring & Icoontjes
+                  </CardTitle>
+                  <CardDescription className="text-xs max-w-2xl mt-1">
+                    Pas de weergavetekst en het toegewezen weersicoon aan voor elk van de officiële WMO weercodes die door Open-Meteo worden gerapporteerd.
+                  </CardDescription>
+                </div>
+                <Button variant="outline" size="sm" onClick={handleResetWmo} className="text-xs h-8 gap-1.5">
+                  <RotateCcw className="h-3.5 w-3.5" /> Standaard herstellen
+                </Button>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="overflow-auto max-h-[65vh]">
+                  <table className="w-full text-xs">
+                    <thead className="bg-muted/50 sticky top-0 z-20">
+                      <tr className="text-left border-b">
+                        <th className="px-4 py-2 font-bold w-20">WMO Code</th>
+                        <th className="px-4 py-2 font-bold">Verklaring weertype (aanpasbaar)</th>
+                        <th className="px-4 py-2 font-bold w-44">Icoon (live selectie)</th>
+                        <th className="px-4 py-2 font-bold text-center w-24">Voorbeeld</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {wmoEntries.map(({ code, description, iconName }) => (
+                        <tr key={code} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
+                          <td className="px-4 py-2 font-mono font-bold text-muted-foreground">{code}</td>
+                          <td className="px-4 py-2">
+                            <Input
+                              value={description}
+                              onChange={(e) => handleWmoDescriptionChange(code, e.target.value)}
+                              className="h-8 text-xs max-w-md bg-background"
+                              placeholder="Beschrijf dit weertype..."
+                            />
+                          </td>
+                          <td className="px-4 py-2">
+                            <Select 
+                              value={iconName} 
+                              onValueChange={(val) => handleWmoIconChange(code, val as WeatherIconName)}
+                            >
+                              <SelectTrigger className="h-8 text-xs font-semibold bg-background">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {Object.keys(AVAILABLE_WEATHER_ICONS).map((iconKey) => (
+                                  <SelectItem key={iconKey} value={iconKey} className="text-xs font-semibold">
+                                    <div className="flex items-center gap-2">
+                                      {renderWeatherIcon(iconKey as WeatherIconName, "h-3.5 w-3.5")}
+                                      <span>{iconKey}</span>
+                                    </div>
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </td>
+                          <td className="px-4 py-2 align-middle text-center">
+                            <div className="inline-flex items-center justify-center p-1.5 rounded-lg border bg-muted/40 text-primary shadow-sm">
+                              {renderWeatherIcon(iconName, "h-5 w-5")}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="text-[10px] text-muted-foreground flex items-center gap-1.5 p-4 border-t">
+                  <Info className="h-3.5 w-3.5 text-primary shrink-0" />
+                  <span>WMO (World Meteorological Organization) codes categoriseren weertypen. Uw wijzigingen hier worden direct op de hele website toegepast bij alle weertabel-elementen.</span>
                 </div>
               </CardContent>
             </Card>
