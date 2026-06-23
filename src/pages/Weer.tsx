@@ -3,8 +3,10 @@ import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Cloud, RefreshCw } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Input } from '@/components/ui/input';
+import { Cloud, RefreshCw, Settings2, RotateCcw, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { DAYS, DAY_LABELS, Day } from '@/lib/kpi-types';
 import { getWeekData } from '@/lib/kpi-storage';
@@ -19,6 +21,14 @@ import {
 } from '@/lib/weather-storage';
 import { WeatherMap, WMO_DESCRIPTIONS } from '@/lib/weather-types';
 import { repairWeekLabels, countMislabeledWeeks } from '@/lib/week-label-repair';
+import {
+  getTemperatureColors,
+  saveTemperatureColors,
+  getTemperatureColor,
+  getContrastColor,
+  DEFAULT_TEMPERATURE_COLORS,
+  EXTRAPOLATED_TEMPS,
+} from '@/lib/weather-colors-storage';
 
 interface RowInfo {
   date: string;
@@ -78,7 +88,14 @@ const Weer = () => {
   const [loading, setLoading] = useState(false);
   const [tick, setTick] = useState(0);
 
-  useEffect(() => { setWeather(getAllWeather()); }, [tick]);
+  // States for customizable temperature colors
+  const [colors, setColors] = useState<Record<number, string>>({});
+  const [activeTab, setActiveTab] = useState('data');
+
+  useEffect(() => { 
+    setWeather(getAllWeather()); 
+    setColors(getTemperatureColors());
+  }, [tick]);
 
   const rows = useMemo(() => collectDaysWithOmzet(), [tick]);
 
@@ -143,6 +160,34 @@ const Weer = () => {
     }
   };
 
+  // Temperature color settings handlers
+  const handleColorChange = (temp: number, hex: string) => {
+    const updatedColors = { ...colors, [temp]: hex };
+    setColors(updatedColors);
+    saveTemperatureColors(updatedColors);
+    // Trigger tick to re-evaluate components relying on storage
+    setTick(t => t + 1);
+  };
+
+  const handleResetColors = () => {
+    if (confirm('Weet u zeker dat u alle temperaturen wilt herstellen naar de standaardkleuren?')) {
+      setColors(DEFAULT_TEMPERATURE_COLORS);
+      saveTemperatureColors(DEFAULT_TEMPERATURE_COLORS);
+      setTick(t => t + 1);
+      toast.success('Kleurinstellingen hersteld!');
+    }
+  };
+
+  // Sorted temperature entries for rendering
+  const temperatureEntries = useMemo(() => {
+    return Object.entries(colors)
+      .map(([temp, hex]) => ({
+        temp: Number(temp),
+        hex
+      }))
+      .sort((a, b) => a.temp - b.temp);
+  }, [colors]);
+
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
@@ -153,86 +198,215 @@ const Weer = () => {
       </header>
       <main className="container mx-auto px-3 py-3 space-y-3">
         <LogoBanner />
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Cloud className="h-4 w-4" /> Weerdata Barendrecht
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <Button size="sm" onClick={handleFetchMissing} disabled={loading}>
-                <RefreshCw className={`h-3.5 w-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} />
-                Ontbrekende ophalen ({missingDates.length})
-              </Button>
-              <Button size="sm" variant="outline" onClick={handleFetchAll} disabled={loading}>
-                Alles verversen ({rows.length})
-              </Button>
-              <Button
-                size="sm"
-                variant={mislabeled ? 'destructive' : 'outline'}
-                onClick={handleRepair}
-                disabled={loading}
-              >
-                Repareer week-labels ({mislabeled})
-              </Button>
-              <span className="text-muted-foreground">
-                Opgeslagen: {Object.keys(weather).length} dagen
-              </span>
-            </div>
+        
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid grid-cols-2 w-full max-w-md h-9 p-1">
+            <TabsTrigger value="data" className="text-xs font-bold gap-2">
+              <Cloud className="h-3.5 w-3.5" /> Weergegevens
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="text-xs font-bold gap-2">
+              <Settings2 className="h-3.5 w-3.5" /> Kleurgradiënt
+            </TabsTrigger>
+          </TabsList>
 
-            <div className="overflow-auto border rounded-md">
-              <table className="w-full text-xs">
-                <thead className="bg-muted/50 sticky top-0">
-                  <tr className="text-left">
-                    <th className="px-2 py-1.5 font-medium">Datum</th>
-                    <th className="px-2 py-1.5 font-medium">Jr/Wk</th>
-                    <th className="px-2 py-1.5 font-medium">Dag</th>
-                    <th className="px-2 py-1.5 font-medium text-right">Omzet</th>
-                    <th className="px-2 py-1.5 font-medium text-right">Max °C</th>
-                    <th className="px-2 py-1.5 font-medium text-right">Neerslag mm</th>
-                    <th className="px-2 py-1.5 font-medium text-right">WMO</th>
-                    <th className="px-2 py-1.5 font-medium">Weer</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map(r => {
-                    const w = weather[r.date];
-                    return (
-                      <tr key={r.date} className="border-t border-border/50">
-                        <td className="px-2 py-1 font-mono">{r.date}</td>
-                        <td className="px-2 py-1 text-muted-foreground">{r.year} W{r.week}</td>
-                        <td className="px-2 py-1">{DAY_LABELS[r.day]}</td>
-                        <td className="px-2 py-1 text-right tabular-nums">
-                          {(r.omzet / 1000).toFixed(1)}k
-                        </td>
-                        <td className="px-2 py-1 text-right tabular-nums">
-                          {w ? w.maxTemp.toFixed(1) : '—'}
-                        </td>
-                        <td className="px-2 py-1 text-right tabular-nums">
-                          {w ? w.precipitation.toFixed(1) : '—'}
-                        </td>
-                        <td className="px-2 py-1 text-right tabular-nums">
-                          {w ? w.wmoCode : '—'}
-                        </td>
-                        <td className="px-2 py-1">
-                          {w ? WMO_DESCRIPTIONS[w.wmoCode] || 'Onbekend' : '—'}
-                        </td>
+          <TabsContent value="data" className="space-y-3 animate-in fade-in duration-200">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Cloud className="h-4 w-4" /> Weerdata Barendrecht
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  Hieronder vindt u de weersomstandigheden per dag. De temperatuurcellen zijn ingekleurd volgens de gradiëntinstellingen.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <Button size="sm" onClick={handleFetchMissing} disabled={loading}>
+                    <RefreshCw className={`h-3.5 w-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} />
+                    Ontbrekende ophalen ({missingDates.length})
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={handleFetchAll} disabled={loading}>
+                    Alles verversen ({rows.length})
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={mislabeled ? 'destructive' : 'outline'}
+                    onClick={handleRepair}
+                    disabled={loading}
+                  >
+                    Repareer week-labels ({mislabeled})
+                  </Button>
+                  <span className="text-muted-foreground">
+                    Opgeslagen: {Object.keys(weather).length} dagen
+                  </span>
+                </div>
+
+                <div className="overflow-auto border rounded-md max-h-[70vh]">
+                  <table className="w-full text-xs">
+                    <thead className="bg-muted/50 sticky top-0 z-20">
+                      <tr className="text-left">
+                        <th className="px-2 py-1.5 font-medium bg-muted">Datum</th>
+                        <th className="px-2 py-1.5 font-medium bg-muted">Jr/Wk</th>
+                        <th className="px-2 py-1.5 font-medium bg-muted">Dag</th>
+                        <th className="px-2 py-1.5 font-medium text-right bg-muted">Omzet</th>
+                        <th className="px-2 py-1.5 font-medium text-center bg-muted w-24">Max °C</th>
+                        <th className="px-2 py-1.5 font-medium text-right bg-muted">Neerslag mm</th>
+                        <th className="px-2 py-1.5 font-medium text-right bg-muted">WMO</th>
+                        <th className="px-2 py-1.5 font-medium bg-muted">Weer</th>
                       </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map(r => {
+                        const w = weather[r.date];
+                        const hasTemp = w && !isNaN(w.maxTemp);
+                        const cellBg = hasTemp ? getTemperatureColor(w.maxTemp) : 'transparent';
+                        const cellText = hasTemp ? getContrastColor(cellBg) : 'inherit';
+
+                        return (
+                          <tr key={r.date} className="border-t border-border/50 hover:bg-muted/30">
+                            <td className="px-2 py-1.5 font-mono">{r.date}</td>
+                            <td className="px-2 py-1.5 text-muted-foreground">{r.year} W{r.week}</td>
+                            <td className="px-2 py-1.5">{DAY_LABELS[r.day]}</td>
+                            <td className="px-2 py-1.5 text-right tabular-nums">
+                              {(r.omzet / 1000).toFixed(1)}k
+                            </td>
+                            {/* Dynamically styled Temp cell with gradient color background */}
+                            <td 
+                              className="px-2 py-1.5 text-center font-bold font-mono transition-colors"
+                              style={{ 
+                                backgroundColor: cellBg, 
+                                color: cellText 
+                              }}
+                            >
+                              {hasTemp ? `${w.maxTemp.toFixed(1)}°` : '—'}
+                            </td>
+                            <td className="px-2 py-1.5 text-right tabular-nums">
+                              {w ? w.precipitation.toFixed(1) : '—'}
+                            </td>
+                            <td className="px-2 py-1.5 text-right tabular-nums">
+                              {w ? w.wmoCode : '—'}
+                            </td>
+                            <td className="px-2 py-1.5">
+                              {w ? WMO_DESCRIPTIONS[w.wmoCode] || 'Onbekend' : '—'}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {!rows.length && (
+                        <tr>
+                          <td colSpan={8} className="px-2 py-4 text-center text-muted-foreground">
+                            Nog geen omzetdagen gevonden.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="settings" className="space-y-3 animate-in fade-in duration-200">
+            <Card>
+              <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0 flex-wrap gap-4">
+                <div>
+                  <CardTitle className="text-base font-bold flex items-center gap-2">
+                    <Settings2 className="h-4 w-4" /> Temperatuur Gradiënt Instellingen
+                  </CardTitle>
+                  <CardDescription className="text-xs max-w-2xl mt-1">
+                    Configureer hexcodes per graad celcius (-10°C tot +35°C). Deze kleuren worden live gebruikt als achtergrond bij temperatuurweergaven in de applicatie.
+                  </CardDescription>
+                </div>
+                <Button variant="outline" size="sm" onClick={handleResetColors} className="text-xs h-8 gap-1.5">
+                  <RotateCcw className="h-3.5 w-3.5" /> Standaard herstellen
+                </Button>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Visual Gradient Bar Preview */}
+                <div className="space-y-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Gradiënt Verloop Preview</span>
+                  <div className="flex w-full h-8 rounded-lg overflow-hidden border shadow-sm">
+                    {temperatureEntries.map(({ temp, hex }) => (
+                      <div 
+                        key={temp} 
+                        className="flex-1 transition-colors relative group"
+                        style={{ backgroundColor: hex }}
+                        title={`${temp}°C: ${hex}`}
+                      >
+                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 bg-black text-white text-[9px] px-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none mb-1 whitespace-nowrap z-50">
+                          {temp}°C ({hex})
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex justify-between text-[10px] text-muted-foreground font-mono font-bold px-1">
+                    <span>-10°C</span>
+                    <span>0°C</span>
+                    <span>10°C</span>
+                    <span>20°C</span>
+                    <span>30°C</span>
+                    <span>35°C</span>
+                  </div>
+                </div>
+
+                {/* Grid of Inputs */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 pt-2 max-h-[50vh] overflow-y-auto pr-1 border-t">
+                  {temperatureEntries.map(({ temp, hex }) => {
+                    const isExtrapolated = EXTRAPOLATED_TEMPS.has(temp);
+                    const contrastText = getContrastColor(hex);
+
+                    return (
+                      <div 
+                        key={temp} 
+                        className="p-2 border rounded-lg bg-card/50 flex flex-col gap-1.5 shadow-sm hover:border-muted-foreground/30 transition-all"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-extrabold text-sm">{temp}°C {isExtrapolated && '*'}</span>
+                          {/* Colored Swatch with dynamic text color based on contrast */}
+                          <div 
+                            className="w-8 h-5 rounded-md border border-black/10 flex items-center justify-center font-bold font-mono text-[9px] shadow-inner select-none transition-colors"
+                            style={{ 
+                              backgroundColor: hex,
+                              color: contrastText
+                            }}
+                          >
+                            T
+                          </div>
+                        </div>
+
+                        {/* Interactive Hex Code and color picker wrapper */}
+                        <div className="flex gap-1.5">
+                          <div className="relative flex-1">
+                            <Input
+                              type="text"
+                              value={hex}
+                              onChange={(e) => handleColorChange(temp, e.target.value)}
+                              className="h-7 text-[11px] font-mono pl-1.5 pr-1 py-1"
+                              placeholder="#000000"
+                              maxLength={7}
+                            />
+                          </div>
+                          {/* Native color picker */}
+                          <input
+                            type="color"
+                            value={hex.startsWith('#') && hex.length === 7 ? hex : '#000000'}
+                            onChange={(e) => handleColorChange(temp, e.target.value)}
+                            className="w-7 h-7 p-0 border rounded cursor-pointer shrink-0"
+                          />
+                        </div>
+                      </div>
                     );
                   })}
-                  {!rows.length && (
-                    <tr>
-                      <td colSpan={8} className="px-2 py-4 text-center text-muted-foreground">
-                        Nog geen omzetdagen gevonden.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
+                </div>
+                
+                <div className="text-[10px] text-muted-foreground flex items-center gap-1.5 pt-2 border-t">
+                  <AlertCircle className="h-3.5 w-3.5 text-primary shrink-0" />
+                  <span>* = geëxtrapoleerd. U kunt de kleurcodes handmatig bewerken in de invoervelden of gebruik maken van de kleurkiezer-icoontjes.</span>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );
