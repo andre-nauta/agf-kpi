@@ -63,25 +63,25 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
     <Card className="border border-slate-100 shadow-sm bg-white overflow-hidden">
       <CardContent className="p-0">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left border-collapse min-w-[700px]">
+          <table className="w-full text-xs text-left border-collapse min-w-[640px]">
             <thead>
               <tr className="bg-slate-50/50 border-b border-slate-100 text-[10px] uppercase font-bold text-muted-foreground tracking-wider h-9">
-                <th className="px-4 py-1">Dag & Datum</th>
-                <th className="px-3 py-1 text-center w-24">Weer</th>
-                <th className="px-4 py-1 text-right">
-                  <span className="inline-flex items-center gap-1.5 justify-end">
+                <th className="pl-4 pr-2 py-1 w-28 whitespace-nowrap">Dag & Datum</th>
+                <th className="px-1 py-1 text-center w-16">Weer</th>
+                <th className="px-3 py-1 text-right">
+                  <span className="inline-flex items-center gap-1 justify-end">
                     <Euro className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
                     Omzet
                   </span>
                 </th>
-                <th className="px-4 py-1 text-right">
-                  <span className="inline-flex items-center gap-1.5 justify-end">
+                <th className="px-3 py-1 text-right">
+                  <span className="inline-flex items-center gap-1 justify-end">
                     <Users className="h-3.5 w-3.5 text-blue-500 shrink-0" />
                     Klanten
                   </span>
                 </th>
-                <th className="px-4 py-1 text-right">
-                  <span className="inline-flex items-center gap-1.5 justify-end">
+                <th className="pl-3 pr-4 py-1 text-right">
+                  <span className="inline-flex items-center gap-1 justify-end">
                     <ShoppingCart className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                     Gem. Besteding
                   </span>
@@ -101,29 +101,29 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                       !activeRow && "opacity-45"
                     )}
                   >
-                    {/* Day & Date Label */}
-                    <td className="px-4 py-1.5 align-middle">
+                    {/* Day & Date Label (Compact width) */}
+                    <td className="pl-4 pr-2 py-1.5 align-middle w-28 whitespace-nowrap">
                       <div className="flex flex-col">
                         <span className="font-extrabold text-foreground text-xs leading-tight">
                           {row.dayLabel}
                         </span>
-                        <span className="text-[10px] text-muted-foreground font-medium">
+                        <span className="text-[10px] text-muted-foreground font-medium leading-none mt-0.5">
                           {row.dateLabel}
                         </span>
                       </div>
                     </td>
 
-                    {/* Weather interpretation & temp */}
-                    <td className="px-3 py-1.5 text-center align-middle">
+                    {/* Weather cell pulled right next to Dag & Datum */}
+                    <td className="px-1 py-1.5 text-center align-middle w-16">
                       {row.weather ? (
-                        <div className="inline-flex items-center gap-1.5 justify-center">
+                        <div className="inline-flex items-center justify-center">
                           <div 
                             className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold shadow-sm select-none"
                             style={{ backgroundColor: row.weather.bgColor, color: row.weather.textColor }}
                             title={row.weather.description}
                           >
                             {WeatherIcon && <WeatherIcon className="h-3 w-3 shrink-0" />}
-                            <span>{Math.round(row.weather.maxTemp)}°C</span>
+                            <span>{Math.round(row.weather.maxTemp)}°</span>
                           </div>
                         </div>
                       ) : (
@@ -131,9 +131,9 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                       )}
                     </td>
 
-                    {/* Omzet Value & Sparkline */}
-                    <td className="px-4 py-1.5 text-right align-middle">
-                      <div className="flex items-center justify-end gap-3">
+                    {/* Omzet Value & Sparkline (Optimized gap & padding) */}
+                    <td className="px-3 py-1.5 text-right align-middle">
+                      <div className="flex items-center justify-end gap-1.5 sm:gap-2.5">
                         <div className="flex flex-col text-right">
                           <span className="font-extrabold text-foreground font-mono leading-tight">
                             {formatEuro(row.current.omzet)}
@@ -142,15 +142,15 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                             {getDiffLabel(row.current.omzet, row.previous.omzet, true)}
                           </span>
                         </div>
-                        <div className="shrink-0 w-[50px] flex items-center justify-center opacity-85">
-                          <MiniSparkline data={row.sparkData.map(d => d.omzet)} />
+                        <div className="shrink-0 w-11 flex items-center justify-center opacity-85">
+                          <MiniSparkline data={row.sparkData.map(d => d.omzet)} width={44} height={13} />
                         </div>
                       </div>
                     </td>
 
-                    {/* Klanten Value & Sparkline */}
-                    <td className="px-4 py-1.5 text-right align-middle">
-                      <div className="flex items-center justify-end gap-3">
+                    {/* Klanten Value & Sparkline (Optimized gap & padding) */}
+                    <td className="px-3 py-1.5 text-right align-middle">
+                      <div className="flex items-center justify-end gap-1.5 sm:gap-2.5">
                         <div className="flex flex-col text-right">
                           <span className="font-extrabold text-foreground font-mono leading-tight">
                             {formatKlanten(row.current.klanten)}
@@ -159,15 +159,15 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                             {getDiffLabel(row.current.klanten, row.previous.klanten)}
                           </span>
                         </div>
-                        <div className="shrink-0 w-[50px] flex items-center justify-center opacity-85">
-                          <MiniSparkline data={row.sparkData.map(d => d.klanten)} />
+                        <div className="shrink-0 w-11 flex items-center justify-center opacity-85">
+                          <MiniSparkline data={row.sparkData.map(d => d.klanten)} width={44} height={13} />
                         </div>
                       </div>
                     </td>
 
-                    {/* Besteding Value & Sparkline */}
-                    <td className="px-4 py-1.5 text-right align-middle">
-                      <div className="flex items-center justify-end gap-3">
+                    {/* Besteding Value & Sparkline (Optimized gap & padding) */}
+                    <td className="pl-3 pr-4 py-1.5 text-right align-middle">
+                      <div className="flex items-center justify-end gap-1.5 sm:gap-2.5">
                         <div className="flex flex-col text-right">
                           <span className="font-extrabold text-foreground font-mono leading-tight">
                             {formatEuroDec(row.current.besteding)}
@@ -176,8 +176,8 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                             {getDiffLabel(row.current.besteding, row.previous.besteding, false, true)}
                           </span>
                         </div>
-                        <div className="shrink-0 w-[50px] flex items-center justify-center opacity-85">
-                          <MiniSparkline data={row.sparkData.map(d => d.besteding)} />
+                        <div className="shrink-0 w-11 flex items-center justify-center opacity-85">
+                          <MiniSparkline data={row.sparkData.map(d => d.besteding)} width={44} height={13} />
                         </div>
                       </div>
                     </td>
