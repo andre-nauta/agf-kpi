@@ -14,7 +14,7 @@ import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
 import DashboardKpiCard from '@/components/DashboardKpiCard';
-import { DashboardDailyKpiCard } from '@/components/DashboardDailyKpiCard';
+import { DashboardDailyPerformanceCard } from '@/components/DashboardDailyPerformanceCard';
 import DervingTop5Card from '@/components/DervingTop5Card';
 
 // Weather utilities
@@ -181,7 +181,7 @@ const Dashboard = () => {
     }));
   }, [year, selectedWeek]);
 
-  // Retrieve weather & detailed metrics for the 6 daily cards
+  // Retrieve weather & detailed metrics for the 6 daily rows
   const dailyKpiDataList = useMemo(() => {
     return DAYS.map(day => {
       const curDay = currentWeekData.days[day] || { omzet: 0, klanten: 0 };
@@ -207,9 +207,29 @@ const Dashboard = () => {
         };
       }
 
+      // Format date in Dutch (e.g. "15 jun")
+      let dateLabel = "—";
+      if (date) {
+        const parsedDate = new Date(date);
+        if (!isNaN(parsedDate.getTime())) {
+          dateLabel = parsedDate.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
+        }
+      }
+
+      // Generate 8 weeks history specifically for this day to draw miniature sparklines
+      const sparkData = [];
+      for (let i = Math.max(1, selectedWeek - 7); i <= selectedWeek; i++) {
+        const wData = getWeekData(year, i);
+        sparkData.push({
+          omzet: wData.days[day]?.omzet || 0,
+          derving: wData.days[day]?.omzet > 0 ? (wData.dervingEuro || 0) / 6 : 0 // dummy or proxy
+        });
+      }
+
       return {
         day,
         dayLabel: day.charAt(0).toUpperCase() + day.slice(1),
+        dateLabel,
         current: {
           omzet: curDay.omzet,
           klanten: curDay.klanten,
@@ -220,6 +240,7 @@ const Dashboard = () => {
           klanten: prevDay.klanten,
           besteding: prevBesteding
         },
+        sparkData,
         weather: weatherInfo
       };
     });
@@ -294,18 +315,8 @@ const Dashboard = () => {
           />
         </div>
 
-        {/* 6 Daily KPI Cards row matching style */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
-          {dailyKpiDataList.map((dayData) => (
-            <DashboardDailyKpiCard
-              key={dayData.day}
-              dayLabel={dayData.dayLabel}
-              current={dayData.current}
-              previous={dayData.previous}
-              weather={dayData.weather}
-            />
-          ))}
-        </div>
+        {/* Elegant Unified Row Card instead of 6 separate duplicated ones */}
+        <DashboardDailyPerformanceCard daysData={dailyKpiDataList} />
 
         <div className="grid grid-cols-2 gap-2">
           <DashboardKpiCard 
