@@ -14,7 +14,14 @@ import { AppMenu } from '@/components/AppMenu';
 import { NavBar } from '@/components/NavBar';
 import { LogoBanner } from '@/components/LogoBanner';
 import DashboardKpiCard from '@/components/DashboardKpiCard';
+import { DashboardDailyKpiCard } from '@/components/DashboardDailyKpiCard';
 import DervingTop5Card from '@/components/DervingTop5Card';
+
+// Weather utilities
+import { getDateFromWeekAndDay } from '@/lib/weather-service';
+import { getWeatherForDate } from '@/lib/weather-storage';
+import { getTemperatureColor, getContrastColor } from '@/lib/weather-colors-storage';
+import { getWmoDetails } from '@/lib/weather-wmo-storage';
 
 const calcDomain = (data: any[], key: string, buffer = 0.15): [number, number] => {
   const values = data.map(d => d[key]).filter((v): v is number => v !== null && v !== undefined && !isNaN(v));
@@ -38,8 +45,11 @@ const Dashboard = () => {
   const [dervingEuroYearDomain, setDervingEuroYearDomain] = useState<[number, number]>([0, 1]);
   const [dervingPctYearDomain, setDervingPctYearDomain] = useState<[number, number]>([1.2, 5]);
 
-  const ct = weekTotals(getWeekData(year, selectedWeek));
-  const pt = weekTotals(getWeekData(year, selectedWeek - 1));
+  const currentWeekData = getWeekData(year, selectedWeek);
+  const previousWeekData = getWeekData(year, selectedWeek - 1);
+
+  const ct = weekTotals(currentWeekData);
+  const pt = weekTotals(previousWeekData);
 
   const getArticleTotals = (y: number, w: number) => {
     const art = getArticleWeekData(y, w);
@@ -171,6 +181,50 @@ const Dashboard = () => {
     }));
   }, [year, selectedWeek]);
 
+  // Retrieve weather & detailed metrics for the 6 daily cards
+  const dailyKpiDataList = useMemo(() => {
+    return DAYS.map(day => {
+      const curDay = currentWeekData.days[day] || { omzet: 0, klanten: 0 };
+      const prevDay = previousWeekData.days[day] || { omzet: 0, klanten: 0 };
+
+      const curBesteding = calcBesteding(curDay.omzet, curDay.klanten);
+      const prevBesteding = calcBesteding(prevDay.omzet, prevDay.klanten);
+
+      const date = getDateFromWeekAndDay(year, selectedWeek, day);
+      const weather = getWeatherForDate(date);
+      let weatherInfo = null;
+
+      if (weather) {
+        const details = getWmoDetails(weather.wmoCode);
+        const bgColor = getTemperatureColor(weather.maxTemp);
+        const textColor = getContrastColor(bgColor);
+        weatherInfo = {
+          maxTemp: weather.maxTemp,
+          icon: details.icon,
+          bgColor,
+          textColor,
+          description: details.description
+        };
+      }
+
+      return {
+        day,
+        dayLabel: day.charAt(0).toUpperCase() + day.slice(1),
+        current: {
+          omzet: curDay.omzet,
+          klanten: curDay.klanten,
+          besteding: curBesteding
+        },
+        previous: {
+          omzet: prevDay.omzet,
+          klanten: prevDay.klanten,
+          besteding: prevBesteding
+        },
+        weather: weatherInfo
+      };
+    });
+  }, [year, selectedWeek, currentWeekData, previousWeekData]);
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b bg-card">
@@ -197,6 +251,7 @@ const Dashboard = () => {
           </div>
         </div>
 
+        {/* 3 Main KPI Cards */}
         <div className="grid grid-cols-3 gap-2">
           <DashboardKpiCard 
             title="Omzet" icon={Euro} variant="green"
@@ -237,6 +292,19 @@ const Dashboard = () => {
             diffVal={fmtDiff(ct.besteding - pt.besteding, "€ ", true)}
             isDiffPositive={ct.besteding >= pt.besteding}
           />
+        </div>
+
+        {/* 6 Daily KPI Cards row matching style */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
+          {dailyKpiDataList.map((dayData) => (
+            <DashboardDailyKpiCard
+              key={dayData.day}
+              dayLabel={dayData.dayLabel}
+              current={dayData.current}
+              previous={dayData.previous}
+              weather={dayData.weather}
+            />
+          ))}
         </div>
 
         <div className="grid grid-cols-2 gap-2">
