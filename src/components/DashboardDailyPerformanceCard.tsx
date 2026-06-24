@@ -60,37 +60,30 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
   };
 
   return (
-    <Card className="border border-slate-100 shadow-sm bg-white overflow-hidden max-w-5xl mx-auto w-full">
+    <Card className="border border-slate-100 shadow-sm bg-white overflow-hidden w-full">
       <CardContent className="p-0">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left border-collapse table-fixed min-w-[620px]">
-            <colgroup>
-              <col className="w-[100px]" />
-              <col className="w-[55px]" />
-              <col className="w-[145px]" />
-              <col className="w-[135px]" />
-              <col className="w-[155px]" />
-            </colgroup>
+          <table className="w-full text-xs text-left border-collapse min-w-0">
             <thead>
-              <tr className="bg-slate-50/50 border-b border-slate-100 text-[10px] uppercase font-bold text-muted-foreground tracking-wider h-8">
-                <th className="pl-4 pr-1 py-1">Dag & Datum</th>
-                <th className="px-1 py-1 text-center">Weer</th>
-                <th className="px-2 py-1 text-right">
-                  <span className="inline-flex items-center gap-1 justify-end">
+              <tr className="bg-slate-50/50 border-b border-slate-100 text-[10px] uppercase font-bold text-muted-foreground tracking-tighter sm:tracking-normal h-8">
+                <th className="pl-3 pr-1 py-1 w-[1%] whitespace-nowrap">Dag</th>
+                <th className="px-1 py-1 text-center w-[1%]">Weer</th>
+                <th className="px-1 py-1 text-right">
+                  <span className="inline-flex items-center gap-0.5 justify-end">
                     <Euro className="h-3 w-3 text-emerald-500 shrink-0" />
                     Omzet
                   </span>
                 </th>
-                <th className="px-2 py-1 text-right">
-                  <span className="inline-flex items-center gap-1 justify-end">
+                <th className="px-1 py-1 text-right">
+                  <span className="inline-flex items-center gap-0.5 justify-end">
                     <Users className="h-3 w-3 text-blue-500 shrink-0" />
                     Klanten
                   </span>
                 </th>
-                <th className="pl-2 pr-4 py-1 text-right">
-                  <span className="inline-flex items-center gap-1 justify-end">
+                <th className="pl-1 pr-3 py-1 text-right">
+                  <span className="inline-flex items-center gap-0.5 justify-end">
                     <ShoppingCart className="h-3 w-3 text-amber-500 shrink-0" />
-                    Gem. Besteding
+                    Best.
                   </span>
                 </th>
               </tr>
@@ -104,87 +97,83 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                   <tr 
                     key={row.day} 
                     className={cn(
-                      "border-b border-slate-50 hover:bg-slate-50/40 transition-colors h-11",
+                      "border-b border-slate-50 hover:bg-slate-50/40 transition-colors h-10",
                       !activeRow && "opacity-45"
                     )}
                   >
-                    {/* Day & Date Label */}
-                    <td className="pl-4 pr-1 py-1 align-middle whitespace-nowrap">
-                      <div className="flex flex-col">
-                        <span className="font-extrabold text-foreground text-xs leading-tight">
-                          {row.dayLabel}
+                    {/* Compact Date label */}
+                    <td className="pl-3 pr-1 py-1 align-middle whitespace-nowrap">
+                      <div className="flex flex-col leading-none">
+                        <span className="font-extrabold text-foreground text-[11px]">
+                          {row.dayLabel.slice(0, 2)}
                         </span>
-                        <span className="text-[9px] text-muted-foreground font-semibold leading-none mt-0.5">
+                        <span className="text-[8px] text-muted-foreground font-bold">
                           {row.dateLabel}
                         </span>
                       </div>
                     </td>
 
-                    {/* Weather cell */}
-                    <td className="px-1 py-1 text-center align-middle">
+                    {/* Weather closely packed */}
+                    <td className="px-1 py-1 text-center align-middle whitespace-nowrap">
                       {row.weather ? (
-                        <div className="inline-flex items-center justify-center">
-                          <div 
-                            className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold shadow-sm select-none"
-                            style={{ backgroundColor: row.weather.bgColor, color: row.weather.textColor }}
-                            title={row.weather.description}
-                          >
-                            {WeatherIcon && <WeatherIcon className="h-2.5 w-2.5 shrink-0" />}
-                            <span>{Math.round(row.weather.maxTemp)}°</span>
-                          </div>
+                        <div 
+                          className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[8px] font-bold shadow-sm select-none"
+                          style={{ backgroundColor: row.weather.bgColor, color: row.weather.textColor }}
+                          title={row.weather.description}
+                        >
+                          {WeatherIcon && <WeatherIcon className="h-2.5 w-2.5 shrink-0" />}
+                          <span>{Math.round(row.weather.maxTemp)}°</span>
                         </div>
                       ) : (
-                        <span className="text-[9px] text-slate-300 font-bold select-none">—</span>
+                        <span className="text-[8px] text-slate-300 font-bold select-none">—</span>
                       )}
                     </td>
 
-                    {/* Omzet Value & Sparkline */}
-                    <td className="px-2 py-1 text-right align-middle">
-                      <div className="flex items-center justify-end gap-2">
-                        <div className="flex flex-col text-right">
-                          <span className="font-extrabold text-foreground font-mono leading-tight">
+                    {/* Metrics: minimized padding and gap between text and spark */}
+                    <td className="px-1 py-1 text-right align-middle">
+                      <div className="flex items-center justify-end gap-1">
+                        <div className="flex flex-col text-right leading-none">
+                          <span className="font-extrabold text-foreground font-mono text-[11px]">
                             {formatEuro(row.current.omzet)}
                           </span>
-                          <span className={cn("text-[9px] font-mono font-semibold", getTrendColor(row.current.omzet, row.previous.omzet))}>
+                          <span className={cn("text-[8px] font-mono font-bold", getTrendColor(row.current.omzet, row.previous.omzet))}>
                             {getDiffLabel(row.current.omzet, row.previous.omzet, true)}
                           </span>
                         </div>
-                        <div className="shrink-0 w-11 flex items-center justify-center opacity-85">
-                          <MiniSparkline data={row.sparkData.map(d => d.omzet)} width={44} height={12} />
+                        <div className="shrink-0 opacity-70">
+                          <MiniSparkline data={row.sparkData.map(d => d.omzet)} width={38} height={10} />
                         </div>
                       </div>
                     </td>
 
-                    {/* Klanten Value & Sparkline */}
-                    <td className="px-2 py-1 text-right align-middle">
-                      <div className="flex items-center justify-end gap-2">
-                        <div className="flex flex-col text-right">
-                          <span className="font-extrabold text-foreground font-mono leading-tight">
+                    <td className="px-1 py-1 text-right align-middle">
+                      <div className="flex items-center justify-end gap-1">
+                        <div className="flex flex-col text-right leading-none">
+                          <span className="font-extrabold text-foreground font-mono text-[11px]">
                             {formatKlanten(row.current.klanten)}
                           </span>
-                          <span className={cn("text-[9px] font-mono font-semibold", getTrendColor(row.current.klanten, row.previous.klanten))}>
+                          <span className={cn("text-[8px] font-mono font-bold", getTrendColor(row.current.klanten, row.previous.klanten))}>
                             {getDiffLabel(row.current.klanten, row.previous.klanten)}
                           </span>
                         </div>
-                        <div className="shrink-0 w-11 flex items-center justify-center opacity-85">
-                          <MiniSparkline data={row.sparkData.map(d => d.klanten)} width={44} height={12} />
+                        <div className="shrink-0 opacity-70">
+                          <MiniSparkline data={row.sparkData.map(d => d.klanten)} width={38} height={10} />
                         </div>
                       </div>
                     </td>
 
-                    {/* Besteding Value & Sparkline */}
-                    <td className="pl-2 pr-4 py-1 text-right align-middle">
-                      <div className="flex items-center justify-end gap-2">
-                        <div className="flex flex-col text-right">
-                          <span className="font-extrabold text-foreground font-mono leading-tight">
+                    <td className="pl-1 pr-3 py-1 text-right align-middle">
+                      <div className="flex items-center justify-end gap-1">
+                        <div className="flex flex-col text-right leading-none">
+                          <span className="font-extrabold text-foreground font-mono text-[11px]">
                             {formatEuroDec(row.current.besteding)}
                           </span>
-                          <span className={cn("text-[9px] font-mono font-semibold", getTrendColor(row.current.besteding, row.previous.besteding))}>
+                          <span className={cn("text-[8px] font-mono font-bold", getTrendColor(row.current.besteding, row.previous.besteding))}>
                             {getDiffLabel(row.current.besteding, row.previous.besteding, false, true)}
                           </span>
                         </div>
-                        <div className="shrink-0 w-11 flex items-center justify-center opacity-85">
-                          <MiniSparkline data={row.sparkData.map(d => d.besteding)} width={44} height={12} />
+                        <div className="shrink-0 opacity-70">
+                          <MiniSparkline data={row.sparkData.map(d => d.besteding)} width={38} height={10} />
                         </div>
                       </div>
                     </td>

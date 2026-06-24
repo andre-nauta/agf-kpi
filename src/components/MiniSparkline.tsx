@@ -17,8 +17,9 @@ export const MiniSparkline = ({ data, width = 50, height = 14 }: MiniSparklinePr
   const max = Math.max(...data);
   const range = max - min || 1;
 
-  const paddingX = 2;
-  const paddingY = 2;
+  // Reduced internal padding from 2 to 0 to maximize space usage
+  const paddingX = 0;
+  const paddingY = 1;
   const chartWidth = width - paddingX * 2;
   const chartHeight = height - paddingY * 2;
 
@@ -27,7 +28,6 @@ export const MiniSparkline = ({ data, width = 50, height = 14 }: MiniSparklinePr
 
   const points = data.map((val, i) => {
     const x = paddingX + i * stepX;
-    // Invert Y so higher value is at the top
     const y = paddingY + chartHeight - ((val - min) / range) * chartHeight;
     return { x, y };
   });
@@ -49,12 +49,7 @@ export const MiniSparkline = ({ data, width = 50, height = 14 }: MiniSparklinePr
         </linearGradient>
       </defs>
 
-      {/* Fill Area */}
-      {areaPath && (
-        <path d={areaPath} fill="url(#miniSparkGradient)" />
-      )}
-
-      {/* Main Line */}
+      {areaPath && <path d={areaPath} fill="url(#miniSparkGradient)" />}
       {linePath && (
         <path
           d={linePath}
@@ -65,16 +60,8 @@ export const MiniSparkline = ({ data, width = 50, height = 14 }: MiniSparklinePr
           strokeLinejoin="round"
         />
       )}
-
-      {/* Dots */}
       {points.map((p, i) => (
-        <circle
-          key={i}
-          cx={p.x}
-          cy={p.y}
-          r={1.2}
-          fill="#94a3b8"
-        />
+        <circle key={i} cx={p.x} cy={p.y} r={1.2} fill="#94a3b8" />
       ))}
     </svg>
   );
