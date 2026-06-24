@@ -207,7 +207,7 @@ const Dashboard = () => {
         };
       }
 
-      // Format date in Dutch (e.g. "15 jun")
+      // Format date in Dutch (e.g. "maandag 15 jun")
       let dateLabel = "—";
       if (date) {
         const parsedDate = new Date(date);
@@ -220,9 +220,11 @@ const Dashboard = () => {
       const sparkData = [];
       for (let i = Math.max(1, selectedWeek - 7); i <= selectedWeek; i++) {
         const wData = getWeekData(year, i);
+        const wDay = wData.days[day] || { omzet: 0, klanten: 0 };
         sparkData.push({
-          omzet: wData.days[day]?.omzet || 0,
-          derving: wData.days[day]?.omzet > 0 ? (wData.dervingEuro || 0) / 6 : 0 // dummy or proxy
+          omzet: wDay.omzet || 0,
+          klanten: wDay.klanten || 0,
+          besteding: calcBesteding(wDay.omzet, wDay.klanten) || 0
         });
       }
 
