@@ -140,7 +140,7 @@ const Omzet = () => {
                 <thead>
                   <tr className="border-b bg-muted/50">
                     <th className="px-1 py-1 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r">Wk</th>
-                    <th className="px-1 py-1 text-center font-semibold w-[36px] min-w-[36px] max-w-[36px] border-r text-muted-foreground" title="Weersomstandigheden (Ma t/m Za)">Weer</th>
+                    <th className="px-0 py-1 text-center font-semibold w-[32px] min-w-[32px] max-w-[32px] border-r" title="Weersomstandigheden (Ma t/m Za)">Weer</th>
                     {DAYS.map(day => (
                       <th key={day} className="px-1 py-1 text-center font-semibold">{DAY_LABELS[day]}</th>
                     ))}
@@ -165,8 +165,8 @@ const Omzet = () => {
                           {row.week}
                         </td>
                         
-                        {/* Aaneengesloten temperatuur-barcode (30px breed, 6 dagen x 5px, afgeronde container) */}
-                        <td className="px-1 py-px align-middle text-center w-[36px] min-w-[36px] max-w-[36px] border-r whitespace-nowrap">
+                        {/* Aaneengesloten temperatuur-barcode (30px breed, 6 dagen x 5px, afgeronde container, zonder extra opgevulde zijwaartse paddings) */}
+                        <td className="px-0 py-px align-middle text-center w-[32px] min-w-[32px] max-w-[32px] border-r whitespace-nowrap">
                           <div className="flex items-center gap-0 h-5 w-[30px] mx-auto overflow-hidden rounded-[2px] justify-center">
                             {dayWeathers.map((d, idx) => (
                               <div 
@@ -217,7 +217,7 @@ const Omzet = () => {
                     return (
                       <tr className="border-t-2 bg-muted/50 font-bold">
                         <td className="px-1 py-0.5 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r">Gem.</td>
-                        <td className="px-1 py-0.5 text-center w-[36px] min-w-[36px] max-w-[36px] border-r">—</td>
+                        <td className="px-0 py-0.5 text-center w-[32px] min-w-[32px] max-w-[32px] border-r"></td>
                         {DAYS.map(day => (
                           <td key={day} className="px-1 py-0.5 text-center font-sans font-bold">
                             {dayStats[day].avg > 0 ? formatCurrency(dayStats[day].avg) : '-'}
