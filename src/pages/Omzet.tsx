@@ -167,7 +167,7 @@ const Omzet = () => {
                         
                         {/* Temperatuur-barcode van 6 verticale lijntjes van elk 3px breed */}
                         <td className="px-1 py-px align-middle text-center w-[26px] min-w-[26px] max-w-[26px] border-r whitespace-nowrap">
-                          <div className="flex items-center gap-[1px] h-4.5 justify-center">
+                          <div className="flex items-center gap-[1px] h-5 justify-center">
                             {dayWeathers.map((d, idx) => (
                               <div 
                                 key={idx} 
