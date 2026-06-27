@@ -97,6 +97,7 @@ const Jaar = () => {
     const t = getTotals(type);
     const totalDiff = t.curr - t.prev;
     const totalIndex = t.prev !== 0 ? (t.curr / t.prev) * 100 : 0;
+    const isWaste = type === 'dervingEuro' || type === 'dervingPct';
 
     return (
       <div className="overflow-auto max-h-[calc(100vh-220px)]">
@@ -122,10 +123,20 @@ const Jaar = () => {
                   <TableCell className="text-center font-medium py-1 px-1">{row.week}</TableCell>
                   <TableCell className="text-right py-1 px-2">{hasData ? fmt(prev, type) : '-'}</TableCell>
                   <TableCell className="text-right py-1 px-2">{hasData ? fmt(curr, type) : '-'}</TableCell>
-                  <TableCell className={`text-right py-1 px-2 ${diff > 0 ? 'text-green-600' : diff < 0 ? 'text-red-600' : ''}`}>
+                  <TableCell className={cn(
+                    "text-right py-1 px-2",
+                    isWaste
+                      ? (diff > 0 ? 'text-red-600' : diff < 0 ? 'text-green-600' : '')
+                      : (diff > 0 ? 'text-green-600' : diff < 0 ? 'text-red-600' : '')
+                  )}>
                     {hasData ? (diff > 0 ? '+' : '') + fmt(diff, type) : '-'}
                   </TableCell>
-                  <TableCell className={`text-right py-1 px-2 ${index > 100 ? 'text-green-600' : index > 0 && index < 100 ? 'text-red-600' : ''}`}>
+                  <TableCell className={cn(
+                    "text-right py-1 px-2",
+                    isWaste
+                      ? (index > 100 ? 'text-red-600' : index > 0 && index < 100 ? 'text-green-600' : '')
+                      : (index > 100 ? 'text-green-600' : index > 0 && index < 100 ? 'text-red-600' : '')
+                  )}>
                     {hasData && prev !== 0 ? index.toFixed(1) : '-'}
                   </TableCell>
                 </TableRow>
@@ -135,10 +146,20 @@ const Jaar = () => {
               <TableCell className="text-center py-1 px-1">Totaal</TableCell>
               <TableCell className="text-right py-1 px-2">{fmt(t.prev, type)}</TableCell>
               <TableCell className="text-right py-1 px-2">{fmt(t.curr, type)}</TableCell>
-              <TableCell className={`text-right py-1 px-2 ${totalDiff > 0 ? 'text-green-600' : totalDiff < 0 ? 'text-red-600' : ''}`}>
+              <TableCell className={cn(
+                "text-right py-1 px-2",
+                isWaste
+                  ? (totalDiff > 0 ? 'text-red-600' : totalDiff < 0 ? 'text-green-600' : '')
+                  : (totalDiff > 0 ? 'text-green-600' : totalDiff < 0 ? 'text-red-600' : '')
+              )}>
                 {(totalDiff > 0 ? '+' : '') + fmt(totalDiff, type)}
               </TableCell>
-              <TableCell className={`text-right py-1 px-2 ${totalIndex > 100 ? 'text-green-600' : totalIndex > 0 && totalIndex < 100 ? 'text-red-600' : ''}`}>
+              <TableCell className={cn(
+                "text-right py-1 px-2",
+                isWaste
+                  ? (totalIndex > 100 ? 'text-red-600' : totalIndex > 0 && totalIndex < 100 ? 'text-green-600' : '')
+                  : (totalIndex > 100 ? 'text-green-600' : totalIndex > 0 && totalIndex < 100 ? 'text-red-600' : '')
+              )}>
                 {t.prev !== 0 ? totalIndex.toFixed(1) : '-'}
               </TableCell>
             </TableRow>
