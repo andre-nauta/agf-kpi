@@ -133,10 +133,10 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                     <td className="px-1 py-1 text-right align-middle">
                       <div className="flex items-center justify-end gap-1">
                         <div className="flex flex-col text-right leading-none">
-                          <span className="font-extrabold text-foreground font-mono text-[11px]">
+                          <span className="font-extrabold text-foreground tabular-nums text-[11px]">
                             {formatEuro(row.current.omzet)}
                           </span>
-                          <span className={cn("text-[8px] font-mono font-bold", getTrendColor(row.current.omzet, row.previous.omzet))}>
+                          <span className={cn("text-[8px] tabular-nums font-bold", getTrendColor(row.current.omzet, row.previous.omzet))}>
                             {getDiffLabel(row.current.omzet, row.previous.omzet, true)}
                           </span>
                         </div>
@@ -149,10 +149,10 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                     <td className="px-1 py-1 text-right align-middle">
                       <div className="flex items-center justify-end gap-1">
                         <div className="flex flex-col text-right leading-none">
-                          <span className="font-extrabold text-foreground font-mono text-[11px]">
+                          <span className="font-extrabold text-foreground tabular-nums text-[11px]">
                             {formatKlanten(row.current.klanten)}
                           </span>
-                          <span className={cn("text-[8px] font-mono font-bold", getTrendColor(row.current.klanten, row.previous.klanten))}>
+                          <span className={cn("text-[8px] tabular-nums font-bold", getTrendColor(row.current.klanten, row.previous.klanten))}>
                             {getDiffLabel(row.current.klanten, row.previous.klanten)}
                           </span>
                         </div>
@@ -165,10 +165,10 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                     <td className="pl-1 pr-3 py-1 text-right align-middle">
                       <div className="flex items-center justify-end gap-1">
                         <div className="flex flex-col text-right leading-none">
-                          <span className="font-extrabold text-foreground font-mono text-[11px]">
+                          <span className="font-extrabold text-foreground tabular-nums text-[11px]">
                             {formatEuroDec(row.current.besteding)}
                           </span>
-                          <span className={cn("text-[8px] font-mono font-bold", getTrendColor(row.current.besteding, row.previous.besteding))}>
+                          <span className={cn("text-[8px] tabular-nums font-bold", getTrendColor(row.current.besteding, row.previous.besteding))}>
                             {getDiffLabel(row.current.besteding, row.previous.besteding, false, true)}
                           </span>
                         </div>
