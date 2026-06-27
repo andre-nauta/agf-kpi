@@ -12,6 +12,11 @@ import { TrendingUp } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
 import { cn } from '@/lib/utils';
 
+// Weer-imports voor de barcode
+import { getDateFromWeekAndDay } from '@/lib/weather-service';
+import { getWeatherForDate } from '@/lib/weather-storage';
+import { getTemperatureColor } from '@/lib/weather-colors-storage';
+
 const DAY_FULL_LABELS: Record<string, string> = {
   maandag: 'Maandag', dinsdag: 'Dinsdag', woensdag: 'Woensdag',
   donderdag: 'Donderdag', vrijdag: 'Vrijdag', zaterdag: 'Zaterdag',
@@ -134,62 +139,91 @@ const Omzet = () => {
               <table className="w-full text-[10px] font-sans" style={{ borderCollapse: 'collapse' }}>
                 <thead>
                   <tr className="border-b bg-muted/50">
-                    <th className="px-1 py-0.5 text-left font-semibold w-10">Wk</th>
+                    <th className="px-1 py-1 text-center font-bold w-10 min-w-[40px] max-w-[40px] border-r">Wk</th>
+                    <th className="px-1 py-1 text-center font-semibold w-[26px] min-w-[26px] max-w-[26px] border-r text-muted-foreground" title="Weersomstandigheden (Ma t/m Za)">Weer</th>
                     {DAYS.map(day => (
-                      <th key={day} className="px-1 py-0.5 text-center font-semibold">{DAY_LABELS[day]}</th>
+                      <th key={day} className="px-1 py-1 text-center font-semibold">{DAY_LABELS[day]}</th>
                     ))}
-                    <th className="px-1 py-0.5 text-center font-semibold">Totaal</th>
+                    <th className="px-1 py-1 text-center font-semibold">Totaal</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {currentYearData.map(row => (
-                    <tr key={row.week} className="border-b">
-                      <td className="px-1 py-px font-medium">{row.week}</td>
-                      {DAYS.map(day => {
-                        const val = row[day] as number;
-                        const s = dayStats[day];
+                  {currentYearData.map(row => {
+                    // Bereken de weerstrends van maandag tot zaterdag voor deze week
+                    const dayWeathers = DAYS.map(day => {
+                      const date = getDateFromWeekAndDay(year, row.week, day);
+                      const w = getWeatherForDate(date);
+                      const temp = w && !isNaN(w.maxTemp) ? w.maxTemp : null;
+                      const color = temp !== null ? getTemperatureColor(temp) : 'rgba(0,0,0,0.06)';
+                      return { day, temp, color };
+                    });
 
-                        return (
-                          <td 
-                            key={day} 
-                            className={cn(
-                              "px-1 py-px text-center font-sans",
-                              val > 0 && val === s.min ? "text-red-700 font-bold" : "",
-                              val > 0 && val === s.max ? "text-green-700 font-bold" : ""
-                            )}
-                            style={{ backgroundColor: getCellColor(day, val) }}
-                          >
-                            {val > 0 ? formatCurrency(val) : '-'}
-                          </td>
-                        );
-                      })}
-                      <td 
-                        className={cn(
-                          "px-1 py-px text-center font-sans font-bold",
-                          row.total > 0 && row.total === dayStats.total.min ? "text-red-700" : "",
-                          row.total > 0 && row.total === dayStats.total.max ? "text-green-700" : ""
-                        )}
-                        style={{ backgroundColor: getCellColor('total', row.total) }}
-                      >
-                        {row.total > 0 ? formatCurrency(row.total) : '-'}
-                      </td>
-                    </tr>
-                  ))}
+                    return (
+                      <tr key={row.week} className="border-b">
+                        {/* Smalle weekkolom van exact 40px breedte */}
+                        <td className="px-1 py-px text-center font-bold w-10 min-w-[40px] max-w-[40px] border-r tabular-nums">
+                          {row.week}
+                        </td>
+                        
+                        {/* Temperatuur-barcode van 6 verticale lijntjes van elk 3px breed */}
+                        <td className="px-1 py-px align-middle text-center w-[26px] min-w-[26px] max-w-[26px] border-r whitespace-nowrap">
+                          <div className="flex items-center gap-[1px] h-4.5 justify-center">
+                            {dayWeathers.map((d, idx) => (
+                              <div 
+                                key={idx} 
+                                className="w-[3px] h-full rounded-[0.5px]" 
+                                style={{ backgroundColor: d.color }} 
+                                title={`${DAY_LABELS[d.day]}: ${d.temp !== null ? `${Math.round(d.temp)}°C` : 'geen data'}`}
+                              />
+                            ))}
+                          </div>
+                        </td>
+
+                        {DAYS.map(day => {
+                          const val = row[day] as number;
+                          const s = dayStats[day];
+
+                          return (
+                            <td 
+                              key={day} 
+                              className={cn(
+                                "px-1 py-px text-center font-sans",
+                                val > 0 && val === s.min ? "text-red-700 font-bold" : "",
+                                val > 0 && val === s.max ? "text-green-700 font-bold" : ""
+                              )}
+                              style={{ backgroundColor: getCellColor(day, val) }}
+                            >
+                              {val > 0 ? formatCurrency(val) : '-'}
+                            </td>
+                          );
+                        })}
+                        <td 
+                          className={cn(
+                            "px-1 py-px text-center font-sans font-bold",
+                            row.total > 0 && row.total === dayStats.total.min ? "text-red-700" : "",
+                            row.total > 0 && row.total === dayStats.total.max ? "text-green-700" : ""
+                          )}
+                          style={{ backgroundColor: getCellColor('total', row.total) }}
+                        >
+                          {row.total > 0 ? formatCurrency(row.total) : '-'}
+                        </td>
+                      </tr>
+                    );
+                  })}
                   {(() => {
                     const hasData = dayStats.total.avg > 0;
                     if (!hasData) return null;
 
                     return (
                       <tr className="border-t-2 bg-muted/50 font-bold">
-                        <td className="px-1 py-0.5 font-bold">Gem.</td>
+                        <td className="px-1 py-0.5 text-center font-bold w-10 min-w-[40px] max-w-[40px] border-r">Gem.</td>
+                        <td className="px-1 py-0.5 text-center w-[26px] min-w-[26px] max-w-[26px] border-r">—</td>
                         {DAYS.map(day => (
                           <td key={day} className="px-1 py-0.5 text-center font-sans font-bold">
                             {dayStats[day].avg > 0 ? formatCurrency(dayStats[day].avg) : '-'}
                           </td>
                         ))}
-                        <td className="px-1 py-0.5 text-center font-sans font-bold">
-                          {dayStats.total.avg > 0 ? formatCurrency(dayStats.total.avg) : '-'}
-                        </td>
+                        <td className="px-1 py-0.5 text-center font-sans font-bold">{dayStats.total.avg > 0 ? formatCurrency(dayStats.total.avg) : '-'}</td>
                       </tr>
                     );
                   })()}
@@ -199,6 +233,7 @@ const Omzet = () => {
           </CardContent>
         </Card>
 
+        {/* ... behoud rest van de component (sliders en scattercharts) */}
         <Card>
           <CardHeader className="py-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-1.5"><TrendingUp className="h-4 w-4 text-primary" />Omzet % {year}</CardTitle>
