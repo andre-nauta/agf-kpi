@@ -139,8 +139,8 @@ const Omzet = () => {
               <table className="w-full text-[10px] font-sans" style={{ borderCollapse: 'collapse' }}>
                 <thead>
                   <tr className="border-b bg-muted/50">
-                    <th className="px-1 py-1 text-center font-bold w-10 min-w-[40px] max-w-[40px] border-r">Wk</th>
-                    <th className="px-1 py-1 text-center font-semibold w-[26px] min-w-[26px] max-w-[26px] border-r text-muted-foreground" title="Weersomstandigheden (Ma t/m Za)">Weer</th>
+                    <th className="px-1 py-1 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r">Wk</th>
+                    <th className="px-1 py-1 text-center font-semibold w-[36px] min-w-[36px] max-w-[36px] border-r text-muted-foreground" title="Weersomstandigheden (Ma t/m Za)">Weer</th>
                     {DAYS.map(day => (
                       <th key={day} className="px-1 py-1 text-center font-semibold">{DAY_LABELS[day]}</th>
                     ))}
@@ -160,18 +160,18 @@ const Omzet = () => {
 
                     return (
                       <tr key={row.week} className="border-b">
-                        {/* Smalle weekkolom van exact 40px breedte */}
-                        <td className="px-1 py-px text-center font-bold w-10 min-w-[40px] max-w-[40px] border-r tabular-nums">
+                        {/* Smalle weekkolom van exact 32px breedte */}
+                        <td className="px-1 py-px text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r tabular-nums">
                           {row.week}
                         </td>
                         
-                        {/* Temperatuur-barcode van 6 verticale lijntjes van elk 3px breed */}
-                        <td className="px-1 py-px align-middle text-center w-[26px] min-w-[26px] max-w-[26px] border-r whitespace-nowrap">
-                          <div className="flex items-center gap-[1px] h-5 justify-center">
+                        {/* Aaneengesloten temperatuur-barcode (30px breed, 6 dagen x 5px, afgeronde container) */}
+                        <td className="px-1 py-px align-middle text-center w-[36px] min-w-[36px] max-w-[36px] border-r whitespace-nowrap">
+                          <div className="flex items-center gap-0 h-5 w-[30px] mx-auto overflow-hidden rounded-[2px] justify-center">
                             {dayWeathers.map((d, idx) => (
                               <div 
                                 key={idx} 
-                                className="w-[3px] h-full rounded-[0.5px]" 
+                                className="w-[5px] h-full" 
                                 style={{ backgroundColor: d.color }} 
                                 title={`${DAY_LABELS[d.day]}: ${d.temp !== null ? `${Math.round(d.temp)}°C` : 'geen data'}`}
                               />
@@ -216,8 +216,8 @@ const Omzet = () => {
 
                     return (
                       <tr className="border-t-2 bg-muted/50 font-bold">
-                        <td className="px-1 py-0.5 text-center font-bold w-10 min-w-[40px] max-w-[40px] border-r">Gem.</td>
-                        <td className="px-1 py-0.5 text-center w-[26px] min-w-[26px] max-w-[26px] border-r">—</td>
+                        <td className="px-1 py-0.5 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r">Gem.</td>
+                        <td className="px-1 py-0.5 text-center w-[36px] min-w-[36px] max-w-[36px] border-r">—</td>
                         {DAYS.map(day => (
                           <td key={day} className="px-1 py-0.5 text-center font-sans font-bold">
                             {dayStats[day].avg > 0 ? formatCurrency(dayStats[day].avg) : '-'}
