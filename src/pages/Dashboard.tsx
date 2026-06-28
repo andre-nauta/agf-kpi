@@ -65,14 +65,32 @@ const Dashboard = () => {
   const currArt = useMemo(() => getArticleTotals(year, selectedWeek), [year, selectedWeek]);
   const prevArt = useMemo(() => getArticleTotals(year, selectedWeek - 1), [year, selectedWeek]);
 
-  const weekTotalsCache = useMemo(() => {
-    const basic: Record<number, ReturnType<typeof weekTotals>> = {};
-    const art: Record<number, { stuks: number; gewicht: number }> = {};
-    for (let i = Math.max(1, selectedWeek - 7); i <= selectedWeek; i++) {
-      basic[i] = weekTotals(getWeekData(year, i));
-      art[i] = getArticleTotals(year, i);
+  // Helper to get historical weeks crossing year boundaries
+  const weekHistory = useMemo(() => {
+    const history = [];
+    let curY = year;
+    let curW = selectedWeek;
+
+    for (let i = 0; i < 8; i++) {
+      const basic = weekTotals(getWeekData(curY, curW));
+      const art = getArticleTotals(curY, curW);
+      const fullWeekData = getWeekData(curY, curW);
+      
+      history.unshift({ 
+        year: curY, 
+        week: curW, 
+        basic, 
+        art,
+        days: fullWeekData.days
+      });
+      
+      curW--;
+      if (curW < 1) {
+        curY--;
+        curW = getWeeksInYear(curY);
+      }
     }
-    return { basic, art };
+    return history;
   }, [year, selectedWeek]);
   
   const calcWow = (curr: number, prev: number) => {
@@ -88,16 +106,13 @@ const Dashboard = () => {
     return `${n >= 0 ? '+' : ''}${prefix}${val}`;
   };
 
-  const getLast8WeeksData = (y: number, key: 'omzet' | 'klanten' | 'besteding' | 'dervingEuro' | 'dervingPercentage' | 'stuks' | 'gewicht') => {
-    const data: { value: number }[] = [];
-    for (let i = Math.max(1, selectedWeek - 7); i <= selectedWeek; i++) {
+  const getSparkData = (key: 'omzet' | 'klanten' | 'besteding' | 'dervingEuro' | 'dervingPercentage' | 'stuks' | 'gewicht') => {
+    return weekHistory.map(h => {
       if (key === 'stuks' || key === 'gewicht') {
-        data.push({ value: weekTotalsCache.art[i][key] });
-      } else {
-        data.push({ value: (weekTotalsCache.basic[i] as any)[key] });
+        return { value: h.art[key] };
       }
-    }
-    return data;
+      return { value: (h.basic as any)[key] };
+    });
   };
 
   const trendData = useMemo(() => {
@@ -216,17 +231,15 @@ const Dashboard = () => {
         }
       }
 
-      // Generate 8 weeks history specifically for this day to draw miniature sparklines
-      const sparkData = [];
-      for (let i = Math.max(1, selectedWeek - 7); i <= selectedWeek; i++) {
-        const wData = getWeekData(year, i);
-        const wDay = wData.days[day] || { omzet: 0, klanten: 0 };
-        sparkData.push({
-          omzet: wDay.omzet || 0,
-          klanten: wDay.klanten || 0,
-          besteding: calcBesteding(wDay.omzet, wDay.klanten) || 0
-        });
-      }
+      // Generate sparkData for this day specifically across year boundaries
+      const sparkData = weekHistory.map(h => {
+        const d = h.days[day] || { omzet: 0, klanten: 0 };
+        return {
+          omzet: d.omzet || 0,
+          klanten: d.klanten || 0,
+          besteding: calcBesteding(d.omzet, d.klanten) || 0
+        };
+      });
 
       return {
         day,
@@ -246,7 +259,7 @@ const Dashboard = () => {
         weather: weatherInfo
       };
     });
-  }, [year, selectedWeek, currentWeekData, previousWeekData]);
+  }, [year, selectedWeek, currentWeekData, previousWeekData, weekHistory]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -280,7 +293,7 @@ const Dashboard = () => {
             title="Omzet" icon={Euro} variant="green"
             value={formatEuro(ct.omzet)} 
             wowPercentage={calcWow(ct.omzet, pt.omzet)}
-            sparkData={getLast8WeeksData(year, 'omzet')}
+            sparkData={getSparkData('omzet')}
             currentAvg={formatEuro(currAvgs.omzet)}
             prevAvg={formatEuro(prevAvgs.omzet)}
             index={calcIndex(currAvgs.omzet, prevAvgs.omzet)}
@@ -293,7 +306,7 @@ const Dashboard = () => {
             title="Klanten" icon={Users} variant="blue"
             value={Math.round(ct.klanten).toLocaleString('nl-NL')} 
             wowPercentage={calcWow(ct.klanten, pt.klanten)}
-            sparkData={getLast8WeeksData(year, 'klanten')}
+            sparkData={getSparkData('klanten')}
             currentAvg={Math.round(currAvgs.klanten).toLocaleString('nl-NL')}
             prevAvg={Math.round(prevAvgs.klanten).toLocaleString('nl-NL')}
             index={calcIndex(currAvgs.klanten, prevAvgs.klanten)}
@@ -306,7 +319,7 @@ const Dashboard = () => {
             title="Besteding" icon={ShoppingCart} variant="orange"
             value={formatEuroDec(ct.besteding)} 
             wowPercentage={calcWow(ct.besteding, pt.besteding)}
-            sparkData={getLast8WeeksData(year, 'besteding')}
+            sparkData={getSparkData('besteding')}
             currentAvg={formatEuroDec(currAvgs.besteding)}
             prevAvg={formatEuroDec(prevAvgs.besteding)}
             index={calcIndex(currAvgs.besteding, prevAvgs.besteding)}
@@ -325,7 +338,7 @@ const Dashboard = () => {
             title="Stuks" icon={Package} variant="blue"
             value={Math.round(currArt.stuks).toLocaleString('nl-NL')} 
             wowPercentage={calcWow(currArt.stuks, prevArt.stuks)}
-            sparkData={getLast8WeeksData(year, 'stuks')}
+            sparkData={getSparkData('stuks')}
             currentAvg={Math.round(currAvgs.stuks).toLocaleString('nl-NL')}
             prevAvg={Math.round(prevAvgs.stuks).toLocaleString('nl-NL')}
             index={calcIndex(currAvgs.stuks, prevAvgs.stuks)}
@@ -338,7 +351,7 @@ const Dashboard = () => {
             title="Gewicht" icon={Weight} variant="green"
             value={`${currArt.gewicht.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} kg`} 
             wowPercentage={calcWow(currArt.gewicht, prevArt.gewicht)}
-            sparkData={getLast8WeeksData(year, 'gewicht')}
+            sparkData={getSparkData('gewicht')}
             currentAvg={`${currAvgs.gewicht.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} kg`}
             prevAvg={`${prevAvgs.gewicht.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} kg`}
             index={calcIndex(currAvgs.gewicht, prevAvgs.gewicht)}
@@ -354,7 +367,7 @@ const Dashboard = () => {
             title="Derving €" icon={AlertTriangle} variant="red"
             value={formatEuro(ct.dervingEuro)} 
             wowPercentage={calcWow(ct.dervingEuro, pt.dervingEuro)}
-            sparkData={getLast8WeeksData(year, 'dervingEuro')}
+            sparkData={getSparkData('dervingEuro')}
             currentAvg={formatEuro(currAvgs.dervEuro)}
             prevAvg={formatEuro(prevAvgs.dervEuro)}
             index={calcIndex(currAvgs.dervEuro, prevAvgs.dervEuro)}
@@ -368,7 +381,7 @@ const Dashboard = () => {
             title="Derving %" icon={Percent} variant="orange"
             value={`${ct.dervingPercentage.toFixed(2)}%`} 
             wowPercentage={calcWow(ct.dervingPercentage, pt.dervingPercentage)}
-            sparkData={getLast8WeeksData(year, 'dervingPercentage')}
+            sparkData={getSparkData('dervingPercentage')}
             currentAvg={`${currAvgs.dervPct.toFixed(2)}%`}
             prevAvg={`${prevAvgs.dervPct.toFixed(2)}%`}
             index={calcIndex(currAvgs.dervPct, prevAvgs.dervPct)}
