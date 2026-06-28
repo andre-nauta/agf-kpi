@@ -1,6 +1,5 @@
-import { AppMenu } from '@/components/AppMenu';
-import { NavBar } from '@/components/NavBar';
-import { LogoBanner } from '@/components/LogoBanner';
+import { useState } from 'react';
+import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DAYS, calcBesteding } from '@/lib/kpi-types';
 import { getWeekData } from '@/lib/kpi-storage';
@@ -227,13 +226,7 @@ const Pinksteren = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <LogoBanner />
-        <div className="container mx-auto px-4 py-2 flex items-center justify-between">
-          <NavBar />
-          <AppMenu />
-        </div>
-      </header>
+      <Header />
 
       <main className="container mx-auto px-4 py-6 space-y-6">
         {/* KPI Summary Cards */}

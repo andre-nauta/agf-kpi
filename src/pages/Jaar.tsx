@@ -1,9 +1,7 @@
 import { useState, useMemo } from 'react';
-import { getWeeksInYear, getISOWeek, weekTotals, calcBesteding } from '@/lib/kpi-types';
-import { getYearData, getWeekData } from '@/lib/kpi-storage';
-import { NavBar } from '@/components/NavBar';
-import { AppMenu } from '@/components/AppMenu';
-import { LogoBanner } from '@/components/LogoBanner';
+import { getWeeksInYear, weekTotals, calcBesteding } from '@/lib/kpi-types';
+import { getWeekData } from '@/lib/kpi-storage';
+import { Header } from '@/components/Header';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -172,13 +170,7 @@ const Jaar = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <LogoBanner />
-        <div className="container mx-auto px-4 py-2 flex items-center justify-between">
-          <NavBar />
-          <AppMenu />
-        </div>
-      </header>
+      <Header />
 
       <main className="container mx-auto px-4 py-4">
         <Tabs defaultValue="omzet">

@@ -1,7 +1,5 @@
 import { useState, useMemo } from 'react';
-import { AppMenu } from '@/components/AppMenu';
-import { NavBar } from '@/components/NavBar';
-import { LogoBanner } from '@/components/LogoBanner';
+import { Header } from '@/components/Header';
 import { getWeekData } from '@/lib/kpi-storage';
 import { weekTotals, getISOWeek } from '@/lib/kpi-types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -289,13 +287,7 @@ const Periodes = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <LogoBanner />
-        <div className="container mx-auto px-3 py-1 flex items-center justify-between">
-          <NavBar />
-          <AppMenu />
-        </div>
-      </header>
+      <Header />
 
       <main className="max-w-4xl mx-auto p-2 space-y-3">
         <Card className="border shadow-none overflow-hidden w-fit mx-auto">
@@ -684,7 +676,5 @@ const Periodes = () => {
     </div>
   );
 };
-
-import React from 'react';
 
 export default Periodes;
