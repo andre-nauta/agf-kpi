@@ -165,7 +165,7 @@ const Omzet = () => {
                           {row.week}
                         </td>
                         
-                        {/* Aaneengesloten temperatuur-barcode (30px breed, 6 dagen x 5px, afgeronde container, zonder extra opgevulde zijwaartse paddings) */}
+                        {/* Aaneengesloten temperatuur-barcode */}
                         <td className="px-0 py-px align-middle text-center w-[32px] min-w-[32px] max-w-[32px] border-r whitespace-nowrap">
                           <div className="flex items-center gap-0 h-5 w-[30px] mx-auto overflow-hidden rounded-[2px] justify-center">
                             {dayWeathers.map((d, idx) => (
@@ -233,7 +233,6 @@ const Omzet = () => {
           </CardContent>
         </Card>
 
-        {/* ... behoud rest van de component (sliders en scattercharts) */}
         <Card>
           <CardHeader className="py-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-1.5"><TrendingUp className="h-4 w-4 text-primary" />Omzet % {year}</CardTitle>
@@ -243,11 +242,12 @@ const Omzet = () => {
               <table className="w-full text-[10px] font-sans" style={{ borderCollapse: 'collapse' }}>
                 <thead>
                   <tr className="border-b bg-muted/50">
-                    <th className="px-1 py-0.5 text-left font-semibold w-10">Wk</th>
+                    <th className="px-1 py-1 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r">Wk</th>
+                    <th className="px-0 py-1 text-center font-semibold w-[32px] min-w-[32px] max-w-[32px] border-r" title="Weersomstandigheden (Ma t/m Za)">Weer</th>
                     {DAYS.map(day => (
-                      <th key={day} className="px-1 py-0.5 text-center font-semibold">{DAY_LABELS[day]}</th>
+                      <th key={day} className="px-1 py-1 text-center font-semibold">{DAY_LABELS[day]}</th>
                     ))}
-                    <th className="px-1 py-0.5 text-center font-semibold">Totaal</th>
+                    <th className="px-1 py-1 text-center font-semibold">Totaal</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -301,9 +301,33 @@ const Omzet = () => {
 
                     return currentYearData.map(row => {
                       const totalPct = maxPerKey['total'] > 0 && row.total > 0 ? Math.round((row.total / maxPerKey['total']) * 100) : 0;
+                      
+                      // Bereken weergegevens voor de onderste tabel
+                      const dayWeathers = DAYS.map(day => {
+                        const date = getDateFromWeekAndDay(year, row.week, day);
+                        const w = getWeatherForDate(date);
+                        const temp = w && !isNaN(w.maxTemp) ? w.maxTemp : null;
+                        const color = temp !== null ? getTemperatureColor(temp) : 'rgba(0,0,0,0.06)';
+                        return { day, temp, color };
+                      });
+
                       return (
                         <tr key={row.week} className="border-b">
-                          <td className="px-1 py-px font-medium">{row.week}</td>
+                          <td className="px-1 py-px text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r tabular-nums">
+                            {row.week}
+                          </td>
+                          <td className="px-0 py-px align-middle text-center w-[32px] min-w-[32px] max-w-[32px] border-r whitespace-nowrap">
+                            <div className="flex items-center gap-0 h-5 w-[30px] mx-auto overflow-hidden rounded-[2px] justify-center">
+                              {dayWeathers.map((d, idx) => (
+                                <div 
+                                  key={idx} 
+                                  className="w-[5px] h-full" 
+                                  style={{ backgroundColor: d.color }} 
+                                  title={`${DAY_LABELS[d.day]}: ${d.temp !== null ? `${Math.round(d.temp)}°C` : 'geen data'}`}
+                                />
+                              ))}
+                            </div>
+                          </td>
                           {DAYS.map(day => {
                             const val = row[day] as number;
                             const pct = maxPerKey[day] > 0 && val > 0 ? Math.round((val / maxPerKey[day]) * 100) : 0;
