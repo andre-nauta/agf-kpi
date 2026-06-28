@@ -10,9 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine } from 'recharts';
 import { ChevronLeft, ChevronRight, Layers, LayoutGrid, TrendingUp, BarChart3, LineChart as LineChartIcon, Euro, Users, ShoppingCart, AlertTriangle, Percent, Package, Weight } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
-import { AppMenu } from '@/components/AppMenu';
-import { NavBar } from '@/components/NavBar';
-import { LogoBanner } from '@/components/LogoBanner';
+import { Header } from '@/components/Header';
 import DashboardKpiCard from '@/components/DashboardKpiCard';
 import { DashboardDailyPerformanceCard } from '@/components/DashboardDailyPerformanceCard';
 import DervingTop5Card from '@/components/DervingTop5Card';
@@ -270,13 +268,7 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b bg-card">
-        <LogoBanner />
-        <div className="container mx-auto px-4 py-2 flex items-center justify-between">
-          <NavBar />
-          <AppMenu />
-        </div>
-      </header>
+      <Header />
 
       <main className="container mx-auto px-2 py-4 space-y-3">
         <div className="flex items-center justify-between">

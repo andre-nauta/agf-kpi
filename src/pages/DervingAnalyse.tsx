@@ -1,16 +1,14 @@
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
-import { NavBar } from '@/components/NavBar';
-import { LogoBanner } from '@/components/LogoBanner';
-import { AppMenu } from '@/components/AppMenu';
+import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { 
   TrendingUp, TrendingDown, AlertTriangle, Info, ArrowRight, 
   Euro, Package, History, LayoutDashboard, CheckCircle2, 
-  X, ShoppingCart, Weight, ArrowUpRight, ArrowDownRight, Minus,
+  X, ShoppingCart, ArrowUpRight, ArrowDownRight, Minus,
   LineChart as LineChartIcon
 } from 'lucide-react';
 import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
@@ -275,14 +273,7 @@ export default function DervingAnalyse() {
   return (
     <div className="min-h-screen bg-background">
       {isLoading && <LoadingScreen message="Lange-termijn trends worden berekend..." />}
-      
-      <header className="border-b bg-card">
-        <LogoBanner />
-        <div className="container mx-auto px-4 py-2 flex items-center justify-between">
-          <NavBar />
-          <AppMenu />
-        </div>
-      </header>
+      <Header />
 
       <main className="max-w-[1400px] mx-auto p-4 space-y-6">
         {/* Header & Controls */}

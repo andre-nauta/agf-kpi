@@ -1,16 +1,14 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { AppMenu } from '@/components/AppMenu';
-import { NavBar } from '@/components/NavBar';
-import { LogoBanner } from '@/components/LogoBanner';
+import { Header } from '@/components/Header';
 import { DAYS, DAY_LABELS, WeekData, calcBesteding, weekTotals, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
 import { getWeekData, saveWeekData } from '@/lib/kpi-storage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Save, ChevronLeft, ChevronRight, Upload, FileText, AlertTriangle, BarChart3 } from 'lucide-react';
+import { Save, ChevronLeft, ChevronRight, BarChart3, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { parseArticlePdf } from '@/lib/article-parser';
 import { saveArticleWeekData } from '@/lib/article-storage';
@@ -111,13 +109,7 @@ const DataEntry = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <LogoBanner />
-        <div className="container mx-auto px-4 py-2 flex items-center justify-between">
-          <NavBar />
-          <AppMenu />
-        </div>
-      </header>
+      <Header />
 
       <main className="container mx-auto px-3 py-4 space-y-4">
         <div className="grid grid-cols-2 gap-2">

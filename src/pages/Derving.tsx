@@ -1,9 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
-import { NavBar } from '@/components/NavBar';
-import { LogoBanner } from '@/components/LogoBanner';
-import { AppMenu } from '@/components/AppMenu';
+import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle, Euro, Percent, Package } from 'lucide-react';
@@ -164,13 +162,7 @@ export default function Derving() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <LogoBanner />
-        <div className="container mx-auto px-4 py-2 flex items-center justify-between">
-          <NavBar />
-          <AppMenu />
-        </div>
-      </header>
+      <Header />
       <main className="max-w-[1400px] mx-auto p-3 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           {availableWeeks.length > 0 && (

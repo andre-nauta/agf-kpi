@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AppMenu } from '@/components/AppMenu';
-import { NavBar } from '@/components/NavBar';
-import { LogoBanner } from '@/components/LogoBanner';
+import { Header } from '@/components/Header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -239,15 +237,8 @@ const Weer = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
-        <div className="container mx-auto px-3 py-2 flex items-center justify-between gap-2">
-          <NavBar />
-          <AppMenu />
-        </div>
-      </header>
+      <Header />
       <main className="container mx-auto px-3 py-3 space-y-3">
-        <LogoBanner />
-        
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid grid-cols-3 w-full max-w-lg h-9 p-1">
             <TabsTrigger value="data" className="text-xs font-bold gap-2">
