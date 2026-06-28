@@ -45,8 +45,15 @@ const Dashboard = () => {
   const [dervingEuroYearDomain, setDervingEuroYearDomain] = useState<[number, number]>([0, 1]);
   const [dervingPctYearDomain, setDervingPctYearDomain] = useState<[number, number]>([1.2, 5]);
 
+  // Determine the correct "previous week" handling year boundaries
+  const prevWeekInfo = useMemo(() => {
+    if (selectedWeek > 1) return { year, week: selectedWeek - 1 };
+    const prevYear = year - 1;
+    return { year: prevYear, week: getWeeksInYear(prevYear) };
+  }, [year, selectedWeek]);
+
   const currentWeekData = getWeekData(year, selectedWeek);
-  const previousWeekData = getWeekData(year, selectedWeek - 1);
+  const previousWeekData = getWeekData(prevWeekInfo.year, prevWeekInfo.week);
 
   const ct = weekTotals(currentWeekData);
   const pt = weekTotals(previousWeekData);
@@ -63,7 +70,7 @@ const Dashboard = () => {
   };
 
   const currArt = useMemo(() => getArticleTotals(year, selectedWeek), [year, selectedWeek]);
-  const prevArt = useMemo(() => getArticleTotals(year, selectedWeek - 1), [year, selectedWeek]);
+  const prevArt = useMemo(() => getArticleTotals(prevWeekInfo.year, prevWeekInfo.week), [prevWeekInfo]);
 
   // Helper to get historical weeks crossing year boundaries
   const weekHistory = useMemo(() => {
