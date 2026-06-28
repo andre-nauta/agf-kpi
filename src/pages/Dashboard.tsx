@@ -427,9 +427,9 @@ const Dashboard = () => {
           <TabsContent value="grafiek" className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in">
              <Card>
               <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold">Omzet per week — {year}</CardTitle></CardHeader>
-              <CardContent className="h-64 pt-4">
+              <CardContent className="h-64 pt-4 px-0">
                 <ResponsiveContainer width="100%" height={180}>
-                  <LineChart data={trendData.filter(d => d.currOmzet !== null)} margin={{ left: -10, right: 10 }}>
+                  <LineChart data={trendData.filter(d => d.currOmzet !== null)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
                     <XAxis dataKey="week" fontSize={9} interval={3} />
                     <YAxis fontSize={9} domain={omzetYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€${Math.round(v/1000)}k`} />
@@ -446,9 +446,9 @@ const Dashboard = () => {
 
             <Card>
               <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold">Klanten per week — {year}</CardTitle></CardHeader>
-              <CardContent className="h-64 pt-4">
+              <CardContent className="h-64 pt-4 px-0">
                 <ResponsiveContainer width="100%" height={180}>
-                  <LineChart data={trendData.filter(d => d.currKlanten !== null)} margin={{ left: -10, right: 10 }}>
+                  <LineChart data={trendData.filter(d => d.currKlanten !== null)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
                     <XAxis dataKey="week" fontSize={9} interval={3} />
                     <YAxis fontSize={9} domain={klantenYearDomain} allowDataOverflow={true} />
@@ -464,9 +464,9 @@ const Dashboard = () => {
 
             <Card>
               <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold">Gem. Besteding per week — {year}</CardTitle></CardHeader>
-              <CardContent className="h-64 pt-4">
+              <CardContent className="h-64 pt-4 px-0">
                 <ResponsiveContainer width="100%" height={180}>
-                  <LineChart data={trendData.filter(d => d.currBesteding! > 0)} margin={{ left: -10, right: 10 }}>
+                  <LineChart data={trendData.filter(d => d.currBesteding! > 0)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
                     <XAxis dataKey="week" fontSize={9} interval={3} />
                     <YAxis fontSize={9} domain={bestedingYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€ ${Math.round(v)}`} />
@@ -482,9 +482,9 @@ const Dashboard = () => {
 
             <Card>
               <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold">Derving € per week — {year}</CardTitle></CardHeader>
-              <CardContent className="h-64 pt-4">
+              <CardContent className="h-64 pt-4 px-0">
                 <ResponsiveContainer width="100%" height={180}>
-                  <LineChart data={trendData.filter(d => d.currDervingEuro! > 0)} margin={{ left: -10, right: 10 }}>
+                  <LineChart data={trendData.filter(d => d.currDervingEuro! > 0)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
                     <XAxis dataKey="week" fontSize={9} interval={3} />
                     <YAxis fontSize={9} domain={dervingEuroYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€ ${Math.round(v)}`} />
@@ -501,9 +501,9 @@ const Dashboard = () => {
 
             <Card>
               <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold">Derving % per week — {year}</CardTitle></CardHeader>
-              <CardContent className="h-64 pt-4">
+              <CardContent className="h-64 pt-4 px-0">
                 <ResponsiveContainer width="100%" height={180}>
-                  <LineChart data={trendData.filter(d => d.currDervingPct! > 0)} margin={{ left: -10, right: 10 }}>
+                  <LineChart data={trendData.filter(d => d.currDervingPct! > 0)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
                     <XAxis dataKey="week" fontSize={9} interval={3} />
                     <YAxis fontSize={9} domain={dervingPctYearDomain} allowDataOverflow={true} tickFormatter={(v) => `${v.toFixed(1)}%`} />
