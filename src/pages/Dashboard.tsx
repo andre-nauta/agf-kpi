@@ -469,13 +469,13 @@ const Dashboard = () => {
                   <LineChart data={trendData.filter(d => d.currBesteding! > 0)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
                     <XAxis dataKey="week" fontSize={9} interval={3} />
-                    <YAxis fontSize={9} domain={bestedingYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€ ${Math.round(v)}`} />
+                    <YAxis fontSize={9} domain={bestedingYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€${v.toFixed(2)}`} />
                     <Tooltip formatter={(v: any) => formatEuroDec(v)} /><Line type="monotone" dataKey="currBesteding" stroke="#f59e0b" strokeWidth={2} dot={{r:3}}  isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
                 <div className="px-4 mt-2 space-y-1">
-                  <div className="flex justify-between text-[8px] font-bold text-muted-foreground uppercase"><span>€{bestedingYearDomain[0]}</span><span>Y-as schaal</span><span>€{bestedingYearDomain[1]}</span></div>
-                  <Slider min={0} max={20} step={0.5} value={[bestedingYearDomain[0], bestedingYearDomain[1]]} onValueChange={(val: any) => setBestedingYearDomain([val[0], val[1]])} />
+                  <div className="flex justify-between text-[8px] font-bold text-muted-foreground uppercase"><span>€{bestedingYearDomain[0].toFixed(2)}</span><span>Y-as schaal</span><span>€{bestedingYearDomain[1].toFixed(2)}</span></div>
+                  <Slider min={0} max={20} step={0.1} value={[bestedingYearDomain[0], bestedingYearDomain[1]]} onValueChange={(val: any) => setBestedingYearDomain([val[0], val[1]])} />
                 </div>
               </CardContent>
             </Card>
@@ -568,7 +568,7 @@ const Dashboard = () => {
                     <LineChart data={trendData} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                        <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
-                       <YAxis fontSize={9} tickLine={false} axisLine={false} domain={bestedingYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€ ${Math.round(v)}`} />
+                       <YAxis fontSize={9} tickLine={false} axisLine={false} domain={bestedingYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€${v.toFixed(2)}`} />
                        <Tooltip formatter={(v: any) => formatEuroDec(v)} />
                        <ReferenceLine y={2} stroke="#94a3b8" strokeDasharray="3 3" label={{ position: 'right', value: 'Norm (2%)', fontSize: 8, fill: '#64748b' }} />
                        <Line type="linear" dataKey="prevBesteding" name={String(year-1)} stroke="#cbd5e1" strokeWidth={1.5} dot={false}  isAnimationActive={false} />
@@ -576,8 +576,8 @@ const Dashboard = () => {
                     </LineChart>
                  </ResponsiveContainer>
                  <div className="px-2 pb-1 pt-1">
-                    <div className="flex justify-between text-[9px] font-bold text-muted-foreground uppercase tracking-widest"><span>€ {bestedingYearDomain[0]}</span><span>Y-as schaal</span><span>€ {bestedingYearDomain[1]}</span></div>
-                    <Slider min={0} max={20} step={0.5} value={[bestedingYearDomain[0], bestedingYearDomain[1]]} onValueChange={(val: any) => setBestedingYearDomain([val[0], val[1]])} />
+                    <div className="flex justify-between text-[9px] font-bold text-muted-foreground uppercase tracking-widest"><span>€ {bestedingYearDomain[0].toFixed(2)}</span><span>Y-as schaal</span><span>€ {bestedingYearDomain[1].toFixed(2)}</span></div>
+                    <Slider min={0} max={20} step={0.1} value={[bestedingYearDomain[0], bestedingYearDomain[1]]} onValueChange={(val: any) => setBestedingYearDomain([val[0], val[1]])} />
                  </div>
               </CardContent>
             </Card>
