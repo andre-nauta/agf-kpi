@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Header } from '@/components/Header';
 import { getWeekData } from '@/lib/kpi-storage';
 import { weekTotals, getISOWeek } from '@/lib/kpi-types';
