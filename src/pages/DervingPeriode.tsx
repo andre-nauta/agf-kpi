@@ -1,9 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { NavBar } from '@/components/NavBar';
-import { LogoBanner } from '@/components/LogoBanner';
-import { AppMenu } from '@/components/AppMenu';
+import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -504,13 +502,7 @@ export default function DervingPeriode() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <LogoBanner />
-        <div className="container mx-auto px-4 py-2 flex items-center justify-between">
-          <NavBar />
-          <AppMenu />
-        </div>
-      </header>
+      <Header />
 
       <main className="max-w-[1400px] mx-auto p-4 space-y-4">
         {/* Page title */}
