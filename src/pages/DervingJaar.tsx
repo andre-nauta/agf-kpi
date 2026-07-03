@@ -1,9 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
-import { NavBar } from '@/components/NavBar';
-import { LogoBanner } from '@/components/LogoBanner';
-import { AppMenu } from '@/components/AppMenu';
+import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
@@ -249,13 +247,7 @@ export default function DervingJaar() {
     <div className="min-h-screen bg-background text-foreground">
       {isLoading && <LoadingScreen message="Dervingsdata wordt geanalyseerd..." />}
       
-      <header className="border-b bg-card">
-        <LogoBanner />
-        <div className="container mx-auto px-4 py-2 flex items-center justify-between">
-          <NavBar />
-          <AppMenu />
-        </div>
-      </header>
+      <Header />
 
       <main className="max-w-[100vw] overflow-x-hidden p-3 space-y-3">
         {selectedArticle && (
