@@ -13,7 +13,7 @@ import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
 import { WeeklyHistoryTable } from '@/components/WeeklyHistoryTable';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import { cn } from '@/lib/utils';
 
 // Import weather utilities
@@ -274,12 +274,61 @@ export default function Verkoop() {
     return res;
   }, [sortedArticles]);
 
+  // Pas dezelfde filtering toe op de vergelijkingsdata voor een eerlijke vergelijking in de grafiek
+  const compareTableTotals = useMemo(() => {
+    if (!compareData) return null;
+    const res = { totaalAantal: { st: 0, kg: 0 }, totaalOmzet: 0, dagen: {} as Record<SaleDay, { st: 0, kg: 0 }> };
+    
+    let filtered = [...compareData.articles];
+    if (bgFilter || tagFilter) {
+      filtered = filtered.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
+    }
+    if (metric === 'stuks') filtered = filtered.filter(a => !a.isWeighed);
+    else if (metric === 'gewicht') filtered = filtered.filter(a => a.isWeighed);
+    
+    if (actieFilter === 'only') {
+      filtered = filtered.filter(a => {
+        const gemPrijs = a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
+        return gemPrijs > 0 && a.prijs > 0 && (a.prijs - gemPrijs) > 0.20;
+      });
+    } else if (actieFilter === 'exclude') {
+      filtered = filtered.filter(a => {
+        const gemPrijs = a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
+        const isActie = gemPrijs > 0 && a.prijs > 0 && (a.prijs - gemPrijs) > 0.20;
+        return !isActie;
+      });
+    }
+
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase();
+      filtered = filtered.filter(a => (metaFile.meta[a.artikelNr]?.naamOverride || a.omschrijving).toLowerCase().includes(term) || a.artikelNr.toLowerCase().includes(term));
+    }
+
+    filtered.forEach(art => {
+      const type = art.isWeighed ? 'kg' : 'st';
+      res.totaalAantal[type] += art.totaalAantal;
+      res.totaalOmzet += art.totaalOmzet;
+      for (const day of SALE_DAYS) {
+        if (!res.dagen[day]) res.dagen[day] = { st: 0, kg: 0 };
+        res.dagen[day][type] += (art.dagen[day]?.aantal || 0);
+      }
+    });
+    return res;
+  }, [compareData, bgFilter, tagFilter, metric, actieFilter, searchTerm, metaFile]);
+
   const dayChartData = useMemo(() => {
     return SALE_DAYS.map(day => {
       const vals = tableTotals.dagen[day] || { st: 0, kg: 0 };
-      return { name: SALE_DAY_LABELS[day], stuks: vals.st, gewicht: vals.kg };
+      const cVals = compareTableTotals?.dagen[day] || { st: 0, kg: 0 };
+      return { 
+        name: SALE_DAY_LABELS[day], 
+        stuks: vals.st, 
+        gewicht: vals.kg,
+        compareStuks: cVals.st,
+        compareGewicht: cVals.kg
+      };
     });
-  }, [tableTotals]);
+  }, [tableTotals, compareTableTotals]);
 
   const selectedArticleHistory = useMemo(() => {
     if (!selectedArticleNr || !weekData) return null;
@@ -335,7 +384,7 @@ export default function Verkoop() {
           {availableWeeks.length > 0 && (
             <Select value={selectedWeek} onValueChange={handleSelectWeek}>
               <SelectTrigger className="w-36 h-7 text-xs"><SelectValue placeholder="Kies week" /></SelectTrigger>
-              <SelectContent>{availableWeeks.map(w => <SelectItem key={`${w.year}-W${w.week}`} value={`${w.year}-W${String(w.week).padStart(2, '0')}`}>{w.year} Week {w.week}</SelectItem>)}</SelectContent>
+              <SelectContent>{availableWeeks.map(w => <SelectItem key={`${w.year}-W${String(w.week).padStart(2, '0')}`} value={`${w.year}-W${String(w.week).padStart(2, '0')}`}>{w.year} Week {w.week}</SelectItem>)}</SelectContent>
             </Select>
           )}
           {availableWeeks.length > 1 && selectedWeek && (
@@ -343,7 +392,7 @@ export default function Verkoop() {
               <SelectTrigger className="w-44 h-7 text-xs"><SelectValue placeholder="Vergelijk met…" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">Geen vergelijking</SelectItem>
-                {availableWeeks.filter(w => `${w.year}-W${String(w.week).padStart(2, '0')}` !== selectedWeek).map(w => <SelectItem key={`${w.year}-W${w.week}`} value={`${w.year}-W${String(w.week).padStart(2, '0')}`}>{w.year} Week {w.week}</SelectItem>)}
+                {availableWeeks.filter(w => `${w.year}-W${String(w.week).padStart(2, '0')}` !== selectedWeek).map(w => <SelectItem key={`${w.year}-W${String(w.week).padStart(2, '0')}`} value={`${w.year}-W${String(w.week).padStart(2, '0')}`}>{w.year} Week {w.week}</SelectItem>)}
               </SelectContent>
             </Select>
           )}
@@ -380,8 +429,42 @@ export default function Verkoop() {
 
             {showCharts && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Card><CardHeader className="py-2 px-3"><CardTitle className="text-xs font-semibold">Stuks per day</CardTitle></CardHeader><CardContent className="h-48 px-1 pb-2"><ResponsiveContainer><BarChart data={dayChartData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} /><XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} /><YAxis fontSize={10} tickLine={false} axisLine={false} /><Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} formatter={(val: number) => [Math.round(val), 'Stuks']} /><Bar dataKey="stuks" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></CardContent></Card>
-                <Card><CardHeader className="py-2 px-3"><CardTitle className="text-xs font-semibold">Kg per dag</CardTitle></CardHeader><CardContent className="h-48 px-1 pb-2"><ResponsiveContainer><BarChart data={dayChartData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} /><XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} /><YAxis fontSize={10} tickLine={false} axisLine={false} /><Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} formatter={(val: number) => [val.toFixed(1), 'kg']} /><Bar dataKey="gewicht" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></CardContent></Card>
+                <Card>
+                  <CardHeader className="py-2 px-3">
+                    <CardTitle className="text-xs font-semibold">Stuks per dag</CardTitle>
+                  </CardHeader>
+                  <CardContent className="h-48 px-1 pb-2">
+                    <ResponsiveContainer>
+                      <BarChart data={dayChartData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
+                        <XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} />
+                        <YAxis fontSize={10} tickLine={false} axisLine={false} />
+                        <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} formatter={(val: number) => [Math.round(val), 'Stuks']} />
+                        <Legend verticalAlign="top" height={24} iconType="circle" wrapperStyle={{ fontSize: '9px' }} />
+                        <Bar dataKey="stuks" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name="Huidige week" />
+                        {compareData && <Bar dataKey="compareStuks" fill="hsl(var(--muted-foreground))" radius={[4, 4, 0, 0]} name="Vergelijkingsweek" />}
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader className="py-2 px-3">
+                    <CardTitle className="text-xs font-semibold">Kg per dag</CardTitle>
+                  </CardHeader>
+                  <CardContent className="h-48 px-1 pb-2">
+                    <ResponsiveContainer>
+                      <BarChart data={dayChartData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
+                        <XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} />
+                        <YAxis fontSize={10} tickLine={false} axisLine={false} />
+                        <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} formatter={(val: number) => [val.toFixed(1), 'kg']} />
+                        <Legend verticalAlign="top" height={24} iconType="circle" wrapperStyle={{ fontSize: '9px' }} />
+                        <Bar dataKey="gewicht" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} name="Huidige week" />
+                        {compareData && <Bar dataKey="compareGewicht" fill="hsl(var(--muted-foreground))" radius={[4, 4, 0, 0]} name="Vergelijkingsweek" />}
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </CardContent>
+                </Card>
               </div>
             )}
 
