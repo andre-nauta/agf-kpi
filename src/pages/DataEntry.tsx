@@ -88,6 +88,14 @@ const DataEntry = () => {
       setLoading(true);
       try {
         const parsed = await parseDervingPdf(file);
+        console.log('[Derving upload]', {
+          bestand: file.name,
+          jaar: parsed.year,
+          week: parsed.week,
+          dateRange: parsed.dateRange,
+          artikelen: parsed.articles.length,
+          totaalDervingEuro: parsed.totaalDervingEuro,
+        });
         saveDervingWeek(parsed);
         // Sync to manual KPI data
         const wd = getWeekData(parsed.year, parsed.week);
@@ -98,7 +106,17 @@ const DataEntry = () => {
         setData(wd);
         setYear(parsed.year);
         setWeek(parsed.week);
-        toast.success(`Derving PDF: ${parsed.articles.length} regels geladen voor W${parsed.week}`);
+        if (parsed.articles.length === 0) {
+          toast.error(
+            `Derving PDF: 0 regels herkend voor W${parsed.week} ${parsed.year} (${parsed.dateRange || 'onbekende datum'}). Controleer of het rapport artikelen bevat.`,
+            { duration: 8000 }
+          );
+        } else {
+          toast.success(
+            `Derving PDF: ${parsed.articles.length} regels → W${parsed.week} ${parsed.year} (${parsed.dateRange})`,
+            { duration: 6000 }
+          );
+        }
       } catch (err: any) {
         console.error(err);
         toast.error(err.message || 'Fout bij verwerken Derving PDF');
