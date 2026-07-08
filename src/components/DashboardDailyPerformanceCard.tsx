@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { X } from 'lucide-react';
+import { Euro, Users, ShoppingCart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AVAILABLE_WEATHER_ICONS } from '@/lib/weather-wmo-storage';
 import { MiniSparkline } from './MiniSparkline';
@@ -59,7 +59,6 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
     return `${prefix}${Math.round(absDiff).toLocaleString('nl-NL')}`;
   };
 
-  // Helper om het 8-wekelijks gemiddelde te berekenen
   const calculateAverage = (data: number[]) => {
     if (data.length === 0) return 0;
     const sum = data.reduce((a, b) => a + b, 0);
@@ -70,28 +69,28 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
     <Card className="border border-slate-100 shadow-sm bg-white overflow-hidden w-full">
       <CardContent className="p-0">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left border-collapse min-w-0">
+          <table className="w-full text-xs text-left border-collapse min-w-[600px]">
             <thead>
-              <tr className="bg-slate-50/50 border-b border-slate-100 text-[10px] uppercase font-bold text-muted-foreground tracking-tighter sm:tracking-normal h-10">
-                <th className="pl-3 pr-1 py-1 w-[1%] whitespace-nowrap">Dag</th>
-                <th className="px-1 py-1 text-center w-[1%]">Weer</th>
-                <th className="px-2 py-1 text-center">
-                  <span className="inline-flex items-center gap-1 justify-center">
-                    <X className="h-3 w-3 text-muted-foreground shrink-0" />
-                    Omzet
-                  </span>
+              <tr className="bg-slate-50/50 border-b border-slate-100 text-[10px] uppercase font-bold text-muted-foreground tracking-normal h-10">
+                <th className="pl-3 pr-2 py-1 w-12 whitespace-nowrap">Dag</th>
+                <th className="px-2 py-1 text-center w-14">Weer</th>
+                <th className="px-3 py-1 text-center border-l border-slate-100">
+                  <div className="inline-flex items-center gap-1.5 justify-center">
+                    <Euro className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+                    <span>Omzet</span>
+                  </div>
                 </th>
-                <th className="px-2 py-1 text-center">
-                  <span className="inline-flex items-center gap-1 justify-center">
-                    <X className="h-3 w-3 text-muted-foreground shrink-0" />
-                    Klanten
-                  </span>
+                <th className="px-3 py-1 text-center border-l border-slate-100">
+                  <div className="inline-flex items-center gap-1.5 justify-center">
+                    <Users className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+                    <span>Klanten</span>
+                  </div>
                 </th>
-                <th className="pl-1 pr-3 py-1 text-center">
-                  <span className="inline-flex items-center gap-1 justify-center">
-                    <X className="h-3 w-3 text-muted-foreground shrink-0" />
-                    Best.
-                  </span>
+                <th className="pl-3 pr-3 py-1 text-center border-l border-slate-100">
+                  <div className="inline-flex items-center gap-1.5 justify-center">
+                    <ShoppingCart className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+                    <span>Besteding</span>
+                  </div>
                 </th>
               </tr>
             </thead>
@@ -108,13 +107,13 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                   <tr 
                     key={row.day} 
                     className={cn(
-                      "border-b border-slate-50 hover:bg-slate-50/40 transition-colors h-14",
+                      "border-b border-slate-50 hover:bg-slate-50/40 transition-colors h-16",
                       !activeRow && "opacity-45"
                     )}
                   >
                     {/* Datum kolom */}
-                    <td className="pl-3 pr-1 py-1 align-middle whitespace-nowrap">
-                      <div className="flex flex-col leading-none">
+                    <td className="pl-3 pr-2 py-2 align-middle whitespace-nowrap">
+                      <div className="flex flex-col leading-tight">
                         <span className="font-extrabold text-foreground text-[11px]">
                           {row.dayLabel.slice(0, 2)}
                         </span>
@@ -125,14 +124,14 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                     </td>
 
                     {/* Weer kolom */}
-                    <td className="px-1 py-1 text-center align-middle whitespace-nowrap">
+                    <td className="px-2 py-2 text-center align-middle whitespace-nowrap">
                       {row.weather ? (
                         <div 
-                          className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[8px] font-bold shadow-sm select-none"
+                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[8px] font-bold shadow-sm select-none"
                           style={{ backgroundColor: row.weather.bgColor, color: row.weather.textColor }}
                           title={row.weather.description}
                         >
-                          {WeatherIcon && <WeatherIcon className="h-2.5 w-2.5 shrink-0" />}
+                          {WeatherIcon && <WeatherIcon className="h-3 w-3 shrink-0" />}
                           <span>{Math.round(row.weather.maxTemp)}°</span>
                         </div>
                       ) : (
@@ -141,9 +140,9 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                     </td>
 
                     {/* Omzet kolom */}
-                    <td className="px-2 py-1 align-middle">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex flex-col text-left leading-tight">
+                    <td className="px-3 py-2 align-middle border-l border-slate-50">
+                      <div className="flex items-center gap-4 h-full">
+                        <div className="flex flex-col text-left leading-tight min-w-[70px]">
                           <span className="font-extrabold text-foreground tabular-nums text-[11px]">
                             {formatEuro(row.current.omzet)}
                           </span>
@@ -154,16 +153,16 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                             8w gem: <span className="text-foreground">{formatEuro(avgOmzet)}</span>
                           </div>
                         </div>
-                        <div className="shrink-0 opacity-80 py-1">
-                          <MiniSparkline data={row.sparkData.map(d => d.omzet)} width={42} height={16} />
+                        <div className="flex-1 h-8 opacity-80 py-0.5">
+                          <MiniSparkline data={row.sparkData.map(d => d.omzet)} />
                         </div>
                       </div>
                     </td>
 
                     {/* Klanten kolom */}
-                    <td className="px-2 py-1 align-middle">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex flex-col text-left leading-tight">
+                    <td className="px-3 py-2 align-middle border-l border-slate-50">
+                      <div className="flex items-center gap-4 h-full">
+                        <div className="flex flex-col text-left leading-tight min-w-[70px]">
                           <span className="font-extrabold text-foreground tabular-nums text-[11px]">
                             {formatKlanten(row.current.klanten)}
                           </span>
@@ -174,16 +173,16 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                             8w gem: <span className="text-foreground">{Math.round(avgKlanten)}</span>
                           </div>
                         </div>
-                        <div className="shrink-0 opacity-80 py-1">
-                          <MiniSparkline data={row.sparkData.map(d => d.klanten)} width={42} height={16} />
+                        <div className="flex-1 h-8 opacity-80 py-0.5">
+                          <MiniSparkline data={row.sparkData.map(d => d.klanten)} />
                         </div>
                       </div>
                     </td>
 
                     {/* Besteding kolom */}
-                    <td className="pl-2 pr-3 py-1 align-middle">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex flex-col text-left leading-tight">
+                    <td className="pl-3 pr-3 py-2 align-middle border-l border-slate-50">
+                      <div className="flex items-center gap-4 h-full">
+                        <div className="flex flex-col text-left leading-tight min-w-[70px]">
                           <span className="font-extrabold text-foreground tabular-nums text-[11px]">
                             {formatEuroDec(row.current.besteding)}
                           </span>
@@ -194,8 +193,8 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                             8w gem: <span className="text-foreground">{formatEuroDec(avgBesteding)}</span>
                           </div>
                         </div>
-                        <div className="shrink-0 opacity-80 py-1">
-                          <MiniSparkline data={row.sparkData.map(d => d.besteding)} width={42} height={16} />
+                        <div className="flex-1 h-8 opacity-80 py-0.5">
+                          <MiniSparkline data={row.sparkData.map(d => d.besteding)} />
                         </div>
                       </div>
                     </td>

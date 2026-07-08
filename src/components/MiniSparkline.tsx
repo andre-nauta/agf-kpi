@@ -4,22 +4,21 @@ import React from 'react';
 
 interface MiniSparklineProps {
   data: number[];
-  width?: number;
+  width?: number; // Dit wordt nu de basisbreedte voor de viewBox
   height?: number;
 }
 
-export const MiniSparkline = ({ data, width = 50, height = 14 }: MiniSparklineProps) => {
+export const MiniSparkline = ({ data, width = 100, height = 24 }: MiniSparklineProps) => {
   if (!data || data.length === 0) {
-    return <div style={{ width, height }} className="bg-muted/10 rounded" />;
+    return <div className="w-full h-full bg-muted/10 rounded" />;
   }
 
   const min = Math.min(...data);
   const max = Math.max(...data);
   const range = max - min || 1;
 
-  // Reduced internal padding from 2 to 0 to maximize space usage
-  const paddingX = 0;
-  const paddingY = 1;
+  const paddingX = 4;
+  const paddingY = 4;
   const chartWidth = width - paddingX * 2;
   const chartHeight = height - paddingY * 2;
 
@@ -41,10 +40,14 @@ export const MiniSparkline = ({ data, width = 50, height = 14 }: MiniSparklinePr
     : "";
 
   return (
-    <svg width={width} height={height} className="overflow-visible select-none">
+    <svg 
+      viewBox={`0 0 ${width} ${height}`} 
+      className="w-full h-full overflow-visible select-none"
+      preserveAspectRatio="none"
+    >
       <defs>
         <linearGradient id="miniSparkGradient" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#94a3b8" stopOpacity={0.2} />
+          <stop offset="0%" stopColor="#94a3b8" stopOpacity={0.25} />
           <stop offset="100%" stopColor="#94a3b8" stopOpacity={0} />
         </linearGradient>
       </defs>
@@ -55,13 +58,13 @@ export const MiniSparkline = ({ data, width = 50, height = 14 }: MiniSparklinePr
           d={linePath}
           fill="none"
           stroke="#94a3b8"
-          strokeWidth={1.2}
+          strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
       )}
       {points.map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r={1.2} fill="#94a3b8" />
+        <circle key={i} cx={p.x} cy={p.y} r={2} fill="#94a3b8" />
       ))}
     </svg>
   );
