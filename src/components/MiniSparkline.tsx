@@ -4,7 +4,7 @@ import React from 'react';
 
 interface MiniSparklineProps {
   data: number[];
-  width?: number; // Dit wordt nu de basisbreedte voor de viewBox
+  width?: number; 
   height?: number;
 }
 
@@ -47,7 +47,7 @@ export const MiniSparkline = ({ data, width = 100, height = 24 }: MiniSparklineP
     >
       <defs>
         <linearGradient id="miniSparkGradient" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#94a3b8" stopOpacity={0.25} />
+          <stop offset="0%" stopColor="#94a3b8" stopOpacity={0.15} />
           <stop offset="100%" stopColor="#94a3b8" stopOpacity={0} />
         </linearGradient>
       </defs>
@@ -58,13 +58,13 @@ export const MiniSparkline = ({ data, width = 100, height = 24 }: MiniSparklineP
           d={linePath}
           fill="none"
           stroke="#94a3b8"
-          strokeWidth={2}
+          strokeWidth={1.5}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
       )}
       {points.map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r={2} fill="#94a3b8" />
+        <circle key={i} cx={p.x} cy={p.y} r={1.5} fill="#94a3b8" stroke="white" strokeWidth={0.5} />
       ))}
     </svg>
   );

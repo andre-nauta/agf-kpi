@@ -68,27 +68,28 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
   return (
     <Card className="border border-slate-100 shadow-sm bg-white overflow-hidden w-full">
       <CardContent className="p-0">
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left border-collapse min-w-[600px]">
+        {/* Desktop View (Table) */}
+        <div className="hidden sm:block overflow-x-auto">
+          <table className="w-full text-xs text-left border-collapse">
             <thead>
               <tr className="bg-slate-50/50 border-b border-slate-100 text-[10px] uppercase font-bold text-muted-foreground tracking-normal h-10">
                 <th className="pl-3 pr-2 py-1 w-12 whitespace-nowrap">Dag</th>
                 <th className="px-2 py-1 text-center w-14">Weer</th>
                 <th className="px-3 py-1 text-center border-l border-slate-100">
-                  <div className="inline-flex items-center gap-1.5 justify-center">
-                    <Euro className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+                  <div className="flex flex-col items-center justify-center gap-0.5">
+                    <Euro className="h-3.5 w-3.5 text-muted-foreground/60" />
                     <span>Omzet</span>
                   </div>
                 </th>
                 <th className="px-3 py-1 text-center border-l border-slate-100">
-                  <div className="inline-flex items-center gap-1.5 justify-center">
-                    <Users className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+                  <div className="flex flex-col items-center justify-center gap-0.5">
+                    <Users className="h-3.5 w-3.5 text-muted-foreground/60" />
                     <span>Klanten</span>
                   </div>
                 </th>
                 <th className="pl-3 pr-3 py-1 text-center border-l border-slate-100">
-                  <div className="inline-flex items-center gap-1.5 justify-center">
-                    <ShoppingCart className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+                  <div className="flex flex-col items-center justify-center gap-0.5">
+                    <ShoppingCart className="h-3.5 w-3.5 text-muted-foreground/60" />
                     <span>Besteding</span>
                   </div>
                 </th>
@@ -111,7 +112,6 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                       !activeRow && "opacity-45"
                     )}
                   >
-                    {/* Datum kolom */}
                     <td className="pl-3 pr-2 py-2 align-middle whitespace-nowrap">
                       <div className="flex flex-col leading-tight">
                         <span className="font-extrabold text-foreground text-[11px]">
@@ -123,7 +123,6 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                       </div>
                     </td>
 
-                    {/* Weer kolom */}
                     <td className="px-2 py-2 text-center align-middle whitespace-nowrap">
                       {row.weather ? (
                         <div 
@@ -139,7 +138,6 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                       )}
                     </td>
 
-                    {/* Omzet kolom */}
                     <td className="px-3 py-2 align-middle border-l border-slate-50">
                       <div className="flex items-center gap-4 h-full">
                         <div className="flex flex-col text-left leading-tight min-w-[70px]">
@@ -153,13 +151,12 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                             8w gem: <span className="text-foreground">{formatEuro(avgOmzet)}</span>
                           </div>
                         </div>
-                        <div className="flex-1 h-8 opacity-80 py-0.5">
+                        <div className="flex-1 h-9 py-1">
                           <MiniSparkline data={row.sparkData.map(d => d.omzet)} />
                         </div>
                       </div>
                     </td>
 
-                    {/* Klanten kolom */}
                     <td className="px-3 py-2 align-middle border-l border-slate-50">
                       <div className="flex items-center gap-4 h-full">
                         <div className="flex flex-col text-left leading-tight min-w-[70px]">
@@ -173,13 +170,12 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                             8w gem: <span className="text-foreground">{Math.round(avgKlanten)}</span>
                           </div>
                         </div>
-                        <div className="flex-1 h-8 opacity-80 py-0.5">
+                        <div className="flex-1 h-9 py-1">
                           <MiniSparkline data={row.sparkData.map(d => d.klanten)} />
                         </div>
                       </div>
                     </td>
 
-                    {/* Besteding kolom */}
                     <td className="pl-3 pr-3 py-2 align-middle border-l border-slate-50">
                       <div className="flex items-center gap-4 h-full">
                         <div className="flex flex-col text-left leading-tight min-w-[70px]">
@@ -193,7 +189,7 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                             8w gem: <span className="text-foreground">{formatEuroDec(avgBesteding)}</span>
                           </div>
                         </div>
-                        <div className="flex-1 h-8 opacity-80 py-0.5">
+                        <div className="flex-1 h-9 py-1">
                           <MiniSparkline data={row.sparkData.map(d => d.besteding)} />
                         </div>
                       </div>
@@ -203,6 +199,89 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
               })}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile View (Stacked List) */}
+        <div className="sm:hidden divide-y divide-slate-100">
+          {daysData.map((row) => {
+            const WeatherIcon = row.weather ? ((AVAILABLE_WEATHER_ICONS as any)[row.weather.icon] || AVAILABLE_WEATHER_ICONS.Cloud) : null;
+            const activeRow = row.current.omzet > 0 || row.current.klanten > 0;
+            const avgOmzet = calculateAverage(row.sparkData.map(d => d.omzet));
+            const avgKlanten = calculateAverage(row.sparkData.map(d => d.klanten));
+            const avgBesteding = calculateAverage(row.sparkData.map(d => d.besteding));
+
+            return (
+              <div key={row.day} className={cn("p-3 space-y-3", !activeRow && "opacity-45")}>
+                {/* Mobile Header: Day + Weather */}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="font-black text-foreground text-xs uppercase">{row.dayLabel}</span>
+                    <span className="text-[10px] text-muted-foreground font-bold">{row.dateLabel}</span>
+                  </div>
+                  {row.weather && (
+                    <div 
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold shadow-sm"
+                      style={{ backgroundColor: row.weather.bgColor, color: row.weather.textColor }}
+                    >
+                      {WeatherIcon && <WeatherIcon className="h-3 w-3" />}
+                      <span>{Math.round(row.weather.maxTemp)}°C</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Mobile Metrics Grid */}
+                <div className="grid grid-cols-3 gap-2">
+                  {/* Omzet Mobile */}
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-1 text-[9px] font-bold text-muted-foreground uppercase">
+                      <Euro className="h-2.5 w-2.5" /> Omzet
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="font-extrabold text-[11px] tabular-nums">{formatEuro(row.current.omzet)}</span>
+                      <span className={cn("text-[9px] font-bold leading-none", getTrendColor(row.current.omzet, row.previous.omzet))}>
+                        {getDiffLabel(row.current.omzet, row.previous.omzet, true)}
+                      </span>
+                    </div>
+                    <div className="h-6 mt-1">
+                      <MiniSparkline data={row.sparkData.map(d => d.omzet)} />
+                    </div>
+                  </div>
+
+                  {/* Klanten Mobile */}
+                  <div className="space-y-1 border-l border-slate-100 pl-2">
+                    <div className="flex items-center gap-1 text-[9px] font-bold text-muted-foreground uppercase">
+                      <Users className="h-2.5 w-2.5" /> Klanten
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="font-extrabold text-[11px] tabular-nums">{formatKlanten(row.current.klanten)}</span>
+                      <span className={cn("text-[9px] font-bold leading-none", getTrendColor(row.current.klanten, row.previous.klanten))}>
+                        {getDiffLabel(row.current.klanten, row.previous.klanten)}
+                      </span>
+                    </div>
+                    <div className="h-6 mt-1">
+                      <MiniSparkline data={row.sparkData.map(d => d.klanten)} />
+                    </div>
+                  </div>
+
+                  {/* Besteding Mobile */}
+                  <div className="space-y-1 border-l border-slate-100 pl-2">
+                    <div className="flex items-center gap-1 text-[9px] font-bold text-muted-foreground uppercase">
+                      <ShoppingCart className="h-2.5 w-2.5" /> Best.
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="font-extrabold text-[11px] tabular-nums">{formatEuroDec(row.current.besteding)}</span>
+                      <span className={cn("text-[9px] font-bold leading-none", getTrendColor(row.current.besteding, row.previous.besteding))}>
+                        {getDiffLabel(row.current.besteding, row.previous.besteding, false, true)}
+                      </span>
+                    </div>
+                    <div className="h-6 mt-1">
+                      <MiniSparkline data={row.sparkData.map(d => d.besteding)} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </CardContent>
     </Card>
