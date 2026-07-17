@@ -1,6 +1,6 @@
+import { useMemo } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BESTELGROEPEN } from '@/lib/article-meta-types';
-import { getAllTags } from '@/lib/article-meta-storage';
 import { useArticleMetaFile } from '@/lib/use-article-meta';
 import { Button } from '@/components/ui/button';
 import { Filter, X } from 'lucide-react';
@@ -12,32 +12,94 @@ interface Props {
 }
 
 export function ArticleFilterBar({ bestelgroep, tag, onChange }: Props) {
-  // subscribe so tags refresh after edits
-  useArticleMetaFile();
-  const tags = getAllTags();
+  const metaFile = useArticleMetaFile();
+  const meta = metaFile.meta;
+  const allTags = metaFile.tags;
+
+  // Bereken welke bestelgroepen beschikbaar zijn op basis van de geselecteerde tag
+  const availableBestelgroepen = useMemo(() => {
+    if (!tag) return BESTELGROEPEN;
+    
+    const found = new Set<string>();
+    Object.values(meta).forEach(m => {
+      const hasTag = tag === '__none__' 
+        ? (!m.tags || m.tags.length === 0)
+        : m.tags?.includes(tag);
+        
+      if (hasTag && m.bestelgroep) {
+        found.add(m.bestelgroep);
+      }
+    });
+    
+    // Filter de standaard lijst op basis van wat we gevonden hebben
+    return BESTELGROEPEN.filter(bg => found.has(bg));
+  }, [tag, meta]);
+
+  // Bereken welke tags beschikbaar zijn op basis van de geselecteerde bestelgroep
+  const availableTags = useMemo(() => {
+    if (!bestelgroep) return allTags;
+    
+    const found = new Set<string>();
+    Object.values(meta).forEach(m => {
+      const matchesBg = bestelgroep === '__none__'
+        ? !m.bestelgroep
+        : m.bestelgroep === bestelgroep;
+        
+      if (matchesBg && m.tags) {
+        m.tags.forEach(t => found.add(t));
+      }
+    });
+    
+    return allTags.filter(t => found.has(t));
+  }, [bestelgroep, meta, allTags]);
+
   const active = !!bestelgroep || !!tag;
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <Filter className="h-3 w-3 text-muted-foreground" />
-      <Select value={bestelgroep || '__all__'} onValueChange={v => onChange({ bestelgroep: v === '__all__' ? '' : v })}>
-        <SelectTrigger className="w-36 h-7 text-xs"><SelectValue placeholder="Bestelgroep" /></SelectTrigger>
+      
+      {/* Bestelgroep Selectie */}
+      <Select 
+        value={bestelgroep || '__all__'} 
+        onValueChange={v => onChange({ bestelgroep: v === '__all__' ? '' : v })}
+      >
+        <SelectTrigger className="w-40 h-7 text-xs">
+          <SelectValue placeholder="Bestelgroep" />
+        </SelectTrigger>
         <SelectContent>
           <SelectItem value="__all__">Alle bestelgroepen</SelectItem>
           <SelectItem value="__none__">⚠︎ Zonder bestelgroep</SelectItem>
-          {BESTELGROEPEN.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}
+          {availableBestelgroepen.map(b => (
+            <SelectItem key={b} value={b}>{b}</SelectItem>
+          ))}
         </SelectContent>
       </Select>
-      <Select value={tag || '__all__'} onValueChange={v => onChange({ tag: v === '__all__' ? '' : v })}>
-        <SelectTrigger className="w-32 h-7 text-xs"><SelectValue placeholder="Tag" /></SelectTrigger>
+
+      {/* Tag Selectie */}
+      <Select 
+        value={tag || '__all__'} 
+        onValueChange={v => onChange({ tag: v === '__all__' ? '' : v })}
+      >
+        <SelectTrigger className="w-36 h-7 text-xs">
+          <SelectValue placeholder="Tag" />
+        </SelectTrigger>
         <SelectContent>
           <SelectItem value="__all__">Alle tags</SelectItem>
           <SelectItem value="__none__">⚠︎ Zonder tag</SelectItem>
-          {tags.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+          {availableTags.map(t => (
+            <SelectItem key={t} value={t}>{t}</SelectItem>
+          ))}
         </SelectContent>
       </Select>
+
       {active && (
-        <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => onChange({ bestelgroep: '', tag: '' })}>
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          className="h-7 px-2 text-xs" 
+          onClick={() => onChange({ bestelgroep: '', tag: '' })}
+        >
           <X className="h-3 w-3 mr-1" /> Reset
         </Button>
       )}
