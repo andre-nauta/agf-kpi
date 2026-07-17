@@ -131,12 +131,12 @@ const Omzet = () => {
               <table className="w-full text-[10px] font-sans" style={{ borderCollapse: 'collapse' }}>
                 <thead>
                   <tr className="border-b bg-muted/50">
-                    <th className="px-1 py-1 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r">Wk</th>
-                    <th className="px-0 py-1 text-center font-semibold w-[32px] min-w-[32px] max-w-[32px] border-r" title="Weersomstandigheden (Ma t/m Za)">Weer</th>
+                    <th className="px-1 py-0.5 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r">Wk</th>
+                    <th className="px-0 py-0.5 text-center font-semibold w-[32px] min-w-[32px] max-w-[32px] border-r" title="Weersomstandigheden (Ma t/m Za)">Weer</th>
                     {DAYS.map(day => (
-                      <th key={day} className="px-1 py-1 text-center font-semibold">{DAY_LABELS[day]}</th>
+                      <th key={day} className="px-1 py-0.5 text-center font-semibold">{DAY_LABELS[day]}</th>
                     ))}
-                    <th className="px-1 py-1 text-center font-semibold">Totaal</th>
+                    <th className="px-1 py-0.5 text-center font-semibold">Totaal</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -153,13 +153,13 @@ const Omzet = () => {
                     return (
                       <tr key={row.week} className="border-b">
                         {/* Smalle weekkolom van exact 32px breedte */}
-                        <td className="px-1 py-px text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r tabular-nums">
+                        <td className="px-1 py-px text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r tabular-nums leading-none">
                           {row.week}
                         </td>
                         
-                        {/* Aaneengesloten temperatuur-barcode */}
+                        {/* Aaneengesloten temperatuur-barcode - hoogte verlaagd naar h-3 */}
                         <td className="px-0 py-px align-middle text-center w-[32px] min-w-[32px] max-w-[32px] border-r whitespace-nowrap">
-                          <div className="flex items-center gap-0 h-5 w-[30px] mx-auto overflow-hidden rounded-[2px] justify-center">
+                          <div className="flex items-center gap-0 h-3 w-[30px] mx-auto overflow-hidden rounded-[1px] justify-center">
                             {dayWeathers.map((d, idx) => (
                               <div 
                                 key={idx} 
@@ -179,7 +179,7 @@ const Omzet = () => {
                             <td 
                               key={day} 
                               className={cn(
-                                "px-1 py-px text-center font-sans",
+                                "px-1 py-px text-center font-sans leading-none",
                                 val > 0 && val === s.min ? "text-red-700 font-bold" : "",
                                 val > 0 && val === s.max ? "text-green-700 font-bold" : ""
                               )}
@@ -191,7 +191,7 @@ const Omzet = () => {
                         })}
                         <td 
                           className={cn(
-                            "px-1 py-px text-center font-sans font-bold",
+                            "px-1 py-px text-center font-sans font-bold leading-none",
                             row.total > 0 && row.total === dayStats.total.min ? "text-red-700" : "",
                             row.total > 0 && row.total === dayStats.total.max ? "text-green-700" : ""
                           )}
@@ -234,12 +234,12 @@ const Omzet = () => {
               <table className="w-full text-[10px] font-sans" style={{ borderCollapse: 'collapse' }}>
                 <thead>
                   <tr className="border-b bg-muted/50">
-                    <th className="px-1 py-1 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r">Wk</th>
-                    <th className="px-0 py-1 text-center font-semibold w-[32px] min-w-[32px] max-w-[32px] border-r" title="Weersomstandigheden (Ma t/m Za)">Weer</th>
+                    <th className="px-1 py-0.5 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r">Wk</th>
+                    <th className="px-0 py-0.5 text-center font-semibold w-[32px] min-w-[32px] max-w-[32px] border-r" title="Weersomstandigheden (Ma t/m Za)">Weer</th>
                     {DAYS.map(day => (
-                      <th key={day} className="px-1 py-1 text-center font-semibold">{DAY_LABELS[day]}</th>
+                      <th key={day} className="px-1 py-0.5 text-center font-semibold">{DAY_LABELS[day]}</th>
                     ))}
-                    <th className="px-1 py-1 text-center font-semibold">Totaal</th>
+                    <th className="px-1 py-0.5 text-center font-semibold">Totaal</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -305,11 +305,11 @@ const Omzet = () => {
 
                       return (
                         <tr key={row.week} className="border-b">
-                          <td className="px-1 py-px text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r tabular-nums">
+                          <td className="px-1 py-px text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r tabular-nums leading-none">
                             {row.week}
                           </td>
                           <td className="px-0 py-px align-middle text-center w-[32px] min-w-[32px] max-w-[32px] border-r whitespace-nowrap">
-                            <div className="flex items-center gap-0 h-5 w-[30px] mx-auto overflow-hidden rounded-[2px] justify-center">
+                            <div className="flex items-center gap-0 h-3 w-[30px] mx-auto overflow-hidden rounded-[1px] justify-center">
                               {dayWeathers.map((d, idx) => (
                                 <div 
                                   key={idx} 
@@ -324,12 +324,12 @@ const Omzet = () => {
                             const val = row[day] as number;
                             const pct = maxPerKey[day] > 0 && val > 0 ? Math.round((val / maxPerKey[day]) * 100) : 0;
                             return (
-                              <td key={day} className="px-1 py-px text-center font-sans" style={{ backgroundColor: pct > 0 ? getPctColor(pct, day) : '' }}>
+                              <td key={day} className="px-1 py-px text-center font-sans leading-none" style={{ backgroundColor: pct > 0 ? getPctColor(pct, day) : '' }}>
                                 {pct > 0 ? pct : '-'}
                               </td>
                             );
                           })}
-                          <td className="px-1 py-px text-center font-sans font-bold" style={{ backgroundColor: totalPct > 0 ? getPctColor(totalPct, 'total') : '' }}>
+                          <td className="px-1 py-px text-center font-sans font-bold leading-none" style={{ backgroundColor: totalPct > 0 ? getPctColor(totalPct, 'total') : '' }}>
                             {totalPct > 0 ? totalPct : '-'}
                           </td>
                         </tr>
