@@ -40,9 +40,10 @@ export const MiniSparkline = ({ data, color = "#94a3b8" }: MiniSparklineProps) =
           dataKey="value"
           stroke={color}
           strokeWidth={1.5}
+          fillOpacity={1}
           fill={`url(#${gradientId})`}
           isAnimationActive={false}
-          dot={{ r: 1.5, fill: color, strokeWidth: 0 }}
+          dot={{ r: 2, fill: color, strokeWidth: 0 }}
           activeDot={false}
         />
       </AreaChart>
