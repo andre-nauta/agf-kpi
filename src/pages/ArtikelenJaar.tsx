@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { getWeeksInYear } from '@/lib/kpi-types';
 import { getArticleWeekData } from '@/lib/article-storage';
-import { Search, Package, Calendar, BarChart3, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { Search, Package, Calendar, BarChart3, ArrowUpDown, ArrowUp, ArrowDown, Filter, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
@@ -15,6 +15,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart } from 
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
+import { Button } from '@/components/ui/button';
 
 interface AggregatedArticle {
   artikelNr: string;
@@ -85,7 +86,6 @@ export default function ArtikelenJaar() {
     if (sortField === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
     else {
       setSortField(field);
-      // Standaard: tekst A-Z, getallen Hoog-Laag
       setSortDir(field === 'omschrijving' || field === 'artikelNr' ? 'asc' : 'desc');
     }
   };
@@ -139,7 +139,6 @@ export default function ArtikelenJaar() {
     return result;
   }, [articleData, searchTerm, sortField, sortDir, bgFilter, tagFilter, metaFile]);
 
-  // Bereken totalen voor de footer (stuks en gewicht apart)
   const totals = useMemo(() => {
     const res = {
       totalYear: { st: 0, kg: 0 },
@@ -187,12 +186,14 @@ export default function ArtikelenJaar() {
     avgPrice: { label: "Gem. Prijs (€)", color: "hsl(var(--accent))" }
   };
 
+  const isAnyFilterActive = !!searchTerm || !!bgFilter || !!tagFilter;
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       {isLoading && <LoadingScreen />}
       <Header />
 
-      <main className="max-w-[100vw] overflow-x-hidden p-3 space-y-3">
+      <main className="max-w-[100vw] overflow-x-hidden p-3 space-y-4">
         {selectedArticle && (
           <WeeklyHistoryGrid 
             article={selectedArticle} 
@@ -203,7 +204,7 @@ export default function ArtikelenJaar() {
         )}
 
         {selectedArticle && chartData.length > 0 && (
-          <Card className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+          <Card className="animate-in fade-in slide-in-from-bottom-2 duration-500 mb-4">
             <CardHeader className="py-2 px-3 flex flex-row items-center justify-between">
               <CardTitle className="text-xs font-semibold flex items-center gap-2">
                 <BarChart3 className="h-4 w-4 text-primary" />
@@ -226,99 +227,143 @@ export default function ArtikelenJaar() {
           </Card>
         )}
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Package className="h-4 w-4 text-primary" />
-            <h1 className="text-sm font-semibold">Artikelen Jaaroverzicht</h1>
+        <div className="flex flex-col gap-3">
+          {/* Titel-sectie */}
+          <div className="flex items-center gap-2 px-1">
+            <Package className="h-5 w-5 text-primary" />
+            <h1 className="text-base font-extrabold tracking-tight">Artikelen Jaaroverzicht</h1>
+            <Badge variant="outline" className="ml-2 h-5 text-[10px] uppercase font-bold text-muted-foreground border-muted-foreground/20">
+              {processedArticles.length} Resultaten
+            </Badge>
           </div>
-          
-          <div className="flex items-center gap-2">
-            <div className="relative w-full md:w-56">
-              <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
+
+          {/* Unified Filter Bar */}
+          <div className="flex flex-wrap items-center gap-3 bg-card p-2 rounded-xl border shadow-sm">
+            {/* Zoekbalk met Loepje */}
+            <div className="relative flex-1 min-w-[240px] max-w-sm">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Zoek artikel..."
-                className="pl-8 h-7 text-[10px]"
+                placeholder="Zoek artikelnummer of naam..."
+                className="pl-9 h-9 text-xs border-none bg-muted/30 focus-visible:ring-1 focus-visible:ring-primary/30"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
+              {searchTerm && (
+                <button 
+                  onClick={() => setSearchTerm('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
-            <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
-              <SelectTrigger className="w-24 h-7 text-[10px]">
-                <Calendar className="h-3 w-3 mr-1.5" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {[year - 2, year - 1, year, year + 1].map(y => (
-                  <SelectItem key={y} value={String(y)}>{y}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+
+            {/* Bestelgroep & Tags (ArticleFilterBar) met subtiele scheiding */}
+            <div className="flex items-center gap-2 border-l pl-3 border-muted-foreground/10">
+              <ArticleFilterBar
+                bestelgroep={bgFilter}
+                tag={tagFilter}
+                onChange={c => {
+                  if (c.bestelgroep !== undefined) setBgFilter(c.bestelgroep);
+                  if (c.tag !== undefined) setTagFilter(c.tag);
+                }} 
+              />
+            </div>
+
+            {/* Jaar-selectie met Kalender-icoon aan de rechterkant */}
+            <div className="flex items-center gap-2 border-l pl-3 border-muted-foreground/10 ml-auto">
+              <Calendar className="h-4 w-4 text-muted-foreground shrink-0" />
+              <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
+                <SelectTrigger className="w-[85px] h-9 text-xs font-bold border-none bg-muted/30">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {[year - 2, year - 1, year, year + 1].map(y => (
+                    <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            {/* Reset knop als filters actief zijn */}
+            {isAnyFilterActive && (
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-9 px-3 text-xs font-bold text-destructive hover:bg-destructive/5 gap-1"
+                onClick={() => {
+                  setSearchTerm('');
+                  setBgFilter('');
+                  setTagFilter('');
+                }}
+              >
+                <X className="h-3.5 w-3.5" />
+                Reset
+              </Button>
+            )}
           </div>
         </div>
-        <ArticleFilterBar
-          bestelgroep={bgFilter}
-          tag={tagFilter}
-          onChange={c => {
-            if (c.bestelgroep !== undefined) setBgFilter(c.bestelgroep);
-            if (c.tag !== undefined) setTagFilter(c.tag);
-          }} />
 
-        <Card>
+        <Card className="border-none shadow-none bg-transparent">
           <CardContent className="p-0">
-            <div className="overflow-auto max-h-[78vh] border rounded-md">
+            <div className="overflow-auto max-h-[78vh] border rounded-xl bg-card shadow-sm">
               <table className="w-full text-[10px] border-separate border-spacing-0">
                 <thead>
-                  <tr className="bg-muted/50">
+                  <tr className="bg-muted/30">
                     <th 
-                      className="sticky top-0 left-0 z-50 bg-card border-b border-r px-1.5 py-1 text-left font-semibold w-[60px] cursor-pointer hover:bg-muted/80 transition-colors"
+                      className="sticky top-0 left-0 z-50 bg-muted/90 backdrop-blur-sm border-b border-r px-1.5 py-2 text-left font-bold w-[60px] cursor-pointer hover:bg-muted transition-colors"
                       onClick={() => toggleSort('artikelNr')}
                     >
-                      <span className="flex items-center gap-0.5">Nr. <SortIcon field="artikelNr" /></span>
+                      <span className="flex items-center gap-0.5 uppercase tracking-tighter">Nr. <SortIcon field="artikelNr" /></span>
                     </th>
                     <th 
-                      className="sticky top-0 left-[60px] z-50 bg-card border-b border-r px-1.5 py-1 text-left font-semibold min-w-[160px] cursor-pointer hover:bg-muted/80 transition-colors"
+                      className="sticky top-0 left-[60px] z-50 bg-muted/90 backdrop-blur-sm border-b border-r px-1.5 py-2 text-left font-bold min-w-[160px] cursor-pointer hover:bg-muted transition-colors"
                       onClick={() => toggleSort('omschrijving')}
                     >
-                      <span className="flex items-center gap-0.5">Product <SortIcon field="omschrijving" /></span>
+                      <span className="flex items-center gap-0.5 uppercase tracking-tighter text-primary">Product <SortIcon field="omschrijving" /></span>
                     </th>
                     <th 
-                      className="sticky top-0 left-[220px] z-50 bg-card border-b border-r px-1 py-1 text-center font-bold min-w-[50px] cursor-pointer hover:bg-muted/80 transition-colors"
+                      className="sticky top-0 left-[220px] z-50 bg-muted/90 backdrop-blur-sm border-b border-r px-1 py-2 text-center font-black min-w-[50px] cursor-pointer hover:bg-muted transition-colors"
                       onClick={() => toggleSort('totalYear')}
                     >
                       <span className="flex flex-col items-center leading-none">
-                        <span>Totaal</span>
+                        <span className="uppercase tracking-tighter text-[9px]">Totaal</span>
                         <SortIcon field="totalYear" />
                       </span>
                     </th>
                     <th 
-                      className="sticky top-0 left-[270px] z-50 bg-card border-b border-r px-1 py-1 text-center font-semibold min-w-[35px] cursor-pointer hover:bg-muted/80 transition-colors"
+                      className="sticky top-0 left-[270px] z-50 bg-muted/90 backdrop-blur-sm border-b border-r px-1 py-2 text-center font-bold min-w-[35px] cursor-pointer hover:bg-muted transition-colors"
                       onClick={() => toggleSort('activeWeeks')}
                     >
                       <span className="flex flex-col items-center leading-none">
-                        <span>Wkn</span>
+                        <span className="uppercase tracking-tighter text-[9px]">Wkn</span>
                         <SortIcon field="activeWeeks" />
                       </span>
                     </th>
                     <th 
-                      className="sticky top-0 left-[305px] z-50 bg-card border-b border-r px-1 py-1 text-center font-semibold min-w-[45px] cursor-pointer hover:bg-muted/80 transition-colors"
+                      className="sticky top-0 left-[305px] z-50 bg-muted/90 backdrop-blur-sm border-b border-r px-1 py-2 text-center font-bold min-w-[45px] cursor-pointer hover:bg-muted transition-colors"
                       onClick={() => toggleSort('avgWeek')}
                     >
                       <span className="flex flex-col items-center leading-none">
-                        <span>Gem.</span>
+                        <span className="uppercase tracking-tighter text-[9px]">Gem.</span>
                         <SortIcon field="avgWeek" />
                       </span>
                     </th>
                     {Array.from({ length: weeksInYear }, (_, i) => {
                       const wNum = i + 1;
                       const fKey = `week_${wNum}` as SortField;
+                      const isCurrent = wNum === getISOWeek(new Date()) && year === new Date().getFullYear();
                       return (
                         <th 
                           key={wNum} 
-                          className="sticky top-0 z-40 bg-card border-b border-r px-0.5 py-1 text-center font-semibold min-w-[42px] cursor-pointer hover:bg-muted/80 transition-colors tabular-nums"
+                          className={cn(
+                            "sticky top-0 z-40 bg-card border-b border-r px-0.5 py-2 text-center font-bold min-w-[42px] cursor-pointer hover:bg-muted transition-colors tabular-nums",
+                            isCurrent && "bg-primary/5 text-primary"
+                          )}
                           onClick={() => toggleSort(fKey)}
                         >
                           <span className="flex flex-col items-center leading-none">
-                            <span>W{wNum}</span>
+                            <span className="text-[9px]">W{wNum}</span>
                             <SortIcon field={fKey} />
                           </span>
                         </th>
@@ -331,27 +376,27 @@ export default function ArtikelenJaar() {
                     <tr 
                       key={art.artikelNr} 
                       className={cn(
-                        "hover:bg-muted/30 cursor-pointer transition-colors border-b",
-                        selectedArticleNr === art.artikelNr && "bg-primary/5 ring-1 ring-primary/20 ring-inset"
+                        "hover:bg-muted/20 cursor-pointer transition-colors border-b last:border-0",
+                        selectedArticleNr === art.artikelNr && "bg-primary/5 ring-1 ring-primary/20 ring-inset shadow-inner"
                       )}
                       onClick={() => setSelectedArticleNr(art.artikelNr === selectedArticleNr ? null : art.artikelNr)}
                     >
-                      <td className="sticky left-0 z-30 bg-card border-b border-r px-1.5 py-0.5 font-normal text-muted-foreground whitespace-nowrap">
+                      <td className="sticky left-0 z-30 bg-card border-b border-r px-1.5 py-1 font-mono text-[9px] text-muted-foreground whitespace-nowrap">
                         {art.artikelNr}
                       </td>
-                      <td className="sticky left-[60px] z-30 bg-card border-b border-r px-1.5 py-0.5 font-medium min-w-[160px] leading-tight">
+                      <td className="sticky left-[60px] z-30 bg-card border-b border-r px-1.5 py-1 font-bold min-w-[160px] leading-tight">
                         <div className="flex flex-col">
-                          <span>{art.omschrijving}</span>
+                          <span className="text-[10px] text-foreground">{art.omschrijving}</span>
                           <span className="text-[8px] text-muted-foreground font-normal">{art.inhoud}</span>
                         </div>
                       </td>
-                      <td className="sticky left-[220px] z-30 bg-card border-b border-r px-1 py-0.5 font-bold text-center tabular-nums">
+                      <td className="sticky left-[220px] z-30 bg-card border-b border-r px-1 py-1 font-black text-center tabular-nums text-[11px]">
                         {fmtNum(art.totalYear, art.isWeighed)}
                       </td>
-                      <td className="sticky left-[270px] z-30 bg-card border-b border-r px-1 py-0.5 text-center tabular-nums text-muted-foreground">
+                      <td className="sticky left-[270px] z-30 bg-card border-b border-r px-1 py-1 text-center tabular-nums text-muted-foreground font-medium">
                         {art.activeWeeks > 0 ? art.activeWeeks : '-'}
                       </td>
-                      <td className="sticky left-[305px] z-30 bg-card border-b border-r px-1 py-0.5 text-center tabular-nums font-medium text-primary">
+                      <td className="sticky left-[305px] z-30 bg-card border-b border-r px-1 py-1 text-center tabular-nums font-extrabold text-primary">
                         {fmtNum(art.avgWeek, art.isWeighed)}
                       </td>
                       {Array.from({ length: weeksInYear }, (_, i) => {
@@ -362,9 +407,9 @@ export default function ArtikelenJaar() {
                         
                         return (
                           <td key={w} className={cn(
-                            "text-center px-0.5 py-1 border-b border-r tabular-nums min-w-[42px]",
-                            val > 0 ? "font-semibold text-foreground" : "text-muted-foreground/20 font-normal",
-                            isPromo && "bg-destructive/15 text-destructive"
+                            "text-center px-0.5 py-1.5 border-b border-r tabular-nums min-w-[42px]",
+                            val > 0 ? "font-bold text-foreground" : "text-muted-foreground/10 font-normal",
+                            isPromo && "bg-destructive/10 text-destructive font-black"
                           )}>
                             {fmtNum(val, art.isWeighed)}
                           </td>
@@ -374,31 +419,31 @@ export default function ArtikelenJaar() {
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className="bg-muted/50 font-bold border-t-2 border-muted-foreground/20">
-                    <td colSpan={2} className="sticky left-0 z-50 bg-muted/90 border-r px-1.5 py-1 text-left">
-                      TOTAAL (st / kg)
+                  <tr className="bg-muted font-black border-t-2 border-primary/20 sticky bottom-0 z-50 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
+                    <td colSpan={2} className="sticky left-0 z-50 bg-muted border-r px-1.5 py-2 text-left uppercase text-[9px] tracking-widest">
+                      Totaal (st / kg)
                     </td>
-                    <td className="sticky left-[220px] z-50 bg-muted/90 border-r px-1 py-1 text-center tabular-nums leading-tight">
-                      <div>{Math.round(totals.totalYear.st)}</div>
-                      <div className="text-primary">{totals.totalYear.kg.toFixed(1)}</div>
+                    <td className="sticky left-[220px] z-50 bg-muted border-r px-1 py-2 text-center tabular-nums leading-tight">
+                      <div className="text-[11px]">{Math.round(totals.totalYear.st).toLocaleString()}</div>
+                      <div className="text-primary text-[10px]">{totals.totalYear.kg.toFixed(0).toLocaleString()}</div>
                     </td>
-                    <td className="sticky left-[270px] z-50 bg-muted/90 border-r px-1 py-1 text-center text-muted-foreground">
+                    <td className="sticky left-[270px] z-50 bg-muted border-r px-1 py-2 text-center text-muted-foreground font-normal">
                       —
                     </td>
-                    <td className="sticky left-[305px] z-50 bg-muted/90 border-r px-1 py-1 text-center tabular-nums leading-tight">
-                      <div>{Math.round(totals.avgWeek.st)}</div>
-                      <div className="text-primary">{totals.avgWeek.kg.toFixed(1)}</div>
+                    <td className="sticky left-[305px] z-50 bg-muted border-r px-1 py-2 text-center tabular-nums leading-tight">
+                      <div className="text-[11px]">{Math.round(totals.avgWeek.st).toLocaleString()}</div>
+                      <div className="text-primary text-[10px]">{totals.avgWeek.kg.toFixed(1)}</div>
                     </td>
                     {Array.from({ length: weeksInYear }, (_, i) => {
                       const w = i + 1;
                       const val = totals.weeks[w];
                       return (
-                        <td key={w} className="text-center px-0.5 py-1 border-r tabular-nums leading-tight">
-                          <div className={val?.st > 0 ? "text-foreground" : "text-muted-foreground/20"}>
-                            {val?.st > 0 ? Math.round(val.st) : '-'}
+                        <td key={w} className="text-center px-0.5 py-2 border-r tabular-nums leading-tight">
+                          <div className={cn("text-[10px]", val?.st > 0 ? "text-foreground" : "text-muted-foreground/20 font-normal")}>
+                            {val?.st > 0 ? Math.round(val.st).toLocaleString() : '-'}
                           </div>
-                          <div className={val?.kg > 0 ? "text-primary" : "text-muted-foreground/20"}>
-                            {val?.kg > 0 ? val.kg.toFixed(1) : '-'}
+                          <div className={cn("text-[9px]", val?.kg > 0 ? "text-primary" : "text-muted-foreground/20 font-normal")}>
+                            {val?.kg > 0 ? val.kg.toFixed(0).toLocaleString() : '-'}
                           </div>
                         </td>
                       );
