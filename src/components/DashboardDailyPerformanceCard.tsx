@@ -154,7 +154,7 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                           </div>
                         </div>
                         <div className="w-full h-5 sm:h-7">
-                          <MiniSparkline data={row.sparkData.map(d => d.omzet)} color="hsl(var(--chart-revenue))" />
+                          <MiniSparkline data={row.sparkData.map(d => d.omzet)} />
                         </div>
                       </div>
                     </td>
@@ -177,7 +177,7 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                           </div>
                         </div>
                         <div className="w-full h-5 sm:h-7">
-                          <MiniSparkline data={row.sparkData.map(d => d.klanten)} color="hsl(var(--chart-customers))" />
+                          <MiniSparkline data={row.sparkData.map(d => d.klanten)} />
                         </div>
                       </div>
                     </td>
@@ -200,7 +200,7 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                           </div>
                         </div>
                         <div className="w-full h-5 sm:h-7">
-                          <MiniSparkline data={row.sparkData.map(d => d.besteding)} color="hsl(var(--chart-spending))" />
+                          <MiniSparkline data={row.sparkData.map(d => d.besteding)} />
                         </div>
                       </div>
                     </td>
