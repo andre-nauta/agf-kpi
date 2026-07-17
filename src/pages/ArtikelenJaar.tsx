@@ -5,6 +5,7 @@ import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
 import { getWeeksInYear } from '@/lib/kpi-types';
 import { getArticleWeekData } from '@/lib/article-storage';
 import { Search, Package, Calendar, BarChart3, ArrowUpDown, ArrowUp, ArrowDown, Filter, X } from 'lucide-react';
@@ -228,7 +229,6 @@ export default function ArtikelenJaar() {
         )}
 
         <div className="flex flex-col gap-3">
-          {/* Titel-sectie */}
           <div className="flex items-center gap-2 px-1">
             <Package className="h-5 w-5 text-primary" />
             <h1 className="text-base font-extrabold tracking-tight">Artikelen Jaaroverzicht</h1>
@@ -237,9 +237,7 @@ export default function ArtikelenJaar() {
             </Badge>
           </div>
 
-          {/* Unified Filter Bar */}
           <div className="flex flex-wrap items-center gap-3 bg-card p-2 rounded-xl border shadow-sm">
-            {/* Zoekbalk met Loepje */}
             <div className="relative flex-1 min-w-[240px] max-w-sm">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
@@ -258,7 +256,6 @@ export default function ArtikelenJaar() {
               )}
             </div>
 
-            {/* Bestelgroep & Tags (ArticleFilterBar) met subtiele scheiding */}
             <div className="flex items-center gap-2 border-l pl-3 border-muted-foreground/10">
               <ArticleFilterBar
                 bestelgroep={bgFilter}
@@ -270,7 +267,6 @@ export default function ArtikelenJaar() {
               />
             </div>
 
-            {/* Jaar-selectie met Kalender-icoon aan de rechterkant */}
             <div className="flex items-center gap-2 border-l pl-3 border-muted-foreground/10 ml-auto">
               <Calendar className="h-4 w-4 text-muted-foreground shrink-0" />
               <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
@@ -285,7 +281,6 @@ export default function ArtikelenJaar() {
               </Select>
             </div>
             
-            {/* Reset knop als filters actief zijn */}
             {isAnyFilterActive && (
               <Button 
                 variant="ghost" 
@@ -391,13 +386,13 @@ export default function ArtikelenJaar() {
                         </div>
                       </td>
                       <td className="sticky left-[220px] z-30 bg-card border-b border-r px-1 py-1 font-black text-center tabular-nums text-[11px]">
-                        {fmtNum(art.totalYear, art.isWeighed)}
+                        {fmtNum(art.totalYear, art.isWeighed) || '-'}
                       </td>
                       <td className="sticky left-[270px] z-30 bg-card border-b border-r px-1 py-1 text-center tabular-nums text-muted-foreground font-medium">
                         {art.activeWeeks > 0 ? art.activeWeeks : '-'}
                       </td>
                       <td className="sticky left-[305px] z-30 bg-card border-b border-r px-1 py-1 text-center tabular-nums font-extrabold text-primary">
-                        {fmtNum(art.avgWeek, art.isWeighed)}
+                        {fmtNum(art.avgWeek, art.isWeighed) || '-'}
                       </td>
                       {Array.from({ length: weeksInYear }, (_, i) => {
                         const w = i + 1;
