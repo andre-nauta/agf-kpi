@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { getWeeksInYear } from '@/lib/kpi-types';
+import { getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
 import { getArticleWeekData } from '@/lib/article-storage';
 import { Search, Package, Calendar, BarChart3, ArrowUpDown, ArrowUp, ArrowDown, Filter, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
