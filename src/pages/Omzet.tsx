@@ -182,12 +182,13 @@ const Omzet = () => {
                     return (
                       <tr key={row.week} className="border-b">
                         <td className="px-1 py-0 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r tabular-nums align-middle">
-                          {row.week}
+                          <div className="h-[12px] leading-[12px] flex items-center justify-center">{row.week}</div>
+                          {showCompare && <div className="h-[24px]"></div>}
                         </td>
                         
-                        <td className="px-0 py-0 align-middle text-center w-[32px] min-w-[32px] max-w-[32px] border-r whitespace-nowrap">
-                          <div className="flex flex-col items-center justify-center leading-none">
-                            <div className="h-[12px] w-[32px] flex items-center gap-0 overflow-hidden justify-center">
+                        <td className="px-0 py-0 align-top text-center w-[32px] min-w-[32px] max-w-[32px] border-r whitespace-nowrap">
+                          <div className="flex flex-col items-stretch justify-start leading-none">
+                            <div className="h-[12px] w-[32px] flex items-stretch gap-0 overflow-hidden">
                               {dayWeathers.map((d, idx) => (
                                 <div 
                                   key={idx} 
@@ -198,7 +199,7 @@ const Omzet = () => {
                             </div>
                             {showCompare && (
                               <>
-                                <div className="h-[12px] w-[32px] flex items-center gap-0 overflow-hidden justify-center border-t border-muted-foreground/10">
+                                <div className="h-[12px] w-[32px] flex items-stretch gap-0 overflow-hidden border-t border-muted-foreground/10">
                                   {prevDayWeathers.map((d, idx) => (
                                     <div 
                                       key={idx} 
@@ -229,10 +230,10 @@ const Omzet = () => {
                               key={day} 
                               className="p-0 text-center font-sans align-top"
                             >
-                              <div className="flex flex-col">
+                              <div className="flex flex-col leading-none">
                                 <div 
                                   className={cn(
-                                    "h-[12px] flex items-center justify-center",
+                                    "h-[12px] flex items-center justify-center leading-[12px]",
                                     val > 0 && val === s.min ? "text-red-700 font-bold" : "",
                                     val > 0 && val === s.max ? "text-green-700 font-bold" : ""
                                   )}
@@ -242,11 +243,11 @@ const Omzet = () => {
                                 </div>
                                 {showCompare && (
                                   <>
-                                    <div className="h-[12px] flex items-center justify-center text-muted-foreground border-t border-muted-foreground/10 bg-white">
+                                    <div className="h-[12px] flex items-center justify-center text-muted-foreground border-t border-muted-foreground/10 bg-white leading-[12px]">
                                       {prevVal > 0 ? formatCurrency(prevVal) : '-'}
                                     </div>
                                     <div className={cn(
-                                      "h-[12px] flex items-center justify-center font-semibold border-t border-muted-foreground/5 bg-white",
+                                      "h-[12px] flex items-center justify-center font-semibold border-t border-muted-foreground/5 bg-white leading-[12px]",
                                       diff > 0 ? "text-emerald-600" : diff < 0 ? "text-red-600" : "text-muted-foreground"
                                     )}>
                                       {val > 0 || prevVal > 0 ? (diff > 0 ? '+' : '') + formatCurrency(diff) : ''}
@@ -259,10 +260,10 @@ const Omzet = () => {
                         })}
                         
                         <td className="p-0 text-center font-sans align-top">
-                          <div className="flex flex-col">
+                          <div className="flex flex-col leading-none">
                             <div 
                               className={cn(
-                                "h-[12px] flex items-center justify-center font-bold",
+                                "h-[12px] flex items-center justify-center font-bold leading-[12px]",
                                 row.total > 0 && row.total === dayStats.total.min ? "text-red-700" : "",
                                 row.total > 0 && row.total === dayStats.total.max ? "text-green-700" : ""
                               )}
@@ -272,11 +273,11 @@ const Omzet = () => {
                             </div>
                             {showCompare && (
                               <>
-                                <div className="h-[12px] flex items-center justify-center text-muted-foreground font-bold border-t border-muted-foreground/10 bg-white">
+                                <div className="h-[12px] flex items-center justify-center text-muted-foreground font-bold border-t border-muted-foreground/10 bg-white leading-[12px]">
                                   {prevRow && prevRow.total > 0 ? formatCurrency(prevRow.total) : '-'}
                                 </div>
                                 <div className={cn(
-                                  "h-[12px] flex items-center justify-center font-bold border-t border-muted-foreground/5 bg-white",
+                                  "h-[12px] flex items-center justify-center font-bold border-t border-muted-foreground/5 bg-white leading-[12px]",
                                   (row.total - (prevRow?.total || 0)) > 0 ? "text-emerald-600" : (row.total - (prevRow?.total || 0)) < 0 ? "text-red-600" : "text-muted-foreground"
                                 )}>
                                   {row.total > 0 || (prevRow?.total || 0) > 0 ? (row.total - (prevRow?.total || 0) > 0 ? '+' : '') + formatCurrency(row.total - (prevRow?.total || 0)) : ''}
@@ -311,7 +312,7 @@ const Omzet = () => {
           </CardContent>
         </Card>
 
-        {/* De rest van de grafieken blijft ongewijzigd */}
+        {/* Omzet % overzicht */}
         <Card>
           <CardHeader className="py-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-1.5"><TrendingUp className="h-4 w-4 text-primary" />Omzet % {year}</CardTitle>
@@ -390,16 +391,16 @@ const Omzet = () => {
                       });
 
                       return (
-                        <tr key={row.week} className="border-b h-[14px]">
-                          <td className="px-1 py-0 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r tabular-nums">
+                        <tr key={row.week} className="border-b h-[12px]">
+                          <td className="px-1 py-0 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r tabular-nums leading-[12px]">
                             {row.week}
                           </td>
-                          <td className="px-0 py-0 align-middle text-center w-[32px] min-w-[32px] max-w-[32px] border-r whitespace-nowrap">
-                            <div className="flex items-center gap-0 h-[10px] w-[30px] mx-auto overflow-hidden rounded-[1px] justify-center">
+                          <td className="px-0 py-0 align-top text-center w-[32px] min-w-[32px] max-w-[32px] border-r whitespace-nowrap">
+                            <div className="flex items-stretch h-[12px] w-[32px] mx-auto overflow-hidden">
                               {dayWeathers.map((d, idx) => (
                                 <div 
                                   key={idx} 
-                                  className="w-[5px] h-full" 
+                                  className="flex-1 h-full" 
                                   style={{ backgroundColor: d.color }} 
                                 />
                               ))}
@@ -409,12 +410,12 @@ const Omzet = () => {
                             const val = row[day] as number;
                             const pct = maxPerKey[day] > 0 && val > 0 ? Math.round((val / maxPerKey[day]) * 100) : 0;
                             return (
-                              <td key={day} className="px-1 py-0 text-center font-sans leading-none" style={{ backgroundColor: pct > 0 ? getPctColor(pct, day) : '' }}>
+                              <td key={day} className="px-1 py-0 text-center font-sans leading-[12px]" style={{ backgroundColor: pct > 0 ? getPctColor(pct, day) : '' }}>
                                 {pct > 0 ? pct : '-'}
                               </td>
                             );
                           })}
-                          <td className="px-1 py-0 text-center font-sans font-bold leading-none" style={{ backgroundColor: totalPct > 0 ? getPctColor(totalPct, 'total') : '' }}>
+                          <td className="px-1 py-0 text-center font-sans font-bold leading-[12px]" style={{ backgroundColor: totalPct > 0 ? getPctColor(totalPct, 'total') : '' }}>
                             {totalPct > 0 ? totalPct : '-'}
                           </td>
                         </tr>
@@ -427,6 +428,7 @@ const Omzet = () => {
           </CardContent>
         </Card>
 
+        {/* Interactieve grafieken per dag */}
         <div className="grid grid-cols-1 gap-4">
           {DAYS.map(day => {
             const currentData = currentYearData.filter(d => d[day] > 0).map(d => ({ week: d.week, value: d[day] }));
