@@ -144,7 +144,7 @@ const Omzet = () => {
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <table className="w-full text-[10px] font-sans" style={{ borderCollapse: 'collapse' }}>
+              <table className="w-full text-[10px] font-sans border-collapse table-fixed" style={{ borderSpacing: 0 }}>
                 <thead>
                   <tr className="border-b bg-muted/50 h-[24px]">
                     <th className="px-1 py-0 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r">Wk</th>
@@ -187,22 +187,22 @@ const Omzet = () => {
                         
                         <td className="px-0 py-0 align-middle text-center w-[32px] min-w-[32px] max-w-[32px] border-r whitespace-nowrap">
                           <div className="flex flex-col items-center justify-center leading-none">
-                            <div className="h-[12px] w-[30px] mx-auto flex items-center gap-0 overflow-hidden rounded-[1px] justify-center">
+                            <div className="h-[12px] w-[32px] flex items-center gap-0 overflow-hidden justify-center">
                               {dayWeathers.map((d, idx) => (
                                 <div 
                                   key={idx} 
-                                  className="w-[5px] h-full" 
+                                  className="flex-1 h-full" 
                                   style={{ backgroundColor: d.color }} 
                                 />
                               ))}
                             </div>
                             {showCompare && (
                               <>
-                                <div className="h-[12px] w-[30px] mx-auto flex items-center gap-0 overflow-hidden rounded-[1px] justify-center border-t border-muted-foreground/10">
+                                <div className="h-[12px] w-[32px] flex items-center gap-0 overflow-hidden justify-center border-t border-muted-foreground/10">
                                   {prevDayWeathers.map((d, idx) => (
                                     <div 
                                       key={idx} 
-                                      className="w-[5px] h-full" 
+                                      className="flex-1 h-full" 
                                       style={{ backgroundColor: d.color }} 
                                     />
                                   ))}
