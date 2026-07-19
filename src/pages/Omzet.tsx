@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid } from 'recharts';
-import { TrendingUp } from 'lucide-react';
+import { TrendingUp, Calendar } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -115,32 +115,39 @@ const Omzet = () => {
     <div className="min-h-screen bg-background">
       <Header />
 
-      <main className="container mx-auto px-4 py-6 space-y-6">
-        <Card>
-          <CardHeader className="py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-              <TrendingUp className="h-4 w-4 text-primary" />Omzet {year}
-            </CardTitle>
-            
-            <div className="flex items-center gap-4">
-              <div className="flex items-center space-x-2">
-                <Checkbox 
-                  id="compare" 
-                  checked={showCompare} 
-                  onCheckedChange={(checked) => setShowCompare(!!checked)} 
-                />
-                <Label htmlFor="compare" className="text-xs cursor-pointer select-none">Vergelijk vorig jaar</Label>
-              </div>
+      <main className="container mx-auto px-4 py-4 space-y-4">
+        {/* Nieuwe Control Balk boven de Card */}
+        <div className="flex flex-wrap items-center gap-6 px-1">
+          <div className="flex items-center space-x-2 bg-white px-3 py-1.5 rounded-md border shadow-sm">
+            <Checkbox 
+              id="compare" 
+              checked={showCompare} 
+              onCheckedChange={(checked) => setShowCompare(!!checked)} 
+            />
+            <Label htmlFor="compare" className="text-xs font-bold cursor-pointer select-none">Vergelijk vorig jaar</Label>
+          </div>
 
-              <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
-                <SelectTrigger className="h-7 w-20 text-xs"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {[year - 2, year - 1, year, year + 1].map(y => (
-                    <SelectItem key={y} value={String(y)}>{y}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          <div className="flex items-center gap-2 bg-white px-3 py-1 rounded-md border shadow-sm h-[34px]">
+            <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+            <span className="text-[10px] font-bold uppercase text-muted-foreground mr-1">Jaar:</span>
+            <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
+              <SelectTrigger className="h-7 w-[70px] text-xs font-bold border-none shadow-none focus:ring-0">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {[year - 2, year - 1, year, year + 1].map(y => (
+                  <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <Card className="border shadow-sm overflow-hidden">
+          <CardHeader className="py-2 px-3 bg-muted/5 border-b">
+            <CardTitle className="text-xs font-bold flex items-center gap-1.5 uppercase tracking-wider">
+              <TrendingUp className="h-3.5 w-3.5 text-primary" /> Omzet Overzicht
+            </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
@@ -313,9 +320,9 @@ const Omzet = () => {
         </Card>
 
         {/* Omzet % overzicht */}
-        <Card>
-          <CardHeader className="py-2">
-            <CardTitle className="text-sm font-semibold flex items-center gap-1.5"><TrendingUp className="h-4 w-4 text-primary" />Omzet % {year}</CardTitle>
+        <Card className="border shadow-sm">
+          <CardHeader className="py-2 px-3 bg-muted/5 border-b">
+            <CardTitle className="text-xs font-bold flex items-center gap-1.5 uppercase tracking-wider"><TrendingUp className="h-3.5 w-3.5 text-primary" /> Omzet % Jaar</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
