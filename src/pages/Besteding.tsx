@@ -6,9 +6,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid } from 'recharts';
-import { ShoppingCart } from 'lucide-react';
+import { ShoppingCart, Calendar } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+
+// Weer-imports voor de barcode
+import { getDateFromWeekAndDay } from '@/lib/weather-service';
+import { getWeatherForDate } from '@/lib/weather-storage';
+import { getTemperatureColor } from '@/lib/weather-colors-storage';
 
 const DAY_FULL_LABELS: Record<string, string> = {
   maandag: 'Maandag', dinsdag: 'Dinsdag', woensdag: 'Woensdag',
@@ -19,8 +26,8 @@ const Besteding = () => {
   const now = new Date();
   const currentWeek = getISOWeek(now);
   const [year, setYear] = useState(now.getFullYear());
+  const [showCompare, setShowCompare] = useState(false);
   const weeksInYear = getWeeksInYear(year);
-  const weeksInPrevYear = getWeeksInYear(year - 1);
   const [yDomains, setYDomains] = useState<Record<string, [number, number]>>({});
 
   const getYearWeeklyData = (y: number, maxWeek?: number) => {
@@ -111,78 +118,201 @@ const Besteding = () => {
     <div className="min-h-screen bg-background">
       <Header />
 
-      <main className="container mx-auto px-4 py-6 space-y-6">
-        <Card>
-          <CardHeader className="py-2 flex flex-row items-center justify-between">
-            <CardTitle className="text-sm font-semibold flex items-center gap-1.5"><ShoppingCart className="h-4 w-4 text-primary" />Besteding {year}</CardTitle>
+      <main className="container mx-auto px-4 py-4 space-y-4">
+        {/* Control Balk */}
+        <div className="flex flex-wrap items-center gap-6 px-1">
+          <div className="flex items-center space-x-2 bg-white px-3 py-1.5 rounded-md border shadow-sm">
+            <Checkbox 
+              id="compare" 
+              checked={showCompare} 
+              onCheckedChange={(checked) => setShowCompare(!!checked)} 
+            />
+            <Label htmlFor="compare" className="text-xs font-bold cursor-pointer select-none">Vergelijk vorig jaar</Label>
+          </div>
+
+          <div className="flex items-center gap-2 bg-white px-3 py-1 rounded-md border shadow-sm h-[34px]">
+            <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+            <span className="text-[10px] font-bold uppercase text-muted-foreground mr-1">Jaar:</span>
             <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
-              <SelectTrigger className="h-7 w-20 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-7 w-[70px] text-xs font-bold border-none shadow-none focus:ring-0">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 {[year - 2, year - 1, year, year + 1].map(y => (
                   <SelectItem key={y} value={String(y)}>{y}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
+          </div>
+        </div>
+
+        <Card className="border shadow-sm overflow-hidden">
+          <CardHeader className="py-2 px-3 bg-muted/5 border-b">
+            <CardTitle className="text-xs font-bold flex items-center gap-1.5 uppercase tracking-wider">
+              <ShoppingCart className="h-3.5 w-3.5 text-primary" /> Besteding Overzicht
+            </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <table className="w-full text-[10px] font-sans" style={{ borderCollapse: 'collapse' }}>
+              <table className="w-full text-[10px] font-sans border-collapse table-fixed" style={{ borderSpacing: 0 }}>
                 <thead>
-                  <tr className="border-b bg-muted/50">
-                    <th className="px-1 py-0.5 text-left font-semibold w-10">Wk</th>
+                  <tr className="border-b bg-muted/50 h-[24px]">
+                    <th className="px-1 py-0 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r">Wk</th>
+                    <th className="px-0 py-0 text-center font-semibold w-[32px] min-w-[32px] max-w-[32px] border-r" title="Weersomstandigheden (Ma t/m Za)">Weer</th>
                     {DAYS.map(day => (
-                      <th key={day} className="px-1 py-0.5 text-center font-semibold">{DAY_LABELS[day]}</th>
+                      <th key={day} className="px-1 py-0 text-center font-semibold">{DAY_LABELS[day]}</th>
                     ))}
-                    <th className="px-1 py-0.5 text-center font-semibold">Gem.</th>
+                    <th className="px-1 py-0 text-center font-semibold">Gem.</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {currentYearData.map(row => (
-                    <tr key={row.week} className="border-b">
-                      <td className="px-1 py-px font-medium">{row.week}</td>
-                      {DAYS.map(day => {
-                        const val = row[day] as number;
-                        const s = dayStats[day];
+                  {currentYearData.map(row => {
+                    const prevRow = prevYearData.find(p => p.week === row.week);
+                    
+                    const dayWeathers = DAYS.map(day => {
+                      const date = getDateFromWeekAndDay(year, row.week, day);
+                      const w = getWeatherForDate(date);
+                      const temp = w && !isNaN(w.maxTemp) ? w.maxTemp : null;
+                      const color = temp !== null ? getTemperatureColor(temp) : 'rgba(0,0,0,0.06)';
+                      return { day, temp, color };
+                    });
 
-                        return (
-                          <td 
-                            key={day} 
-                            className={cn(
-                              "px-1 py-px text-center font-sans",
-                              val > 0 && val === s.min ? "text-red-700 font-bold" : "",
-                              val > 0 && val === s.max ? "text-green-700 font-bold" : ""
+                    const prevDayWeathers = DAYS.map(day => {
+                      const date = getDateFromWeekAndDay(year - 1, row.week, day);
+                      const w = getWeatherForDate(date);
+                      const temp = w && !isNaN(w.maxTemp) ? w.maxTemp : null;
+                      const color = temp !== null ? getTemperatureColor(temp) : 'rgba(0,0,0,0.06)';
+                      return { day, temp, color };
+                    });
+
+                    const avgTemp = dayWeathers.filter(d => d.temp !== null).reduce((s, d) => s + d.temp!, 0) / (dayWeathers.filter(d => d.temp !== null).length || 1);
+                    const prevAvgTemp = prevDayWeathers.filter(d => d.temp !== null).reduce((s, d) => s + d.temp!, 0) / (prevDayWeathers.filter(d => d.temp !== null).length || 1);
+                    const tempDiff = avgTemp - prevAvgTemp;
+
+                    return (
+                      <tr key={row.week} className="border-b">
+                        <td className="px-1 py-0 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r tabular-nums align-middle">
+                          <div className="h-[12px] leading-[12px] flex items-center justify-center">{row.week}</div>
+                          {showCompare && <div className="h-[24px]"></div>}
+                        </td>
+                        
+                        <td className="px-0 py-0 align-top text-center w-[32px] min-w-[32px] max-w-[32px] border-r whitespace-nowrap">
+                          <div className="flex flex-col items-stretch justify-start leading-none">
+                            <div className="h-[12px] w-[32px] flex items-stretch gap-0 overflow-hidden">
+                              {dayWeathers.map((d, idx) => (
+                                <div 
+                                  key={idx} 
+                                  className="flex-1 h-full" 
+                                  style={{ backgroundColor: d.color }} 
+                                />
+                              ))}
+                            </div>
+                            {showCompare && (
+                              <>
+                                <div className="h-[12px] w-[32px] flex items-stretch gap-0 overflow-hidden border-t border-muted-foreground/10">
+                                  {prevDayWeathers.map((d, idx) => (
+                                    <div 
+                                      key={idx} 
+                                      className="flex-1 h-full" 
+                                      style={{ backgroundColor: d.color }} 
+                                    />
+                                  ))}
+                                </div>
+                                <div className={cn(
+                                  "h-[12px] flex items-center justify-center text-[10px] font-bold border-t border-muted-foreground/5",
+                                  tempDiff > 0.1 ? "text-orange-500" : tempDiff < -0.1 ? "text-blue-500" : "text-muted-foreground"
+                                )}>
+                                  {tempDiff > 0 ? '+' : ''}{tempDiff.toFixed(0)}°
+                                </div>
+                              </>
                             )}
-                            style={{ backgroundColor: getCellColor(day, val) }}
-                          >
-                            {val > 0 ? formatCurrency(val) : '-'}
-                          </td>
-                        );
-                      })}
-                      <td 
-                        className={cn(
-                          "px-1 py-px text-center font-sans font-bold",
-                          row.total > 0 && row.total === dayStats.total.min ? "text-red-700" : "",
-                          row.total > 0 && row.total === dayStats.total.max ? "text-green-700" : ""
-                        )}
-                        style={{ backgroundColor: getCellColor('total', row.total) }}
-                      >
-                        {row.total > 0 ? formatCurrency(row.total) : '-'}
-                      </td>
-                    </tr>
-                  ))}
+                          </div>
+                        </td>
+
+                        {DAYS.map(day => {
+                          const val = row[day] as number;
+                          const prevVal = prevRow ? (prevRow[day] as number) : 0;
+                          const s = dayStats[day];
+                          const diff = val - prevVal;
+
+                          return (
+                            <td 
+                              key={day} 
+                              className="p-0 text-center font-sans align-top"
+                            >
+                              <div className="flex flex-col leading-none">
+                                <div 
+                                  className={cn(
+                                    "h-[12px] flex items-center justify-center leading-[12px]",
+                                    val > 0 && val === s.min ? "text-red-700 font-bold" : "",
+                                    val > 0 && val === s.max ? "text-green-700 font-bold" : ""
+                                  )}
+                                  style={{ backgroundColor: getCellColor(day, val) }}
+                                >
+                                  {val > 0 ? val.toFixed(2) : '-'}
+                                </div>
+                                {showCompare && (
+                                  <>
+                                    <div className="h-[12px] flex items-center justify-center text-muted-foreground border-t border-muted-foreground/10 bg-white leading-[12px]">
+                                      {prevVal > 0 ? prevVal.toFixed(2) : '-'}
+                                    </div>
+                                    <div className={cn(
+                                      "h-[12px] flex items-center justify-center font-semibold border-t border-muted-foreground/5 bg-white leading-[12px]",
+                                      diff > 0 ? "text-emerald-600" : diff < 0 ? "text-red-600" : "text-muted-foreground"
+                                    )}>
+                                      {val > 0 || prevVal > 0 ? (diff > 0 ? '+' : '') + diff.toFixed(2) : ''}
+                                    </div>
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          );
+                        })}
+                        
+                        <td className="p-0 text-center font-sans align-top">
+                          <div className="flex flex-col leading-none">
+                            <div 
+                              className={cn(
+                                "h-[12px] flex items-center justify-center font-bold leading-[12px]",
+                                row.total > 0 && row.total === dayStats.total.min ? "text-red-700" : "",
+                                row.total > 0 && row.total === dayStats.total.max ? "text-green-700" : ""
+                              )}
+                              style={{ backgroundColor: getCellColor('total', row.total) }}
+                            >
+                              {row.total > 0 ? row.total.toFixed(2) : '-'}
+                            </div>
+                            {showCompare && (
+                              <>
+                                <div className="h-[12px] flex items-center justify-center text-muted-foreground font-bold border-t border-muted-foreground/10 bg-white leading-[12px]">
+                                  {prevRow && prevRow.total > 0 ? prevRow.total.toFixed(2) : '-'}
+                                </div>
+                                <div className={cn(
+                                  "h-[12px] flex items-center justify-center font-bold border-t border-muted-foreground/5 bg-white leading-[12px]",
+                                  (row.total - (prevRow?.total || 0)) > 0 ? "text-emerald-600" : (row.total - (prevRow?.total || 0)) < 0 ? "text-red-600" : "text-muted-foreground"
+                                )}>
+                                  {row.total > 0 || (prevRow?.total || 0) > 0 ? (row.total - (prevRow?.total || 0) > 0 ? '+' : '') + (row.total - (prevRow?.total || 0)).toFixed(2) : ''}
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                   {(() => {
                     const hasData = dayStats.total.avg > 0;
                     if (!hasData) return null;
 
                     return (
-                      <tr className="border-t-2 bg-muted/50 font-bold">
-                        <td className="px-1 py-0.5 font-bold">Gem.</td>
+                      <tr className="border-t-2 bg-muted/50 font-bold h-[24px]">
+                        <td className="px-1 py-0 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r">Gem.</td>
+                        <td className="px-0 py-0 text-center w-[32px] min-w-[32px] max-w-[32px] border-r"></td>
                         {DAYS.map(day => (
-                          <td key={day} className="px-1 py-0.5 text-center font-sans font-bold">
+                          <td key={day} className="px-1 py-0 text-center font-sans font-bold">
                             {dayStats[day].avg > 0 ? formatCurrency(dayStats[day].avg) : '-'}
                           </td>
                         ))}
-                        <td className="px-1 py-0.5 text-center font-sans font-bold">{dayStats.total.avg > 0 ? formatCurrency(dayStats.total.avg) : '-'}</td>
+                        <td className="px-1 py-0 text-center font-sans font-bold">{dayStats.total.avg > 0 ? formatCurrency(dayStats.total.avg) : '-'}</td>
                       </tr>
                     );
                   })()}
@@ -192,20 +322,22 @@ const Besteding = () => {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="py-2">
-            <CardTitle className="text-sm font-semibold flex items-center gap-1.5"><ShoppingCart className="h-4 w-4 text-primary" />Besteding % {year}</CardTitle>
+        {/* Besteding % overzicht */}
+        <Card className="border shadow-sm">
+          <CardHeader className="py-2 px-3 bg-muted/5 border-b">
+            <CardTitle className="text-xs font-bold flex items-center gap-1.5 uppercase tracking-wider"><ShoppingCart className="h-3.5 w-3.5 text-primary" /> Besteding % Jaar</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <table className="w-full text-[10px] font-sans" style={{ borderCollapse: 'collapse' }}>
                 <thead>
-                  <tr className="border-b bg-muted/50">
-                    <th className="px-1 py-0.5 text-left font-semibold w-10">Wk</th>
+                  <tr className="border-b bg-muted/50 h-[24px]">
+                    <th className="px-1 py-0 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r">Wk</th>
+                    <th className="px-0 py-0 text-center font-semibold w-[32px] min-w-[32px] max-w-[32px] border-r" title="Weersomstandigheden (Ma t/m Za)">Weer</th>
                     {DAYS.map(day => (
-                      <th key={day} className="px-1 py-0.5 text-center font-semibold">{DAY_LABELS[day]}</th>
+                      <th key={day} className="px-1 py-0 text-center font-semibold">{DAY_LABELS[day]}</th>
                     ))}
-                    <th className="px-1 py-0.5 text-center font-semibold">Gem.</th>
+                    <th className="px-1 py-0 text-center font-semibold">Gem.</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -259,19 +391,41 @@ const Besteding = () => {
 
                     return currentYearData.map(row => {
                       const totalPct = maxPerKey['total'] > 0 && row.total > 0 ? Math.round((row.total / maxPerKey['total']) * 100) : 0;
+                      
+                      const dayWeathers = DAYS.map(day => {
+                        const date = getDateFromWeekAndDay(year, row.week, day);
+                        const w = getWeatherForDate(date);
+                        const temp = w && !isNaN(w.maxTemp) ? w.maxTemp : null;
+                        const color = temp !== null ? getTemperatureColor(temp) : 'rgba(0,0,0,0.06)';
+                        return { day, temp, color };
+                      });
+
                       return (
-                        <tr key={row.week} className="border-b">
-                          <td className="px-1 py-px font-medium">{row.week}</td>
+                        <tr key={row.week} className="border-b h-[12px]">
+                          <td className="px-1 py-0 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r tabular-nums leading-[12px]">
+                            {row.week}
+                          </td>
+                          <td className="px-0 py-0 align-top text-center w-[32px] min-w-[32px] max-w-[32px] border-r whitespace-nowrap">
+                            <div className="flex items-stretch h-[12px] w-[32px] mx-auto overflow-hidden">
+                              {dayWeathers.map((d, idx) => (
+                                <div 
+                                  key={idx} 
+                                  className="flex-1 h-full" 
+                                  style={{ backgroundColor: d.color }} 
+                                />
+                              ))}
+                            </div>
+                          </td>
                           {DAYS.map(day => {
                             const val = row[day] as number;
                             const pct = maxPerKey[day] > 0 && val > 0 ? Math.round((val / maxPerKey[day]) * 100) : 0;
                             return (
-                              <td key={day} className="px-1 py-px text-center font-sans" style={{ backgroundColor: pct > 0 ? getPctColor(pct, day) : '' }}>
+                              <td key={day} className="px-1 py-0 text-center font-sans leading-[12px]" style={{ backgroundColor: pct > 0 ? getPctColor(pct, day) : '' }}>
                                 {pct > 0 ? pct : '-'}
                               </td>
                             );
                           })}
-                          <td className="px-1 py-px text-center font-sans font-bold" style={{ backgroundColor: totalPct > 0 ? getPctColor(totalPct, 'total') : '' }}>
+                          <td className="px-1 py-0 text-center font-sans font-bold leading-[12px]" style={{ backgroundColor: totalPct > 0 ? getPctColor(totalPct, 'total') : '' }}>
                             {totalPct > 0 ? totalPct : '-'}
                           </td>
                         </tr>
@@ -284,6 +438,7 @@ const Besteding = () => {
           </CardContent>
         </Card>
 
+        {/* Grafieken per dag */}
         <div className="grid grid-cols-1 gap-4">
           {DAYS.map(day => {
             const currentData = currentYearData.filter(d => d[day] > 0).map(d => ({ week: d.week, value: d[day] }));
