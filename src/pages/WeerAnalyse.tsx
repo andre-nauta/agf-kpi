@@ -262,7 +262,7 @@ export default function WeerAnalyse() {
   const articleStats = useMemo(
     () => buildArticleTempStats(filteredDay).map(s => ({
       ...s,
-      naam: meta.meta[s.artikelNr]?.customName || s.naam,
+      naam: meta.meta[s.artikelNr]?.naamOverride || s.naam,
       bestelgroep: meta.meta[s.artikelNr]?.bestelgroep,
     })),
     [filteredDay, meta]
