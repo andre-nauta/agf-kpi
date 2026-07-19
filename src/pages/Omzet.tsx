@@ -167,6 +167,18 @@ const Omzet = () => {
                       return { day, temp, color };
                     });
 
+                    const prevDayWeathers = DAYS.map(day => {
+                      const date = getDateFromWeekAndDay(year - 1, row.week, day);
+                      const w = getWeatherForDate(date);
+                      const temp = w && !isNaN(w.maxTemp) ? w.maxTemp : null;
+                      const color = temp !== null ? getTemperatureColor(temp) : 'rgba(0,0,0,0.06)';
+                      return { day, temp, color };
+                    });
+
+                    const avgTemp = dayWeathers.filter(d => d.temp !== null).reduce((s, d) => s + d.temp!, 0) / (dayWeathers.filter(d => d.temp !== null).length || 1);
+                    const prevAvgTemp = prevDayWeathers.filter(d => d.temp !== null).reduce((s, d) => s + d.temp!, 0) / (prevDayWeathers.filter(d => d.temp !== null).length || 1);
+                    const tempDiff = avgTemp - prevAvgTemp;
+
                     return (
                       <tr key={row.week} className="border-b">
                         <td className="px-1 py-1 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r tabular-nums align-middle">
@@ -174,15 +186,37 @@ const Omzet = () => {
                         </td>
                         
                         <td className="px-0 py-1 align-middle text-center w-[32px] min-w-[32px] max-w-[32px] border-r whitespace-nowrap">
-                          <div className="flex items-center gap-0 h-3 w-[30px] mx-auto overflow-hidden rounded-[1px] justify-center">
-                            {dayWeathers.map((d, idx) => (
-                              <div 
-                                key={idx} 
-                                className="w-[5px] h-full" 
-                                style={{ backgroundColor: d.color }} 
-                                title={`${DAY_LABELS[d.day]}: ${d.temp !== null ? `${Math.round(d.temp)}°C` : 'geen data'}`}
-                              />
-                            ))}
+                          <div className="flex flex-col gap-1 items-center justify-center">
+                            <div className="flex items-center gap-0 h-2.5 w-[30px] mx-auto overflow-hidden rounded-[1px] justify-center">
+                              {dayWeathers.map((d, idx) => (
+                                <div 
+                                  key={idx} 
+                                  className="w-[5px] h-full" 
+                                  style={{ backgroundColor: d.color }} 
+                                  title={`${DAY_LABELS[d.day]}: ${d.temp !== null ? `${Math.round(d.temp)}°C` : 'geen data'}`}
+                                />
+                              ))}
+                            </div>
+                            {showCompare && (
+                              <>
+                                <div className="flex items-center gap-0 h-2.5 w-[30px] mx-auto overflow-hidden rounded-[1px] justify-center border-t border-muted-foreground/10">
+                                  {prevDayWeathers.map((d, idx) => (
+                                    <div 
+                                      key={idx} 
+                                      className="w-[5px] h-full" 
+                                      style={{ backgroundColor: d.color }} 
+                                      title={`${DAY_LABELS[d.day]} (VJ): ${d.temp !== null ? `${Math.round(d.temp)}°C` : 'geen data'}`}
+                                    />
+                                  ))}
+                                </div>
+                                <div className={cn(
+                                  "text-[8px] font-bold leading-none py-0.5",
+                                  tempDiff > 0.1 ? "text-orange-500" : tempDiff < -0.1 ? "text-blue-500" : "text-muted-foreground"
+                                )}>
+                                  {tempDiff > 0 ? '+' : ''}{tempDiff.toFixed(1)}°
+                                </div>
+                              </>
+                            )}
                           </div>
                         </td>
 
@@ -190,17 +224,17 @@ const Omzet = () => {
                           const val = row[day] as number;
                           const prevVal = prevRow ? (prevRow[day] as number) : 0;
                           const s = dayStats[day];
-                          const diff = val - prevVal;
+                          const diffVal = val - prevVal;
 
                           return (
                             <td 
                               key={day} 
                               className="p-0 text-center font-sans align-top"
                             >
-                              <div className="flex flex-col">
+                              <div className="flex flex-col min-h-full">
                                 <div 
                                   className={cn(
-                                    "px-1 py-0.5 leading-none",
+                                    "px-1 py-1 leading-tight flex-1 flex items-center justify-center",
                                     val > 0 && val === s.min ? "text-red-700 font-bold" : "",
                                     val > 0 && val === s.max ? "text-green-700 font-bold" : ""
                                   )}
@@ -210,17 +244,14 @@ const Omzet = () => {
                                 </div>
                                 {showCompare && (
                                   <>
-                                    <div 
-                                      className="px-1 py-0.5 leading-none text-muted-foreground border-t border-muted-foreground/10"
-                                      style={{ backgroundColor: getCellColor(day, val) }}
-                                    >
+                                    <div className="px-1 py-1 leading-tight bg-white text-muted-foreground border-t border-muted-foreground/10 flex-1 flex items-center justify-center">
                                       {prevVal > 0 ? formatCurrency(prevVal) : '-'}
                                     </div>
                                     <div className={cn(
-                                      "px-1 py-0.5 leading-none bg-white font-semibold",
-                                      diff > 0 ? "text-emerald-600" : diff < 0 ? "text-red-600" : "text-muted-foreground"
+                                      "px-1 py-1 leading-tight bg-white font-semibold flex-1 flex items-center justify-center border-t border-muted-foreground/5",
+                                      diffVal > 0 ? "text-emerald-600" : diffVal < 0 ? "text-red-600" : "text-muted-foreground"
                                     )}>
-                                      {val > 0 || prevVal > 0 ? (diff > 0 ? '+' : '') + formatCurrency(diff) : ''}
+                                      {val > 0 || prevVal > 0 ? (diffVal > 0 ? '+' : '') + formatCurrency(diffVal) : ''}
                                     </div>
                                   </>
                                 )}
@@ -230,10 +261,10 @@ const Omzet = () => {
                         })}
                         
                         <td className="p-0 text-center font-sans align-top">
-                          <div className="flex flex-col">
+                          <div className="flex flex-col min-h-full">
                             <div 
                               className={cn(
-                                "px-1 py-0.5 font-bold leading-none",
+                                "px-1 py-1 font-bold leading-tight flex-1 flex items-center justify-center",
                                 row.total > 0 && row.total === dayStats.total.min ? "text-red-700" : "",
                                 row.total > 0 && row.total === dayStats.total.max ? "text-green-700" : ""
                               )}
@@ -243,14 +274,11 @@ const Omzet = () => {
                             </div>
                             {showCompare && (
                               <>
-                                <div 
-                                  className="px-1 py-0.5 leading-none text-muted-foreground font-bold border-t border-muted-foreground/10"
-                                  style={{ backgroundColor: getCellColor('total', row.total) }}
-                                >
+                                <div className="px-1 py-1 leading-tight text-muted-foreground font-bold bg-white border-t border-muted-foreground/10 flex-1 flex items-center justify-center">
                                   {prevRow && prevRow.total > 0 ? formatCurrency(prevRow.total) : '-'}
                                 </div>
                                 <div className={cn(
-                                  "px-1 py-0.5 leading-none bg-white font-bold",
+                                  "px-1 py-1 leading-tight bg-white font-bold flex-1 flex items-center justify-center border-t border-muted-foreground/5",
                                   (row.total - (prevRow?.total || 0)) > 0 ? "text-emerald-600" : (row.total - (prevRow?.total || 0)) < 0 ? "text-red-600" : "text-muted-foreground"
                                 )}>
                                   {row.total > 0 || (prevRow?.total || 0) > 0 ? (row.total - (prevRow?.total || 0) > 0 ? '+' : '') + formatCurrency(row.total - (prevRow?.total || 0)) : ''}
