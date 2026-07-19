@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { Menu, PenLine, CalendarDays, Upload as UploadIcon, Download, FolderOpen, FilePlus, GitCompareArrows, Egg, Flame, Settings2, Cloud } from 'lucide-react';
+import { Menu, PenLine, CalendarDays, Upload as UploadIcon, Download, FolderOpen, FilePlus, GitCompareArrows, Egg, Flame, Settings2, Cloud, Thermometer } from 'lucide-react';
 import { openFile, saveFileAs, newFile } from '@/lib/kpi-file';
 import { toast } from 'sonner';
 
@@ -74,6 +74,11 @@ export function AppMenu() {
         <DropdownMenuItem asChild>
           <Link to="/weer" className="flex items-center gap-2">
             <Cloud className="h-3.5 w-3.5" /> Weerdata
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/weer-analyse" className="flex items-center gap-2">
+            <Thermometer className="h-3.5 w-3.5" /> Weer-analyse
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
