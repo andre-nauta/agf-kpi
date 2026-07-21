@@ -74,6 +74,13 @@ export default function VerkoopStatistieken() {
   const [compareWeek, setCompareWeek] = useState<string>('');
   const [weekData, setWeekData] = useState<WeekArticleData | null>(null);
   const [compareData, setCompareData] = useState<WeekArticleData | null>(null);
+  const [bestelgroepFilter, setBestelgroepFilter] = useState('');
+  const [tagFilter, setTagFilter] = useState('');
+  const metaFile = useArticleMetaFile();
+  const meta = metaFile.meta;
+
+  const filterArticle = (nr: string) =>
+    matchesArticleFilter(nr, meta, bestelgroepFilter, tagFilter);
 
   const availableWeeks = useMemo(() => getAvailableArticleWeeks().reverse(), []);
 
@@ -104,30 +111,34 @@ export default function VerkoopStatistieken() {
     if (!weekData) return { stuks: 0, gewicht: 0 };
     let s = 0, g = 0;
     for (const a of weekData.articles) {
+      if (!filterArticle(a.artikelNr)) continue;
       if (a.isWeighed) g += a.totaalAantal; else s += a.totaalAantal;
     }
     return { stuks: s, gewicht: g };
-  }, [weekData]);
+  }, [weekData, meta, bestelgroepFilter, tagFilter]);
 
   const compareTotals = useMemo(() => {
     if (!compareData) return null;
     let s = 0, g = 0;
     for (const a of compareData.articles) {
+      if (!filterArticle(a.artikelNr)) continue;
       if (a.isWeighed) g += a.totaalAantal; else s += a.totaalAantal;
     }
     return { stuks: s, gewicht: g };
-  }, [compareData]);
+  }, [compareData, meta, bestelgroepFilter, tagFilter]);
 
   const dayChartData = useMemo(() => {
     if (!weekData) return [];
     return SALE_DAYS.map(day => {
       let s = 0, g = 0, cs = 0, cg = 0;
       for (const a of weekData.articles) {
+        if (!filterArticle(a.artikelNr)) continue;
         const val = a.dagen[day]?.aantal ?? 0;
         if (a.isWeighed) g += val; else s += val;
       }
       if (compareData) {
         for (const a of compareData.articles) {
+          if (!filterArticle(a.artikelNr)) continue;
           const val = a.dagen[day]?.aantal ?? 0;
           if (a.isWeighed) cg += val; else cs += val;
         }
@@ -138,7 +149,7 @@ export default function VerkoopStatistieken() {
         compareStuks: cs, compareGewicht: cg,
       };
     });
-  }, [weekData, compareData]);
+  }, [weekData, compareData, meta, bestelgroepFilter, tagFilter]);
 
   const yearWeeksData = useMemo(() => {
     const weeks = getAvailableArticleWeeks().filter(w => w.year === year);
@@ -151,6 +162,7 @@ export default function VerkoopStatistieken() {
         let s = 0, g = 0;
         if (art) {
           for (const a of art.articles) {
+            if (!filterArticle(a.artikelNr)) continue;
             const val = a.dagen[day]?.aantal ?? 0;
             if (a.isWeighed) g += val; else s += val;
           }
@@ -161,7 +173,7 @@ export default function VerkoopStatistieken() {
       }
       return { week: w.week, days: dayData, totalStuks, totalGewicht, totalKlanten };
     }).sort((a, b) => a.week - b.week);
-  }, [year]);
+  }, [year, meta, bestelgroepFilter, tagFilter]);
 
   const yearStats = useMemo(() => {
     const res: Record<string, { stuks: any, gewicht: any }> = {};
