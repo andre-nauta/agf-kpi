@@ -273,6 +273,14 @@ export default function VerkoopStatistieken() {
               if (next.tag !== undefined) setTagFilter(next.tag);
             }}
           />
+          <Select value={actieFilter} onValueChange={v => setActieFilter(v as 'all' | 'only' | 'exclude')}>
+            <SelectTrigger className="w-40 h-8 text-xs"><SelectValue placeholder="Actie artikelen" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Alle artikelen</SelectItem>
+              <SelectItem value="only">Alleen acties</SelectItem>
+              <SelectItem value="exclude">Acties uitsluiten</SelectItem>
+            </SelectContent>
+          </Select>
           <div className="flex gap-2">
             <Select value={selectedWeek} onValueChange={handleSelectWeek}>
               <SelectTrigger className="w-36 h-8 text-xs"><SelectValue placeholder="Week" /></SelectTrigger>
