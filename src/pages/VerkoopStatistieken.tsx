@@ -118,34 +118,34 @@ export default function VerkoopStatistieken() {
     if (!weekData) return { stuks: 0, gewicht: 0 };
     let s = 0, g = 0;
     for (const a of weekData.articles) {
-      if (!filterArticle(a.artikelNr)) continue;
+      if (!filterArticle(a)) continue;
       if (a.isWeighed) g += a.totaalAantal; else s += a.totaalAantal;
     }
     return { stuks: s, gewicht: g };
-  }, [weekData, meta, bestelgroepFilter, tagFilter]);
+  }, [weekData, meta, bestelgroepFilter, tagFilter, actieFilter]);
 
   const compareTotals = useMemo(() => {
     if (!compareData) return null;
     let s = 0, g = 0;
     for (const a of compareData.articles) {
-      if (!filterArticle(a.artikelNr)) continue;
+      if (!filterArticle(a)) continue;
       if (a.isWeighed) g += a.totaalAantal; else s += a.totaalAantal;
     }
     return { stuks: s, gewicht: g };
-  }, [compareData, meta, bestelgroepFilter, tagFilter]);
+  }, [compareData, meta, bestelgroepFilter, tagFilter, actieFilter]);
 
   const dayChartData = useMemo(() => {
     if (!weekData) return [];
     return SALE_DAYS.map(day => {
       let s = 0, g = 0, cs = 0, cg = 0;
       for (const a of weekData.articles) {
-        if (!filterArticle(a.artikelNr)) continue;
+        if (!filterArticle(a)) continue;
         const val = a.dagen[day]?.aantal ?? 0;
         if (a.isWeighed) g += val; else s += val;
       }
       if (compareData) {
         for (const a of compareData.articles) {
-          if (!filterArticle(a.artikelNr)) continue;
+          if (!filterArticle(a)) continue;
           const val = a.dagen[day]?.aantal ?? 0;
           if (a.isWeighed) cg += val; else cs += val;
         }
@@ -156,7 +156,7 @@ export default function VerkoopStatistieken() {
         compareStuks: cs, compareGewicht: cg,
       };
     });
-  }, [weekData, compareData, meta, bestelgroepFilter, tagFilter]);
+  }, [weekData, compareData, meta, bestelgroepFilter, tagFilter, actieFilter]);
 
   const yearWeeksData = useMemo(() => {
     const weeks = getAvailableArticleWeeks().filter(w => w.year === year);
@@ -169,7 +169,7 @@ export default function VerkoopStatistieken() {
         let s = 0, g = 0;
         if (art) {
           for (const a of art.articles) {
-            if (!filterArticle(a.artikelNr)) continue;
+            if (!filterArticle(a)) continue;
             const val = a.dagen[day]?.aantal ?? 0;
             if (a.isWeighed) g += val; else s += val;
           }
@@ -180,7 +180,7 @@ export default function VerkoopStatistieken() {
       }
       return { week: w.week, days: dayData, totalStuks, totalGewicht, totalKlanten };
     }).sort((a, b) => a.week - b.week);
-  }, [year, meta, bestelgroepFilter, tagFilter]);
+  }, [year, meta, bestelgroepFilter, tagFilter, actieFilter]);
 
   const yearStats = useMemo(() => {
     const res: Record<string, { stuks: any, gewicht: any }> = {};
