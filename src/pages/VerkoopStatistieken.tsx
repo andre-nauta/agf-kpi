@@ -7,7 +7,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 
 import { BarChart3, Package, Weight, TrendingUp, TrendingDown, Users } from 'lucide-react';
 import { getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
 import { getWeekData } from '@/lib/kpi-storage';
-import { WeekArticleData, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
+import { WeekArticleData, ArticleRow, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
 import { cn } from '@/lib/utils';
 import React from 'react';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
