@@ -258,6 +258,14 @@ export default function VerkoopStatistieken() {
         <div className="flex flex-wrap items-center gap-3">
           <BarChart3 className="h-5 w-5 text-primary" />
           <h1 className="text-lg font-semibold mr-auto">Weekanalyse & Statistieken</h1>
+          <ArticleFilterBar
+            bestelgroep={bestelgroepFilter}
+            tag={tagFilter}
+            onChange={(next) => {
+              if (next.bestelgroep !== undefined) setBestelgroepFilter(next.bestelgroep);
+              if (next.tag !== undefined) setTagFilter(next.tag);
+            }}
+          />
           <div className="flex gap-2">
             <Select value={selectedWeek} onValueChange={handleSelectWeek}>
               <SelectTrigger className="w-36 h-8 text-xs"><SelectValue placeholder="Week" /></SelectTrigger>
