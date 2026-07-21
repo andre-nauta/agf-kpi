@@ -178,13 +178,11 @@ export default function Verkoop() {
     // Actie filter logic
     if (actieFilter === 'only') {
       arr = arr.filter(a => {
-        const gemPrijs = a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
-        return gemPrijs > 0 && a.prijs > 0 && (a.prijs - gemPrijs) > 0.20;
+        return isActieArtikel(a);
       });
     } else if (actieFilter === 'exclude') {
       arr = arr.filter(a => {
-        const gemPrijs = a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
-        const isActie = gemPrijs > 0 && a.prijs > 0 && (a.prijs - gemPrijs) > 0.20;
+        const isActie = isActieArtikel(a);
         return !isActie;
       });
     }
@@ -223,8 +221,7 @@ export default function Verkoop() {
     if (!weekData) return { stuks: 0, gewicht: 0, actieStuks: 0, actieGewicht: 0, omzet: 0 };
     let stuks = 0, gewicht = 0, actieStuks = 0, actieGewicht = 0, omzet = 0;
     for (const a of weekData.articles) {
-      const gemPrijs = a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
-      const isActie = gemPrijs > 0 && a.prijs > 0 && (a.prijs - gemPrijs) > 0.20;
+      const isActie = isActieArtikel(a);
       if (a.isWeighed) { gewicht += a.totaalAantal; if (isActie) actieGewicht += a.totaalAantal; }
       else { stuks += a.totaalAantal; if (isActie) actieStuks += a.totaalAantal; }
       omzet += a.totaalOmzet;
@@ -237,8 +234,7 @@ export default function Verkoop() {
     let stuks = 0, gewicht = 0, actieStuks = 0, actieGewicht = 0, omzet = 0;
     const filteredByMeta = weekData.articles.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
     for (const a of filteredByMeta) {
-      const gemPrijs = a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
-      const isActie = gemPrijs > 0 && a.prijs > 0 && (a.prijs - gemPrijs) > 0.20;
+      const isActie = isActieArtikel(a);
       if (a.isWeighed) { gewicht += a.totaalAantal; if (isActie) actieGewicht += a.totaalAantal; }
       else { stuks += a.totaalAantal; if (isActie) actieStuks += a.totaalAantal; }
       omzet += a.totaalOmzet;
@@ -251,8 +247,7 @@ export default function Verkoop() {
     let stuks = 0, gewicht = 0, actieStuks = 0, actieGewicht = 0, omzet = 0;
     const filteredByMeta = compareData.articles.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
     for (const a of filteredByMeta) {
-      const gemPrijs = a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
-      const isActie = gemPrijs > 0 && a.prijs > 0 && (a.prijs - gemPrijs) > 0.20;
+      const isActie = isActieArtikel(a);
       if (a.isWeighed) { gewicht += a.totaalAantal; if (isActie) actieGewicht += a.totaalAantal; }
       else { stuks += a.totaalAantal; if (isActie) actieStuks += a.totaalAantal; }
       omzet += a.totaalOmzet;
@@ -288,13 +283,11 @@ export default function Verkoop() {
     
     if (actieFilter === 'only') {
       filtered = filtered.filter(a => {
-        const gemPrijs = a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
-        return gemPrijs > 0 && a.prijs > 0 && (a.prijs - gemPrijs) > 0.20;
+        return isActieArtikel(a);
       });
     } else if (actieFilter === 'exclude') {
       filtered = filtered.filter(a => {
-        const gemPrijs = a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
-        const isActie = gemPrijs > 0 && a.prijs > 0 && (a.prijs - gemPrijs) > 0.20;
+        const isActie = isActieArtikel(a);
         return !isActie;
       });
     }
