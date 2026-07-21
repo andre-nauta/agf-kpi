@@ -10,6 +10,11 @@ import { getWeekData } from '@/lib/kpi-storage';
 import { WeekArticleData, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
 import { cn } from '@/lib/utils';
 import React from 'react';
+import { ArticleFilterBar } from '@/components/ArticleFilterBar';
+import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
+import { getDateFromWeekAndDay } from '@/lib/weather-service';
+import { getWeatherForDate } from '@/lib/weather-storage';
+import { getTemperatureColor } from '@/lib/weather-colors-storage';
 
 const DAY_FULL_LABELS: Record<SaleDay, string> = {
   maandag: 'Maandag',
@@ -69,6 +74,13 @@ export default function VerkoopStatistieken() {
   const [compareWeek, setCompareWeek] = useState<string>('');
   const [weekData, setWeekData] = useState<WeekArticleData | null>(null);
   const [compareData, setCompareData] = useState<WeekArticleData | null>(null);
+  const [bestelgroepFilter, setBestelgroepFilter] = useState('');
+  const [tagFilter, setTagFilter] = useState('');
+  const metaFile = useArticleMetaFile();
+  const meta = metaFile.meta;
+
+  const filterArticle = (nr: string) =>
+    matchesArticleFilter(nr, meta, bestelgroepFilter, tagFilter);
 
   const availableWeeks = useMemo(() => getAvailableArticleWeeks().reverse(), []);
 
@@ -99,30 +111,34 @@ export default function VerkoopStatistieken() {
     if (!weekData) return { stuks: 0, gewicht: 0 };
     let s = 0, g = 0;
     for (const a of weekData.articles) {
+      if (!filterArticle(a.artikelNr)) continue;
       if (a.isWeighed) g += a.totaalAantal; else s += a.totaalAantal;
     }
     return { stuks: s, gewicht: g };
-  }, [weekData]);
+  }, [weekData, meta, bestelgroepFilter, tagFilter]);
 
   const compareTotals = useMemo(() => {
     if (!compareData) return null;
     let s = 0, g = 0;
     for (const a of compareData.articles) {
+      if (!filterArticle(a.artikelNr)) continue;
       if (a.isWeighed) g += a.totaalAantal; else s += a.totaalAantal;
     }
     return { stuks: s, gewicht: g };
-  }, [compareData]);
+  }, [compareData, meta, bestelgroepFilter, tagFilter]);
 
   const dayChartData = useMemo(() => {
     if (!weekData) return [];
     return SALE_DAYS.map(day => {
       let s = 0, g = 0, cs = 0, cg = 0;
       for (const a of weekData.articles) {
+        if (!filterArticle(a.artikelNr)) continue;
         const val = a.dagen[day]?.aantal ?? 0;
         if (a.isWeighed) g += val; else s += val;
       }
       if (compareData) {
         for (const a of compareData.articles) {
+          if (!filterArticle(a.artikelNr)) continue;
           const val = a.dagen[day]?.aantal ?? 0;
           if (a.isWeighed) cg += val; else cs += val;
         }
@@ -133,7 +149,7 @@ export default function VerkoopStatistieken() {
         compareStuks: cs, compareGewicht: cg,
       };
     });
-  }, [weekData, compareData]);
+  }, [weekData, compareData, meta, bestelgroepFilter, tagFilter]);
 
   const yearWeeksData = useMemo(() => {
     const weeks = getAvailableArticleWeeks().filter(w => w.year === year);
@@ -146,6 +162,7 @@ export default function VerkoopStatistieken() {
         let s = 0, g = 0;
         if (art) {
           for (const a of art.articles) {
+            if (!filterArticle(a.artikelNr)) continue;
             const val = a.dagen[day]?.aantal ?? 0;
             if (a.isWeighed) g += val; else s += val;
           }
@@ -156,7 +173,7 @@ export default function VerkoopStatistieken() {
       }
       return { week: w.week, days: dayData, totalStuks, totalGewicht, totalKlanten };
     }).sort((a, b) => a.week - b.week);
-  }, [year]);
+  }, [year, meta, bestelgroepFilter, tagFilter]);
 
   const yearStats = useMemo(() => {
     const res: Record<string, { stuks: any, gewicht: any }> = {};
@@ -241,6 +258,14 @@ export default function VerkoopStatistieken() {
         <div className="flex flex-wrap items-center gap-3">
           <BarChart3 className="h-5 w-5 text-primary" />
           <h1 className="text-lg font-semibold mr-auto">Weekanalyse & Statistieken</h1>
+          <ArticleFilterBar
+            bestelgroep={bestelgroepFilter}
+            tag={tagFilter}
+            onChange={(next) => {
+              if (next.bestelgroep !== undefined) setBestelgroepFilter(next.bestelgroep);
+              if (next.tag !== undefined) setTagFilter(next.tag);
+            }}
+          />
           <div className="flex gap-2">
             <Select value={selectedWeek} onValueChange={handleSelectWeek}>
               <SelectTrigger className="w-36 h-8 text-xs"><SelectValue placeholder="Week" /></SelectTrigger>
@@ -318,105 +343,160 @@ export default function VerkoopStatistieken() {
 
         {yearWeeksData.length > 0 && (
           <>
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-              <Card>
-                <CardHeader className="py-3"><CardTitle className="text-sm font-semibold flex items-center gap-2 font-sans"><Package className="h-4 w-4" /> Stuks per week (Heat-map)</CardTitle></CardHeader>
-                <CardContent className="p-0 overflow-auto">
-                  <table className="w-full text-[10px] border-collapse font-sans">
-                    <thead>
-                      <tr className="bg-muted/50 border-b">
-                        <th className="px-2 py-1 text-left font-semibold">Wk</th>
-                        {SALE_DAYS.map(d => <th key={d} className="px-1 py-1 text-center font-semibold">{SALE_DAY_LABELS[d]}</th>)}
-                        <th className="px-1 py-1 text-center font-bold">Totaal</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {yearWeeksData.map(w => (
-                        <tr key={w.week} className="border-b">
-                          <td className="px-2 py-1 font-medium">{w.week}</td>
-                          {SALE_DAYS.map(d => (
-                            <td key={d} className="px-1 py-1 text-center tabular-nums" style={{ backgroundColor: getHeatColor(w.days[d].stuks, 'stuks', d) }}>
-                              {w.days[d].stuks > 0 ? Math.round(w.days[d].stuks) : '-'}
-                            </td>
-                          ))}
-                          <td className="px-1 py-1 text-center font-bold tabular-nums" style={{ backgroundColor: getHeatColor(w.totalStuks, 'stuks', 'total') }}>{Math.round(w.totalStuks)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="py-3"><CardTitle className="text-sm font-semibold flex items-center gap-2 font-sans"><Weight className="h-4 w-4" /> Gewicht per week (Heat-map)</CardTitle></CardHeader>
-                <CardContent className="p-0 overflow-auto">
-                  <table className="w-full text-[10px] border-collapse font-sans">
-                    <thead>
-                      <tr className="bg-muted/50 border-b">
-                        <th className="px-2 py-1 text-left font-semibold">Wk</th>
-                        {SALE_DAYS.map(d => <th key={d} className="px-1 py-1 text-center font-semibold">{SALE_DAY_LABELS[d]}</th>)}
-                        <th className="px-1 py-1 text-center font-bold">Totaal</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {yearWeeksData.map(w => (
-                        <tr key={w.week} className="border-b">
-                          <td className="px-2 py-1 font-medium">{w.week}</td>
-                          {SALE_DAYS.map(d => (
-                            <td key={d} className="px-1 py-1 text-center tabular-nums" style={{ backgroundColor: getHeatColor(w.days[d].gewicht, 'gewicht', d) }}>
-                              {w.days[d].gewicht > 0 ? w.days[d].gewicht.toFixed(1) : '-'}
-                            </td>
-                          ))}
-                          <td className="px-1 py-1 text-center font-bold tabular-nums" style={{ backgroundColor: getHeatColor(w.totalGewicht, 'gewicht', 'total') }}>{w.totalGewicht.toFixed(1)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </CardContent>
-              </Card>
-            </div>
-
-            <Card>
-              <CardHeader className="py-3"><CardTitle className="text-sm font-semibold flex items-center gap-2 font-sans"><Users className="h-4 w-4" /> Gemiddelde aankoop per klant</CardTitle></CardHeader>
-              <CardContent className="p-0 overflow-auto">
-                <table className="w-full text-[10px] border-collapse font-sans">
-                  <thead>
-                    <tr className="bg-muted/50 border-b">
-                      <th className="px-2 py-1 text-left font-semibold" rowSpan={2}>Wk</th>
-                      {SALE_DAYS.map(d => <th key={d} className="px-1 py-1 text-center border-l font-semibold" colSpan={2}>{SALE_DAY_LABELS[d]}</th>)}
-                      <th className="px-1 py-1 text-center border-l font-bold" colSpan={2}>Totaal</th>
-                    </tr>
-                    <tr className="bg-muted/30 border-b text-[8px]">
-                      {SALE_DAYS.map(d => <React.Fragment key={d}><th className="px-0.5 py-0.5 text-center border-l font-semibold">St</th><th className="px-0.5 py-0.5 text-center font-semibold">Kg</th></React.Fragment>)}
-                      <th className="px-0.5 py-0.5 text-center border-l font-bold">St</th><th className="px-0.5 py-0.5 text-center font-bold">Kg</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {yearWeeksData.map(w => (
-                      <tr key={w.week} className="border-b hover:bg-muted/10">
-                        <td className="px-2 py-1 font-medium">{w.week}</td>
-                        {SALE_DAYS.map(d => {
-                          const k = w.days[d].klanten;
-                          const stVal = k > 0 ? w.days[d].stuks / k : 0;
-                          const gwVal = k > 0 ? w.days[d].gewicht / k : 0;
-                          return (
-                            <React.Fragment key={d}>
-                              <td className="px-1 py-1 text-center tabular-nums border-l" style={{ backgroundColor: getAankoopHeatColor(stVal, 'stuks', d) }}>{k > 0 ? stVal.toFixed(2) : '-'}</td>
-                              <td className="px-1 py-1 text-center tabular-nums text-muted-foreground" style={{ backgroundColor: getAankoopHeatColor(gwVal, 'gewicht', d) }}>{k > 0 ? gwVal.toFixed(2) : '-'}</td>
-                            </React.Fragment>
-                          );
-                        })}
-                        <td className="px-1 py-1 text-center font-bold tabular-nums border-l" style={{ backgroundColor: getAankoopHeatColor(w.totalKlanten > 0 ? w.totalStuks / w.totalKlanten : 0, 'stuks', 'total') }}>{w.totalKlanten > 0 ? (w.totalStuks / w.totalKlanten).toFixed(2) : '-'}</td>
-                        <td className="px-1 py-1 text-center font-bold tabular-nums text-muted-foreground" style={{ backgroundColor: getAankoopHeatColor(w.totalKlanten > 0 ? w.totalGewicht / w.totalKlanten : 0, 'gewicht', 'total') }}>{w.totalKlanten > 0 ? (w.totalGewicht / w.totalKlanten).toFixed(2) : '-'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </CardContent>
-            </Card>
+            <HeatTable
+              title="Stuks per week"
+              icon={Package}
+              year={year}
+              rows={yearWeeksData}
+              type="stuks"
+              getValue={(w, d) => d === 'total' ? w.totalStuks : w.days[d].stuks}
+              getColor={(val, key) => getHeatColor(val, 'stuks', key)}
+              format={(v) => Math.round(v).toLocaleString('nl-NL')}
+            />
+            <HeatTable
+              title="Gewicht per week"
+              icon={Weight}
+              year={year}
+              rows={yearWeeksData}
+              type="gewicht"
+              getValue={(w, d) => d === 'total' ? w.totalGewicht : w.days[d].gewicht}
+              getColor={(val, key) => getHeatColor(val, 'gewicht', key)}
+              format={(v) => v.toFixed(1)}
+            />
+            <HeatTable
+              title="Gemiddelde aankoop stuks per klant"
+              icon={Users}
+              year={year}
+              rows={yearWeeksData}
+              type="aankoop-st"
+              getValue={(w, d) => {
+                if (d === 'total') return w.totalKlanten > 0 ? w.totalStuks / w.totalKlanten : 0;
+                const k = w.days[d].klanten;
+                return k > 0 ? w.days[d].stuks / k : 0;
+              }}
+              getColor={(val, key) => getAankoopHeatColor(val, 'stuks', key)}
+              format={(v) => v.toFixed(2)}
+            />
+            <HeatTable
+              title="Gemiddelde aankoop gewicht per klant"
+              icon={Users}
+              year={year}
+              rows={yearWeeksData}
+              type="aankoop-kg"
+              getValue={(w, d) => {
+                if (d === 'total') return w.totalKlanten > 0 ? w.totalGewicht / w.totalKlanten : 0;
+                const k = w.days[d].klanten;
+                return k > 0 ? w.days[d].gewicht / k : 0;
+              }}
+              getColor={(val, key) => getAankoopHeatColor(val, 'gewicht', key)}
+              format={(v) => v.toFixed(2)}
+            />
           </>
         )}
       </main>
     </div>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Herbruikbare heat-map tabel in Omzet-stijl (Weer barcode + 12px rijen)
+// -----------------------------------------------------------------------------
+interface HeatRow {
+  week: number;
+  days: Record<string, { stuks: number; gewicht: number; klanten: number }>;
+  totalStuks: number;
+  totalGewicht: number;
+  totalKlanten: number;
+}
+
+function HeatTable({
+  title,
+  icon: Icon,
+  year,
+  rows,
+  getValue,
+  getColor,
+  format,
+}: {
+  title: string;
+  icon: React.ElementType;
+  year: number;
+  rows: HeatRow[];
+  type: string;
+  getValue: (row: HeatRow, key: SaleDay | 'total') => number;
+  getColor: (val: number, key: string) => string;
+  format: (v: number) => string;
+}) {
+  return (
+    <Card className="border shadow-sm overflow-hidden">
+      <CardHeader className="py-2 px-3 bg-muted/5 border-b">
+        <CardTitle className="text-xs font-bold flex items-center gap-1.5 uppercase tracking-wider">
+          <Icon className="h-3.5 w-3.5 text-primary" /> {title}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="p-0">
+        <div className="overflow-x-auto">
+          <table className="w-full text-[10px] font-sans border-collapse table-fixed" style={{ borderSpacing: 0 }}>
+            <thead>
+              <tr className="border-b bg-muted/50 h-[24px]">
+                <th className="px-1 py-0 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r">Wk</th>
+                <th className="px-0 py-0 text-center font-semibold w-[32px] min-w-[32px] max-w-[32px] border-r" title="Weersomstandigheden (Ma t/m Za)">Weer</th>
+                {SALE_DAYS.map(day => (
+                  <th key={day} className="px-1 py-0 text-center font-semibold">{SALE_DAY_LABELS[day]}</th>
+                ))}
+                <th className="px-1 py-0 text-center font-semibold">Totaal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(row => {
+                const dayWeathers = SALE_DAYS.map(day => {
+                  const date = getDateFromWeekAndDay(year, row.week, day);
+                  const w = getWeatherForDate(date);
+                  const temp = w && !isNaN(w.maxTemp) ? w.maxTemp : null;
+                  const color = temp !== null ? getTemperatureColor(temp) : 'rgba(0,0,0,0.06)';
+                  return { day, temp, color };
+                });
+                const totalVal = getValue(row, 'total');
+                return (
+                  <tr key={row.week} className="border-b">
+                    <td className="px-1 py-0 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r tabular-nums align-middle">
+                      <div className="h-[12px] leading-[12px] flex items-center justify-center">{row.week}</div>
+                    </td>
+                    <td className="px-0 py-0 align-top text-center w-[32px] min-w-[32px] max-w-[32px] border-r whitespace-nowrap">
+                      <div className="h-[12px] w-[32px] flex items-stretch gap-0 overflow-hidden">
+                        {dayWeathers.map((d, idx) => (
+                          <div key={idx} className="flex-1 h-full" style={{ backgroundColor: d.color }} />
+                        ))}
+                      </div>
+                    </td>
+                    {SALE_DAYS.map(day => {
+                      const val = getValue(row, day);
+                      return (
+                        <td key={day} className="p-0 text-center font-sans align-top">
+                          <div
+                            className="h-[12px] flex items-center justify-center leading-[12px] tabular-nums"
+                            style={{ backgroundColor: getColor(val, day) }}
+                          >
+                            {val > 0 ? format(val) : '-'}
+                          </div>
+                        </td>
+                      );
+                    })}
+                    <td className="p-0 text-center font-sans align-top">
+                      <div
+                        className="h-[12px] flex items-center justify-center font-bold leading-[12px] tabular-nums"
+                        style={{ backgroundColor: getColor(totalVal, 'total') }}
+                      >
+                        {totalVal > 0 ? format(totalVal) : '-'}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
