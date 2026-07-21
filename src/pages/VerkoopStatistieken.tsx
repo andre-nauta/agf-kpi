@@ -77,11 +77,17 @@ export default function VerkoopStatistieken() {
   const [compareData, setCompareData] = useState<WeekArticleData | null>(null);
   const [bestelgroepFilter, setBestelgroepFilter] = useState('');
   const [tagFilter, setTagFilter] = useState('');
+  const [actieFilter, setActieFilter] = useState<'all' | 'only' | 'exclude'>('all');
   const metaFile = useArticleMetaFile();
   const meta = metaFile.meta;
 
-  const filterArticle = (nr: string) =>
-    matchesArticleFilter(nr, meta, bestelgroepFilter, tagFilter);
+  const filterArticle = (a: ArticleRow) => {
+    if (!matchesArticleFilter(a.artikelNr, meta, bestelgroepFilter, tagFilter)) return false;
+    const isActie = isActieArtikel(a);
+    if (actieFilter === 'only') return isActie;
+    if (actieFilter === 'exclude') return !isActie;
+    return true;
+  };
 
   const availableWeeks = useMemo(() => getAvailableArticleWeeks().reverse(), []);
 
