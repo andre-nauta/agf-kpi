@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import React from 'react';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
+import { isActieArtikel } from '@/lib/article-utils';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor } from '@/lib/weather-colors-storage';
