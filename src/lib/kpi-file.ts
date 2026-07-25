@@ -16,12 +16,14 @@ import {
   getAllWeather,
   replaceAllWeather,
 } from './weather-storage';
+import { getAllEvents, replaceAllEvents } from './events-storage';
+import { EventItem } from './events-types';
 
 const STORAGE_KEY = 'kpi-data';
 const ARTICLE_META_KEY = 'kpi-article-meta';
 const FILENAME_KEY = 'kpi-filename';
 
-const FILE_VERSION = 6;
+const FILE_VERSION = 7;
 
 // ============ COMPACT ENCODING ============
 // Reduces file size by replacing repeated keys (omzet/klanten/maandag/...) with arrays.
@@ -243,6 +245,12 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
             if (parsed.articleMeta) {
               localStorage.setItem(ARTICLE_META_KEY, JSON.stringify(parsed.articleMeta));
             }
+            // Events (v7+). Ontbreekt in oudere bestanden ⇒ leeg.
+            if (Array.isArray(parsed.events)) {
+              replaceAllEvents(parsed.events as EventItem[]);
+            } else {
+              replaceAllEvents([]);
+            }
             localStorage.setItem(FILENAME_KEY, file.name);
             const weekCount = Object.keys(weekData).length;
             resolve({ filename: file.name, weekCount });
@@ -294,6 +302,8 @@ export function saveFile(filename?: string): void {
     weatherData: exportWeatherCompact(),
   };
   if (articleMeta) combined.articleMeta = articleMeta;
+  const events = getAllEvents();
+  if (events.length > 0) combined.events = events;
   const name = filename || localStorage.getItem(FILENAME_KEY) || getDefaultName();
   const blob = new Blob([JSON.stringify(combined)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -320,6 +330,7 @@ export function closeFile(): void {
   clearAllArticleData();
   replaceAllDervingData({});
   clearAllWeather();
+  replaceAllEvents([]);
 }
 
 /** Create a new empty data file */
@@ -330,4 +341,5 @@ export function newFile(): void {
   clearAllArticleData();
   replaceAllDervingData({});
   clearAllWeather();
+  replaceAllEvents([]);
 }
