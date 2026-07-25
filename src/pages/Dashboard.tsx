@@ -20,6 +20,7 @@ import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor, getContrastColor } from '@/lib/weather-colors-storage';
 import { getWmoDetails } from '@/lib/weather-wmo-storage';
+import { getEventsForDay } from '@/lib/events-storage';
 
 const calcDomain = (data: any[], key: string, buffer = 0.15): [number, number] => {
   const values = data.map(d => d[key]).filter((v): v is number => v !== null && v !== undefined && !isNaN(v));
@@ -261,7 +262,8 @@ const Dashboard = () => {
           besteding: prevBesteding
         },
         sparkData,
-        weather: weatherInfo
+        weather: weatherInfo,
+        events: date ? getEventsForDay(date) : []
       };
     });
   }, [year, selectedWeek, currentWeekData, previousWeekData, weekHistory]);
