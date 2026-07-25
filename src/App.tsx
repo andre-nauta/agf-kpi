@@ -25,6 +25,7 @@ import DervingGroep from "./pages/DervingGroep";
 import ArtikelenBeheer from "./pages/ArtikelenBeheer";
 import Weer from "./pages/Weer";
 import WeerAnalyse from "./pages/WeerAnalyse";
+import Events from "./pages/Events";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -58,6 +59,7 @@ const App = () => (
           <Route path="/artikelen-beheer" element={<ArtikelenBeheer />} />
           <Route path="/weer" element={<Weer />} />
           <Route path="/weer-analyse" element={<WeerAnalyse />} />
+          <Route path="/events" element={<Events />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

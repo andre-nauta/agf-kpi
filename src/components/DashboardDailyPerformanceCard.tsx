@@ -6,6 +6,8 @@ import { Euro, Users, ShoppingCart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AVAILABLE_WEATHER_ICONS } from '@/lib/weather-wmo-storage';
 import { MiniSparkline } from './MiniSparkline';
+import { EventBadges } from './EventBadges';
+import { EventItem } from '@/lib/events-types';
 
 interface DailyMetrics {
   omzet: number;
@@ -27,6 +29,7 @@ interface DayRowData {
     textColor: string;
     description: string;
   } | null;
+  events?: EventItem[];
 }
 
 interface DashboardDailyPerformanceCardProps {
@@ -141,6 +144,9 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                           </div>
                         ) : (
                           <span className="text-[8px] text-slate-300 font-bold select-none">—</span>
+                        )}
+                        {row.events && row.events.length > 0 && (
+                          <EventBadges events={row.events} size="xs" />
                         )}
                       </div>
                     </td>
