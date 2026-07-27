@@ -15,6 +15,7 @@ import {
  * dag van de week is.
  */
 export function getDateFromWeekAndDay(year: number, week: number, day: Day): string {
+  if (!Number.isFinite(year) || !Number.isFinite(week) || week < 1 || week > 53) return '';
   const dayIdx = DAY_INDEX[day]; // 0 = maandag .. 5 = zaterdag
   // 4 januari valt altijd in week 1.
   const jan4 = new Date(Date.UTC(year, 0, 4));
@@ -25,6 +26,8 @@ export function getDateFromWeekAndDay(year: number, week: number, day: Day): str
   // Doel = maandag van week 1 + (week-1) * 7 + dayIdx
   const target = new Date(week1Monday);
   target.setUTCDate(week1Monday.getUTCDate() + (week - 1) * 7 + dayIdx);
+  const t = target.getTime();
+  if (!Number.isFinite(t)) return '';
   return target.toISOString().slice(0, 10);
 }
 
