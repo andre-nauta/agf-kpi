@@ -12,8 +12,8 @@ interface Props {
 export function EventBadges({ events, size = 'xs', showLabel = false, className }: Props) {
   if (!events || events.length === 0) return null;
 
-  const iconCls = size === 'sm' ? 'h-3 w-3' : 'h-2.5 w-2.5';
-  const padCls = size === 'sm' ? 'px-1 py-0.5 text-[9px]' : 'px-1 py-0.5 text-[8px]';
+  const iconCls = size === 'sm' ? 'h-3 w-3' : 'h-2 w-2';
+  const padCls = size === 'sm' ? 'px-1 py-0.5 text-[9px]' : 'px-0.5 py-0.5 text-[8px]';
 
   return (
     <TooltipProvider delayDuration={100}>
