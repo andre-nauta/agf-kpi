@@ -89,8 +89,11 @@ function scopeMatchesWeek(scope: EventScope, recurrence: EventItem['recurrence']
   // day scope → check any day in the ISO week
   const days = ['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'] as const;
   for (const d of days) {
-    const iso = getDateFromWeekAndDay(year, week, d as any);
-    if (scopeMatchesDate(scope, recurrence, iso)) return true;
+    try {
+      const iso = getDateFromWeekAndDay(year, week, d as any);
+      if (!iso || iso.length < 10) continue;
+      if (scopeMatchesDate(scope, recurrence, iso)) return true;
+    } catch { /* ignore invalid year/week */ }
   }
   return false;
 }
