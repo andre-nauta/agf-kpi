@@ -400,6 +400,7 @@ const Klanten = () => {
 
                     return currentYearData.map(row => {
                       const totalPct = maxPerKey['total'] > 0 && row.total > 0 ? Math.round((row.total / maxPerKey['total']) * 100) : 0;
+                      const weekEvents = getEventsForWeek(year, row.week).filter(e => e.scope.kind === 'week');
                       
                       const dayWeathers = DAYS.map(day => {
                         const date = getDateFromWeekAndDay(year, row.week, day);
@@ -411,8 +412,13 @@ const Klanten = () => {
 
                       return (
                         <tr key={row.week} className="border-b h-[12px]">
-                          <td className="px-1 py-0 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r tabular-nums leading-[12px]">
+                          <td className="relative px-1 py-0 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r tabular-nums leading-[12px]">
                             {row.week}
+                            {weekEvents.length > 0 && (
+                              <span className="absolute top-0 right-0 z-10 pointer-events-auto">
+                                <EventBadges events={weekEvents} size="xs" />
+                              </span>
+                            )}
                           </td>
                           <td className="px-0 py-0 align-top text-center w-[32px] min-w-[32px] max-w-[32px] border-r whitespace-nowrap">
                             <div className="flex items-stretch h-[12px] w-[32px] mx-auto overflow-hidden">
@@ -428,8 +434,15 @@ const Klanten = () => {
                           {DAYS.map(day => {
                             const val = row[day] as number;
                             const pct = maxPerKey[day] > 0 && val > 0 ? Math.round((val / maxPerKey[day]) * 100) : 0;
+                            const dayIso = getDateFromWeekAndDay(year, row.week, day);
+                            const dayEvents = getEventsForDay(dayIso).filter(e => e.scope.kind === 'day');
                             return (
-                              <td key={day} className="px-1 py-0 text-center font-sans leading-[12px]" style={{ backgroundColor: pct > 0 ? getPctColor(pct, day) : '' }}>
+                              <td key={day} className="relative px-1 py-0 text-center font-sans leading-[12px]" style={{ backgroundColor: pct > 0 ? getPctColor(pct, day) : '' }}>
+                                {dayEvents.length > 0 && (
+                                  <span className="absolute top-0 right-0 z-10 pointer-events-auto">
+                                    <EventBadges events={dayEvents} size="xs" />
+                                  </span>
+                                )}
                                 {pct > 0 ? pct : '-'}
                               </td>
                             );
