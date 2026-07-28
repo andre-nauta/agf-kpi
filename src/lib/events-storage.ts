@@ -100,9 +100,24 @@ function scopeMatchesWeek(scope: EventScope, recurrence: EventItem['recurrence']
 
 export function getEventsForDay(iso: string): EventItem[] {
   if (!iso) return [];
-  return load().filter(e => scopeMatchesDate(e.scope, e.recurrence, iso));
+  const matches = load().filter(e => scopeMatchesDate(e.scope, e.recurrence, iso));
+  return dedupeYearly(matches);
 }
 
 export function getEventsForWeek(year: number, week: number): EventItem[] {
-  return load().filter(e => scopeMatchesWeek(e.scope, e.recurrence, year, week));
+  const matches = load().filter(e => scopeMatchesWeek(e.scope, e.recurrence, year, week));
+  return dedupeYearly(matches);
+}
+
+/** Collapse repeated yearly holidays (same label+icon) so a badge is only shown once. */
+function dedupeYearly(items: EventItem[]): EventItem[] {
+  const seen = new Set<string>();
+  const out: EventItem[] = [];
+  for (const e of items) {
+    const key = `${e.label}|${e.icon}|${e.scope.kind}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(e);
+  }
+  return out;
 }
