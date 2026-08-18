@@ -180,15 +180,15 @@ function EditorForm({
   };
 
   return (
-    <div className="mb-4 p-3 border rounded-md bg-muted/30 space-y-3">
-      <div className="flex items-center justify-between">
+    <div className="mb-3 p-2 md:p-3 border rounded-md bg-muted/30 space-y-2 md:space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div className="flex items-center gap-2">
-          <EventBadges events={[value]} size="sm" showLabel />
+          <EventBadges events={[value]} size="xs" showLabel />
           <span className="text-xs text-muted-foreground">preview</span>
         </div>
         <div className="flex gap-2">
-          <Button size="sm" variant="ghost" onClick={onCancel}><X className="h-3.5 w-3.5 mr-1" />Annuleren</Button>
-          <Button size="sm" onClick={onSave}><Save className="h-3.5 w-3.5 mr-1" />Opslaan</Button>
+          <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={onCancel}><X className="h-3 w-3 mr-1" />Annuleren</Button>
+          <Button size="sm" className="h-7 text-xs" onClick={onSave}><Save className="h-3 w-3 mr-1" />Opslaan</Button>
         </div>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
