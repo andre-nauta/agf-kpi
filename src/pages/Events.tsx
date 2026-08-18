@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { Plus, Trash2, Pencil, Save, X } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -15,6 +17,7 @@ import { EventItem, EVENT_ICONS, EventIconName, newEventId } from '@/lib/events-
 import { EventBadges } from '@/components/EventBadges';
 
 const ICON_NAMES = Object.keys(EVENT_ICONS) as EventIconName[];
+
 
 const emptyEvent = (): EventItem => ({
   id: newEventId(),
