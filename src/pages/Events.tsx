@@ -117,43 +117,45 @@ export default function Events() {
                 onCancel={cancel}
               />
             )}
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-20">Icoon</TableHead>
-                  <TableHead>Label</TableHead>
-                  <TableHead className="w-32">Type</TableHead>
-                  <TableHead className="w-40">Wanneer</TableHead>
-                  <TableHead className="w-28">Herhaling</TableHead>
-                  <TableHead className="w-24 text-right">Acties</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {sorted.map(e => (
-                  <TableRow key={e.id}>
-                    <TableCell><EventBadges events={[e]} size="sm" /></TableCell>
-                    <TableCell className="font-medium">
-                      {e.label}
-                      {e.note && <div className="text-[10px] text-muted-foreground">{e.note}</div>}
-                    </TableCell>
-                    <TableCell className="text-xs capitalize">{e.scope.kind}</TableCell>
-                    <TableCell className="text-xs tabular-nums">
-                      {e.scope.kind === 'day'
-                        ? `${e.scope.from}${e.scope.to ? ` – ${e.scope.to}` : ''}`
-                        : `${e.scope.year === 'any' ? 'elk jr' : e.scope.year} · W${e.scope.week}${e.scope.weeks && e.scope.weeks > 1 ? `–${e.scope.week + e.scope.weeks - 1}` : ''}`}
-                    </TableCell>
-                    <TableCell className="text-xs">{e.recurrence === 'yearly' ? 'Jaarlijks' : 'Eenmalig'}</TableCell>
-                    <TableCell className="text-right">
-                      <Button size="icon" variant="ghost" onClick={() => startEdit(e)}><Pencil className="h-3.5 w-3.5" /></Button>
-                      <Button size="icon" variant="ghost" onClick={() => remove(e.id)}><Trash2 className="h-3.5 w-3.5 text-destructive" /></Button>
-                    </TableCell>
+            <div className="overflow-x-auto -mx-2 px-2">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="w-16 px-2 py-1 text-[10px]">Icoon</TableHead>
+                    <TableHead className="px-2 py-1 text-[10px]">Label</TableHead>
+                    <TableHead className="w-24 px-2 py-1 text-[10px]">Type</TableHead>
+                    <TableHead className="w-32 px-2 py-1 text-[10px]">Wanneer</TableHead>
+                    <TableHead className="w-20 px-2 py-1 text-[10px]">Herh.</TableHead>
+                    <TableHead className="w-20 px-2 py-1 text-[10px] text-right">Acties</TableHead>
                   </TableRow>
-                ))}
-                {sorted.length === 0 && (
-                  <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground text-sm py-6">Nog geen events. Klik "NL feestdagen" om te starten.</TableCell></TableRow>
-                )}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {sorted.map(e => (
+                    <TableRow key={e.id} className="h-7">
+                      <TableCell className="px-2 py-0.5"><EventBadges events={[e]} size="xs" /></TableCell>
+                      <TableCell className="px-2 py-0.5 font-medium text-[10px] leading-tight">
+                        {e.label}
+                        {e.note && <div className="text-[9px] text-muted-foreground leading-none">{e.note}</div>}
+                      </TableCell>
+                      <TableCell className="px-2 py-0.5 text-[10px] capitalize">{e.scope.kind}</TableCell>
+                      <TableCell className="px-2 py-0.5 text-[10px] tabular-nums">
+                        {e.scope.kind === 'day'
+                          ? `${e.scope.from}${e.scope.to ? `–${e.scope.to}` : ''}`
+                          : `${e.scope.year === 'any' ? 'elk jr' : e.scope.year} · W${e.scope.week}${e.scope.weeks && e.scope.weeks > 1 ? `–${e.scope.week + e.scope.weeks - 1}` : ''}`}
+                      </TableCell>
+                      <TableCell className="px-2 py-0.5 text-[10px]">{e.recurrence === 'yearly' ? 'Jaar' : 'Eenmalig'}</TableCell>
+                      <TableCell className="px-2 py-0.5 text-right">
+                        <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => startEdit(e)}><Pencil className="h-3 w-3" /></Button>
+                        <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => remove(e.id)}><Trash2 className="h-3 w-3 text-destructive" /></Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {sorted.length === 0 && (
+                    <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground text-xs py-6">Nog geen events. Klik "Nieuw" om te starten.</TableCell></TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
       </div>
