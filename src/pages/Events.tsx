@@ -91,7 +91,7 @@ export default function Events() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <div className="container mx-auto p-4 space-y-4">
+      <div className="container mx-auto p-2 md:p-4 space-y-3 md:space-y-4">
         <Card>
           <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 p-3 md:p-4">
             <CardTitle className="text-base md:text-lg">Events & Notities</CardTitle>
