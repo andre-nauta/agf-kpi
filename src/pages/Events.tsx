@@ -60,28 +60,6 @@ export default function Events() {
     refresh();
   };
 
-  const loadPresets = () => {
-    const now = new Date().getUTCFullYear();
-    const existing = getAllEvents();
-    const seed = [
-      ...buildYearlyHolidayEvents(now),
-      ...buildYearlyHolidayEvents(now + 1),
-    ];
-    // Avoid duplicates: match by label + date/week
-    const key = (e: EventItem) =>
-      e.label + '|' + (e.scope.kind === 'day' ? e.scope.from : `w${e.scope.week}`);
-    const seen = new Set(existing.map(key));
-    const toAdd = seed.filter(e => !seen.has(key(e)));
-    replaceAllEvents([...existing, ...toAdd]);
-    toast.success(`${toAdd.length} feestdag-events toegevoegd`);
-    refresh();
-  };
-
-  const clearAll = () => {
-    if (!confirm('Alle events verwijderen?')) return;
-    replaceAllEvents([]);
-    refresh();
-  };
 
   const years = useMemo(() => {
     const s = new Set<number>();
