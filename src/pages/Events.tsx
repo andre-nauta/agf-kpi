@@ -201,19 +201,7 @@ function EditorForm({
         </div>
         <div>
           <Label className="text-[10px]">Icoon</Label>
-          <Select value={value.icon} onValueChange={(v) => onChange({ ...value, icon: v as EventIconName })}>
-            <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-            <SelectContent className="max-h-64">
-              {ICON_NAMES.map(n => {
-                const Icon = (EVENT_ICONS as any)[n];
-                return (
-                  <SelectItem key={n} value={n}>
-                    <span className="flex items-center gap-2"><Icon className="h-3 w-3" />{n}</span>
-                  </SelectItem>
-                );
-              })}
-            </SelectContent>
-          </Select>
+          <IconPicker value={value.icon} onChange={(icon) => onChange({ ...value, icon })} />
         </div>
         <div className="flex gap-2">
           <div className="flex-1">
