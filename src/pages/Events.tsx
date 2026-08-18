@@ -191,21 +191,21 @@ function EditorForm({
           <Button size="sm" className="h-7 text-xs" onClick={onSave}><Save className="h-3 w-3 mr-1" />Opslaan</Button>
         </div>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
         <div>
-          <Label className="text-xs">Label</Label>
-          <Input value={value.label} onChange={e => onChange({ ...value, label: e.target.value })} placeholder="Koningsdag" />
+          <Label className="text-[10px]">Label</Label>
+          <Input className="h-8 text-xs" value={value.label} onChange={e => onChange({ ...value, label: e.target.value })} placeholder="Koningsdag" />
         </div>
         <div>
-          <Label className="text-xs">Icoon</Label>
+          <Label className="text-[10px]">Icoon</Label>
           <Select value={value.icon} onValueChange={(v) => onChange({ ...value, icon: v as EventIconName })}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
             <SelectContent className="max-h-64">
               {ICON_NAMES.map(n => {
                 const Icon = (EVENT_ICONS as any)[n];
                 return (
                   <SelectItem key={n} value={n}>
-                    <span className="flex items-center gap-2"><Icon className="h-3.5 w-3.5" />{n}</span>
+                    <span className="flex items-center gap-2"><Icon className="h-3 w-3" />{n}</span>
                   </SelectItem>
                 );
               })}
@@ -214,18 +214,18 @@ function EditorForm({
         </div>
         <div className="flex gap-2">
           <div className="flex-1">
-            <Label className="text-xs">Achtergrond</Label>
-            <Input type="color" value={value.bgColor} onChange={e => onChange({ ...value, bgColor: e.target.value })} />
+            <Label className="text-[10px]">Achtergrond</Label>
+            <Input type="color" className="h-8 p-1" value={value.bgColor} onChange={e => onChange({ ...value, bgColor: e.target.value })} />
           </div>
           <div className="flex-1">
-            <Label className="text-xs">Tekst</Label>
-            <Input type="color" value={value.textColor} onChange={e => onChange({ ...value, textColor: e.target.value })} />
+            <Label className="text-[10px]">Tekst</Label>
+            <Input type="color" className="h-8 p-1" value={value.textColor} onChange={e => onChange({ ...value, textColor: e.target.value })} />
           </div>
         </div>
         <div>
-          <Label className="text-xs">Type</Label>
+          <Label className="text-[10px]">Type</Label>
           <Select value={scope.kind} onValueChange={(v) => setScopeKind(v as any)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="day">Dag (of dagbereik)</SelectItem>
               <SelectItem value="week">Week (of weekbereik)</SelectItem>
@@ -233,9 +233,9 @@ function EditorForm({
           </Select>
         </div>
         <div>
-          <Label className="text-xs">Herhaling</Label>
+          <Label className="text-[10px]">Herhaling</Label>
           <Select value={value.recurrence} onValueChange={(v) => onChange({ ...value, recurrence: v as any })}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="once">Eenmalig</SelectItem>
               <SelectItem value="yearly">Jaarlijks</SelectItem>
@@ -243,26 +243,27 @@ function EditorForm({
           </Select>
         </div>
         <div>
-          <Label className="text-xs">Notitie (tooltip)</Label>
-          <Input value={value.note || ''} onChange={e => onChange({ ...value, note: e.target.value })} />
+          <Label className="text-[10px]">Notitie (tooltip)</Label>
+          <Input className="h-8 text-xs" value={value.note || ''} onChange={e => onChange({ ...value, note: e.target.value })} />
         </div>
         {scope.kind === 'day' ? (
           <>
             <div>
-              <Label className="text-xs">Datum (van)</Label>
-              <Input type="date" value={scope.from} onChange={e => onChange({ ...value, scope: { ...scope, from: e.target.value } })} />
+              <Label className="text-[10px]">Datum (van)</Label>
+              <Input type="date" className="h-8 text-xs" value={scope.from} onChange={e => onChange({ ...value, scope: { ...scope, from: e.target.value } })} />
             </div>
             <div>
-              <Label className="text-xs">Datum (t/m, optioneel)</Label>
-              <Input type="date" value={scope.to || ''} onChange={e => onChange({ ...value, scope: { ...scope, to: e.target.value || undefined } })} />
+              <Label className="text-[10px]">Datum (t/m, optioneel)</Label>
+              <Input type="date" className="h-8 text-xs" value={scope.to || ''} onChange={e => onChange({ ...value, scope: { ...scope, to: e.target.value || undefined } })} />
             </div>
             <div />
           </>
         ) : (
           <>
             <div>
-              <Label className="text-xs">Jaar</Label>
+              <Label className="text-[10px]">Jaar</Label>
               <Input
+                className="h-8 text-xs"
                 value={scope.year === 'any' ? '' : String(scope.year)}
                 placeholder="leeg = elk jaar"
                 onChange={e => {
@@ -272,13 +273,13 @@ function EditorForm({
               />
             </div>
             <div>
-              <Label className="text-xs">Weeknummer</Label>
-              <Input type="number" min={1} max={53} value={scope.week}
+              <Label className="text-[10px]">Weeknummer</Label>
+              <Input className="h-8 text-xs" type="number" min={1} max={53} value={scope.week}
                 onChange={e => onChange({ ...value, scope: { ...scope, week: Number(e.target.value) || 1 } })} />
             </div>
             <div>
-              <Label className="text-xs">Aantal weken (optioneel)</Label>
-              <Input type="number" min={1} max={10} value={scope.weeks || 1}
+              <Label className="text-[10px]">Aantal weken (optioneel)</Label>
+              <Input className="h-8 text-xs" type="number" min={1} max={10} value={scope.weeks || 1}
                 onChange={e => onChange({ ...value, scope: { ...scope, weeks: Number(e.target.value) || 1 } })} />
             </div>
           </>
