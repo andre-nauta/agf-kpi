@@ -142,7 +142,7 @@ export default function Events() {
                           ? `${e.scope.from}${e.scope.to ? `–${e.scope.to}` : ''}`
                           : `${e.scope.year === 'any' ? 'elk jr' : e.scope.year} · W${e.scope.week}${e.scope.weeks && e.scope.weeks > 1 ? `–${e.scope.week + e.scope.weeks - 1}` : ''}`}
                       </TableCell>
-                      <TableCell className="px-2 py-0.5 text-[10px]">{e.recurrence === 'yearly' ? 'Jaar' : 'Eenmalig'}</TableCell>
+                      <TableCell className="px-2 py-0.5 text-[10px]">{e.recurrence === 'yearly' ? 'Jaar' : '1x'}</TableCell>
                       <TableCell className="px-2 py-0.5 text-right">
                         <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => startEdit(e)}><Pencil className="h-3 w-3" /></Button>
                         <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => remove(e.id)}><Trash2 className="h-3 w-3 text-destructive" /></Button>
