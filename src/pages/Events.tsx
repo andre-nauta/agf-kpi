@@ -6,13 +6,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Trash2, Pencil, Sparkles, Save, X } from 'lucide-react';
+import { Plus, Trash2, Pencil, Save, X } from 'lucide-react';
 import { toast } from 'sonner';
 import {
-  getAllEvents, upsertEvent, deleteEvent, replaceAllEvents,
+  getAllEvents, upsertEvent, deleteEvent,
 } from '@/lib/events-storage';
 import { EventItem, EVENT_ICONS, EventIconName, newEventId } from '@/lib/events-types';
-import { buildYearlyHolidayEvents } from '@/lib/holidays';
 import { EventBadges } from '@/components/EventBadges';
 
 const ICON_NAMES = Object.keys(EVENT_ICONS) as EventIconName[];
@@ -61,29 +60,6 @@ export default function Events() {
     refresh();
   };
 
-  const loadPresets = () => {
-    const now = new Date().getUTCFullYear();
-    const existing = getAllEvents();
-    const seed = [
-      ...buildYearlyHolidayEvents(now),
-      ...buildYearlyHolidayEvents(now + 1),
-    ];
-    // Avoid duplicates: match by label + date/week
-    const key = (e: EventItem) =>
-      e.label + '|' + (e.scope.kind === 'day' ? e.scope.from : `w${e.scope.week}`);
-    const seen = new Set(existing.map(key));
-    const toAdd = seed.filter(e => !seen.has(key(e)));
-    replaceAllEvents([...existing, ...toAdd]);
-    toast.success(`${toAdd.length} feestdag-events toegevoegd`);
-    refresh();
-  };
-
-  const clearAll = () => {
-    if (!confirm('Alle events verwijderen?')) return;
-    replaceAllEvents([]);
-    refresh();
-  };
-
   const years = useMemo(() => {
     const s = new Set<number>();
     for (const e of events) {
@@ -114,28 +90,24 @@ export default function Events() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <div className="container mx-auto p-4 space-y-4">
+      <div className="container mx-auto p-2 md:p-4 space-y-3 md:space-y-4">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-2">
-            <CardTitle className="text-lg">Events & Notities</CardTitle>
-            <div className="flex items-center gap-2">
+          <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 p-3 md:p-4">
+            <CardTitle className="text-base md:text-lg">Events & Notities</CardTitle>
+            <div className="flex flex-wrap items-center gap-2">
               <Select value={filterYear} onValueChange={setFilterYear}>
-                <SelectTrigger className="h-8 w-32 text-xs"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="h-8 w-28 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Alle jaren</SelectItem>
                   {years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <Button size="sm" variant="outline" onClick={loadPresets}>
-                <Sparkles className="h-3.5 w-3.5 mr-1" /> NL feestdagen
-              </Button>
-              <Button size="sm" variant="outline" onClick={clearAll}>Alles wissen</Button>
               <Button size="sm" onClick={startNew}>
                 <Plus className="h-3.5 w-3.5 mr-1" /> Nieuw
               </Button>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-2 md:p-4 pt-0">
             {editing && (
               <EditorForm
                 value={editing}
@@ -144,43 +116,45 @@ export default function Events() {
                 onCancel={cancel}
               />
             )}
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-20">Icoon</TableHead>
-                  <TableHead>Label</TableHead>
-                  <TableHead className="w-32">Type</TableHead>
-                  <TableHead className="w-40">Wanneer</TableHead>
-                  <TableHead className="w-28">Herhaling</TableHead>
-                  <TableHead className="w-24 text-right">Acties</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {sorted.map(e => (
-                  <TableRow key={e.id}>
-                    <TableCell><EventBadges events={[e]} size="sm" /></TableCell>
-                    <TableCell className="font-medium">
-                      {e.label}
-                      {e.note && <div className="text-[10px] text-muted-foreground">{e.note}</div>}
-                    </TableCell>
-                    <TableCell className="text-xs capitalize">{e.scope.kind}</TableCell>
-                    <TableCell className="text-xs tabular-nums">
-                      {e.scope.kind === 'day'
-                        ? `${e.scope.from}${e.scope.to ? ` – ${e.scope.to}` : ''}`
-                        : `${e.scope.year === 'any' ? 'elk jr' : e.scope.year} · W${e.scope.week}${e.scope.weeks && e.scope.weeks > 1 ? `–${e.scope.week + e.scope.weeks - 1}` : ''}`}
-                    </TableCell>
-                    <TableCell className="text-xs">{e.recurrence === 'yearly' ? 'Jaarlijks' : 'Eenmalig'}</TableCell>
-                    <TableCell className="text-right">
-                      <Button size="icon" variant="ghost" onClick={() => startEdit(e)}><Pencil className="h-3.5 w-3.5" /></Button>
-                      <Button size="icon" variant="ghost" onClick={() => remove(e.id)}><Trash2 className="h-3.5 w-3.5 text-destructive" /></Button>
-                    </TableCell>
+            <div className="overflow-x-auto -mx-2 px-2">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="w-16 px-2 py-1 text-[10px]">Icoon</TableHead>
+                    <TableHead className="px-2 py-1 text-[10px]">Label</TableHead>
+                    <TableHead className="w-24 px-2 py-1 text-[10px]">Type</TableHead>
+                    <TableHead className="w-32 px-2 py-1 text-[10px]">Wanneer</TableHead>
+                    <TableHead className="w-20 px-2 py-1 text-[10px]">Herh.</TableHead>
+                    <TableHead className="w-20 px-2 py-1 text-[10px] text-right">Acties</TableHead>
                   </TableRow>
-                ))}
-                {sorted.length === 0 && (
-                  <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground text-sm py-6">Nog geen events. Klik "NL feestdagen" om te starten.</TableCell></TableRow>
-                )}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {sorted.map(e => (
+                    <TableRow key={e.id} className="h-7">
+                      <TableCell className="px-2 py-0.5"><EventBadges events={[e]} size="xs" /></TableCell>
+                      <TableCell className="px-2 py-0.5 font-medium text-[10px] leading-tight">
+                        {e.label}
+                        {e.note && <div className="text-[9px] text-muted-foreground leading-none">{e.note}</div>}
+                      </TableCell>
+                      <TableCell className="px-2 py-0.5 text-[10px] capitalize">{e.scope.kind}</TableCell>
+                      <TableCell className="px-2 py-0.5 text-[10px] tabular-nums">
+                        {e.scope.kind === 'day'
+                          ? `${e.scope.from}${e.scope.to ? `–${e.scope.to}` : ''}`
+                          : `${e.scope.year === 'any' ? 'elk jr' : e.scope.year} · W${e.scope.week}${e.scope.weeks && e.scope.weeks > 1 ? `–${e.scope.week + e.scope.weeks - 1}` : ''}`}
+                      </TableCell>
+                      <TableCell className="px-2 py-0.5 text-[10px]">{e.recurrence === 'yearly' ? 'Jaar' : '1x'}</TableCell>
+                      <TableCell className="px-2 py-0.5 text-right">
+                        <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => startEdit(e)}><Pencil className="h-3 w-3" /></Button>
+                        <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => remove(e.id)}><Trash2 className="h-3 w-3 text-destructive" /></Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {sorted.length === 0 && (
+                    <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground text-xs py-6">Nog geen events. Klik "Nieuw" om te starten.</TableCell></TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -206,32 +180,32 @@ function EditorForm({
   };
 
   return (
-    <div className="mb-4 p-3 border rounded-md bg-muted/30 space-y-3">
-      <div className="flex items-center justify-between">
+    <div className="mb-3 p-2 md:p-3 border rounded-md bg-muted/30 space-y-2 md:space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div className="flex items-center gap-2">
-          <EventBadges events={[value]} size="sm" showLabel />
+          <EventBadges events={[value]} size="xs" showLabel />
           <span className="text-xs text-muted-foreground">preview</span>
         </div>
         <div className="flex gap-2">
-          <Button size="sm" variant="ghost" onClick={onCancel}><X className="h-3.5 w-3.5 mr-1" />Annuleren</Button>
-          <Button size="sm" onClick={onSave}><Save className="h-3.5 w-3.5 mr-1" />Opslaan</Button>
+          <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={onCancel}><X className="h-3 w-3 mr-1" />Annuleren</Button>
+          <Button size="sm" className="h-7 text-xs" onClick={onSave}><Save className="h-3 w-3 mr-1" />Opslaan</Button>
         </div>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
         <div>
-          <Label className="text-xs">Label</Label>
-          <Input value={value.label} onChange={e => onChange({ ...value, label: e.target.value })} placeholder="Koningsdag" />
+          <Label className="text-[10px]">Label</Label>
+          <Input className="h-8 text-xs" value={value.label} onChange={e => onChange({ ...value, label: e.target.value })} placeholder="Koningsdag" />
         </div>
         <div>
-          <Label className="text-xs">Icoon</Label>
+          <Label className="text-[10px]">Icoon</Label>
           <Select value={value.icon} onValueChange={(v) => onChange({ ...value, icon: v as EventIconName })}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
             <SelectContent className="max-h-64">
               {ICON_NAMES.map(n => {
                 const Icon = (EVENT_ICONS as any)[n];
                 return (
                   <SelectItem key={n} value={n}>
-                    <span className="flex items-center gap-2"><Icon className="h-3.5 w-3.5" />{n}</span>
+                    <span className="flex items-center gap-2"><Icon className="h-3 w-3" />{n}</span>
                   </SelectItem>
                 );
               })}
@@ -240,18 +214,18 @@ function EditorForm({
         </div>
         <div className="flex gap-2">
           <div className="flex-1">
-            <Label className="text-xs">Achtergrond</Label>
-            <Input type="color" value={value.bgColor} onChange={e => onChange({ ...value, bgColor: e.target.value })} />
+            <Label className="text-[10px]">Achtergrond</Label>
+            <Input type="color" className="h-8 p-1" value={value.bgColor} onChange={e => onChange({ ...value, bgColor: e.target.value })} />
           </div>
           <div className="flex-1">
-            <Label className="text-xs">Tekst</Label>
-            <Input type="color" value={value.textColor} onChange={e => onChange({ ...value, textColor: e.target.value })} />
+            <Label className="text-[10px]">Tekst</Label>
+            <Input type="color" className="h-8 p-1" value={value.textColor} onChange={e => onChange({ ...value, textColor: e.target.value })} />
           </div>
         </div>
         <div>
-          <Label className="text-xs">Type</Label>
+          <Label className="text-[10px]">Type</Label>
           <Select value={scope.kind} onValueChange={(v) => setScopeKind(v as any)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="day">Dag (of dagbereik)</SelectItem>
               <SelectItem value="week">Week (of weekbereik)</SelectItem>
@@ -259,9 +233,9 @@ function EditorForm({
           </Select>
         </div>
         <div>
-          <Label className="text-xs">Herhaling</Label>
+          <Label className="text-[10px]">Herhaling</Label>
           <Select value={value.recurrence} onValueChange={(v) => onChange({ ...value, recurrence: v as any })}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="once">Eenmalig</SelectItem>
               <SelectItem value="yearly">Jaarlijks</SelectItem>
@@ -269,26 +243,27 @@ function EditorForm({
           </Select>
         </div>
         <div>
-          <Label className="text-xs">Notitie (tooltip)</Label>
-          <Input value={value.note || ''} onChange={e => onChange({ ...value, note: e.target.value })} />
+          <Label className="text-[10px]">Notitie (tooltip)</Label>
+          <Input className="h-8 text-xs" value={value.note || ''} onChange={e => onChange({ ...value, note: e.target.value })} />
         </div>
         {scope.kind === 'day' ? (
           <>
             <div>
-              <Label className="text-xs">Datum (van)</Label>
-              <Input type="date" value={scope.from} onChange={e => onChange({ ...value, scope: { ...scope, from: e.target.value } })} />
+              <Label className="text-[10px]">Datum (van)</Label>
+              <Input type="date" className="h-8 text-xs" value={scope.from} onChange={e => onChange({ ...value, scope: { ...scope, from: e.target.value } })} />
             </div>
             <div>
-              <Label className="text-xs">Datum (t/m, optioneel)</Label>
-              <Input type="date" value={scope.to || ''} onChange={e => onChange({ ...value, scope: { ...scope, to: e.target.value || undefined } })} />
+              <Label className="text-[10px]">Datum (t/m, optioneel)</Label>
+              <Input type="date" className="h-8 text-xs" value={scope.to || ''} onChange={e => onChange({ ...value, scope: { ...scope, to: e.target.value || undefined } })} />
             </div>
             <div />
           </>
         ) : (
           <>
             <div>
-              <Label className="text-xs">Jaar</Label>
+              <Label className="text-[10px]">Jaar</Label>
               <Input
+                className="h-8 text-xs"
                 value={scope.year === 'any' ? '' : String(scope.year)}
                 placeholder="leeg = elk jaar"
                 onChange={e => {
@@ -298,13 +273,13 @@ function EditorForm({
               />
             </div>
             <div>
-              <Label className="text-xs">Weeknummer</Label>
-              <Input type="number" min={1} max={53} value={scope.week}
+              <Label className="text-[10px]">Weeknummer</Label>
+              <Input className="h-8 text-xs" type="number" min={1} max={53} value={scope.week}
                 onChange={e => onChange({ ...value, scope: { ...scope, week: Number(e.target.value) || 1 } })} />
             </div>
             <div>
-              <Label className="text-xs">Aantal weken (optioneel)</Label>
-              <Input type="number" min={1} max={10} value={scope.weeks || 1}
+              <Label className="text-[10px]">Aantal weken (optioneel)</Label>
+              <Input className="h-8 text-xs" type="number" min={1} max={10} value={scope.weeks || 1}
                 onChange={e => onChange({ ...value, scope: { ...scope, weeks: Number(e.target.value) || 1 } })} />
             </div>
           </>
