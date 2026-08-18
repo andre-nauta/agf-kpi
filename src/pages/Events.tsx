@@ -93,26 +93,22 @@ export default function Events() {
       <Header />
       <div className="container mx-auto p-4 space-y-4">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-2">
-            <CardTitle className="text-lg">Events & Notities</CardTitle>
-            <div className="flex items-center gap-2">
+          <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 p-3 md:p-4">
+            <CardTitle className="text-base md:text-lg">Events & Notities</CardTitle>
+            <div className="flex flex-wrap items-center gap-2">
               <Select value={filterYear} onValueChange={setFilterYear}>
-                <SelectTrigger className="h-8 w-32 text-xs"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="h-8 w-28 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Alle jaren</SelectItem>
                   {years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <Button size="sm" variant="outline" onClick={loadPresets}>
-                <Sparkles className="h-3.5 w-3.5 mr-1" /> NL feestdagen
-              </Button>
-              <Button size="sm" variant="outline" onClick={clearAll}>Alles wissen</Button>
               <Button size="sm" onClick={startNew}>
                 <Plus className="h-3.5 w-3.5 mr-1" /> Nieuw
               </Button>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-2 md:p-4 pt-0">
             {editing && (
               <EditorForm
                 value={editing}
