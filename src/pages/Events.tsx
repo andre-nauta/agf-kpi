@@ -60,7 +60,6 @@ export default function Events() {
     refresh();
   };
 
-
   const years = useMemo(() => {
     const s = new Set<number>();
     for (const e of events) {
