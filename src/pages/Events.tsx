@@ -6,13 +6,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Trash2, Pencil, Sparkles, Save, X } from 'lucide-react';
+import { Plus, Trash2, Pencil, Save, X } from 'lucide-react';
 import { toast } from 'sonner';
 import {
-  getAllEvents, upsertEvent, deleteEvent, replaceAllEvents,
+  getAllEvents, upsertEvent, deleteEvent,
 } from '@/lib/events-storage';
 import { EventItem, EVENT_ICONS, EventIconName, newEventId } from '@/lib/events-types';
-import { buildYearlyHolidayEvents } from '@/lib/holidays';
 import { EventBadges } from '@/components/EventBadges';
 
 const ICON_NAMES = Object.keys(EVENT_ICONS) as EventIconName[];
