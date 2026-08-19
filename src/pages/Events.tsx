@@ -279,3 +279,37 @@ function EditorForm({
     </div>
   );
 }
+
+function IconPicker({ value, onChange }: { value: EventIconName; onChange: (icon: EventIconName) => void }) {
+  const SelectedIcon = EVENT_ICONS[value] || EVENT_ICONS.Star;
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="sm" className="h-8 w-9 p-0">
+          <SelectedIcon className="h-4 w-4" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[280px] p-2" align="start">
+        <ScrollArea className="h-[240px]">
+          <div className="grid grid-cols-6 gap-1">
+            {ICON_NAMES.map((name) => {
+              const Icon = EVENT_ICONS[name];
+              return (
+                <Button
+                  key={name}
+                  variant={value === name ? 'default' : 'ghost'}
+                  size="icon"
+                  className="h-8 w-8 p-0"
+                  onClick={() => onChange(name)}
+                >
+                  <Icon className="h-4 w-4" />
+                </Button>
+              );
+            })}
+          </div>
+        </ScrollArea>
+      </PopoverContent>
+    </Popover>
+  );
+}
