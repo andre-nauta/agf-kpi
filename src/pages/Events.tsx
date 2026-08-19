@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Plus, Trash2, Pencil, Save, X } from 'lucide-react';
+import { Plus, Trash2, Pencil, Save, X, ChevronUp, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   getAllEvents, upsertEvent, deleteEvent,
@@ -35,6 +35,13 @@ export default function Events() {
   const events = useMemo(() => getAllEvents(), [tick]);
   const [editing, setEditing] = useState<EventItem | null>(null);
   const [filterYear, setFilterYear] = useState<string>('all');
+  const [sortKey, setSortKey] = useState<'icon' | 'label' | 'kind' | 'when' | 'rec'>('when');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+
+  const toggleSort = (key: typeof sortKey) => {
+    if (key === sortKey) setSortDir(d => (d === 'asc' ? 'desc' : 'asc'));
+    else { setSortKey(key); setSortDir('asc'); }
+  };
 
   const refresh = () => setTick(t => t + 1);
 
@@ -83,12 +90,28 @@ export default function Events() {
   }, [events, filterYear]);
 
   const sorted = useMemo(() => {
-    return [...filtered].sort((a, b) => {
-      const ka = a.scope.kind === 'day' ? a.scope.from : `9999-W${String(a.scope.week).padStart(2,'0')}`;
-      const kb = b.scope.kind === 'day' ? b.scope.from : `9999-W${String(b.scope.week).padStart(2,'0')}`;
-      return ka.localeCompare(kb);
-    });
-  }, [filtered]);
+    const keyOf = (e: EventItem): string => {
+      switch (sortKey) {
+        case 'icon': return e.icon;
+        case 'label': return e.label.toLowerCase();
+        case 'kind': return e.scope.kind;
+        case 'rec': return e.recurrence;
+        default:
+          return e.scope.kind === 'day' ? e.scope.from : `9999-W${String(e.scope.week).padStart(2, '0')}`;
+      }
+    };
+    const dir = sortDir === 'asc' ? 1 : -1;
+    return [...filtered].sort((a, b) => keyOf(a).localeCompare(keyOf(b)) * dir);
+  }, [filtered, sortKey, sortDir]);
+
+  const SortHead = ({ k, children, className }: { k: typeof sortKey; children: React.ReactNode; className?: string }) => (
+    <TableHead className={className}>
+      <button type="button" className="flex items-center gap-0.5 hover:text-foreground" onClick={() => toggleSort(k)}>
+        {children}
+        {sortKey === k && (sortDir === 'asc' ? <ChevronUp className="h-2.5 w-2.5" /> : <ChevronDown className="h-2.5 w-2.5" />)}
+      </button>
+    </TableHead>
+  );
 
   return (
     <div className="min-h-screen bg-background">
@@ -123,11 +146,11 @@ export default function Events() {
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="w-16 px-2 py-1 text-[10px]">Icoon</TableHead>
-                    <TableHead className="px-2 py-1 text-[10px]">Label</TableHead>
-                    <TableHead className="w-24 px-2 py-1 text-[10px]">Type</TableHead>
-                    <TableHead className="w-32 px-2 py-1 text-[10px]">Wanneer</TableHead>
-                    <TableHead className="w-20 px-2 py-1 text-[10px]">Herh.</TableHead>
+                    <SortHead k="icon" className="w-16 px-2 py-1 text-[10px]">Icoon</SortHead>
+                    <SortHead k="label" className="px-2 py-1 text-[10px]">Label</SortHead>
+                    <SortHead k="kind" className="w-24 px-2 py-1 text-[10px]">Type</SortHead>
+                    <SortHead k="when" className="w-32 px-2 py-1 text-[10px]">Wanneer</SortHead>
+                    <SortHead k="rec" className="w-20 px-2 py-1 text-[10px]">Herh.</SortHead>
                     <TableHead className="w-20 px-2 py-1 text-[10px] text-right">Acties</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -139,7 +162,7 @@ export default function Events() {
                         {e.label}
                         {e.note && <div className="text-[9px] text-muted-foreground leading-none">{e.note}</div>}
                       </TableCell>
-                      <TableCell className="px-2 py-0.5 text-[10px] capitalize">{e.scope.kind}</TableCell>
+                      <TableCell className="px-2 py-0.5 text-[10px]">{e.scope.kind === 'day' ? 'Dag' : 'Week'}</TableCell>
                       <TableCell className="px-2 py-0.5 text-[10px] tabular-nums">
                         {e.scope.kind === 'day'
                           ? `${e.scope.from}${e.scope.to ? `–${e.scope.to}` : ''}`
