@@ -1,29 +1,41 @@
-# Events blijven bewaard
+# Verkoop statistieken uitbreiden met groeps- en temperatuurinzicht
 
-## Wat er nu gebeurt
-- Events worden opgeslagen in de browser (`localStorage`, key `kpi-events`).
-- Bij het inladen van een JSON-databestand worden de events **overschreven** met de inhoud van dat bestand. Bevat het bestand geen events (oudere bestanden), dan wordt de lijst leeggemaakt.
-- Events komen alleen in het JSON-bestand terecht als je ná het aanmaken van events opnieuw opslaat.
+Doel: op `/verkoop-statistieken` niet alleen totalen per week/dag zien, maar zichtbaar maken welke bestelgroepen en tags door het jaar groeien of dalen, en hoe temperatuur de verkoop per groep beinvloedt. Bestaande filters (bestelgroep, tag, actie), de weer-barcode en de compacte heat-tabellen blijven werken zoals nu.
 
-Gevolg: je maakt events aan, laadt daarna een (ouder) databestand of herstart met dat bestand, en alles is weg.
+## Nieuwe secties op de pagina
 
-## Wat we aanpassen
-1. **Nooit meer stilzwijgend wissen bij inladen**
-   - Bevat het bestand events: die worden ingeladen (zoals nu).
-   - Bevat het bestand geen events: bestaande events in de browser blijven staan in plaats van gewist te worden.
+1. **Jaarverloop per bestelgroep (gestapelde grafiek)**
+   Per week van het gekozen jaar de omzet (en schakelbaar stuks/gewicht) opgesplitst per bestelgroep. Twee weergaven via een toggle:
+   - Absoluut (gestapelde kolommen) — volume-ontwikkeling.
+   - Aandeel 100% (gestapeld op percentage) — laat zien of een groep relatief groter of kleiner wordt.
 
-2. **Automatisch opslaan van events**
-   - Bij elke wijziging op /events (toevoegen, wijzigen, verwijderen) wordt direct weggeschreven naar de browseropslag (gebeurt al) en wordt de "niet-opgeslagen wijzigingen"-status gezet, zodat duidelijk is dat het databestand nog geëxporteerd moet worden.
+2. **Groei-ranking bestelgroepen en tags**
+   Compacte tabel: per groep/tag de omzet in de laatste N weken (instelbaar: 4/8/13 weken) versus dezelfde periode ervanvoor, met verschil in euro's en index/percentage, plus een mini-sparkline van het jaarverloop. Kleurcodering rood/groen zoals elders in de app. Tabs voor "Bestelgroep" en "Tag".
 
-3. **Back-up van events los van het databestand**
-   - Extra knoppen op /events: **Events exporteren** (klein JSON-bestand met alleen events) en **Events importeren** (samenvoegen op basis van id, of vervangen).
-   - Zo kun je je events altijd terugzetten, onafhankelijk van het grote databestand.
+3. **Seizoenspatroon (heat-map groep x week)**
+   Compacte 12px-rij heat-map in dezelfde stijl als de bestaande tabellen: rijen = bestelgroep (of tag), kolommen = weeknummer, waarde = omzet-index t.o.v. het eigen jaargemiddelde van die groep. Zo zie je direct de seizoenspieken per groep (bijv. fruit in de zomer).
 
-4. **Duidelijke melding**
-   - Korte tekst op /events: events worden lokaal in deze browser bewaard en meegenomen bij "Opslaan" van het databestand.
+4. **Temperatuur-effect per groep**
+   - Scatterplot: elk punt is een week (of dag), x = gemiddelde max-temperatuur, y = omzet/stuks van de geselecteerde groep; met een eenvoudige trendlijn (lineaire regressie) en de correlatiecoefficient.
+   - Temperatuur-buckets (<5, 5-10, 10-15, 15-20, 20-25, >25 graden): staafdiagram met gemiddelde omzet per week per bucket, gekleurd met de bestaande temperatuurkleuren.
+   - Gevoeligheidstabel: per bestelgroep de correlatie met temperatuur + gemiddelde omzet in koude vs. warme weken, gesorteerd op sterkste effect. Dit maakt in een oogopslag duidelijk welke groepen weersgevoelig zijn.
 
-## Technisch
-- `src/lib/kpi-file.ts`: in `loadFile` de `else { replaceAllEvents([]) }`-tak verwijderen; events uit het bestand alleen toepassen als aanwezig. In `saveFile` events altijd meenemen (ook lege array niet nodig, huidige gedrag blijft).
-- `src/lib/events-storage.ts`: helpers `exportEventsJson()` en `importEventsJson(text, mode: 'merge' | 'replace')` toevoegen (dedupe op `id`).
-- `src/pages/Events.tsx`: twee knoppen in de kaart-header (Exporteren / Importeren via verborgen file-input) + korte hint-regel onder de titel.
-- Geen wijziging aan datamodel of aan de bestandsversie.
+5. **Dagpatroon per groep**
+   Kleine grafiek met de verdeling van de verkoop over ma t/m za per bestelgroep (aandeel per dag), zodat verschillen in dagritme tussen groepen zichtbaar worden.
+
+## Interactie en consistentie
+
+- Alle nieuwe secties respecteren de bestaande filterbalk (bestelgroep, tag, actie-artikelen) en de jaarkeuze; als een bestelgroep is geselecteerd, worden de groepsgrafieken automatisch een tag-uitsplitsing binnen die groep.
+- Eenheid-toggle (Omzet / Stuks / Gewicht) bovenaan de nieuwe analyse-sectie, standaard Omzet.
+- Zondag blijft uitgesloten; nulwaarden worden niet als datapunt getekend.
+- Tekst/labels in het Nederlands, opmaak volgens de bestaande regels (omzet in duizenden met 1 decimaal, indices met 1 decimaal).
+- Alles blijft mobiel werkbaar: grafieken in ResponsiveContainer, tabellen horizontaal scrollbaar.
+
+## Technische aanpak
+
+- Nieuwe rekenlogica in een helper `src/lib/verkoop-stats.ts`: per jaar eenmalig alle weken uit `getArticleWeekData` doorlopen en artikelen aggregeren naar bestelgroep/tag (via `article-meta-storage`), met memoisatie op (jaar, filters, eenheid) om de pagina snel te houden.
+- Weerkoppeling via `getDateFromWeekAndDay` + `getWeatherForDate`, gemiddelde max-temperatuur per week; weken zonder weerdata worden overgeslagen in de temperatuuranalyses.
+- Correlatie via een kleine Pearson-implementatie in dezelfde helper (geen nieuwe dependency).
+- Grafieken met de al aanwezige recharts- en chart-componenten; heat-map hergebruikt het bestaande compacte tabelpatroon uit `VerkoopStatistieken.tsx`.
+- Nieuwe presentatiecomponenten onder `src/components/verkoop-stats/` om `VerkoopStatistieken.tsx` leesbaar te houden.
+- Geen wijziging aan opslagformaten of parsers.
