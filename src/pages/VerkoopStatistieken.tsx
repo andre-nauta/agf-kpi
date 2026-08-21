@@ -16,6 +16,12 @@ import { isActieArtikel } from '@/lib/article-utils';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor } from '@/lib/weather-colors-storage';
+import { buildGroupSeries, StatUnit, UNIT_LABEL } from '@/lib/verkoop-stats';
+import { GroupTrendChart } from '@/components/verkoop-stats/GroupTrendChart';
+import { GroupGrowthTable } from '@/components/verkoop-stats/GroupGrowthTable';
+import { GroupSeasonHeatmap } from '@/components/verkoop-stats/GroupSeasonHeatmap';
+import { TempEffectSection } from '@/components/verkoop-stats/TempEffectSection';
+import { GroupDayPatternChart } from '@/components/verkoop-stats/GroupDayPatternChart';
 
 const DAY_FULL_LABELS: Record<SaleDay, string> = {
   maandag: 'Maandag',
