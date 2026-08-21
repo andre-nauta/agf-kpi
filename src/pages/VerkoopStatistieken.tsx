@@ -84,8 +84,18 @@ export default function VerkoopStatistieken() {
   const [bestelgroepFilter, setBestelgroepFilter] = useState('');
   const [tagFilter, setTagFilter] = useState('');
   const [actieFilter, setActieFilter] = useState<'all' | 'only' | 'exclude'>('all');
+  const [unit, setUnit] = useState<StatUnit>('omzet');
   const metaFile = useArticleMetaFile();
   const meta = metaFile.meta;
+
+  // Als er al op bestelgroep gefilterd is, splitsen we de analyses uit naar tags binnen die groep.
+  const groupMode = bestelgroepFilter && bestelgroepFilter !== '__none__' ? 'tag' as const : 'bestelgroep' as const;
+  const groupLabel = groupMode === 'tag' ? 'tag' : 'bestelgroep';
+
+  const groupSeries = useMemo(
+    () => buildGroupSeries(year, unit, groupMode, { bestelgroep: bestelgroepFilter, tag: tagFilter, actie: actieFilter }),
+    [year, unit, groupMode, bestelgroepFilter, tagFilter, actieFilter, meta],
+  );
 
   const filterArticle = (a: ArticleRow) => {
     if (!matchesArticleFilter(a.artikelNr, meta, bestelgroepFilter, tagFilter)) return false;
