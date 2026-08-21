@@ -22,6 +22,7 @@ import { GroupGrowthTable } from '@/components/verkoop-stats/GroupGrowthTable';
 import { GroupSeasonHeatmap } from '@/components/verkoop-stats/GroupSeasonHeatmap';
 import { TempEffectSection } from '@/components/verkoop-stats/TempEffectSection';
 import { GroupDayPatternChart } from '@/components/verkoop-stats/GroupDayPatternChart';
+import { DayShareSection } from '@/components/verkoop-stats/DayShareSection';
 
 const DAY_FULL_LABELS: Record<SaleDay, string> = {
   maandag: 'Maandag',
@@ -96,6 +97,17 @@ export default function VerkoopStatistieken() {
     () => buildGroupSeries(year, unit, groupMode, { bestelgroep: bestelgroepFilter, tag: tagFilter, actie: actieFilter }),
     [year, unit, groupMode, bestelgroepFilter, tagFilter, actieFilter, meta],
   );
+
+  // Aparte series voor de vergelijking actie vs. regulier in de dagverdeling
+  const actieSeries = useMemo(
+    () => buildGroupSeries(year, unit, groupMode, { bestelgroep: bestelgroepFilter, tag: tagFilter, actie: 'only' }),
+    [year, unit, groupMode, bestelgroepFilter, tagFilter, meta],
+  );
+  const regulierSeries = useMemo(
+    () => buildGroupSeries(year, unit, groupMode, { bestelgroep: bestelgroepFilter, tag: tagFilter, actie: 'exclude' }),
+    [year, unit, groupMode, bestelgroepFilter, tagFilter, meta],
+  );
+
 
   const filterArticle = (a: ArticleRow) => {
     if (!matchesArticleFilter(a.artikelNr, meta, bestelgroepFilter, tagFilter)) return false;
@@ -447,6 +459,13 @@ export default function VerkoopStatistieken() {
             <GroupSeasonHeatmap series={groupSeries} unit={unit} groupLabel={groupLabel} />
             <TempEffectSection series={groupSeries} unit={unit} groupLabel={groupLabel} />
             <GroupDayPatternChart series={groupSeries} groupLabel={groupLabel} />
+            <DayShareSection
+              series={groupSeries}
+              actieSeries={actieSeries}
+              regulierSeries={regulierSeries}
+              unit={unit}
+              groupLabel={groupLabel}
+            />
           </div>
         ) : (
           <Card className="border-dashed">
