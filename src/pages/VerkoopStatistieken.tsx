@@ -97,6 +97,17 @@ export default function VerkoopStatistieken() {
     [year, unit, groupMode, bestelgroepFilter, tagFilter, actieFilter, meta],
   );
 
+  // Aparte series voor de vergelijking actie vs. regulier in de dagverdeling
+  const actieSeries = useMemo(
+    () => buildGroupSeries(year, unit, groupMode, { bestelgroep: bestelgroepFilter, tag: tagFilter, actie: 'only' }),
+    [year, unit, groupMode, bestelgroepFilter, tagFilter, meta],
+  );
+  const regulierSeries = useMemo(
+    () => buildGroupSeries(year, unit, groupMode, { bestelgroep: bestelgroepFilter, tag: tagFilter, actie: 'exclude' }),
+    [year, unit, groupMode, bestelgroepFilter, tagFilter, meta],
+  );
+
+
   const filterArticle = (a: ArticleRow) => {
     if (!matchesArticleFilter(a.artikelNr, meta, bestelgroepFilter, tagFilter)) return false;
     const isActie = isActieArtikel(a);
