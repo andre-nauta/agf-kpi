@@ -16,6 +16,12 @@ import { isActieArtikel } from '@/lib/article-utils';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor } from '@/lib/weather-colors-storage';
+import { buildGroupSeries, StatUnit, UNIT_LABEL } from '@/lib/verkoop-stats';
+import { GroupTrendChart } from '@/components/verkoop-stats/GroupTrendChart';
+import { GroupGrowthTable } from '@/components/verkoop-stats/GroupGrowthTable';
+import { GroupSeasonHeatmap } from '@/components/verkoop-stats/GroupSeasonHeatmap';
+import { TempEffectSection } from '@/components/verkoop-stats/TempEffectSection';
+import { GroupDayPatternChart } from '@/components/verkoop-stats/GroupDayPatternChart';
 
 const DAY_FULL_LABELS: Record<SaleDay, string> = {
   maandag: 'Maandag',
@@ -78,8 +84,18 @@ export default function VerkoopStatistieken() {
   const [bestelgroepFilter, setBestelgroepFilter] = useState('');
   const [tagFilter, setTagFilter] = useState('');
   const [actieFilter, setActieFilter] = useState<'all' | 'only' | 'exclude'>('all');
+  const [unit, setUnit] = useState<StatUnit>('omzet');
   const metaFile = useArticleMetaFile();
   const meta = metaFile.meta;
+
+  // Als er al op bestelgroep gefilterd is, splitsen we de analyses uit naar tags binnen die groep.
+  const groupMode = bestelgroepFilter && bestelgroepFilter !== '__none__' ? 'tag' as const : 'bestelgroep' as const;
+  const groupLabel = groupMode === 'tag' ? 'tag' : 'bestelgroep';
+
+  const groupSeries = useMemo(
+    () => buildGroupSeries(year, unit, groupMode, { bestelgroep: bestelgroepFilter, tag: tagFilter, actie: actieFilter }),
+    [year, unit, groupMode, bestelgroepFilter, tagFilter, actieFilter, meta],
+  );
 
   const filterArticle = (a: ArticleRow) => {
     if (!matchesArticleFilter(a.artikelNr, meta, bestelgroepFilter, tagFilter)) return false;
@@ -407,6 +423,37 @@ export default function VerkoopStatistieken() {
               format={(v) => v.toFixed(2)}
             />
           </>
+        )}
+
+        <div className="pt-8 border-t flex flex-wrap items-center gap-3">
+          <BarChart3 className="h-4 w-4 text-primary" />
+          <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground font-sans mr-auto">
+            Groepsanalyse & Temperatuur — {year}
+          </h2>
+          <Select value={unit} onValueChange={v => setUnit(v as StatUnit)}>
+            <SelectTrigger className="w-40 h-7 text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {(['omzet', 'stuks', 'gewicht'] as StatUnit[]).map(u => (
+                <SelectItem key={u} value={u}>{UNIT_LABEL[u]}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {groupSeries.groupNames.length > 0 ? (
+          <div className="space-y-4">
+            <GroupTrendChart series={groupSeries} unit={unit} groupLabel={groupLabel} />
+            <GroupGrowthTable series={groupSeries} unit={unit} groupLabel={groupLabel} />
+            <GroupSeasonHeatmap series={groupSeries} unit={unit} groupLabel={groupLabel} />
+            <TempEffectSection series={groupSeries} unit={unit} groupLabel={groupLabel} />
+            <GroupDayPatternChart series={groupSeries} groupLabel={groupLabel} />
+          </div>
+        ) : (
+          <Card className="border-dashed">
+            <CardContent className="py-8 text-center text-xs text-muted-foreground">
+              Geen data voor {year} met de huidige filters.
+            </CardContent>
+          </Card>
         )}
       </main>
     </div>
