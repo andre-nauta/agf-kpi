@@ -22,6 +22,7 @@ import { GroupGrowthTable } from '@/components/verkoop-stats/GroupGrowthTable';
 import { GroupSeasonHeatmap } from '@/components/verkoop-stats/GroupSeasonHeatmap';
 import { TempEffectSection } from '@/components/verkoop-stats/TempEffectSection';
 import { GroupDayPatternChart } from '@/components/verkoop-stats/GroupDayPatternChart';
+import { DayShareSection } from '@/components/verkoop-stats/DayShareSection';
 
 const DAY_FULL_LABELS: Record<SaleDay, string> = {
   maandag: 'Maandag',
@@ -458,6 +459,13 @@ export default function VerkoopStatistieken() {
             <GroupSeasonHeatmap series={groupSeries} unit={unit} groupLabel={groupLabel} />
             <TempEffectSection series={groupSeries} unit={unit} groupLabel={groupLabel} />
             <GroupDayPatternChart series={groupSeries} groupLabel={groupLabel} />
+            <DayShareSection
+              series={groupSeries}
+              actieSeries={actieSeries}
+              regulierSeries={regulierSeries}
+              unit={unit}
+              groupLabel={groupLabel}
+            />
           </div>
         ) : (
           <Card className="border-dashed">
