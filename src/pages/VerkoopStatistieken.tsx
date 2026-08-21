@@ -424,6 +424,37 @@ export default function VerkoopStatistieken() {
             />
           </>
         )}
+
+        <div className="pt-8 border-t flex flex-wrap items-center gap-3">
+          <BarChart3 className="h-4 w-4 text-primary" />
+          <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground font-sans mr-auto">
+            Groepsanalyse & Temperatuur — {year}
+          </h2>
+          <Select value={unit} onValueChange={v => setUnit(v as StatUnit)}>
+            <SelectTrigger className="w-40 h-7 text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {(['omzet', 'stuks', 'gewicht'] as StatUnit[]).map(u => (
+                <SelectItem key={u} value={u}>{UNIT_LABEL[u]}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {groupSeries.groupNames.length > 0 ? (
+          <div className="space-y-4">
+            <GroupTrendChart series={groupSeries} unit={unit} groupLabel={groupLabel} />
+            <GroupGrowthTable series={groupSeries} unit={unit} groupLabel={groupLabel} />
+            <GroupSeasonHeatmap series={groupSeries} unit={unit} groupLabel={groupLabel} />
+            <TempEffectSection series={groupSeries} unit={unit} groupLabel={groupLabel} />
+            <GroupDayPatternChart series={groupSeries} groupLabel={groupLabel} />
+          </div>
+        ) : (
+          <Card className="border-dashed">
+            <CardContent className="py-8 text-center text-xs text-muted-foreground">
+              Geen data voor {year} met de huidige filters.
+            </CardContent>
+          </Card>
+        )}
       </main>
     </div>
   );
