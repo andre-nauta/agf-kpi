@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -189,6 +190,20 @@ export default function ArtikelenJaar() {
 
   const isAnyFilterActive = !!searchTerm || !!bgFilter || !!tagFilter;
 
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const rowVirtualizer = useVirtualizer({
+    count: processedArticles.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 29,
+    overscan: 12,
+  });
+  const virtualRows = rowVirtualizer.getVirtualItems();
+  const totalHeight = rowVirtualizer.getTotalSize();
+  const paddingTop = virtualRows.length > 0 ? virtualRows[0].start : 0;
+  const paddingBottom = virtualRows.length > 0 ? totalHeight - virtualRows[virtualRows.length - 1].end : 0;
+  const colCount = 5 + weeksInYear;
+
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       {isLoading && <LoadingScreen />}
@@ -301,7 +316,7 @@ export default function ArtikelenJaar() {
 
         <Card className="border-none shadow-none bg-transparent">
           <CardContent className="p-0">
-            <div className="overflow-auto max-h-[78vh] border rounded-xl bg-card shadow-sm">
+            <div ref={scrollRef} className="overflow-auto max-h-[78vh] border rounded-xl bg-card shadow-sm">
               <table className="w-full text-[10px] border-separate border-spacing-0">
                 <thead>
                   <tr className="bg-muted/30">
@@ -367,7 +382,13 @@ export default function ArtikelenJaar() {
                   </tr>
                 </thead>
                 <tbody>
-                  {processedArticles.map((art) => (
+                  {paddingTop > 0 && (
+                    <tr style={{ height: paddingTop }}><td colSpan={colCount} className="p-0 border-0" /></tr>
+                  )}
+                  {virtualRows.map((vr) => {
+                    const art = processedArticles[vr.index];
+                    if (!art) return null;
+                    return (
                     <tr 
                       key={art.artikelNr} 
                       className={cn(
@@ -411,8 +432,13 @@ export default function ArtikelenJaar() {
                         );
                       })}
                     </tr>
-                  ))}
+                    );
+                  })}
+                  {paddingBottom > 0 && (
+                    <tr style={{ height: paddingBottom }}><td colSpan={colCount} className="p-0 border-0" /></tr>
+                  )}
                 </tbody>
+
                 <tfoot>
                   <tr className="bg-muted font-black border-t-2 border-primary/20 sticky bottom-0 z-50 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
                     <td colSpan={2} className="sticky left-0 z-50 bg-muted border-r px-1.5 py-2 text-left uppercase text-[9px] tracking-widest">
