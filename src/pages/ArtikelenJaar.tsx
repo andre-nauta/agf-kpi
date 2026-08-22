@@ -316,7 +316,7 @@ export default function ArtikelenJaar() {
 
         <Card className="border-none shadow-none bg-transparent">
           <CardContent className="p-0">
-            <div className="overflow-auto max-h-[78vh] border rounded-xl bg-card shadow-sm">
+            <div ref={scrollRef} className="overflow-auto max-h-[78vh] border rounded-xl bg-card shadow-sm">
               <table className="w-full text-[10px] border-separate border-spacing-0">
                 <thead>
                   <tr className="bg-muted/30">
