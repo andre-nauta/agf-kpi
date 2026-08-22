@@ -382,7 +382,13 @@ export default function ArtikelenJaar() {
                   </tr>
                 </thead>
                 <tbody>
-                  {processedArticles.map((art) => (
+                  {paddingTop > 0 && (
+                    <tr style={{ height: paddingTop }}><td colSpan={colCount} className="p-0 border-0" /></tr>
+                  )}
+                  {virtualRows.map((vr) => {
+                    const art = processedArticles[vr.index];
+                    if (!art) return null;
+                    return (
                     <tr 
                       key={art.artikelNr} 
                       className={cn(
@@ -426,8 +432,13 @@ export default function ArtikelenJaar() {
                         );
                       })}
                     </tr>
-                  ))}
+                    );
+                  })}
+                  {paddingBottom > 0 && (
+                    <tr style={{ height: paddingBottom }}><td colSpan={colCount} className="p-0 border-0" /></tr>
+                  )}
                 </tbody>
+
                 <tfoot>
                   <tr className="bg-muted font-black border-t-2 border-primary/20 sticky bottom-0 z-50 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
                     <td colSpan={2} className="sticky left-0 z-50 bg-muted border-r px-1.5 py-2 text-left uppercase text-[9px] tracking-widest">
