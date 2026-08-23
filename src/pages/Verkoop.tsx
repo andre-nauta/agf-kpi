@@ -178,14 +178,9 @@ export default function Verkoop() {
     
     // Actie filter logic
     if (actieFilter === 'only') {
-      arr = arr.filter(a => {
-        return isActieArtikel(a);
-      });
+      arr = arr.filter(a => isActieArtikel(a, weekData.year, weekData.week));
     } else if (actieFilter === 'exclude') {
-      arr = arr.filter(a => {
-        const isActie = isActieArtikel(a);
-        return !isActie;
-      });
+      arr = arr.filter(a => !isActieArtikel(a, weekData.year, weekData.week));
     }
 
     if (searchTerm) {
@@ -222,7 +217,7 @@ export default function Verkoop() {
     if (!weekData) return { stuks: 0, gewicht: 0, actieStuks: 0, actieGewicht: 0, omzet: 0 };
     let stuks = 0, gewicht = 0, actieStuks = 0, actieGewicht = 0, omzet = 0;
     for (const a of weekData.articles) {
-      const isActie = isActieArtikel(a);
+      const isActie = isActieArtikel(a, weekData.year, weekData.week);
       if (a.isWeighed) { gewicht += a.totaalAantal; if (isActie) actieGewicht += a.totaalAantal; }
       else { stuks += a.totaalAantal; if (isActie) actieStuks += a.totaalAantal; }
       omzet += a.totaalOmzet;
@@ -235,7 +230,7 @@ export default function Verkoop() {
     let stuks = 0, gewicht = 0, actieStuks = 0, actieGewicht = 0, omzet = 0;
     const filteredByMeta = weekData.articles.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
     for (const a of filteredByMeta) {
-      const isActie = isActieArtikel(a);
+      const isActie = isActieArtikel(a, weekData.year, weekData.week);
       if (a.isWeighed) { gewicht += a.totaalAantal; if (isActie) actieGewicht += a.totaalAantal; }
       else { stuks += a.totaalAantal; if (isActie) actieStuks += a.totaalAantal; }
       omzet += a.totaalOmzet;
@@ -248,7 +243,7 @@ export default function Verkoop() {
     let stuks = 0, gewicht = 0, actieStuks = 0, actieGewicht = 0, omzet = 0;
     const filteredByMeta = compareData.articles.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
     for (const a of filteredByMeta) {
-      const isActie = isActieArtikel(a);
+      const isActie = isActieArtikel(a, compareData.year, compareData.week);
       if (a.isWeighed) { gewicht += a.totaalAantal; if (isActie) actieGewicht += a.totaalAantal; }
       else { stuks += a.totaalAantal; if (isActie) actieStuks += a.totaalAantal; }
       omzet += a.totaalOmzet;
@@ -283,14 +278,9 @@ export default function Verkoop() {
     else if (metric === 'gewicht') filtered = filtered.filter(a => a.isWeighed);
     
     if (actieFilter === 'only') {
-      filtered = filtered.filter(a => {
-        return isActieArtikel(a);
-      });
+      filtered = filtered.filter(a => isActieArtikel(a, compareData.year, compareData.week));
     } else if (actieFilter === 'exclude') {
-      filtered = filtered.filter(a => {
-        const isActie = isActieArtikel(a);
-        return !isActie;
-      });
+      filtered = filtered.filter(a => !isActieArtikel(a, compareData.year, compareData.week));
     }
 
     if (searchTerm) {

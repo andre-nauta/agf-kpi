@@ -111,8 +111,8 @@ export function buildGroupSeries(
     if (art) {
       for (const a of art.articles) {
         if (!matchesArticleFilter(a.artikelNr, meta, filter.bestelgroep, filter.tag)) continue;
-        if (filter.actie === 'only' && !isActieArtikel(a)) continue;
-        if (filter.actie === 'exclude' && isActieArtikel(a)) continue;
+        if (filter.actie === 'only' && !isActieArtikel(a, w.year, w.week)) continue;
+        if (filter.actie === 'exclude' && isActieArtikel(a, w.year, w.week)) continue;
 
         const val = articleValue(a, unit);
         const keys = groupKeysFor(a.artikelNr, mode, meta);

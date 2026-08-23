@@ -109,9 +109,9 @@ export default function VerkoopStatistieken() {
   );
 
 
-  const filterArticle = (a: ArticleRow) => {
+  const filterArticle = (a: ArticleRow, y?: number, w?: number) => {
     if (!matchesArticleFilter(a.artikelNr, meta, bestelgroepFilter, tagFilter)) return false;
-    const isActie = isActieArtikel(a);
+    const isActie = isActieArtikel(a, y, w);
     if (actieFilter === 'only') return isActie;
     if (actieFilter === 'exclude') return !isActie;
     return true;
@@ -146,7 +146,7 @@ export default function VerkoopStatistieken() {
     if (!weekData) return { stuks: 0, gewicht: 0 };
     let s = 0, g = 0;
     for (const a of weekData.articles) {
-      if (!filterArticle(a)) continue;
+      if (!filterArticle(a, weekData.year, weekData.week)) continue;
       if (a.isWeighed) g += a.totaalAantal; else s += a.totaalAantal;
     }
     return { stuks: s, gewicht: g };
@@ -156,7 +156,7 @@ export default function VerkoopStatistieken() {
     if (!compareData) return null;
     let s = 0, g = 0;
     for (const a of compareData.articles) {
-      if (!filterArticle(a)) continue;
+      if (!filterArticle(a, compareData.year, compareData.week)) continue;
       if (a.isWeighed) g += a.totaalAantal; else s += a.totaalAantal;
     }
     return { stuks: s, gewicht: g };
@@ -167,13 +167,13 @@ export default function VerkoopStatistieken() {
     return SALE_DAYS.map(day => {
       let s = 0, g = 0, cs = 0, cg = 0;
       for (const a of weekData.articles) {
-        if (!filterArticle(a)) continue;
+        if (!filterArticle(a, weekData.year, weekData.week)) continue;
         const val = a.dagen[day]?.aantal ?? 0;
         if (a.isWeighed) g += val; else s += val;
       }
       if (compareData) {
         for (const a of compareData.articles) {
-          if (!filterArticle(a)) continue;
+          if (!filterArticle(a, compareData.year, compareData.week)) continue;
           const val = a.dagen[day]?.aantal ?? 0;
           if (a.isWeighed) cg += val; else cs += val;
         }
@@ -197,7 +197,7 @@ export default function VerkoopStatistieken() {
         let s = 0, g = 0;
         if (art) {
           for (const a of art.articles) {
-            if (!filterArticle(a)) continue;
+            if (!filterArticle(a, w.year, w.week)) continue;
             const val = a.dagen[day]?.aantal ?? 0;
             if (a.isWeighed) g += val; else s += val;
           }

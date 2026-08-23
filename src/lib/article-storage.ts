@@ -1,3 +1,4 @@
+import { clearActieCache } from './article-utils';
 "use client";
 
 import { WeekArticleData } from './article-types';
@@ -81,6 +82,7 @@ export function getArticleWeekData(year: number, week: number): WeekArticleData 
  *  if you need to await the write. */
 export function saveArticleWeekData(data: WeekArticleData): void {
   const key = makeKey(data.year, data.week);
+  clearActieCache();
   _cache[key] = data;
   _index.add(key);
   idbSet(key, data, artStore).catch(e => console.error('IDB save mislukt', e));
@@ -88,6 +90,7 @@ export function saveArticleWeekData(data: WeekArticleData): void {
 
 export async function saveArticleWeekDataAsync(data: WeekArticleData): Promise<void> {
   const key = makeKey(data.year, data.week);
+  clearActieCache();
   _cache[key] = data;
   _index.add(key);
   await idbSet(key, data, artStore);
@@ -95,6 +98,7 @@ export async function saveArticleWeekDataAsync(data: WeekArticleData): Promise<v
 
 export function deleteArticleWeekData(year: number, week: number): void {
   const key = makeKey(year, week);
+  clearActieCache();
   delete _cache[key];
   _index.delete(key);
   idbDel(key, artStore).catch(e => console.error('IDB delete mislukt', e));
