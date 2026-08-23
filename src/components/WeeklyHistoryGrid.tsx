@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { X, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { WeekDetailPopup } from './WeekDetailPopup';
+import { isActieInReeks } from '@/lib/article-utils';
 
 interface WeeklyHistoryGridProps {
   article: {
@@ -63,7 +64,7 @@ export const WeeklyHistoryGrid = ({ article, weeksInYear, year, onClose }: Weekl
           {weekIndices.map((w) => {
             const hasData = w <= weeksInYear;
             const data = article.weeks[w];
-            const isPromo = isActieInReeks(article.weeks, week);
+            const isPromo = isActieInReeks(article.weeks, w);
             const isSelected = selectedWeek === w;
 
             return (
