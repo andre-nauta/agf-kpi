@@ -100,3 +100,31 @@ export function isActieArtikel(a: ArticleRow, year?: number, week?: number): boo
   }
   return isActieViaPrijsveld(a);
 }
+
+/**
+ * Actie-bepaling binnen een reeks weekwaarden van één artikel
+ * (gebruikt voor de jaargrids): gemiddelde prijs lager dan de voorgaande
+ * weken én meer verkocht dan gemiddeld in die weken.
+ */
+export function isActieInReeks(
+  weeks: Record<number, { aantal: number; avgPrice: number }>,
+  week: number,
+): boolean {
+  const cur = weeks[week];
+  if (!cur || cur.aantal <= 0 || cur.avgPrice <= 0) return false;
+
+  const prior: { aantal: number; avgPrice: number }[] = [];
+  for (let w = week - 1; w >= 1 && prior.length < ACTIE_LOOKBACK_WEEKS; w--) {
+    const d = weeks[w];
+    if (d && d.aantal > 0 && d.avgPrice > 0) prior.push(d);
+  }
+  if (prior.length < ACTIE_MIN_WEEKS) return false;
+
+  const basePrijs = prior.reduce((s, d) => s + d.avgPrice, 0) / prior.length;
+  const baseAantal = prior.reduce((s, d) => s + d.aantal, 0) / prior.length;
+
+  return (
+    cur.avgPrice <= basePrijs * (1 - ACTIE_PRICE_DROP) &&
+    cur.aantal >= baseAantal * (1 + ACTIE_VOLUME_LIFT)
+  );
+}

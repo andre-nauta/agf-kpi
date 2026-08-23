@@ -18,6 +18,7 @@ import { LoadingScreen } from '@/components/LoadingScreen';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { Button } from '@/components/ui/button';
+import { isActieInReeks } from '@/lib/article-utils';
 
 interface AggregatedArticle {
   artikelNr: string;
@@ -419,7 +420,7 @@ export default function ArtikelenJaar() {
                         const w = i + 1;
                         const data = art.weeks[w];
                         const val = data?.aantal;
-                        const isPromo = art.basePrice > 0 && data?.avgPrice > 0 && (art.basePrice - data.avgPrice) > 0.20;
+                        const isPromo = isActieInReeks(art.weeks, w);
                         
                         return (
                           <td key={w} className={cn(

@@ -63,7 +63,7 @@ export const WeeklyHistoryGrid = ({ article, weeksInYear, year, onClose }: Weekl
           {weekIndices.map((w) => {
             const hasData = w <= weeksInYear;
             const data = article.weeks[w];
-            const isPromo = article.basePrice > 0 && data?.avgPrice > 0 && (article.basePrice - data.avgPrice) > 0.20;
+            const isPromo = isActieInReeks(article.weeks, week);
             const isSelected = selectedWeek === w;
 
             return (
