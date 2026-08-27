@@ -4,8 +4,8 @@ import { getArticleWeekData, getAvailableArticleWeeks } from './article-storage'
 /** Drempels voor actie-detectie op basis van historie */
 export const ACTIE_LOOKBACK_WEEKS = 4;      // aantal weken historie
 export const ACTIE_MIN_WEEKS = 2;           // minimaal aantal historieweken met verkoop
-export const ACTIE_PRICE_DROP = 0.05;       // gem. prijs minimaal 5% lager
-export const ACTIE_VOLUME_LIFT = 0.15;      // volume minimaal 15% hoger
+export const ACTIE_PRICE_DROP = 0.10;       // gem. prijs minimaal 10% lager
+export const ACTIE_VOLUME_LIFT = 0.30;      // volume minimaal 30% hoger
 
 const gemPrijsVan = (a: ArticleRow) =>
   a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
