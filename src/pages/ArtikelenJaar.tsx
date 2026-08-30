@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
+import { DAYS, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
 import { getArticleWeekData } from '@/lib/article-storage';
 import { ArticleRow } from '@/lib/article-types';
 import { Search, Package, Calendar, BarChart3, ArrowUpDown, ArrowUp, ArrowDown, Filter, X } from 'lucide-react';
@@ -21,6 +21,9 @@ import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { Button } from '@/components/ui/button';
 import { isActieInReeks } from '@/lib/article-utils';
+import { getDateFromWeekAndDay } from '@/lib/weather-service';
+import { getWeatherForDate } from '@/lib/weather-storage';
+import { getTemperatureColor } from '@/lib/weather-colors-storage';
 
 interface AggregatedArticle {
   artikelNr: string;
@@ -85,6 +88,22 @@ export default function ArtikelenJaar() {
     }, 100);
 
     return () => clearTimeout(timer);
+  }, [year, weeksInYear]);
+
+  // Pre-calculate weather color barcode per week for the active year (Ma t/m Za)
+  const weekWeatherBarcodes = useMemo(() => {
+    const map = new Map<number, { day: string; color: string; temp: number | null }[]>();
+    for (let w = 1; w <= weeksInYear; w++) {
+      const dayColors = DAYS.map(day => {
+        const date = getDateFromWeekAndDay(year, w, day);
+        const wData = date ? getWeatherForDate(date) : undefined;
+        const temp = wData && !isNaN(wData.maxTemp) ? wData.maxTemp : null;
+        const color = temp !== null ? getTemperatureColor(temp) : 'rgba(0,0,0,0.06)';
+        return { day, color, temp };
+      });
+      map.set(w, dayColors);
+    }
+    return map;
   }, [year, weeksInYear]);
 
   const toggleSort = (field: SortField) => {
@@ -351,7 +370,7 @@ export default function ArtikelenJaar() {
                     {/* 1. Nr. (w: 60px, left: 0px) */}
                     <th 
                       style={{ left: '0px' }}
-                      className="sticky top-0 z-50 bg-muted border-b border-r px-1.5 py-2 text-left font-bold w-[60px] min-w-[60px] max-w-[60px] cursor-pointer hover:bg-muted/80 transition-colors"
+                      className="sticky top-0 z-50 bg-muted border-b border-r px-1.5 py-1.5 text-left font-bold w-[60px] min-w-[60px] max-w-[60px] cursor-pointer hover:bg-muted/80 transition-colors"
                       onClick={() => toggleSort('artikelNr')}
                     >
                       <span className="flex items-center gap-0.5 uppercase tracking-tighter">Nr. <SortIcon field="artikelNr" /></span>
@@ -359,7 +378,7 @@ export default function ArtikelenJaar() {
                     {/* 2. Product (w: 170px, left: 60px) */}
                     <th 
                       style={{ left: '60px' }}
-                      className="sticky top-0 z-50 bg-muted border-b border-r px-1.5 py-2 text-left font-bold w-[170px] min-w-[170px] max-w-[170px] cursor-pointer hover:bg-muted/80 transition-colors"
+                      className="sticky top-0 z-50 bg-muted border-b border-r px-1.5 py-1.5 text-left font-bold w-[170px] min-w-[170px] max-w-[170px] cursor-pointer hover:bg-muted/80 transition-colors"
                       onClick={() => toggleSort('omschrijving')}
                     >
                       <span className="flex items-center gap-0.5 uppercase tracking-tighter text-primary">Product <SortIcon field="omschrijving" /></span>
@@ -367,7 +386,7 @@ export default function ArtikelenJaar() {
                     {/* 3. Totaal (w: 55px, left: 230px) */}
                     <th 
                       style={{ left: '230px' }}
-                      className="sticky top-0 z-50 bg-muted border-b border-r px-1 py-2 text-center font-black w-[55px] min-w-[55px] max-w-[55px] cursor-pointer hover:bg-muted/80 transition-colors"
+                      className="sticky top-0 z-50 bg-muted border-b border-r px-1 py-1.5 text-center font-black w-[55px] min-w-[55px] max-w-[55px] cursor-pointer hover:bg-muted/80 transition-colors"
                       onClick={() => toggleSort('totalYear')}
                     >
                       <span className="flex flex-col items-center leading-none">
@@ -378,7 +397,7 @@ export default function ArtikelenJaar() {
                     {/* 4. Wkn (w: 35px, left: 285px) */}
                     <th 
                       style={{ left: '285px' }}
-                      className="sticky top-0 z-50 bg-muted border-b border-r px-1 py-2 text-center font-bold w-[35px] min-w-[35px] max-w-[35px] cursor-pointer hover:bg-muted/80 transition-colors"
+                      className="sticky top-0 z-50 bg-muted border-b border-r px-1 py-1.5 text-center font-bold w-[35px] min-w-[35px] max-w-[35px] cursor-pointer hover:bg-muted/80 transition-colors"
                       onClick={() => toggleSort('activeWeeks')}
                     >
                       <span className="flex flex-col items-center leading-none">
@@ -389,7 +408,7 @@ export default function ArtikelenJaar() {
                     {/* 5. Gem. (w: 50px, left: 320px) */}
                     <th 
                       style={{ left: '320px' }}
-                      className="sticky top-0 z-50 bg-muted border-b border-r px-1 py-2 text-center font-bold w-[50px] min-w-[50px] max-w-[50px] cursor-pointer hover:bg-muted/80 transition-colors"
+                      className="sticky top-0 z-50 bg-muted border-b border-r px-1 py-1.5 text-center font-bold w-[50px] min-w-[50px] max-w-[50px] cursor-pointer hover:bg-muted/80 transition-colors"
                       onClick={() => toggleSort('avgWeek')}
                     >
                       <span className="flex flex-col items-center leading-none">
@@ -401,18 +420,35 @@ export default function ArtikelenJaar() {
                       const wNum = i + 1;
                       const fKey = `week_${wNum}` as SortField;
                       const isCurrent = wNum === getISOWeek(new Date()) && year === new Date().getFullYear();
+                      const weatherBarcode = weekWeatherBarcodes.get(wNum) || [];
+                      const hasWeather = weatherBarcode.some(d => d.temp !== null);
+
                       return (
                         <th 
                           key={wNum} 
                           className={cn(
-                            "sticky top-0 z-40 bg-card border-b border-r px-0.5 py-2 text-center font-bold min-w-[42px] cursor-pointer hover:bg-muted transition-colors tabular-nums",
+                            "sticky top-0 z-40 bg-card border-b border-r px-0.5 py-1 text-center font-bold min-w-[42px] cursor-pointer hover:bg-muted transition-colors tabular-nums select-none",
                             isCurrent && "bg-primary/5 text-primary"
                           )}
                           onClick={() => toggleSort(fKey)}
+                          title={hasWeather ? `Week ${wNum} temperatuur barcode (Ma t/m Za)` : undefined}
                         >
-                          <span className="flex flex-col items-center leading-none">
-                            <span className="text-[9px]">W{wNum}</span>
-                            <SortIcon field={fKey} />
+                          <span className="flex flex-col items-center gap-1 leading-none">
+                            <span className="flex items-center gap-0.5 text-[9px]">
+                              W{wNum}
+                              <SortIcon field={fKey} />
+                            </span>
+                            {/* Weather barcode: 6 dagen (Ma t/m Za) */}
+                            <div className="h-[6px] w-[32px] flex items-stretch overflow-hidden rounded-[1px] bg-muted/40 shadow-inner">
+                              {weatherBarcode.map((d, idx) => (
+                                <div 
+                                  key={idx} 
+                                  className="flex-1 h-full" 
+                                  style={{ backgroundColor: d.color }} 
+                                  title={d.temp !== null ? `${d.day.slice(0,2)}: ${d.temp.toFixed(1)}°C` : undefined}
+                                />
+                              ))}
+                            </div>
                           </span>
                         </th>
                       );
