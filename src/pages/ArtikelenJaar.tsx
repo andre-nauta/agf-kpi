@@ -204,7 +204,6 @@ export default function ArtikelenJaar() {
   const paddingBottom = virtualRows.length > 0 ? totalHeight - virtualRows[virtualRows.length - 1].end : 0;
   const colCount = 5 + weeksInYear;
 
-
   return (
     <div className="min-h-screen bg-background text-foreground">
       {isLoading && <LoadingScreen />}
@@ -320,21 +319,27 @@ export default function ArtikelenJaar() {
             <div ref={scrollRef} className="overflow-auto max-h-[78vh] border rounded-xl bg-card shadow-sm">
               <table className="w-full text-[10px] border-separate border-spacing-0">
                 <thead>
-                  <tr className="bg-muted/30">
+                  <tr className="bg-muted">
+                    {/* 1. Nr. (w: 60px, left: 0px) */}
                     <th 
-                      className="sticky top-0 left-0 z-50 bg-muted/90 backdrop-blur-sm border-b border-r px-1.5 py-2 text-left font-bold w-[60px] cursor-pointer hover:bg-muted transition-colors"
+                      style={{ left: '0px' }}
+                      className="sticky top-0 z-50 bg-muted border-b border-r px-1.5 py-2 text-left font-bold w-[60px] min-w-[60px] max-w-[60px] cursor-pointer hover:bg-muted/80 transition-colors"
                       onClick={() => toggleSort('artikelNr')}
                     >
                       <span className="flex items-center gap-0.5 uppercase tracking-tighter">Nr. <SortIcon field="artikelNr" /></span>
                     </th>
+                    {/* 2. Product (w: 170px, left: 60px) */}
                     <th 
-                      className="sticky top-0 left-[60px] z-50 bg-muted/90 backdrop-blur-sm border-b border-r px-1.5 py-2 text-left font-bold min-w-[160px] cursor-pointer hover:bg-muted transition-colors"
+                      style={{ left: '60px' }}
+                      className="sticky top-0 z-50 bg-muted border-b border-r px-1.5 py-2 text-left font-bold w-[170px] min-w-[170px] max-w-[170px] cursor-pointer hover:bg-muted/80 transition-colors"
                       onClick={() => toggleSort('omschrijving')}
                     >
                       <span className="flex items-center gap-0.5 uppercase tracking-tighter text-primary">Product <SortIcon field="omschrijving" /></span>
                     </th>
+                    {/* 3. Totaal (w: 55px, left: 230px) */}
                     <th 
-                      className="sticky top-0 left-[220px] z-50 bg-muted/90 backdrop-blur-sm border-b border-r px-1 py-2 text-center font-black min-w-[50px] cursor-pointer hover:bg-muted transition-colors"
+                      style={{ left: '230px' }}
+                      className="sticky top-0 z-50 bg-muted border-b border-r px-1 py-2 text-center font-black w-[55px] min-w-[55px] max-w-[55px] cursor-pointer hover:bg-muted/80 transition-colors"
                       onClick={() => toggleSort('totalYear')}
                     >
                       <span className="flex flex-col items-center leading-none">
@@ -342,8 +347,10 @@ export default function ArtikelenJaar() {
                         <SortIcon field="totalYear" />
                       </span>
                     </th>
+                    {/* 4. Wkn (w: 35px, left: 285px) */}
                     <th 
-                      className="sticky top-0 left-[270px] z-50 bg-muted/90 backdrop-blur-sm border-b border-r px-1 py-2 text-center font-bold min-w-[35px] cursor-pointer hover:bg-muted transition-colors"
+                      style={{ left: '285px' }}
+                      className="sticky top-0 z-50 bg-muted border-b border-r px-1 py-2 text-center font-bold w-[35px] min-w-[35px] max-w-[35px] cursor-pointer hover:bg-muted/80 transition-colors"
                       onClick={() => toggleSort('activeWeeks')}
                     >
                       <span className="flex flex-col items-center leading-none">
@@ -351,8 +358,10 @@ export default function ArtikelenJaar() {
                         <SortIcon field="activeWeeks" />
                       </span>
                     </th>
+                    {/* 5. Gem. (w: 50px, left: 320px) */}
                     <th 
-                      className="sticky top-0 left-[305px] z-50 bg-muted/90 backdrop-blur-sm border-b border-r px-1 py-2 text-center font-bold min-w-[45px] cursor-pointer hover:bg-muted transition-colors"
+                      style={{ left: '320px' }}
+                      className="sticky top-0 z-50 bg-muted border-b border-r px-1 py-2 text-center font-bold w-[50px] min-w-[50px] max-w-[50px] cursor-pointer hover:bg-muted/80 transition-colors"
                       onClick={() => toggleSort('avgWeek')}
                     >
                       <span className="flex flex-col items-center leading-none">
@@ -389,31 +398,68 @@ export default function ArtikelenJaar() {
                   {virtualRows.map((vr) => {
                     const art = processedArticles[vr.index];
                     if (!art) return null;
+                    const isSelected = selectedArticleNr === art.artikelNr;
+
                     return (
                     <tr 
                       key={art.artikelNr} 
                       className={cn(
                         "hover:bg-muted/20 cursor-pointer transition-colors border-b last:border-0",
-                        selectedArticleNr === art.artikelNr && "bg-primary/5 ring-1 ring-primary/20 ring-inset shadow-inner"
+                        isSelected && "bg-primary/5 ring-1 ring-primary/20 ring-inset shadow-inner"
                       )}
                       onClick={() => setSelectedArticleNr(art.artikelNr === selectedArticleNr ? null : art.artikelNr)}
                     >
-                      <td className="sticky left-0 z-30 bg-card border-b border-r px-1.5 py-1 font-mono text-[9px] text-muted-foreground whitespace-nowrap">
+                      {/* 1. Nr. */}
+                      <td 
+                        style={{ left: '0px' }}
+                        className={cn(
+                          "sticky z-30 border-b border-r px-1.5 py-1 font-mono text-[9px] text-muted-foreground whitespace-nowrap w-[60px] min-w-[60px] max-w-[60px]",
+                          isSelected ? "bg-primary/10" : "bg-card"
+                        )}
+                      >
                         {art.artikelNr}
                       </td>
-                      <td className="sticky left-[60px] z-30 bg-card border-b border-r px-1.5 py-1 font-bold min-w-[160px] leading-tight">
-                        <div className="flex flex-col">
-                          <span className="text-[10px] text-foreground">{art.omschrijving}</span>
-                          <span className="text-[8px] text-muted-foreground font-normal">{art.inhoud}</span>
+                      {/* 2. Product */}
+                      <td 
+                        style={{ left: '60px' }}
+                        className={cn(
+                          "sticky z-30 border-b border-r px-1.5 py-1 font-bold w-[170px] min-w-[170px] max-w-[170px] leading-tight overflow-hidden",
+                          isSelected ? "bg-primary/10" : "bg-card"
+                        )}
+                      >
+                        <div className="flex flex-col truncate">
+                          <span className="text-[10px] text-foreground truncate" title={art.omschrijving}>{art.omschrijving}</span>
+                          <span className="text-[8px] text-muted-foreground font-normal truncate">{art.inhoud}</span>
                         </div>
                       </td>
-                      <td className="sticky left-[220px] z-30 bg-card border-b border-r px-1 py-1 font-black text-center tabular-nums text-[11px]">
+                      {/* 3. Totaal */}
+                      <td 
+                        style={{ left: '230px' }}
+                        className={cn(
+                          "sticky z-30 border-b border-r px-1 py-1 font-black text-center tabular-nums text-[11px] w-[55px] min-w-[55px] max-w-[55px]",
+                          isSelected ? "bg-primary/10" : "bg-card"
+                        )}
+                      >
                         {fmtNum(art.totalYear, art.isWeighed) || '-'}
                       </td>
-                      <td className="sticky left-[270px] z-30 bg-card border-b border-r px-1 py-1 text-center tabular-nums text-muted-foreground font-medium">
+                      {/* 4. Wkn */}
+                      <td 
+                        style={{ left: '285px' }}
+                        className={cn(
+                          "sticky z-30 border-b border-r px-1 py-1 text-center tabular-nums text-muted-foreground font-medium w-[35px] min-w-[35px] max-w-[35px]",
+                          isSelected ? "bg-primary/10" : "bg-card"
+                        )}
+                      >
                         {art.activeWeeks > 0 ? art.activeWeeks : '-'}
                       </td>
-                      <td className="sticky left-[305px] z-30 bg-card border-b border-r px-1 py-1 text-center tabular-nums font-extrabold text-primary">
+                      {/* 5. Gem. */}
+                      <td 
+                        style={{ left: '320px' }}
+                        className={cn(
+                          "sticky z-30 border-b border-r px-1 py-1 text-center tabular-nums font-extrabold text-primary w-[50px] min-w-[50px] max-w-[50px]",
+                          isSelected ? "bg-primary/10" : "bg-card"
+                        )}
+                      >
                         {fmtNum(art.avgWeek, art.isWeighed) || '-'}
                       </td>
                       {Array.from({ length: weeksInYear }, (_, i) => {
@@ -442,17 +488,30 @@ export default function ArtikelenJaar() {
 
                 <tfoot>
                   <tr className="bg-muted font-black border-t-2 border-primary/20 sticky bottom-0 z-50 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
-                    <td colSpan={2} className="sticky left-0 z-50 bg-muted border-r px-1.5 py-2 text-left uppercase text-[9px] tracking-widest">
+                    <td 
+                      colSpan={2} 
+                      style={{ left: '0px' }}
+                      className="sticky z-50 bg-muted border-r px-1.5 py-2 text-left uppercase text-[9px] tracking-widest w-[230px] min-w-[230px] max-w-[230px]"
+                    >
                       Totaal (st / kg)
                     </td>
-                    <td className="sticky left-[220px] z-50 bg-muted border-r px-1 py-2 text-center tabular-nums leading-tight">
+                    <td 
+                      style={{ left: '230px' }}
+                      className="sticky z-50 bg-muted border-r px-1 py-2 text-center tabular-nums leading-tight w-[55px] min-w-[55px] max-w-[55px]"
+                    >
                       <div className="text-[11px]">{Math.round(totals.totalYear.st).toLocaleString()}</div>
                       <div className="text-primary text-[10px]">{totals.totalYear.kg.toFixed(0).toLocaleString()}</div>
                     </td>
-                    <td className="sticky left-[270px] z-50 bg-muted border-r px-1 py-2 text-center text-muted-foreground font-normal">
+                    <td 
+                      style={{ left: '285px' }}
+                      className="sticky z-50 bg-muted border-r px-1 py-2 text-center text-muted-foreground font-normal w-[35px] min-w-[35px] max-w-[35px]"
+                    >
                       —
                     </td>
-                    <td className="sticky left-[305px] z-50 bg-muted border-r px-1 py-2 text-center tabular-nums leading-tight">
+                    <td 
+                      style={{ left: '320px' }}
+                      className="sticky z-50 bg-muted border-r px-1 py-2 text-center tabular-nums leading-tight w-[50px] min-w-[50px] max-w-[50px]"
+                    >
                       <div className="text-[11px]">{Math.round(totals.avgWeek.st).toLocaleString()}</div>
                       <div className="text-primary text-[10px]">{totals.avgWeek.kg.toFixed(1)}</div>
                     </td>
