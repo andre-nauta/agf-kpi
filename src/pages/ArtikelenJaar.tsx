@@ -9,9 +9,11 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
 import { getArticleWeekData } from '@/lib/article-storage';
+import { ArticleRow } from '@/lib/article-types';
 import { Search, Package, Calendar, BarChart3, ArrowUpDown, ArrowUp, ArrowDown, Filter, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
+import { WeeklyHistoryTable } from '@/components/WeeklyHistoryTable';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart } from 'recharts';
 import { LoadingScreen } from '@/components/LoadingScreen';
@@ -179,6 +181,23 @@ export default function ArtikelenJaar() {
       .sort((a, b) => parseInt(a.week.slice(1)) - parseInt(b.week.slice(1)));
   }, [selectedArticle]);
 
+  const selectedArticleHistory = useMemo(() => {
+    if (!selectedArticleNr) return null;
+    const currentArt = articleData.find(a => a.artikelNr === selectedArticleNr);
+    if (!currentArt) return null;
+    const history: Array<{ year: number; week: number; row: ArticleRow }> = [];
+    for (let w = 1; w <= weeksInYear; w++) {
+      const data = getArticleWeekData(year, w);
+      const art = data?.articles.find(a => a.artikelNr === selectedArticleNr);
+      if (art) history.push({ year, week: w, row: art });
+    }
+    return {
+      artikelNr: currentArt.artikelNr,
+      omschrijving: metaFile.meta[currentArt.artikelNr]?.naamOverride || currentArt.omschrijving,
+      data: history.reverse(),
+    };
+  }, [selectedArticleNr, articleData, year, weeksInYear, metaFile]);
+
   const fmtNum = (n: number | undefined, isWeighed: boolean) => {
     if (n === undefined || n === 0) return '-';
     return isWeighed ? n.toFixed(1) : Math.round(n).toString();
@@ -241,6 +260,15 @@ export default function ArtikelenJaar() {
               </ChartContainer>
             </CardContent>
           </Card>
+        )}
+
+        {selectedArticleHistory && (
+          <WeeklyHistoryTable
+            articleNr={selectedArticleHistory.artikelNr}
+            omschrijving={selectedArticleHistory.omschrijving}
+            history={selectedArticleHistory.data}
+            onClose={() => setSelectedArticleNr(null)}
+          />
         )}
 
         <div className="flex flex-col gap-3">
