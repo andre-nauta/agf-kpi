@@ -93,80 +93,80 @@ const Jaar = () => {
   };
 
   const renderTable = (type: KpiType) => {
-    const t = getTotals(type);
-    const totalDiff = t.curr - t.prev;
-    const totalIndex = t.prev !== 0 ? (t.curr / t.prev) * 100 : 0;
-    const isWaste = type === 'dervingEuro' || type === 'dervingPct';
-
-    return (
-      <div className="overflow-auto max-h-[calc(100vh-220px)]">
-        <Table className="table-fixed w-full">
-          <TableHeader className="sticky top-0 bg-background z-10">
-            <TableRow>
-              <TableHead className="w-10 text-center px-1">Wk</TableHead>
-              <TableHead className="text-right px-2">{year - 1}</TableHead>
-              <TableHead className="text-right px-2">{year}</TableHead>
-              <TableHead className="text-right px-2">Verschil</TableHead>
-              <TableHead className="text-right w-14 px-2">Index</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => {
-              const { prev, curr } = getValues(row, type);
-              const diff = curr - prev;
-              const index = prev !== 0 ? (curr / prev) * 100 : 0;
-              const hasData = prev !== 0 || curr !== 0;
-
-              return (
-                <TableRow key={row.week} className="text-xs">
-                  <TableCell className="text-center font-medium py-1 px-1">{row.week}</TableCell>
-                  <TableCell className="text-right py-1 px-2">{hasData ? fmt(prev, type) : '-'}</TableCell>
-                  <TableCell className="text-right py-1 px-2">{hasData ? fmt(curr, type) : '-'}</TableCell>
-                  <TableCell className={cn(
-                    "text-right py-1 px-2",
-                    isWaste
-                      ? (diff > 0 ? 'text-red-600' : diff < 0 ? 'text-green-600' : '')
-                      : (diff > 0 ? 'text-green-600' : diff < 0 ? 'text-red-600' : '')
-                  )}>
-                    {hasData ? (diff > 0 ? '+' : '') + fmt(diff, type) : '-'}
-                  </TableCell>
-                  <TableCell className={cn(
-                    "text-right py-1 px-2",
-                    isWaste
-                      ? (index > 100 ? 'text-red-600' : index > 0 && index < 100 ? 'text-green-600' : '')
-                      : (index > 100 ? 'text-green-600' : index > 0 && index < 100 ? 'text-red-600' : '')
-                  )}>
-                    {hasData && prev !== 0 ? index.toFixed(1) : '-'}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-            <TableRow className="font-bold border-t-2 text-xs">
-              <TableCell className="text-center py-1 px-1">Totaal</TableCell>
-              <TableCell className="text-right py-1 px-2">{fmt(t.prev, type)}</TableCell>
-              <TableCell className="text-right py-1 px-2">{fmt(t.curr, type)}</TableCell>
-              <TableCell className={cn(
-                "text-right py-1 px-2",
-                isWaste
-                  ? (totalDiff > 0 ? 'text-red-600' : totalDiff < 0 ? 'text-green-600' : '')
-                  : (totalDiff > 0 ? 'text-green-600' : totalDiff < 0 ? 'text-red-600' : '')
-              )}>
-                {(totalDiff > 0 ? '+' : '') + fmt(totalDiff, type)}
-              </TableCell>
-              <TableCell className={cn(
-                "text-right py-1 px-2",
-                isWaste
-                  ? (totalIndex > 100 ? 'text-red-600' : totalIndex > 0 && totalIndex < 100 ? 'text-green-600' : '')
-                  : (totalIndex > 100 ? 'text-green-600' : totalIndex > 0 && totalIndex < 100 ? 'text-red-600' : '')
-              )}>
-                {t.prev !== 0 ? totalIndex.toFixed(1) : '-'}
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-      </div>
-    );
-  };
+      const t = getTotals(type);
+      const totalDiff = t.curr - t.prev;
+      const totalIndex = t.prev !== 0 ? (t.curr / t.prev) * 100 : 0;
+      const isWaste = type === 'dervingEuro' || type === 'dervingPct';
+  
+      return (
+        <div className="overflow-auto max-h-[calc(100vh-220px)]">
+          <Table className="table-fixed w-full text-[10px]">
+            <TableHeader className="sticky top-0 bg-background z-10">
+              <TableRow className="h-[24px]">
+                <TableHead className="w-10 text-center py-0 px-0.5 font-bold border-r">Wk</TableHead>
+                <TableHead className="text-right py-0 px-1 font-bold">{year - 1}</TableHead>
+                <TableHead className="text-right py-0 px-1 font-bold">{year}</TableHead>
+                <TableHead className="text-right py-0 px-1 font-bold">Verschil</TableHead>
+                <TableHead className="text-right w-14 py-0 px-1 font-bold">Index</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => {
+                const { prev, curr } = getValues(row, type);
+                const diff = curr - prev;
+                const index = prev !== 0 ? (curr / prev) * 100 : 0;
+                const hasData = prev !== 0 || curr !== 0;
+  
+                return (
+                  <TableRow key={row.week} className="h-[12px]">
+                    <TableCell className="text-center font-medium py-0 px-0.5 border-r tabular-nums leading-[12px]">{row.week}</TableCell>
+                    <TableCell className="text-right py-0 px-1 leading-[12px]">{hasData ? fmt(prev, type) : '-'}</TableCell>
+                    <TableCell className="text-right py-0 px-1 leading-[12px]">{hasData ? fmt(curr, type) : '-'}</TableCell>
+                    <TableCell className={cn(
+                      "text-right py-0 px-1 leading-[12px]",
+                      isWaste
+                        ? (diff > 0 ? 'text-red-600' : diff < 0 ? 'text-green-600' : '')
+                        : (diff > 0 ? 'text-green-600' : diff < 0 ? 'text-red-600' : '')
+                    )}>
+                      {hasData ? (diff > 0 ? '+' : '') + fmt(diff, type) : '-'}
+                    </TableCell>
+                    <TableCell className={cn(
+                      "text-right py-0 px-1 leading-[12px]",
+                      isWaste
+                        ? (index > 100 ? 'text-red-600' : index > 0 && index < 100 ? 'text-green-600' : '')
+                        : (index > 100 ? 'text-green-600' : index > 0 && index < 100 ? 'text-red-600' : '')
+                    )}>
+                      {hasData && prev !== 0 ? index.toFixed(1) : '-'}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+              <TableRow className="font-bold border-t h-[12px]">
+                <TableCell className="text-center py-0 px-0.5 border-r leading-[12px]">Totaal</TableCell>
+                <TableCell className="text-right py-0 px-1 leading-[12px]">{fmt(t.prev, type)}</TableCell>
+                <TableCell className="text-right py-0 px-1 leading-[12px]">{fmt(t.curr, type)}</TableCell>
+                <TableCell className={cn(
+                  "text-right py-0 px-1 leading-[12px]",
+                  isWaste
+                    ? (totalDiff > 0 ? 'text-red-600' : totalDiff < 0 ? 'text-green-600' : '')
+                    : (totalDiff > 0 ? 'text-green-600' : totalDiff < 0 ? 'text-red-600' : '')
+                )}>
+                  {(totalDiff > 0 ? '+' : '') + fmt(totalDiff, type)}
+                </TableCell>
+                <TableCell className={cn(
+                  "text-right py-0 px-1 leading-[12px]",
+                  isWaste
+                    ? (totalIndex > 100 ? 'text-red-600' : totalIndex > 0 && totalIndex < 100 ? 'text-green-600' : '')
+                    : (totalIndex > 100 ? 'text-green-600' : totalIndex > 0 && totalIndex < 100 ? 'text-red-600' : '')
+                )}>
+                  {t.prev !== 0 ? totalIndex.toFixed(1) : '-'}
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </div>
+      );
+    };
 
   return (
     <div className="min-h-screen bg-background">
@@ -174,24 +174,24 @@ const Jaar = () => {
 
       <main className="container mx-auto px-4 py-4">
         <Tabs defaultValue="omzet">
-          <div className="flex items-center gap-2">
-            <TabsList className="flex-1">
-              <TabsTrigger value="omzet" className="flex-1"><Euro className="h-3.5 w-3.5 mr-1" />Omzet</TabsTrigger>
-              <TabsTrigger value="klanten" className="flex-1"><Users className="h-3.5 w-3.5 mr-1" />Klanten</TabsTrigger>
-              <TabsTrigger value="besteding" className="flex-1"><ShoppingCart className="h-3.5 w-3.5 mr-1" />Best.</TabsTrigger>
-              <TabsTrigger value="dervingEuro" className="flex-1"><AlertTriangle className="h-3.5 w-3.5 mr-1" />Derv.€</TabsTrigger>
-              <TabsTrigger value="dervingPct" className="flex-1"><Percent className="h-3.5 w-3.5 mr-1" />Derv.%</TabsTrigger>
-            </TabsList>
-            <div className="flex items-center gap-0.5">
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setYear(y => y - 1)}>
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <span className="text-sm font-medium min-w-[3rem] text-center">{year}</span>
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setYear(y => y + 1)}>
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
+          <div className="flex items-center gap-1">
+                      <TabsList className="flex-1 h-8">
+                        <TabsTrigger value="omzet" className="flex-1 text-xs px-2"><Euro className="h-3 w-3 mr-1" />Omzet</TabsTrigger>
+                        <TabsTrigger value="klanten" className="flex-1 text-xs px-2"><Users className="h-3 w-3 mr-1" />Klanten</TabsTrigger>
+                        <TabsTrigger value="besteding" className="flex-1 text-xs px-2"><ShoppingCart className="h-3 w-3 mr-1" />Best.</TabsTrigger>
+                        <TabsTrigger value="dervingEuro" className="flex-1 text-xs px-2"><AlertTriangle className="h-3 w-3 mr-1" />Derv.€</TabsTrigger>
+                        <TabsTrigger value="dervingPct" className="flex-1 text-xs px-2"><Percent className="h-3 w-3 mr-1" />Derv.%</TabsTrigger>
+                      </TabsList>
+                      <div className="flex items-center gap-0.5">
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setYear(y => y - 1)}>
+                          <ChevronLeft className="h-3.5 w-3.5" />
+                        </Button>
+                        <span className="text-xs font-medium min-w-[2.5rem] text-center">{year}</span>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setYear(y => y + 1)}>
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </div>
           <TabsContent value="omzet">{renderTable('omzet')}</TabsContent>
           <TabsContent value="klanten">{renderTable('klanten')}</TabsContent>
           <TabsContent value="besteding">{renderTable('besteding')}</TabsContent>
