@@ -7,6 +7,10 @@ import { X, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { WeekDetailPopup } from './WeekDetailPopup';
 import { isActieInReeks } from '@/lib/article-utils';
+import { DAYS, DAY_LABELS } from '@/lib/kpi-types';
+import { getDateFromWeekAndDay } from '@/lib/weather-service';
+import { getWeatherForDate } from '@/lib/weather-storage';
+import { getTemperatureColor, getContrastColor } from '@/lib/weather-colors-storage';
 
 interface WeeklyHistoryGridProps {
   article: {
@@ -34,6 +38,22 @@ export const WeeklyHistoryGrid = ({ article, weeksInYear, year, onClose }: Weekl
     if (n === undefined || n === 0) return '';
     return `€${n.toFixed(2).replace('.', ',')}`;
   };
+
+  // Pre-calculate weather barcodes per week (Ma t/m Za)
+  const weekWeatherBarcodes = useMemo(() => {
+    const map = new Map<number, { day: string; color: string; temp: number | null }[]>();
+    for (let w = 1; w <= weeksInYear; w++) {
+      const dayColors = DAYS.map(day => {
+        const date = getDateFromWeekAndDay(year, w, day);
+        const wData = date ? getWeatherForDate(date) : undefined;
+        const temp = wData && !isNaN(wData.maxTemp) ? wData.maxTemp : null;
+        const color = temp !== null ? getTemperatureColor(temp) : 'rgba(0,0,0,0.06)';
+        return { day: DAY_LABELS[day], color, temp };
+      });
+      map.set(w, dayColors);
+    }
+    return map;
+  }, [year, weeksInYear]);
 
   const stats = useMemo(() => {
     const values = Object.values(article.weeks).map(w => w.aantal).filter(v => v > 0);
@@ -66,10 +86,12 @@ export const WeeklyHistoryGrid = ({ article, weeksInYear, year, onClose }: Weekl
             const data = article.weeks[w];
             const isPromo = isActieInReeks(article.weeks, w);
             const isSelected = selectedWeek === w;
+            const weatherBarcode = weekWeatherBarcodes.get(w) || [];
+            const hasWeather = weatherBarcode.some(d => d.temp !== null);
 
             return (
-              <div 
-                key={w} 
+              <div
+                key={w}
                 className={cn(
                   "p-1 text-center flex flex-col items-center justify-center min-h-[45px] transition-all duration-200 border-r border-b cursor-pointer",
                   isPromo ? "bg-destructive/15 border-destructive/30 hover:bg-destructive/25" : "bg-card hover:bg-muted/50",
@@ -77,8 +99,20 @@ export const WeeklyHistoryGrid = ({ article, weeksInYear, year, onClose }: Weekl
                   isSelected && "ring-2 ring-primary ring-inset bg-primary/10"
                 )}
                 onClick={() => setSelectedWeek(isSelected ? null : w)}
+                title={hasWeather ? `Week ${w} temperatuur (Ma-Za)` : undefined}
               >
                 <div className="text-[8px] uppercase tracking-tighter text-muted-foreground font-bold">W{w}</div>
+                {/* Weather barcode: 6 dagen (Ma t/m Za) */}
+                <div className="h-[5px] w-[32px] flex items-stretch overflow-hidden rounded-[1px] bg-muted/40 shadow-inner mb-0.5">
+                  {weatherBarcode.map((d, idx) => (
+                    <div
+                      key={idx}
+                      className="flex-1 h-full"
+                      style={{ backgroundColor: d.color }}
+                      title={d.temp !== null ? `${d.day}: ${d.temp.toFixed(1)}°C` : undefined}
+                    />
+                  ))}
+                </div>
                 <div className={cn(
                   "text-[11px] font-mono tabular-nums leading-none",
                   data?.aantal ? 'font-bold text-foreground' : 'text-muted-foreground/30',

@@ -1,11 +1,15 @@
 "use client";
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { X, History } from 'lucide-react';
 import { ArticleRow, SALE_DAYS, SALE_DAY_LABELS } from '@/lib/article-types';
 import { cn } from '@/lib/utils';
+import { getDateFromWeekAndDay } from '@/lib/weather-service';
+import { getWeatherForDate } from '@/lib/weather-storage';
+import { getTemperatureColor, getContrastColor } from '@/lib/weather-colors-storage';
+import { DAYS } from '@/lib/kpi-types';
 
 interface WeeklyHistoryTableProps {
   articleNr: string;
@@ -32,6 +36,26 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
   if (!history.length) return null;
 
   const isWeighed = history[0].row.isWeighed;
+
+  // Compute temperature background color per week based on average of Ma-Za max temps
+  const weekTempColors = useMemo(() => {
+    const map = new Map<string, string>();
+    history.forEach(({ year, week }) => {
+      const temps: number[] = [];
+      DAYS.forEach(day => {
+        const date = getDateFromWeekAndDay(year, week, day);
+        const wData = date ? getWeatherForDate(date) : undefined;
+        if (wData && !isNaN(wData.maxTemp)) {
+          temps.push(wData.maxTemp);
+        }
+      });
+      const avgTemp = temps.length > 0 ? temps.reduce((a, b) => a + b, 0) / temps.length : NaN;
+      const color = !isNaN(avgTemp) ? getTemperatureColor(avgTemp) : 'transparent';
+      const key = `${year}-${week}`;
+      map.set(key, color);
+    });
+    return map;
+  }, [history]);
 
   return (
     <Card className="border-primary/50 shadow-md mb-6 animate-in fade-in slide-in-from-top-4 duration-300">
@@ -64,6 +88,9 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
                 const gemPrijs = row.totaalAantal > 0 ? row.totaalOmzet / row.totaalAantal : 0;
                 const isActie = gemPrijs > 0 && row.prijs > 0 && (row.prijs - gemPrijs) > 0.20;
                 const weekLabel = `${year.toString().slice(-2)}-${week.toString().padStart(2, '0')}`;
+                const tempKey = `${year}-${week}`;
+                const tempBg = weekTempColors.get(tempKey) || 'transparent';
+                const tempText = tempBg !== 'transparent' ? getContrastColor(tempBg) : 'currentColor';
 
                 return (
                   <tr 
@@ -73,7 +100,17 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
                       isActie ? "bg-red-50 dark:bg-red-950/30" : ""
                     )}
                   >
-                    <td className="px-1 py-0.5 text-muted-foreground border-r align-top">{weekLabel}</td>
+                    <td
+                      className="px-1 py-0.5 border-r align-top font-mono font-semibold text-[9px]"
+                      style={{
+                        backgroundColor: tempBg,
+                        color: tempText,
+                        borderLeftWidth: '1px',
+                        borderLeftColor: 'var(--border)'
+                      }}
+                    >
+                      {weekLabel}
+                    </td>
                     <td className="px-1 py-0.5 text-right tabular-nums border-l border-r align-top font-bold">
                       {fmtNum(row.totaalAantal, isWeighed)}
                     </td>
