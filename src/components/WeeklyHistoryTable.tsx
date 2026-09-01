@@ -98,16 +98,16 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
                     <td className="px-1 py-0.5 border-r align-top" style={{ borderLeftWidth: '1px', borderLeftColor: 'var(--border)' }}>
                       <div className="font-mono font-semibold text-[9px] text-muted-foreground mb-0.5">{weekLabel}</div>
                       {/* Temperature barcode: 6 dagen (Ma t/m Za) */}
-                                            <div className="flex overflow-hidden rounded-[1px]">
-                                              {dayTemps.map((d, idx) => (
-                                                <div
-                                                  key={idx}
-                                                  className="cursor-default shrink-0"
-                                                  style={{ backgroundColor: d.color, width: '4px', height: '4px' }}
-                                                  title={d.temp !== null ? `${d.day}: ${d.temp.toFixed(1)}°C` : d.day}
-                                                />
-                                              ))}
-                                            </div>
+                      <div className="flex overflow-hidden rounded-[1px]">
+                        {dayTemps.map((d, idx) => (
+                          <div
+                            key={idx}
+                            className="cursor-default shrink-0"
+                            style={{ backgroundColor: d.color, width: '5px', height: '5px' }}
+                            title={d.temp !== null ? `${d.day}: ${d.temp.toFixed(1)}°C` : d.day}
+                          />
+                        ))}
+                      </div>
                     </td>
                     <td className="px-1 py-0.5 text-right tabular-nums border-l border-r align-top font-bold">
                       {fmtNum(row.totaalAantal, isWeighed)}
