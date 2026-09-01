@@ -5,8 +5,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { X, History } from 'lucide-react';
 import { ArticleRow, SALE_DAYS, SALE_DAY_LABELS } from '@/lib/article-types';
-import { isActieArtikel } from '@/lib/article-utils';
-import { useArticleMetaFile } from '@/lib/use-article-meta';
 import { cn } from '@/lib/utils';
 
 interface WeeklyHistoryTableProps {
@@ -34,8 +32,6 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
   if (!history.length) return null;
 
   const isWeighed = history[0].row.isWeighed;
-  const metaFile = useArticleMetaFile();
-  const override = metaFile.meta[articleNr]?.isActie;
 
   return (
     <Card className="border-primary/50 shadow-md mb-6 animate-in fade-in slide-in-from-top-4 duration-300">
@@ -66,7 +62,7 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
             <tbody>
               {history.map(({ year, week, row }) => {
                 const gemPrijs = row.totaalAantal > 0 ? row.totaalOmzet / row.totaalAantal : 0;
-                const isActie = isActieArtikel(row, year, week, override);
+                const isActie = gemPrijs > 0 && row.prijs > 0 && (row.prijs - gemPrijs) > 0.20;
                 const weekLabel = `${year.toString().slice(-2)}-${week.toString().padStart(2, '0')}`;
 
                 return (

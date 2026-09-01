@@ -22,8 +22,6 @@ export interface ArticleMeta {
   tags?: string[];
   /** Custom productnaam, overschrijft de PDF-omschrijving in tabellen */
   naamOverride?: string;
-  /** Handmatige override voor actie-status: true = altijd actie, false = nooit actie, undefined = auto-detectie */
-  isActie?: boolean;
 }
 
 export interface ArticleMetaFile {

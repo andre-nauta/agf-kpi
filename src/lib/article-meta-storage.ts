@@ -70,24 +70,6 @@ export function setNaamOverride(artikelNr: string, naam: string | null) {
   writeFile(file);
 }
 
-export function setIsActie(artikelNr: string, value: boolean | null) {
-  const file = readFile();
-  const cur = file.meta[artikelNr] || { artikelNr };
-  cur.isActie = value;
-  file.meta[artikelNr] = cur;
-  writeFile(file);
-}
-
-export function bulkSetIsActie(artikelNrs: string[], value: boolean) {
-  const file = readFile();
-  for (const nr of artikelNrs) {
-    const cur = file.meta[nr] || { artikelNr: nr };
-    cur.isActie = value;
-    file.meta[nr] = cur;
-  }
-  writeFile(file);
-}
-
 export function bulkSetBestelgroep(artikelNrs: string[], bg: Bestelgroep | null) {
   const file = readFile();
   for (const nr of artikelNrs) {
