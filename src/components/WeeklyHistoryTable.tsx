@@ -102,8 +102,8 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
                                               {dayTemps.map((d, idx) => (
                                                 <div
                                                   key={idx}
-                                                  className="h-[7px] flex-1 cursor-default"
-                                                  style={{ backgroundColor: d.color, minWidth: '6px' }}
+                                                  className="flex-1 cursor-default"
+                                                  style={{ backgroundColor: d.color, width: '4px', height: '4px' }}
                                                   title={d.temp !== null ? `${d.day}: ${d.temp.toFixed(1)}°C` : d.day}
                                                 />
                                               ))}
