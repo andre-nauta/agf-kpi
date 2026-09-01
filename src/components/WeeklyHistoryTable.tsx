@@ -8,7 +8,7 @@ import { ArticleRow, SALE_DAYS, SALE_DAY_LABELS } from '@/lib/article-types';
 import { cn } from '@/lib/utils';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
-import { getTemperatureColor, getContrastColor } from '@/lib/weather-colors-storage';
+import { getTemperatureColor } from '@/lib/weather-colors-storage';
 import { DAYS } from '@/lib/kpi-types';
 
 interface WeeklyHistoryTableProps {
@@ -37,22 +37,18 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
 
   const isWeighed = history[0].row.isWeighed;
 
-  // Compute temperature background color per week based on average of Ma-Za max temps
-  const weekTempColors = useMemo(() => {
-    const map = new Map<string, string>();
+  // Compute per-day temperatures per week (Ma-Za) for barcode display
+  const weekTempDays = useMemo(() => {
+    const map = new Map<string, { day: string; color: string; temp: number | null }[]>();
     history.forEach(({ year, week }) => {
-      const temps: number[] = [];
-      DAYS.forEach(day => {
+      const dayColors = DAYS.map(day => {
         const date = getDateFromWeekAndDay(year, week, day);
         const wData = date ? getWeatherForDate(date) : undefined;
-        if (wData && !isNaN(wData.maxTemp)) {
-          temps.push(wData.maxTemp);
-        }
+        const temp = wData && !isNaN(wData.maxTemp) ? wData.maxTemp : null;
+        const color = temp !== null ? getTemperatureColor(temp) : 'rgba(0,0,0,0.08)';
+        return { day, color, temp };
       });
-      const avgTemp = temps.length > 0 ? temps.reduce((a, b) => a + b, 0) / temps.length : NaN;
-      const color = !isNaN(avgTemp) ? getTemperatureColor(avgTemp) : 'transparent';
-      const key = `${year}-${week}`;
-      map.set(key, color);
+      map.set(`${year}-${week}`, dayColors);
     });
     return map;
   }, [history]);
@@ -73,7 +69,7 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
           <table className="w-full text-[10px] border-collapse">
             <thead>
               <tr className="bg-muted/50">
-                <th className="px-1 py-1 text-left font-semibold border-b border-r">Week</th>
+                <th className="px-1 py-1 text-left font-semibold border-b border-r">Week / weer</th>
                 <th className="px-1 py-1 text-right font-bold border-b border-l border-r">Totaal</th>
                 <th className="px-1 py-1 text-right font-semibold border-b border-l border-r whitespace-nowrap">Gem. prijs</th>
                 <th className="px-1 py-1 text-right font-semibold border-b border-l border-r">Prijs</th>
@@ -89,8 +85,7 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
                 const isActie = gemPrijs > 0 && row.prijs > 0 && (row.prijs - gemPrijs) > 0.20;
                 const weekLabel = `${year.toString().slice(-2)}-${week.toString().padStart(2, '0')}`;
                 const tempKey = `${year}-${week}`;
-                const tempBg = weekTempColors.get(tempKey) || 'transparent';
-                const tempText = tempBg !== 'transparent' ? getContrastColor(tempBg) : 'currentColor';
+                const dayTemps = weekTempDays.get(tempKey) || [];
 
                 return (
                   <tr 
@@ -100,16 +95,19 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
                       isActie ? "bg-red-50 dark:bg-red-950/30" : ""
                     )}
                   >
-                    <td
-                      className="px-1 py-0.5 border-r align-top font-mono font-semibold text-[9px]"
-                      style={{
-                        backgroundColor: tempBg,
-                        color: tempText,
-                        borderLeftWidth: '1px',
-                        borderLeftColor: 'var(--border)'
-                      }}
-                    >
-                      {weekLabel}
+                    <td className="px-1 py-0.5 border-r align-top" style={{ borderLeftWidth: '1px', borderLeftColor: 'var(--border)' }}>
+                      <div className="font-mono font-semibold text-[9px] text-muted-foreground mb-0.5">{weekLabel}</div>
+                      {/* Temperature barcode: 6 dagen (Ma t/m Za) */}
+                      <div className="flex gap-[1px] overflow-hidden rounded-[1px]">
+                        {dayTemps.map((d, idx) => (
+                          <div
+                            key={idx}
+                            className="h-[14px] flex-1 cursor-default"
+                            style={{ backgroundColor: d.color, minWidth: '6px' }}
+                            title={d.temp !== null ? `${d.day}: ${d.temp.toFixed(1)}°C` : d.day}
+                          />
+                        ))}
+                      </div>
                     </td>
                     <td className="px-1 py-0.5 text-right tabular-nums border-l border-r align-top font-bold">
                       {fmtNum(row.totaalAantal, isWeighed)}
