@@ -13,7 +13,7 @@ import {
   DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
   DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu';
-import { Settings2, Tags, Plus, Trash2, AlertTriangle, Search, X, Save, Pencil } from 'lucide-react';
+import { Settings2, Tags, Plus, Trash2, AlertTriangle, Search, X, Save, Pencil, Flame, Check, Minus } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { getAvailableArticleWeeks, getArticleWeekData } from '@/lib/article-storage';
@@ -21,8 +21,8 @@ import { getAvailableDervingWeeks, getDervingWeek } from '@/lib/derving-storage'
 import { BESTELGROEPEN, Bestelgroep } from '@/lib/article-meta-types';
 import {
   getAllMeta, getAllTags, addTag, deleteTag, renameTag,
-  setBestelgroep, setTags, setNaamOverride,
-  bulkSetBestelgroep, bulkAddTag, bulkRemoveTag,
+  setBestelgroep, setTags, setNaamOverride, setIsActie,
+  bulkSetBestelgroep, bulkAddTag, bulkRemoveTag, bulkSetIsActie,
 } from '@/lib/article-meta-storage';
 import { useArticleMetaFile } from '@/lib/use-article-meta';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
@@ -357,6 +357,27 @@ export default function ArtikelenBeheer() {
                   ))}
                 </DropdownMenuContent>
               </DropdownMenu>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" variant="outline" className="h-7 text-xs">
+                    <Flame className="h-3 w-3 mr-1" /> Actie
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <DropdownMenuItem onClick={() => {
+                    bulkSetIsActie(Array.from(selected), true);
+                    toast.success(`Actie aangezet voor ${selectedCount} artikelen`);
+                  }}>
+                    <Check className="h-3 w-3 mr-1" /> Als actie markeren
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => {
+                    bulkSetIsActie(Array.from(selected), false);
+                    toast.success(`Actie uitgezet voor ${selectedCount} artikelen`);
+                  }}>
+                    <Minus className="h-3 w-3 mr-1" /> Als geen actie markeren
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
               <Button size="sm" variant="ghost" className="h-7 text-xs ml-auto" onClick={() => setSelected(new Set())}>
                 <X className="h-3 w-3 mr-1" /> Selectie wissen
               </Button>
@@ -369,17 +390,18 @@ export default function ArtikelenBeheer() {
           <CardContent className="p-0">
             <div className="overflow-auto max-h-[70vh]">
               <table className="w-full text-[11px] border-collapse">
-                <thead className="sticky top-0 bg-card border-b z-10">
-                  <tr>
-                    <th className="px-2 py-1.5 w-8 text-left">
-                      <Checkbox checked={allFilteredSelected} onCheckedChange={toggleSelectAll} />
-                    </th>
-                    <th className="px-2 py-1.5 text-left font-semibold w-20">Art.nr</th>
-                    <th className="px-2 py-1.5 text-left font-semibold">Productnaam</th>
-                    <th className="px-2 py-1.5 text-left font-semibold w-44">Bestelgroep</th>
-                    <th className="px-2 py-1.5 text-left font-semibold">Tags</th>
-                  </tr>
-                </thead>
+                              <thead className="sticky top-0 bg-card border-b z-10">
+                                <tr>
+                                  <th className="px-2 py-1.5 w-8 text-left">
+                                    <Checkbox checked={allFilteredSelected} onCheckedChange={toggleSelectAll} />
+                                  </th>
+                                  <th className="px-2 py-1.5 text-left font-semibold w-20">Art.nr</th>
+                                  <th className="px-2 py-1.5 text-left font-semibold">Productnaam</th>
+                                  <th className="px-2 py-1.5 text-left font-semibold w-44">Bestelgroep</th>
+                                  <th className="px-2 py-1.5 text-left font-semibold">Tags</th>
+                                  <th className="px-2 py-1.5 text-left font-semibold w-24">Actie</th>
+                                </tr>
+                              </thead>
                 <tbody>
                   {paginatedArticles.map(a => {
                     const m = metaFile.meta[a.artikelNr];
@@ -478,12 +500,45 @@ export default function ArtikelenBeheer() {
                             </DropdownMenu>
                           </div>
                         </td>
+                        <td className="px-2 py-1">
+                          <button
+                            onClick={() => {
+                              const cur = metaFile.meta[a.artikelNr]?.isActie;
+                              if (cur === true) {
+                                setIsActie(a.artikelNr, false);
+                                toast.success(`Actie uitgezet voor artikel ${a.artikelNr}`);
+                              } else if (cur === false) {
+                                setIsActie(a.artikelNr, null);
+                                toast.success(`Handmatige override opgeheven voor artikel ${a.artikelNr}`);
+                              } else {
+                                setIsActie(a.artikelNr, true);
+                                toast.success(`Actie aangezet voor artikel ${a.artikelNr}`);
+                              }
+                            }}
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-medium transition-colors ${
+                              m?.isActie === true
+                                ? 'bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-950/30 dark:text-red-400 dark:hover:bg-red-950/50'
+                                : m?.isActie === false
+                                  ? 'bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700'
+                                  : 'bg-muted text-muted-foreground hover:bg-muted-foreground/20'
+                            }`}
+                            title={m?.isActie === true ? 'Altijd actie' : m?.isActie === false ? 'Nooit actie' : 'Automatisch (handmatige override opgeheven)'}
+                          >
+                            {m?.isActie === true ? (
+                              <><Flame className="h-2.5 w-2.5" /> Actie</>
+                            ) : m?.isActie === false ? (
+                              <><Minus className="h-2.5 w-2.5" /> Geen</>
+                            ) : (
+                              <><Minus className="h-2.5 w-2.5" /> Auto</>
+                            )}
+                          </button>
+                        </td>
                       </tr>
                     );
                   })}
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="text-center py-8 text-xs text-muted-foreground">
+                      <td colSpan={6} className="text-center py-8 text-xs text-muted-foreground">
                         Geen artikelen gevonden.
                       </td>
                     </tr>

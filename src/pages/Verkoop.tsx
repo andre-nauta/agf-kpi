@@ -178,9 +178,9 @@ export default function Verkoop() {
     
     // Actie filter logic
     if (actieFilter === 'only') {
-      arr = arr.filter(a => isActieArtikel(a, weekData.year, weekData.week));
+      arr = arr.filter(a => isActieArtikel(a, weekData.year, weekData.week, metaFile.meta[a.artikelNr]?.isActie));
     } else if (actieFilter === 'exclude') {
-      arr = arr.filter(a => !isActieArtikel(a, weekData.year, weekData.week));
+      arr = arr.filter(a => !isActieArtikel(a, weekData.year, weekData.week, metaFile.meta[a.artikelNr]?.isActie));
     }
 
     if (searchTerm) {
@@ -217,20 +217,20 @@ export default function Verkoop() {
     if (!weekData) return { stuks: 0, gewicht: 0, actieStuks: 0, actieGewicht: 0, omzet: 0 };
     let stuks = 0, gewicht = 0, actieStuks = 0, actieGewicht = 0, omzet = 0;
     for (const a of weekData.articles) {
-      const isActie = isActieArtikel(a, weekData.year, weekData.week);
+      const isActie = isActieArtikel(a, weekData.year, weekData.week, metaFile.meta[a.artikelNr]?.isActie);
       if (a.isWeighed) { gewicht += a.totaalAantal; if (isActie) actieGewicht += a.totaalAantal; }
       else { stuks += a.totaalAantal; if (isActie) actieStuks += a.totaalAantal; }
       omzet += a.totaalOmzet;
     }
     return { stuks, gewicht, actieStuks, actieGewicht, omzet };
-  }, [weekData]);
+  }, [weekData, metaFile]);
 
   const kpiTotals = useMemo(() => {
     if (!weekData) return { stuks: 0, gewicht: 0, actieStuks: 0, actieGewicht: 0, omzet: 0 };
     let stuks = 0, gewicht = 0, actieStuks = 0, actieGewicht = 0, omzet = 0;
     const filteredByMeta = weekData.articles.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
     for (const a of filteredByMeta) {
-      const isActie = isActieArtikel(a, weekData.year, weekData.week);
+      const isActie = isActieArtikel(a, weekData.year, weekData.week, metaFile.meta[a.artikelNr]?.isActie);
       if (a.isWeighed) { gewicht += a.totaalAantal; if (isActie) actieGewicht += a.totaalAantal; }
       else { stuks += a.totaalAantal; if (isActie) actieStuks += a.totaalAantal; }
       omzet += a.totaalOmzet;
@@ -243,7 +243,7 @@ export default function Verkoop() {
     let stuks = 0, gewicht = 0, actieStuks = 0, actieGewicht = 0, omzet = 0;
     const filteredByMeta = compareData.articles.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
     for (const a of filteredByMeta) {
-      const isActie = isActieArtikel(a, compareData.year, compareData.week);
+      const isActie = isActieArtikel(a, compareData.year, compareData.week, metaFile.meta[a.artikelNr]?.isActie);
       if (a.isWeighed) { gewicht += a.totaalAantal; if (isActie) actieGewicht += a.totaalAantal; }
       else { stuks += a.totaalAantal; if (isActie) actieStuks += a.totaalAantal; }
       omzet += a.totaalOmzet;
@@ -506,9 +506,9 @@ export default function Verkoop() {
                   <tbody>
                     {sortedArticles.map((article) => {
                       const cmp = compareMap?.get(article.artikelNr);
-                      const gemPrijs = article.totaalAantal > 0 ? article.totaalOmzet / article.totaalAantal : 0;
-                      const isAanbieding = gemPrijs > 0 && article.prijs > 0 && (article.prijs - gemPrijs) > 0.20;
-                      return (
+                        const gemPrijs = article.totaalAantal > 0 ? article.totaalOmzet / article.totaalAantal : 0;
+                        const isAanbieding = isActieArtikel(article, weekData.year, weekData.week, metaFile.meta[article.artikelNr]?.isActie);
+                        return (
                         <tr key={article.artikelNr} className={`border-b hover:bg-muted/30 cursor-pointer ${isAanbieding ? 'bg-red-50 dark:bg-red-950/30' : ''} ${selectedArticleNr === article.artikelNr ? 'ring-1 ring-primary ring-inset' : ''}`} onClick={() => setSelectedArticleNr(article.artikelNr === selectedArticleNr ? null : article.artikelNr)}>
                           <td className="px-1 py-0.5 text-muted-foreground font-mono">{article.artikelNr}</td>
                           <td className="px-1 py-0.5"><div className="leading-tight font-medium">{article.omschrijving} <span className="text-[9px] text-muted-foreground font-normal">{article.inhoud}</span></div></td>

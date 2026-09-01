@@ -93,8 +93,18 @@ export function getActieSet(year: number, week: number): Set<string> {
  * Bepaalt of een artikel als "actie"/promotioneel beschouwd wordt.
  * Geef year/week mee voor de historie-gebaseerde bepaling (aanbevolen);
  * zonder week valt de logica terug op de prijsvergelijking uit de bron.
+ *
+ * @param a - Het artikel
+ * @param year - Jaar (optioneel)
+ * @param week - Week (optioneel)
+ * @param isActieOverride - Handmatige override: true = altijd actie, false = nooit actie, undefined = auto-detectie
  */
-export function isActieArtikel(a: ArticleRow, year?: number, week?: number): boolean {
+export function isActieArtikel(a: ArticleRow, year?: number, week?: number, isActieOverride?: boolean): boolean {
+  // Handmatige override heeft voorrang
+  if (isActieOverride !== undefined) {
+    return isActieOverride;
+  }
+  // Automatische detectie op basis van historie
   if (year !== undefined && week !== undefined) {
     return getActieSet(year, week).has(a.artikelNr);
   }
