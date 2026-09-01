@@ -96,7 +96,7 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
                     )}
                   >
                     <td className="px-1 py-0.5 border-r align-top" style={{ borderLeftWidth: '1px', borderLeftColor: 'var(--border)' }}>
-                      <div className="font-mono font-semibold text-[9px] text-muted-foreground mb-0.5">{weekLabel}</div>
+                      <div className="font-mono font-semibold text-[9px] text-muted-foreground mb-px">{weekLabel}</div>
                       {/* Temperature barcode: 6 dagen (Ma t/m Za) */}
                       <div className="flex overflow-hidden rounded-[1px]">
                         {dayTemps.map((d, idx) => (
