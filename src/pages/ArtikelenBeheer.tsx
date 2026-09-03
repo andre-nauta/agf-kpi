@@ -102,6 +102,10 @@ export default function ArtikelenBeheer() {
   const [editingTag, setEditingTag] = useState<string | null>(null);
   const [tagRenameValue, setTagRenameValue] = useState('');
 
+  // Per-row tag popover state
+  const [openTagPopover, setOpenTagPopover] = useState<string | null>(null);
+  const [tagSearch, setTagSearch] = useState('');
+
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 50;
