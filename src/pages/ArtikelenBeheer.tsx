@@ -106,6 +106,10 @@ export default function ArtikelenBeheer() {
   const [openTagPopover, setOpenTagPopover] = useState<string | null>(null);
   const [tagSearch, setTagSearch] = useState('');
 
+  // Bulk tag popover state
+  const [openBulkTagPopover, setOpenBulkTagPopover] = useState<'add' | 'remove' | null>(null);
+  const [bulkTagSearch, setBulkTagSearch] = useState('');
+
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 50;
@@ -335,36 +339,102 @@ export default function ArtikelenBeheer() {
                   {BESTELGROEPEN.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
+              <Popover
+                open={openBulkTagPopover === 'add'}
+                onOpenChange={(open) => {
+                  setOpenBulkTagPopover(open ? 'add' : null);
+                  if (open) setBulkTagSearch('');
+                }}
+              >
+                <PopoverTrigger asChild>
                   <Button size="sm" variant="outline" className="h-7 text-xs">
                     <Plus className="h-3 w-3 mr-1" /> Tag toevoegen
                   </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  {allTags.map(t => (
-                    <DropdownMenuItem key={t} onClick={() => {
-                      bulkAddTag(Array.from(selected), t);
-                      toast.success(`Tag "${t}" toegevoegd`);
-                    }}>{t}</DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-56 p-2">
+                  <div className="space-y-1.5">
+                    <div className="text-[10px] font-medium text-muted-foreground px-1">Tag toevoegen aan {selectedCount} artikelen</div>
+                    <div className="relative">
+                      <Search className="absolute left-2 top-1.5 h-3 w-3 text-muted-foreground" />
+                      <Input
+                        autoFocus
+                        value={bulkTagSearch}
+                        onChange={e => setBulkTagSearch(e.target.value)}
+                        placeholder="Zoek tag…"
+                        className="h-7 pl-7 text-xs"
+                      />
+                    </div>
+                    <ScrollArea className="h-48">
+                      <div className="space-y-0.5 pr-2">
+                        {allTags
+                          .filter(t => t.toLowerCase().includes(bulkTagSearch.toLowerCase()))
+                          .map(t => (
+                            <button
+                              key={t}
+                              className="w-full text-left px-1.5 py-1 rounded hover:bg-muted text-xs truncate"
+                              onClick={() => {
+                                bulkAddTag(Array.from(selected), t);
+                                toast.success(`Tag "${t}" toegevoegd`);
+                              }}
+                            >{t}</button>
+                          ))}
+                        {allTags.length > 0 &&
+                          !allTags.some(t => t.toLowerCase().includes(bulkTagSearch.toLowerCase())) && (
+                            <div className="text-[10px] text-muted-foreground px-1 py-1">Geen tags gevonden</div>
+                        )}
+                      </div>
+                    </ScrollArea>
+                  </div>
+                </PopoverContent>
+              </Popover>
+              <Popover
+                open={openBulkTagPopover === 'remove'}
+                onOpenChange={(open) => {
+                  setOpenBulkTagPopover(open ? 'remove' : null);
+                  if (open) setBulkTagSearch('');
+                }}
+              >
+                <PopoverTrigger asChild>
                   <Button size="sm" variant="outline" className="h-7 text-xs">
                     <Trash2 className="h-3 w-3 mr-1" /> Tag verwijderen
                   </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  {allTags.map(t => (
-                    <DropdownMenuItem key={t} onClick={() => {
-                      bulkRemoveTag(Array.from(selected), t);
-                      toast.success(`Tag "${t}" verwijderd`);
-                    }}>{t}</DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-56 p-2">
+                  <div className="space-y-1.5">
+                    <div className="text-[10px] font-medium text-muted-foreground px-1">Tag verwijderen bij {selectedCount} artikelen</div>
+                    <div className="relative">
+                      <Search className="absolute left-2 top-1.5 h-3 w-3 text-muted-foreground" />
+                      <Input
+                        autoFocus
+                        value={bulkTagSearch}
+                        onChange={e => setBulkTagSearch(e.target.value)}
+                        placeholder="Zoek tag…"
+                        className="h-7 pl-7 text-xs"
+                      />
+                    </div>
+                    <ScrollArea className="h-48">
+                      <div className="space-y-0.5 pr-2">
+                        {allTags
+                          .filter(t => t.toLowerCase().includes(bulkTagSearch.toLowerCase()))
+                          .map(t => (
+                            <button
+                              key={t}
+                              className="w-full text-left px-1.5 py-1 rounded hover:bg-muted text-xs truncate"
+                              onClick={() => {
+                                bulkRemoveTag(Array.from(selected), t);
+                                toast.success(`Tag "${t}" verwijderd`);
+                              }}
+                            >{t}</button>
+                          ))}
+                        {allTags.length > 0 &&
+                          !allTags.some(t => t.toLowerCase().includes(bulkTagSearch.toLowerCase())) && (
+                            <div className="text-[10px] text-muted-foreground px-1 py-1">Geen tags gevonden</div>
+                        )}
+                      </div>
+                    </ScrollArea>
+                  </div>
+                </PopoverContent>
+              </Popover>
               <Button size="sm" variant="ghost" className="h-7 text-xs ml-auto" onClick={() => setSelected(new Set())}>
                 <X className="h-3 w-3 mr-1" /> Selectie wissen
               </Button>
