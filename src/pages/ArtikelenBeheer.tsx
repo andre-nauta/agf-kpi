@@ -462,28 +462,60 @@ export default function ArtikelenBeheer() {
                                 </button>
                               </Badge>
                             ))}
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
+                            <Popover
+                              open={openTagPopover === a.artikelNr}
+                              onOpenChange={(open) => {
+                                setOpenTagPopover(open ? a.artikelNr : null);
+                                if (open) setTagSearch('');
+                              }}
+                            >
+                              <PopoverTrigger asChild>
                                 <Button size="icon" variant="ghost" className="h-5 w-5">
                                   <Plus className="h-3 w-3" />
                                 </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="start">
-                                <DropdownMenuLabel className="text-[10px]">Tags</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                {allTags.length === 0 && (
-                                  <DropdownMenuItem disabled className="text-[10px]">Nog geen tags</DropdownMenuItem>
-                                )}
-                                {allTags.map(t => (
-                                  <DropdownMenuCheckboxItem
-                                    key={t}
-                                    checked={tags.includes(t)}
-                                    onCheckedChange={(c) => toggleArticleTag(a.artikelNr, t, !!c)}>
-                                    {t}
-                                  </DropdownMenuCheckboxItem>
-                                ))}
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                              </PopoverTrigger>
+                              <PopoverContent align="start" className="w-56 p-2">
+                                <div className="space-y-1.5">
+                                  <div className="text-[10px] font-medium text-muted-foreground px-1">Tags kiezen</div>
+                                  <div className="relative">
+                                    <Search className="absolute left-2 top-1.5 h-3 w-3 text-muted-foreground" />
+                                    <Input
+                                      autoFocus
+                                      value={tagSearch}
+                                      onChange={e => setTagSearch(e.target.value)}
+                                      placeholder="Zoek tag…"
+                                      className="h-7 pl-7 text-xs"
+                                    />
+                                  </div>
+                                  <ScrollArea className="h-48">
+                                    <div className="space-y-0.5 pr-2">
+                                      {allTags.length === 0 && (
+                                        <div className="text-[10px] text-muted-foreground px-1 py-1">Nog geen tags</div>
+                                      )}
+                                      {allTags
+                                        .filter(t => t.toLowerCase().includes(tagSearch.toLowerCase()))
+                                        .map(t => (
+                                          <label
+                                            key={t}
+                                            className="flex items-center gap-2 px-1.5 py-1 rounded hover:bg-muted cursor-pointer text-xs"
+                                          >
+                                            <Checkbox
+                                              checked={tags.includes(t)}
+                                              onCheckedChange={(c) => toggleArticleTag(a.artikelNr, t, !!c)}
+                                              className="h-3.5 w-3.5"
+                                            />
+                                            <span className="truncate">{t}</span>
+                                          </label>
+                                        ))}
+                                      {allTags.length > 0 &&
+                                        !allTags.some(t => t.toLowerCase().includes(tagSearch.toLowerCase())) && (
+                                          <div className="text-[10px] text-muted-foreground px-1 py-1">Geen tags gevonden</div>
+                                      )}
+                                    </div>
+                                  </ScrollArea>
+                                </div>
+                              </PopoverContent>
+                            </Popover>
                           </div>
                         </td>
                       </tr>
