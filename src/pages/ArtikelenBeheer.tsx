@@ -13,6 +13,10 @@ import {
   DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
   DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu';
+import {
+  Popover, PopoverTrigger, PopoverContent,
+} from '@/components/ui/popover';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { Settings2, Tags, Plus, Trash2, AlertTriangle, Search, X, Save, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 
