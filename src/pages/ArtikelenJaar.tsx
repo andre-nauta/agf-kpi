@@ -34,6 +34,14 @@ interface AggregatedArticle {
   weeks: Record<number, { aantal: number, avgPrice: number }>;
 }
 
+interface PrevArticle {
+  omschrijving: string;
+  inhoud: string;
+  isWeighed: boolean;
+  weeks: Record<number, number>;
+}
+
+
 type SortField = 'artikelNr' | 'omschrijving' | 'totalYear' | 'activeWeeks' | 'avgWeek' | 'prevTotal' | 'diff' | 'index' | `week_${number}`;
 type SortDir = 'asc' | 'desc';
 
