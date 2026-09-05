@@ -427,6 +427,55 @@ export default function ArtikelenJaar() {
                 </SelectContent>
               </Select>
             </div>
+
+            <div className="flex items-center gap-2 border-l pl-3 border-muted-foreground/10 flex-wrap">
+              <Button
+                size="sm"
+                variant={compare ? 'default' : 'outline'}
+                className="h-9 px-3 text-xs font-bold gap-1"
+                onClick={() => setCompare(c => !c)}
+              >
+                <GitCompare className="h-3.5 w-3.5" />
+                Vergelijk
+              </Button>
+
+              {compare && (
+                <>
+                  <Select value={String(compareYear)} onValueChange={v => setCompareYear(Number(v))}>
+                    <SelectTrigger className="w-[85px] h-9 text-xs font-bold border-none bg-muted/30">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[year - 3, year - 2, year - 1].map(y => (
+                        <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <div className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground uppercase">
+                    <span>Week</span>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={weeksInYear}
+                      value={weekFrom}
+                      onChange={e => setWeekFrom(Number(e.target.value) || 1)}
+                      className="h-9 w-14 text-xs text-center bg-muted/30 border-none"
+                    />
+                    <span>t/m</span>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={weeksInYear}
+                      value={Math.min(weekTo, weeksInYear)}
+                      onChange={e => setWeekTo(Number(e.target.value) || 1)}
+                      className="h-9 w-14 text-xs text-center bg-muted/30 border-none"
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+
             
             {isAnyFilterActive && (
               <Button 
