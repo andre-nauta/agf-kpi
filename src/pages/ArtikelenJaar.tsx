@@ -161,14 +161,55 @@ export default function ArtikelenJaar() {
   };
 
   const processedArticles = useMemo(() => {
+    const inRange = (w: number) => w >= wFrom && w <= wTo;
+
+    const sumPrev = (nr: string) => {
+      const p = prevData[nr];
+      if (!p) return 0;
+      let s = 0;
+      for (const [k, v] of Object.entries(p.weeks)) {
+        if (inRange(Number(k)) && v > 0) s += v;
+      }
+      return s;
+    };
+
     let result = articleData.map(art => {
-      const weekEntries = Object.values(art.weeks).filter(w => w.aantal > 0);
+      const weekEntries = Object.entries(art.weeks)
+        .filter(([w, d]) => inRange(Number(w)) && d.aantal > 0)
+        .map(([, d]) => d);
       const totalYear = weekEntries.reduce((sum, w) => sum + w.aantal, 0);
       const activeWeeks = weekEntries.length;
       const avgWeek = activeWeeks > 0 ? totalYear / activeWeeks : 0;
       const ov = metaFile.meta[art.artikelNr]?.naamOverride;
-      return { ...art, omschrijving: ov || art.omschrijving, totalYear, activeWeeks, avgWeek };
+      const prevTotal = compare ? sumPrev(art.artikelNr) : 0;
+      const diff = totalYear - prevTotal;
+      const index = prevTotal > 0 ? (totalYear / prevTotal) * 100 : (totalYear > 0 ? Infinity : 0);
+      return { ...art, omschrijving: ov || art.omschrijving, totalYear, activeWeeks, avgWeek, prevTotal, diff, index };
     });
+
+    // In vergelijkmodus: artikelen die alleen vorig jaar verkocht werden ook tonen
+    if (compare) {
+      const known = new Set(articleData.map(a => a.artikelNr));
+      for (const [nr, p] of Object.entries(prevData)) {
+        if (known.has(nr)) continue;
+        const prevTotal = sumPrev(nr);
+        if (prevTotal <= 0) continue;
+        result.push({
+          artikelNr: nr,
+          omschrijving: metaFile.meta[nr]?.naamOverride || p.omschrijving,
+          inhoud: p.inhoud,
+          isWeighed: p.isWeighed,
+          basePrice: 0,
+          weeks: {},
+          totalYear: 0,
+          activeWeeks: 0,
+          avgWeek: 0,
+          prevTotal,
+          diff: -prevTotal,
+          index: 0,
+        });
+      }
+    }
 
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
@@ -198,11 +239,14 @@ export default function ArtikelenJaar() {
         const cmp = va.localeCompare(vb);
         return sortDir === 'asc' ? cmp : -cmp;
       }
+      if (!isFinite(va)) va = Number.MAX_SAFE_INTEGER;
+      if (!isFinite(vb)) vb = Number.MAX_SAFE_INTEGER;
       return sortDir === 'asc' ? va - vb : vb - va;
     });
 
     return result;
-  }, [articleData, searchTerm, sortField, sortDir, bgFilter, tagFilter, metaFile]);
+  }, [articleData, prevData, compare, wFrom, wTo, searchTerm, sortField, sortDir, bgFilter, tagFilter, metaFile]);
+
 
   const totals = useMemo(() => {
     const res = {
