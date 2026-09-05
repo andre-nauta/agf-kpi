@@ -252,6 +252,7 @@ export default function ArtikelenJaar() {
     const res = {
       totalYear: { st: 0, kg: 0 },
       avgWeek: { st: 0, kg: 0 },
+      prevTotal: { st: 0, kg: 0 },
       weeks: {} as Record<number, { st: 0, kg: 0 }>
     };
 
@@ -259,6 +260,7 @@ export default function ArtikelenJaar() {
       const type = art.isWeighed ? 'kg' : 'st';
       res.totalYear[type] += art.totalYear;
       res.avgWeek[type] += art.avgWeek;
+      res.prevTotal[type] += art.prevTotal;
 
       for (let w = 1; w <= weeksInYear; w++) {
         if (!res.weeks[w]) res.weeks[w] = { st: 0, kg: 0 };
@@ -269,6 +271,7 @@ export default function ArtikelenJaar() {
 
     return res;
   }, [processedArticles, weeksInYear]);
+
 
   const selectedArticle = useMemo(() => {
     return articleData.find(a => a.artikelNr === selectedArticleNr) || null;
