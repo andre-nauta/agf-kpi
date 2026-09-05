@@ -34,7 +34,7 @@ interface AggregatedArticle {
   weeks: Record<number, { aantal: number, avgPrice: number }>;
 }
 
-type SortField = 'artikelNr' | 'omschrijving' | 'totalYear' | 'activeWeeks' | 'avgWeek' | `week_${number}`;
+type SortField = 'artikelNr' | 'omschrijving' | 'totalYear' | 'activeWeeks' | 'avgWeek' | 'prevTotal' | 'diff' | 'index' | `week_${number}`;
 type SortDir = 'asc' | 'desc';
 
 export default function ArtikelenJaar() {
@@ -44,6 +44,11 @@ export default function ArtikelenJaar() {
   const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [articleData, setArticleData] = useState<AggregatedArticle[]>([]);
+  const [prevData, setPrevData] = useState<Record<string, Record<number, number>>>({});
+  const [compare, setCompare] = useState(false);
+  const [compareYear, setCompareYear] = useState(now.getFullYear() - 1);
+  const [weekFrom, setWeekFrom] = useState(1);
+  const [weekTo, setWeekTo] = useState(53);
   const [sortField, setSortField] = useState<SortField>('omschrijving');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
   const [bgFilter, setBgFilter] = useState('');
@@ -51,6 +56,9 @@ export default function ArtikelenJaar() {
   const metaFile = useArticleMetaFile();
 
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
+  const wFrom = Math.max(1, Math.min(weekFrom, weeksInYear));
+  const wTo = Math.max(wFrom, Math.min(weekTo, weeksInYear));
+
   
   useEffect(() => {
     setIsLoading(true);
