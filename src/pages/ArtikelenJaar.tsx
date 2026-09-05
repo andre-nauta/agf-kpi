@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { DAYS, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
 import { getArticleWeekData } from '@/lib/article-storage';
 import { ArticleRow } from '@/lib/article-types';
-import { Search, Package, Calendar, BarChart3, ArrowUpDown, ArrowUp, ArrowDown, Filter, X } from 'lucide-react';
+import { Search, Package, Calendar, BarChart3, ArrowUpDown, ArrowUp, ArrowDown, Filter, X, GitCompare, TrendingUp, TrendingDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
 import { WeeklyHistoryTable } from '@/components/WeeklyHistoryTable';
