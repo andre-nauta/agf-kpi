@@ -550,6 +550,44 @@ export default function ArtikelenJaar() {
                         <SortIcon field="avgWeek" />
                       </span>
                     </th>
+                    {compare && (
+                      <>
+                        {/* 6. Vorig jaar (left: 370px) */}
+                        <th
+                          style={{ left: '370px' }}
+                          className="sticky top-0 z-50 bg-muted border-b border-r px-1 py-1.5 text-center font-bold w-[55px] min-w-[55px] max-w-[55px] cursor-pointer hover:bg-muted/80 transition-colors"
+                          onClick={() => toggleSort('prevTotal')}
+                        >
+                          <span className="flex flex-col items-center leading-none">
+                            <span className="uppercase tracking-tighter text-[9px]">{compareYear}</span>
+                            <SortIcon field="prevTotal" />
+                          </span>
+                        </th>
+                        {/* 7. Verschil (left: 425px) */}
+                        <th
+                          style={{ left: '425px' }}
+                          className="sticky top-0 z-50 bg-muted border-b border-r px-1 py-1.5 text-center font-bold w-[55px] min-w-[55px] max-w-[55px] cursor-pointer hover:bg-muted/80 transition-colors"
+                          onClick={() => toggleSort('diff')}
+                        >
+                          <span className="flex flex-col items-center leading-none">
+                            <span className="uppercase tracking-tighter text-[9px]">+/-</span>
+                            <SortIcon field="diff" />
+                          </span>
+                        </th>
+                        {/* 8. Index (left: 480px) */}
+                        <th
+                          style={{ left: '480px' }}
+                          className="sticky top-0 z-50 bg-muted border-b border-r px-1 py-1.5 text-center font-bold w-[52px] min-w-[52px] max-w-[52px] cursor-pointer hover:bg-muted/80 transition-colors"
+                          onClick={() => toggleSort('index')}
+                        >
+                          <span className="flex flex-col items-center leading-none">
+                            <span className="uppercase tracking-tighter text-[9px]">Index</span>
+                            <SortIcon field="index" />
+                          </span>
+                        </th>
+                      </>
+                    )}
+
                     {Array.from({ length: weeksInYear }, (_, i) => {
                       const wNum = i + 1;
                       const fKey = `week_${wNum}` as SortField;
