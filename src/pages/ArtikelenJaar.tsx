@@ -102,17 +102,25 @@ export default function ArtikelenJaar() {
   useEffect(() => {
     if (!compare) { setPrevData({}); return; }
     const weeks = getWeeksInYear(compareYear);
-    const map: Record<string, Record<number, number>> = {};
+    const map: Record<string, PrevArticle> = {};
     for (let w = 1; w <= weeks; w++) {
       const data = getArticleWeekData(compareYear, w);
       if (!data) continue;
       for (const art of data.articles) {
-        if (!map[art.artikelNr]) map[art.artikelNr] = {};
-        map[art.artikelNr][w] = art.totaalAantal;
+        if (!map[art.artikelNr]) {
+          map[art.artikelNr] = {
+            omschrijving: art.omschrijving,
+            inhoud: art.inhoud,
+            isWeighed: art.isWeighed,
+            weeks: {},
+          };
+        }
+        map[art.artikelNr].weeks[w] = art.totaalAantal;
       }
     }
     setPrevData(map);
   }, [compare, compareYear]);
+
 
 
   // Pre-calculate weather color barcode per week for the active year (Ma t/m Za)
