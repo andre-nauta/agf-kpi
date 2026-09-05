@@ -337,14 +337,16 @@ export default function ArtikelenJaar() {
   const rowVirtualizer = useVirtualizer({
     count: processedArticles.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => 29,
+    estimateSize: () => (compare ? 38 : 29),
     overscan: 12,
   });
+  useEffect(() => { rowVirtualizer.measure(); }, [compare, rowVirtualizer]);
   const virtualRows = rowVirtualizer.getVirtualItems();
   const totalHeight = rowVirtualizer.getTotalSize();
   const paddingTop = virtualRows.length > 0 ? virtualRows[0].start : 0;
   const paddingBottom = virtualRows.length > 0 ? totalHeight - virtualRows[virtualRows.length - 1].end : 0;
-  const colCount = 5 + weeksInYear;
+  const colCount = 5 + (compare ? 3 : 0) + weeksInYear;
+
 
   return (
     <div className="min-h-screen bg-background text-foreground">
