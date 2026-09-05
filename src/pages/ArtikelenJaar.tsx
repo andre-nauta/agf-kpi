@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { DAYS, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
 import { getArticleWeekData } from '@/lib/article-storage';
 import { ArticleRow } from '@/lib/article-types';
-import { Search, Package, Calendar, BarChart3, ArrowUpDown, ArrowUp, ArrowDown, Filter, X } from 'lucide-react';
+import { Search, Package, Calendar, BarChart3, ArrowUpDown, ArrowUp, ArrowDown, Filter, X, GitCompare, TrendingUp, TrendingDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
 import { WeeklyHistoryTable } from '@/components/WeeklyHistoryTable';
@@ -34,7 +34,15 @@ interface AggregatedArticle {
   weeks: Record<number, { aantal: number, avgPrice: number }>;
 }
 
-type SortField = 'artikelNr' | 'omschrijving' | 'totalYear' | 'activeWeeks' | 'avgWeek' | `week_${number}`;
+interface PrevArticle {
+  omschrijving: string;
+  inhoud: string;
+  isWeighed: boolean;
+  weeks: Record<number, number>;
+}
+
+
+type SortField = 'artikelNr' | 'omschrijving' | 'totalYear' | 'activeWeeks' | 'avgWeek' | 'prevTotal' | 'diff' | 'index' | `week_${number}`;
 type SortDir = 'asc' | 'desc';
 
 export default function ArtikelenJaar() {
@@ -44,6 +52,11 @@ export default function ArtikelenJaar() {
   const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [articleData, setArticleData] = useState<AggregatedArticle[]>([]);
+  const [prevData, setPrevData] = useState<Record<string, PrevArticle>>({});
+  const [compare, setCompare] = useState(false);
+  const [compareYear, setCompareYear] = useState(now.getFullYear() - 1);
+  const [weekFrom, setWeekFrom] = useState(1);
+  const [weekTo, setWeekTo] = useState(53);
   const [sortField, setSortField] = useState<SortField>('omschrijving');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
   const [bgFilter, setBgFilter] = useState('');
@@ -51,6 +64,9 @@ export default function ArtikelenJaar() {
   const metaFile = useArticleMetaFile();
 
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
+  const wFrom = Math.max(1, Math.min(weekFrom, weeksInYear));
+  const wTo = Math.max(wFrom, Math.min(weekTo, weeksInYear));
+
   
   useEffect(() => {
     setIsLoading(true);
@@ -90,6 +106,31 @@ export default function ArtikelenJaar() {
     return () => clearTimeout(timer);
   }, [year, weeksInYear]);
 
+  // Load comparison year (aantal per week per artikel)
+  useEffect(() => {
+    if (!compare) { setPrevData({}); return; }
+    const weeks = getWeeksInYear(compareYear);
+    const map: Record<string, PrevArticle> = {};
+    for (let w = 1; w <= weeks; w++) {
+      const data = getArticleWeekData(compareYear, w);
+      if (!data) continue;
+      for (const art of data.articles) {
+        if (!map[art.artikelNr]) {
+          map[art.artikelNr] = {
+            omschrijving: art.omschrijving,
+            inhoud: art.inhoud,
+            isWeighed: art.isWeighed,
+            weeks: {},
+          };
+        }
+        map[art.artikelNr].weeks[w] = art.totaalAantal;
+      }
+    }
+    setPrevData(map);
+  }, [compare, compareYear]);
+
+
+
   // Pre-calculate weather color barcode per week for the active year (Ma t/m Za)
   const weekWeatherBarcodes = useMemo(() => {
     const map = new Map<number, { day: string; color: string; temp: number | null }[]>();
@@ -120,14 +161,55 @@ export default function ArtikelenJaar() {
   };
 
   const processedArticles = useMemo(() => {
+    const inRange = (w: number) => w >= wFrom && w <= wTo;
+
+    const sumPrev = (nr: string) => {
+      const p = prevData[nr];
+      if (!p) return 0;
+      let s = 0;
+      for (const [k, v] of Object.entries(p.weeks)) {
+        if (inRange(Number(k)) && v > 0) s += v;
+      }
+      return s;
+    };
+
     let result = articleData.map(art => {
-      const weekEntries = Object.values(art.weeks).filter(w => w.aantal > 0);
+      const weekEntries = Object.entries(art.weeks)
+        .filter(([w, d]) => inRange(Number(w)) && d.aantal > 0)
+        .map(([, d]) => d);
       const totalYear = weekEntries.reduce((sum, w) => sum + w.aantal, 0);
       const activeWeeks = weekEntries.length;
       const avgWeek = activeWeeks > 0 ? totalYear / activeWeeks : 0;
       const ov = metaFile.meta[art.artikelNr]?.naamOverride;
-      return { ...art, omschrijving: ov || art.omschrijving, totalYear, activeWeeks, avgWeek };
+      const prevTotal = compare ? sumPrev(art.artikelNr) : 0;
+      const diff = totalYear - prevTotal;
+      const index = prevTotal > 0 ? (totalYear / prevTotal) * 100 : (totalYear > 0 ? Infinity : 0);
+      return { ...art, omschrijving: ov || art.omschrijving, totalYear, activeWeeks, avgWeek, prevTotal, diff, index };
     });
+
+    // In vergelijkmodus: artikelen die alleen vorig jaar verkocht werden ook tonen
+    if (compare) {
+      const known = new Set(articleData.map(a => a.artikelNr));
+      for (const [nr, p] of Object.entries(prevData)) {
+        if (known.has(nr)) continue;
+        const prevTotal = sumPrev(nr);
+        if (prevTotal <= 0) continue;
+        result.push({
+          artikelNr: nr,
+          omschrijving: metaFile.meta[nr]?.naamOverride || p.omschrijving,
+          inhoud: p.inhoud,
+          isWeighed: p.isWeighed,
+          basePrice: 0,
+          weeks: {},
+          totalYear: 0,
+          activeWeeks: 0,
+          avgWeek: 0,
+          prevTotal,
+          diff: -prevTotal,
+          index: 0,
+        });
+      }
+    }
 
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
@@ -157,16 +239,20 @@ export default function ArtikelenJaar() {
         const cmp = va.localeCompare(vb);
         return sortDir === 'asc' ? cmp : -cmp;
       }
+      if (!isFinite(va)) va = Number.MAX_SAFE_INTEGER;
+      if (!isFinite(vb)) vb = Number.MAX_SAFE_INTEGER;
       return sortDir === 'asc' ? va - vb : vb - va;
     });
 
     return result;
-  }, [articleData, searchTerm, sortField, sortDir, bgFilter, tagFilter, metaFile]);
+  }, [articleData, prevData, compare, wFrom, wTo, searchTerm, sortField, sortDir, bgFilter, tagFilter, metaFile]);
+
 
   const totals = useMemo(() => {
     const res = {
       totalYear: { st: 0, kg: 0 },
       avgWeek: { st: 0, kg: 0 },
+      prevTotal: { st: 0, kg: 0 },
       weeks: {} as Record<number, { st: 0, kg: 0 }>
     };
 
@@ -174,6 +260,7 @@ export default function ArtikelenJaar() {
       const type = art.isWeighed ? 'kg' : 'st';
       res.totalYear[type] += art.totalYear;
       res.avgWeek[type] += art.avgWeek;
+      res.prevTotal[type] += art.prevTotal;
 
       for (let w = 1; w <= weeksInYear; w++) {
         if (!res.weeks[w]) res.weeks[w] = { st: 0, kg: 0 };
@@ -184,6 +271,7 @@ export default function ArtikelenJaar() {
 
     return res;
   }, [processedArticles, weeksInYear]);
+
 
   const selectedArticle = useMemo(() => {
     return articleData.find(a => a.artikelNr === selectedArticleNr) || null;
@@ -217,7 +305,26 @@ export default function ArtikelenJaar() {
     };
   }, [selectedArticleNr, articleData, year, weeksInYear, metaFile]);
 
+  const indexBg = (idx: number) => {
+    if (!isFinite(idx)) return 'bg-primary/20';
+    if (idx === 0) return 'bg-destructive/20';
+    if (idx >= 110) return 'bg-primary/20';
+    if (idx >= 103) return 'bg-primary/10';
+    if (idx <= 90) return 'bg-destructive/20';
+    if (idx <= 97) return 'bg-destructive/10';
+    return 'bg-card';
+  };
+
+  const indexText = (idx: number) => {
+    if (!isFinite(idx)) return 'text-primary';
+    if (idx === 0) return 'text-destructive';
+    if (idx >= 103) return 'text-primary';
+    if (idx <= 97) return 'text-destructive';
+    return 'text-muted-foreground';
+  };
+
   const fmtNum = (n: number | undefined, isWeighed: boolean) => {
+
     if (n === undefined || n === 0) return '-';
     return isWeighed ? n.toFixed(1) : Math.round(n).toString();
   };
@@ -233,14 +340,16 @@ export default function ArtikelenJaar() {
   const rowVirtualizer = useVirtualizer({
     count: processedArticles.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => 29,
+    estimateSize: () => (compare ? 38 : 29),
     overscan: 12,
   });
+  useEffect(() => { rowVirtualizer.measure(); }, [compare, rowVirtualizer]);
   const virtualRows = rowVirtualizer.getVirtualItems();
   const totalHeight = rowVirtualizer.getTotalSize();
   const paddingTop = virtualRows.length > 0 ? virtualRows[0].start : 0;
   const paddingBottom = virtualRows.length > 0 ? totalHeight - virtualRows[virtualRows.length - 1].end : 0;
-  const colCount = 5 + weeksInYear;
+  const colCount = 5 + (compare ? 3 : 0) + weeksInYear;
+
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -342,6 +451,55 @@ export default function ArtikelenJaar() {
                 </SelectContent>
               </Select>
             </div>
+
+            <div className="flex items-center gap-2 border-l pl-3 border-muted-foreground/10 flex-wrap">
+              <Button
+                size="sm"
+                variant={compare ? 'default' : 'outline'}
+                className="h-9 px-3 text-xs font-bold gap-1"
+                onClick={() => setCompare(c => !c)}
+              >
+                <GitCompare className="h-3.5 w-3.5" />
+                Vergelijk
+              </Button>
+
+              {compare && (
+                <>
+                  <Select value={String(compareYear)} onValueChange={v => setCompareYear(Number(v))}>
+                    <SelectTrigger className="w-[85px] h-9 text-xs font-bold border-none bg-muted/30">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[year - 3, year - 2, year - 1].map(y => (
+                        <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <div className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground uppercase">
+                    <span>Week</span>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={weeksInYear}
+                      value={weekFrom}
+                      onChange={e => setWeekFrom(Number(e.target.value) || 1)}
+                      className="h-9 w-14 text-xs text-center bg-muted/30 border-none"
+                    />
+                    <span>t/m</span>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={weeksInYear}
+                      value={Math.min(weekTo, weeksInYear)}
+                      onChange={e => setWeekTo(Number(e.target.value) || 1)}
+                      className="h-9 w-14 text-xs text-center bg-muted/30 border-none"
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+
             
             {isAnyFilterActive && (
               <Button 
@@ -416,6 +574,44 @@ export default function ArtikelenJaar() {
                         <SortIcon field="avgWeek" />
                       </span>
                     </th>
+                    {compare && (
+                      <>
+                        {/* 6. Vorig jaar (left: 370px) */}
+                        <th
+                          style={{ left: '370px' }}
+                          className="sticky top-0 z-50 bg-muted border-b border-r px-1 py-1.5 text-center font-bold w-[55px] min-w-[55px] max-w-[55px] cursor-pointer hover:bg-muted/80 transition-colors"
+                          onClick={() => toggleSort('prevTotal')}
+                        >
+                          <span className="flex flex-col items-center leading-none">
+                            <span className="uppercase tracking-tighter text-[9px]">{compareYear}</span>
+                            <SortIcon field="prevTotal" />
+                          </span>
+                        </th>
+                        {/* 7. Verschil (left: 425px) */}
+                        <th
+                          style={{ left: '425px' }}
+                          className="sticky top-0 z-50 bg-muted border-b border-r px-1 py-1.5 text-center font-bold w-[55px] min-w-[55px] max-w-[55px] cursor-pointer hover:bg-muted/80 transition-colors"
+                          onClick={() => toggleSort('diff')}
+                        >
+                          <span className="flex flex-col items-center leading-none">
+                            <span className="uppercase tracking-tighter text-[9px]">+/-</span>
+                            <SortIcon field="diff" />
+                          </span>
+                        </th>
+                        {/* 8. Index (left: 480px) */}
+                        <th
+                          style={{ left: '480px' }}
+                          className="sticky top-0 z-50 bg-muted border-b border-r px-1 py-1.5 text-center font-bold w-[52px] min-w-[52px] max-w-[52px] cursor-pointer hover:bg-muted/80 transition-colors"
+                          onClick={() => toggleSort('index')}
+                        >
+                          <span className="flex flex-col items-center leading-none">
+                            <span className="uppercase tracking-tighter text-[9px]">Index</span>
+                            <SortIcon field="index" />
+                          </span>
+                        </th>
+                      </>
+                    )}
+
                     {Array.from({ length: weeksInYear }, (_, i) => {
                       const wNum = i + 1;
                       const fKey = `week_${wNum}` as SortField;
@@ -526,22 +722,78 @@ export default function ArtikelenJaar() {
                       >
                         {fmtNum(art.avgWeek, art.isWeighed) || '-'}
                       </td>
+                      {compare && (
+                        <>
+                          {/* 6. Vorig jaar */}
+                          <td
+                            style={{ left: '370px' }}
+                            className={cn(
+                              "sticky z-30 border-b border-r px-1 py-1 text-center tabular-nums text-[10px] text-muted-foreground font-bold w-[55px] min-w-[55px] max-w-[55px]",
+                              isSelected ? "bg-primary/10" : "bg-card"
+                            )}
+                          >
+                            {fmtNum(art.prevTotal, art.isWeighed)}
+                          </td>
+                          {/* 7. Verschil */}
+                          <td
+                            style={{ left: '425px' }}
+                            className={cn(
+                              "sticky z-30 border-b border-r px-1 py-1 text-center tabular-nums text-[10px] font-black w-[55px] min-w-[55px] max-w-[55px]",
+                              isSelected ? "bg-primary/10" : "bg-card",
+                              art.diff > 0 ? "text-primary" : art.diff < 0 ? "text-destructive" : "text-muted-foreground/40"
+                            )}
+                          >
+                            {art.diff === 0 ? '-' : `${art.diff > 0 ? '+' : '−'}${fmtNum(Math.abs(art.diff), art.isWeighed)}`}
+                          </td>
+                          {/* 8. Index */}
+                          <td
+                            style={{ left: '480px' }}
+                            className={cn(
+                              "sticky z-30 border-b border-r px-1 py-1 text-center tabular-nums text-[10px] font-black w-[52px] min-w-[52px] max-w-[52px]",
+                              indexBg(art.index)
+                            )}
+                          >
+                            <span className={cn("flex items-center justify-center gap-0.5", indexText(art.index))}>
+                              {art.index === 0 && art.prevTotal > 0 ? <TrendingDown className="h-2.5 w-2.5" /> : null}
+                              {art.index > 100 && isFinite(art.index) ? <TrendingUp className="h-2.5 w-2.5" /> : null}
+                              {!isFinite(art.index)
+                                ? 'nieuw'
+                                : art.prevTotal === 0 && art.totalYear === 0
+                                  ? '-'
+                                  : `${Math.round(art.index)}`}
+                            </span>
+                          </td>
+                        </>
+                      )}
                       {Array.from({ length: weeksInYear }, (_, i) => {
                         const w = i + 1;
                         const data = art.weeks[w];
                         const val = data?.aantal;
                         const isPromo = isActieInReeks(art.weeks, w);
-                        
+                        const prevVal = compare ? (prevData[art.artikelNr]?.weeks[w] ?? 0) : 0;
+                        const weekIdx = prevVal > 0 && val > 0 ? (val / prevVal) * 100 : null;
+
                         return (
                           <td key={w} className={cn(
-                            "text-center px-0.5 py-1.5 border-b border-r tabular-nums min-w-[42px]",
+                            "text-center px-0.5 py-1.5 border-b border-r tabular-nums min-w-[42px] leading-none",
                             val > 0 ? "font-bold text-foreground" : "text-muted-foreground/10 font-normal",
-                            isPromo && "bg-destructive/10 text-destructive font-black"
+                            isPromo && "bg-destructive/10 text-destructive font-black",
+                            !isPromo && weekIdx !== null && weekIdx >= 105 && "bg-primary/10",
+                            !isPromo && weekIdx !== null && weekIdx <= 95 && "bg-destructive/10"
                           )}>
-                            {fmtNum(val, art.isWeighed)}
+                            <div>{fmtNum(val, art.isWeighed)}</div>
+                            {compare && (
+                              <div className={cn(
+                                "text-[8px] font-normal mt-0.5",
+                                prevVal > 0 ? "text-muted-foreground" : "text-muted-foreground/20"
+                              )}>
+                                {prevVal > 0 ? fmtNum(prevVal, art.isWeighed) : '·'}
+                              </div>
+                            )}
                           </td>
                         );
                       })}
+
                     </tr>
                     );
                   })}
