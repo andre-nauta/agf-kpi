@@ -98,6 +98,23 @@ export default function ArtikelenJaar() {
     return () => clearTimeout(timer);
   }, [year, weeksInYear]);
 
+  // Load comparison year (aantal per week per artikel)
+  useEffect(() => {
+    if (!compare) { setPrevData({}); return; }
+    const weeks = getWeeksInYear(compareYear);
+    const map: Record<string, Record<number, number>> = {};
+    for (let w = 1; w <= weeks; w++) {
+      const data = getArticleWeekData(compareYear, w);
+      if (!data) continue;
+      for (const art of data.articles) {
+        if (!map[art.artikelNr]) map[art.artikelNr] = {};
+        map[art.artikelNr][w] = art.totaalAantal;
+      }
+    }
+    setPrevData(map);
+  }, [compare, compareYear]);
+
+
   // Pre-calculate weather color barcode per week for the active year (Ma t/m Za)
   const weekWeatherBarcodes = useMemo(() => {
     const map = new Map<number, { day: string; color: string; temp: number | null }[]>();
