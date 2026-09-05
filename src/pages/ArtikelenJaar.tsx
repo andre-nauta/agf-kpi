@@ -52,7 +52,7 @@ export default function ArtikelenJaar() {
   const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [articleData, setArticleData] = useState<AggregatedArticle[]>([]);
-  const [prevData, setPrevData] = useState<Record<string, Record<number, number>>>({});
+  const [prevData, setPrevData] = useState<Record<string, PrevArticle>>({});
   const [compare, setCompare] = useState(false);
   const [compareYear, setCompareYear] = useState(now.getFullYear() - 1);
   const [weekFrom, setWeekFrom] = useState(1);
