@@ -698,22 +698,78 @@ export default function ArtikelenJaar() {
                       >
                         {fmtNum(art.avgWeek, art.isWeighed) || '-'}
                       </td>
+                      {compare && (
+                        <>
+                          {/* 6. Vorig jaar */}
+                          <td
+                            style={{ left: '370px' }}
+                            className={cn(
+                              "sticky z-30 border-b border-r px-1 py-1 text-center tabular-nums text-[10px] text-muted-foreground font-bold w-[55px] min-w-[55px] max-w-[55px]",
+                              isSelected ? "bg-primary/10" : "bg-card"
+                            )}
+                          >
+                            {fmtNum(art.prevTotal, art.isWeighed)}
+                          </td>
+                          {/* 7. Verschil */}
+                          <td
+                            style={{ left: '425px' }}
+                            className={cn(
+                              "sticky z-30 border-b border-r px-1 py-1 text-center tabular-nums text-[10px] font-black w-[55px] min-w-[55px] max-w-[55px]",
+                              isSelected ? "bg-primary/10" : "bg-card",
+                              art.diff > 0 ? "text-primary" : art.diff < 0 ? "text-destructive" : "text-muted-foreground/40"
+                            )}
+                          >
+                            {art.diff === 0 ? '-' : `${art.diff > 0 ? '+' : '−'}${fmtNum(Math.abs(art.diff), art.isWeighed)}`}
+                          </td>
+                          {/* 8. Index */}
+                          <td
+                            style={{ left: '480px' }}
+                            className={cn(
+                              "sticky z-30 border-b border-r px-1 py-1 text-center tabular-nums text-[10px] font-black w-[52px] min-w-[52px] max-w-[52px]",
+                              indexBg(art.index)
+                            )}
+                          >
+                            <span className={cn("flex items-center justify-center gap-0.5", indexText(art.index))}>
+                              {art.index === 0 && art.prevTotal > 0 ? <TrendingDown className="h-2.5 w-2.5" /> : null}
+                              {art.index > 100 && isFinite(art.index) ? <TrendingUp className="h-2.5 w-2.5" /> : null}
+                              {!isFinite(art.index)
+                                ? 'nieuw'
+                                : art.prevTotal === 0 && art.totalYear === 0
+                                  ? '-'
+                                  : `${Math.round(art.index)}`}
+                            </span>
+                          </td>
+                        </>
+                      )}
                       {Array.from({ length: weeksInYear }, (_, i) => {
                         const w = i + 1;
                         const data = art.weeks[w];
                         const val = data?.aantal;
                         const isPromo = isActieInReeks(art.weeks, w);
-                        
+                        const prevVal = compare ? (prevData[art.artikelNr]?.weeks[w] ?? 0) : 0;
+                        const weekIdx = prevVal > 0 && val > 0 ? (val / prevVal) * 100 : null;
+
                         return (
                           <td key={w} className={cn(
-                            "text-center px-0.5 py-1.5 border-b border-r tabular-nums min-w-[42px]",
+                            "text-center px-0.5 py-1.5 border-b border-r tabular-nums min-w-[42px] leading-none",
                             val > 0 ? "font-bold text-foreground" : "text-muted-foreground/10 font-normal",
-                            isPromo && "bg-destructive/10 text-destructive font-black"
+                            isPromo && "bg-destructive/10 text-destructive font-black",
+                            !isPromo && weekIdx !== null && weekIdx >= 105 && "bg-primary/10",
+                            !isPromo && weekIdx !== null && weekIdx <= 95 && "bg-destructive/10"
                           )}>
-                            {fmtNum(val, art.isWeighed)}
+                            <div>{fmtNum(val, art.isWeighed)}</div>
+                            {compare && (
+                              <div className={cn(
+                                "text-[8px] font-normal mt-0.5",
+                                prevVal > 0 ? "text-muted-foreground" : "text-muted-foreground/20"
+                              )}>
+                                {prevVal > 0 ? fmtNum(prevVal, art.isWeighed) : '·'}
+                              </div>
+                            )}
                           </td>
                         );
                       })}
+
                     </tr>
                     );
                   })}
