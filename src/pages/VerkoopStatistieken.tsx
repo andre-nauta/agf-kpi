@@ -405,10 +405,39 @@ function HeatTable({
                       {showCompare && <div className="h-[24px]"></div>}
                     </td>
                     <td className="px-0 py-0 align-top text-center w-[32px] min-w-[32px] max-w-[32px] border-r whitespace-nowrap">
-                      <div className="h-[12px] w-[32px] flex items-stretch gap-0 overflow-hidden">
-                        {dayWeathers.map((d, idx) => (
-                          <div key={idx} className="flex-1 h-full" style={{ backgroundColor: d.color }} />
-                        ))}
+                      <div className="flex flex-col items-stretch justify-start leading-none">
+                        <div className="h-[12px] w-[32px] flex items-stretch gap-0 overflow-hidden">
+                          {dayWeathers.map((d, idx) => (
+                            <div key={idx} className="flex-1 h-full" style={{ backgroundColor: d.color }} />
+                          ))}
+                        </div>
+                        {showCompare && (() => {
+                          const prevDayWeathers = SALE_DAYS.map(day => {
+                            const date = getDateFromWeekAndDay(year - 1, row.week, day);
+                            const w = getWeatherForDate(date);
+                            const temp = w && !isNaN(w.maxTemp) ? w.maxTemp : null;
+                            const color = temp !== null ? getTemperatureColor(temp) : 'rgba(0,0,0,0.06)';
+                            return { day, temp, color };
+                          });
+                          const avgTemp = dayWeathers.filter(d => d.temp !== null).reduce((s, d) => s + d.temp!, 0) / (dayWeathers.filter(d => d.temp !== null).length || 1);
+                          const prevAvgTemp = prevDayWeathers.filter(d => d.temp !== null).reduce((s, d) => s + d.temp!, 0) / (prevDayWeathers.filter(d => d.temp !== null).length || 1);
+                          const tempDiff = avgTemp - prevAvgTemp;
+                          return (
+                            <>
+                              <div className="h-[12px] w-[32px] flex items-stretch gap-0 overflow-hidden border-t border-muted-foreground/10">
+                                {prevDayWeathers.map((d, idx) => (
+                                  <div key={idx} className="flex-1 h-full" style={{ backgroundColor: d.color }} />
+                                ))}
+                              </div>
+                              <div className={cn(
+                                "h-[12px] flex items-center justify-center text-[10px] font-bold border-t border-muted-foreground/5",
+                                tempDiff > 0.1 ? "text-orange-500" : tempDiff < -0.1 ? "text-blue-500" : "text-muted-foreground"
+                              )}>
+                                {tempDiff > 0 ? '+' : ''}{tempDiff.toFixed(0)}°
+                              </div>
+                            </>
+                          );
+                        })()}
                       </div>
                     </td>
                     {SALE_DAYS.map(day => {
