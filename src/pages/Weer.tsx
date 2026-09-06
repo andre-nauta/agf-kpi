@@ -315,8 +315,8 @@ const Weer = () => {
                         return (
                           <tr key={`${wk.year}-W${wk.week}`} className="border-t border-border/50">
                             <td className="px-1 py-1.5 font-mono align-top bg-muted sticky left-0 z-10 text-center">
-                                                          <div className="font-bold text-foreground text-[11px] font-[DM Sans]">{wk.year}</div>
-                                                                                        <div className="font-bold text-foreground text-[11px] font-[DM Sans]">W{wk.week}</div>
+                                                          <div className="font-bold text-foreground text-[11px]" style={{ fontFamily: 'DM Sans' }}>{wk.year}</div>
+                                                                                        <div className="font-bold text-foreground text-[11px]" style={{ fontFamily: 'DM Sans' }}>W{wk.week}</div>
                                                         </td>
                             {DAYS.map(d => {
                               const row = dayByKey.get(d);
@@ -349,7 +349,7 @@ const Weer = () => {
                                                                     </span>
                                                                   )}
                                                                 </div>
-                                                                <div className="font-bold font-mono text-sm leading-tight text-left font-[DM Sans]">
+                                                                <div className="font-bold text-sm leading-tight text-left" style={{ fontFamily: 'DM Sans' }}>
                                                                                                     {hasTemp ? `${w.maxTemp.toFixed(1)}°` : '—'}
                                                                                                   </div>
                                                                 <div className="flex items-center justify-between w-full text-[10px] mt-0.5 opacity-90">
