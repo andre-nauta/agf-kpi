@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -37,7 +37,19 @@ export default function VerkoopStatistieken() {
   const metaFile = useArticleMetaFile();
   const meta = metaFile.meta;
 
-  // Y-axis domains for year trend charts
+  // Y-axis domains for year trend charts (auto-calculated based on data)
+  const calcDomain = (data: { curr: number; prev: number | null }[]): [number, number] => {
+    const allValues = data
+      .flatMap(d => [d.curr, d.prev].filter((v): v is number => v !== null && v !== undefined))
+      .filter(v => v > 0);
+    if (allValues.length === 0) return [0, 10];
+    const min = Math.min(...allValues);
+    const max = Math.max(...allValues);
+    const range = max - min;
+    const buffer = range * 0.1;
+    return [Math.max(0, min - buffer), max + buffer];
+  };
+
   const [stuksDomain, setStuksDomain] = useState<[number, number]>([0, 10000]);
   const [gewichtDomain, setGewichtDomain] = useState<[number, number]>([0, 500]);
   const [gemStuksDomain, setGemStuksDomain] = useState<[number, number]>([0, 10]);
@@ -221,6 +233,23 @@ export default function VerkoopStatistieken() {
     });
   }, [yearWeeksData, prevYearWeeksData]);
 
+  // Auto-update domains when trend data changes
+  useEffect(() => {
+    setStuksDomain(calcDomain(stuksTrendData));
+  }, [stuksTrendData]);
+
+  useEffect(() => {
+    setGewichtDomain(calcDomain(gewichtTrendData));
+  }, [gewichtTrendData]);
+
+  useEffect(() => {
+    setGemStuksDomain(calcDomain(gemStuksTrendData));
+  }, [gemStuksTrendData]);
+
+  useEffect(() => {
+    setGemGewichtDomain(calcDomain(gemGewichtTrendData));
+  }, [gemGewichtTrendData]);
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -284,17 +313,16 @@ export default function VerkoopStatistieken() {
               diffFormat={(v) => (v >= 0 ? '+' : '') + Math.round(v).toLocaleString('nl-NL')}
             />
             <YearTrendChart
-              title="Stuks per week"
-              year={year}
-              data={stuksTrendData}
-              showCompare={showCompareYear}
-              color="#2563eb"
-              format={(v) => Math.round(v).toLocaleString('nl-NL')}
-              domain={stuksDomain}
-              onDomainChange={setStuksDomain}
-              sliderMax={50000}
-              sliderStep={500}
-            />
+                          title="Stuks per week"
+                          year={year}
+                          data={stuksTrendData}
+                          color="#2563eb"
+                          format={(v) => Math.round(v).toLocaleString('nl-NL')}
+                          domain={stuksDomain}
+                          onDomainChange={setStuksDomain}
+                          sliderMax={50000}
+                          sliderStep={500}
+                        />
             <HeatTable
               title="Gewicht per week"
               icon={Weight}
@@ -309,18 +337,17 @@ export default function VerkoopStatistieken() {
               diffFormat={(v) => (v >= 0 ? '+' : '') + v.toFixed(1)}
             />
             <YearTrendChart
-              title="Gewicht per week"
-              year={year}
-              data={gewichtTrendData}
-              showCompare={showCompareYear}
-              color="#059669"
-              format={(v) => v.toLocaleString('nl-NL', { maximumFractionDigits: 1 })}
-              domain={gewichtDomain}
-              onDomainChange={setGewichtDomain}
-              sliderMax={3000}
-              sliderStep={50}
-              unitSuffix=" kg"
-            />
+                          title="Gewicht per week"
+                          year={year}
+                          data={gewichtTrendData}
+                          color="#059669"
+                          format={(v) => v.toLocaleString('nl-NL', { maximumFractionDigits: 1 })}
+                          domain={gewichtDomain}
+                          onDomainChange={setGewichtDomain}
+                          sliderMax={3000}
+                          sliderStep={50}
+                          unitSuffix=" kg"
+                        />
             <HeatTable
               title="Gemiddelde aankoop stuks per klant"
               icon={Users}
@@ -339,17 +366,16 @@ export default function VerkoopStatistieken() {
               diffFormat={(v) => (v >= 0 ? '+' : '') + v.toFixed(2)}
             />
             <YearTrendChart
-              title="Gemiddelde aankoop stuks per klant"
-              year={year}
-              data={gemStuksTrendData}
-              showCompare={showCompareYear}
-              color="#f59e0b"
-              format={(v) => v.toFixed(2)}
-              domain={gemStuksDomain}
-              onDomainChange={setGemStuksDomain}
-              sliderMax={15}
-              sliderStep={0.1}
-            />
+                          title="Gemiddelde aankoop stuks per klant"
+                          year={year}
+                          data={gemStuksTrendData}
+                          color="#f59e0b"
+                          format={(v) => v.toFixed(2)}
+                          domain={gemStuksDomain}
+                          onDomainChange={setGemStuksDomain}
+                          sliderMax={15}
+                          sliderStep={0.1}
+                        />
             <HeatTable
               title="Gemiddelde aankoop gewicht per klant"
               icon={Users}
@@ -368,18 +394,17 @@ export default function VerkoopStatistieken() {
               diffFormat={(v) => (v >= 0 ? '+' : '') + v.toFixed(2)}
             />
             <YearTrendChart
-              title="Gemiddelde aankoop gewicht per klant"
-              year={year}
-              data={gemGewichtTrendData}
-              showCompare={showCompareYear}
-              color="#7c3aed"
-              format={(v) => v.toFixed(2)}
-              domain={gemGewichtDomain}
-              onDomainChange={setGemGewichtDomain}
-              sliderMax={8}
-              sliderStep={0.1}
-              unitSuffix=" kg"
-            />
+                          title="Gemiddelde aankoop gewicht per klant"
+                          year={year}
+                          data={gemGewichtTrendData}
+                          color="#7c3aed"
+                          format={(v) => v.toFixed(2)}
+                          domain={gemGewichtDomain}
+                          onDomainChange={setGemGewichtDomain}
+                          sliderMax={8}
+                          sliderStep={0.1}
+                          unitSuffix=" kg"
+                        />
           </>
         )}
 
@@ -608,7 +633,6 @@ interface YearTrendChartProps {
   title: string;
   year: number;
   data: { week: string; curr: number; prev: number | null }[];
-  showCompare: boolean;
   color: string;
   format: (v: number) => string;
   domain: [number, number];
@@ -622,7 +646,6 @@ function YearTrendChart({
   title,
   year,
   data,
-  showCompare,
   color,
   format,
   domain,
@@ -635,7 +658,7 @@ function YearTrendChart({
     <Card className="border shadow-sm">
       <CardHeader className="py-2 px-3 bg-muted/5 border-b">
         <CardTitle className="text-xs font-bold flex items-center gap-1.5">
-          {title}: {year} {showCompare ? `vs ${year - 1}` : ''}
+          {title}: {year} vs {year - 1}
         </CardTitle>
       </CardHeader>
       <CardContent className="h-64 pt-4 px-0">
@@ -652,18 +675,17 @@ function YearTrendChart({
               tickFormatter={(v) => `${v.toLocaleString('nl-NL')}${unitSuffix}`}
             />
             <Tooltip formatter={(v: any) => format(v)} />
-            {showCompare && (
-              <Line
-                type="linear"
-                dataKey="prev"
-                name={String(year - 1)}
-                stroke="#cbd5e1"
-                strokeWidth={1.5}
-                dot={false}
-                connectNulls
-                isAnimationActive={false}
-              />
-            )}
+            {/* Always show previous year line */}
+            <Line
+              type="linear"
+              dataKey="prev"
+              name={String(year - 1)}
+              stroke="#cbd5e1"
+              strokeWidth={1.5}
+              dot={false}
+              connectNulls
+              isAnimationActive={false}
+            />
             <Line
               type="linear"
               dataKey="curr"
