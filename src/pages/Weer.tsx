@@ -110,11 +110,24 @@ const Weer = () => {
   }, [tick]);
 
   const rows = useMemo(() => collectDaysWithOmzet(), [tick]);
-
-  const missingDates = useMemo(
-    () => rows.filter(r => !weather[r.date]).map(r => r.date),
-    [rows, weather],
-  );
+  
+    const weeks = useMemo(() => {
+      const map = new Map<string, { year: number; week: number; days: RowInfo[] }>();
+      for (const r of rows) {
+        const key = `${r.year}-W${r.week}`;
+        if (!map.has(key)) map.set(key, { year: r.year, week: r.week, days: [] });
+        map.get(key)!.days.push(r);
+      }
+      return Array.from(map.values()).sort((a, b) => {
+        if (a.year !== b.year) return b.year - a.year;
+        return b.week - a.week;
+      });
+    }, [rows]);
+  
+    const missingDates = useMemo(
+      () => rows.filter(r => !weather[r.date]).map(r => r.date),
+      [rows, weather],
+    );
 
   const mislabeled = useMemo(() => countMislabeledWeeks(), [tick]);
 
@@ -259,7 +272,7 @@ const Weer = () => {
                   <Cloud className="h-4 w-4" /> Weerdata Barendrecht
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Hieronder vindt u de weersomstandigheden per dag. De temperatuurcellen zijn ingekleurd volgens de gradiëntinstellingen.
+                  Hieronder vindt u de weersomstandigheden per week. Elke kolom vertegenwoordigt een dag (ma t/m za). De temperatuurcellen zijn ingekleurd volgens de gradiëntinstellingen.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -285,70 +298,80 @@ const Weer = () => {
                 </div>
 
                 <div className="overflow-auto border rounded-md max-h-[70vh]">
-                  <table className="w-full text-xs">
+                  <table className="w-full text-xs border-collapse">
                     <thead className="bg-muted/50 sticky top-0 z-20">
                       <tr className="text-left">
-                        <th className="px-2 py-1.5 font-medium bg-muted">Datum</th>
-                        <th className="px-2 py-1.5 font-medium bg-muted">Jr/Wk</th>
-                        <th className="px-2 py-1.5 font-medium bg-muted">Dag</th>
-                        <th className="px-2 py-1.5 font-medium text-right bg-muted">Omzet</th>
-                        <th className="px-2 py-1.5 font-medium text-center bg-muted w-24">Max °C</th>
-                        <th className="px-2 py-1.5 font-medium text-right bg-muted">Neerslag mm</th>
-                        <th className="px-2 py-1.5 font-medium text-right bg-muted">WMO</th>
-                        <th className="px-2 py-1.5 font-medium bg-muted w-36">Weerbeeld</th>
-                        <th className="px-2 py-1.5 font-medium bg-muted">Verklaring</th>
+                        <th className="px-2 py-1.5 font-medium bg-muted sticky left-0 z-10 min-w-[80px]">Week</th>
+                        {DAYS.map(d => (
+                          <th key={d} className="px-2 py-1.5 font-medium bg-muted text-center min-w-[140px]">
+                            {DAY_LABELS[d]}
+                          </th>
+                        ))}
                       </tr>
                     </thead>
                     <tbody>
-                      {rows.map(r => {
-                        const w = weather[r.date];
-                        const hasTemp = w && !isNaN(w.maxTemp);
-                        const cellBg = hasTemp ? getTemperatureColor(w.maxTemp) : 'transparent';
-                        const cellText = hasTemp ? getContrastColor(cellBg) : 'inherit';
-                        const wmoDetails = w ? getWmoDetails(w.wmoCode) : null;
-
+                      {weeks.map(wk => {
+                        const dayByKey = new Map(wk.days.map(d => [d.day, d]));
+                        const weekStart = getDateFromWeekAndDay(wk.year, wk.week, 'maandag');
+                        const weekEnd = getDateFromWeekAndDay(wk.year, wk.week, 'zaterdag');
                         return (
-                          <tr key={r.date} className="border-t border-border/50 hover:bg-muted/30">
-                            <td className="px-2 py-1.5 font-mono">{r.date}</td>
-                            <td className="px-2 py-1.5 text-muted-foreground">{r.year} W{r.week}</td>
-                            <td className="px-2 py-1.5">{DAY_LABELS[r.day]}</td>
-                            <td className="px-2 py-1.5 text-right tabular-nums">
-                              {(r.omzet / 1000).toFixed(1)}k
+                          <tr key={`${wk.year}-W${wk.week}`} className="border-t border-border/50">
+                            <td className="px-2 py-1.5 font-mono align-top bg-muted/30 sticky left-0 z-10">
+                              <div className="font-bold text-foreground">{wk.year} W{wk.week}</div>
+                              <div className="text-[10px] text-muted-foreground">
+                                {weekStart} <span className="opacity-60">t/m</span> {weekEnd}
+                              </div>
                             </td>
-                            <td 
-                              className="px-2 py-1.5 text-center font-bold font-mono transition-colors"
-                              style={{ 
-                                backgroundColor: cellBg, 
-                                color: cellText 
-                              }}
-                            >
-                              {hasTemp ? `${w.maxTemp.toFixed(1)}°` : '—'}
-                            </td>
-                            <td className="px-2 py-1.5 text-right tabular-nums">
-                              {w ? w.precipitation.toFixed(1) : '—'}
-                            </td>
-                            <td className="px-2 py-1.5 text-right tabular-nums">
-                              {w ? w.wmoCode : '—'}
-                            </td>
-                            <td className="px-2 py-1.5 font-medium align-middle">
-                              {wmoDetails ? (
-                                <div className="flex items-center gap-2">
-                                  <div className="text-primary/80 bg-primary/5 p-1 rounded">
-                                    {renderWeatherIcon(wmoDetails.icon, "h-4 w-4")}
+                            {DAYS.map(d => {
+                              const row = dayByKey.get(d);
+                              if (!row) {
+                                return (
+                                  <td key={d} className="px-2 py-1.5 align-top border-l border-border/40 text-center text-muted-foreground/50">
+                                    —
+                                  </td>
+                                );
+                              }
+                              const w = weather[row.date];
+                              const hasTemp = w && !isNaN(w.maxTemp);
+                              const cellBg = hasTemp ? getTemperatureColor(w.maxTemp) : 'transparent';
+                              const cellText = hasTemp ? getContrastColor(cellBg) : 'inherit';
+                              const wmoDetails = w ? getWmoDetails(w.wmoCode) : null;
+                              return (
+                                <td
+                                  key={d}
+                                  className="px-2 py-1.5 align-top border-l border-border/40"
+                                  style={{
+                                    backgroundColor: cellBg,
+                                    color: cellText,
+                                  }}
+                                >
+                                  <div className="flex items-center justify-between gap-1 mb-1">
+                                    <span className="font-mono text-[10px] opacity-80">{row.date.slice(5)}</span>
+                                    {wmoDetails && (
+                                      <span className="inline-flex items-center justify-center p-0.5 rounded bg-black/10">
+                                        {renderWeatherIcon(wmoDetails.icon, "h-3.5 w-3.5")}
+                                      </span>
+                                    )}
                                   </div>
-                                  <span className="font-semibold">{wmoDetails.icon}</span>
-                                </div>
-                              ) : '—'}
-                            </td>
-                            <td className="px-2 py-1.5">
-                              {wmoDetails ? wmoDetails.description : '—'}
-                            </td>
+                                  <div className="font-bold font-mono text-sm leading-tight">
+                                    {hasTemp ? `${w.maxTemp.toFixed(1)}°` : '—'}
+                                  </div>
+                                  <div className="flex items-center gap-2 text-[10px] mt-0.5 opacity-90">
+                                    <span>💧 {w ? w.precipitation.toFixed(1) : '—'} mm</span>
+                                    <span>WMO {w ? w.wmoCode : '—'}</span>
+                                  </div>
+                                  <div className="text-[10px] leading-tight mt-0.5 truncate" title={wmoDetails?.description}>
+                                    {wmoDetails ? wmoDetails.description : '—'}
+                                  </div>
+                                </td>
+                              );
+                            })}
                           </tr>
                         );
                       })}
-                      {!rows.length && (
+                      {!weeks.length && (
                         <tr>
-                          <td colSpan={9} className="px-2 py-4 text-center text-muted-foreground">
+                          <td colSpan={7} className="px-2 py-4 text-center text-muted-foreground">
                             Nog geen omzetdagen gevonden.
                           </td>
                         </tr>
