@@ -4,14 +4,22 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
 } from '@/components/ui/select';
-import { Cloud, RefreshCw, Settings2, RotateCcw, AlertCircle, FileText, Info } from 'lucide-react';
+import {
+  Cloud,
+  RefreshCw,
+  Settings2,
+  RotateCcw,
+  AlertCircle,
+  FileText,
+  Info
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { DAYS, DAY_LABELS, Day } from '@/lib/kpi-types';
 import { getWeekData } from '@/lib/kpi-storage';
@@ -94,6 +102,18 @@ function collectDaysWithOmzet(): RowInfo[] {
   return out;
 }
 
+interface GroupedRow {
+  period: string; // Display label like "2025 W10" or "2025-03"
+  year: number;
+  week?: number; // For week grouping
+  month?: number; // For month grouping
+  omzet: number;
+  avgMaxTemp: number;
+  totalPrecipitation: number;
+  wmoCodes: number[]; // Array of WMO codes for the period
+  dayCount: number; // Number of days in period
+}
+
 const Weer = () => {
   const [weather, setWeather] = useState<WeatherMap>({});
   const [loading, setLoading] = useState(false);
@@ -102,9 +122,10 @@ const Weer = () => {
   const [colors, setColors] = useState<Record<number, string>>({});
   const [wmoCustoms, setWmoCustoms] = useState<Record<number, { description: string; icon: WeatherIconName }>>({});
   const [activeTab, setActiveTab] = useState('data');
+  const [groupBy, setGroupBy] = useState<'day' | 'week' | 'month' | 'year'>('day'); // New state for grouping
 
-  useEffect(() => { 
-    setWeather(getAllWeather()); 
+  useEffect(() => {
+    setWeather(getAllWeather());
     setColors(getTemperatureColors());
     setWmoCustoms(getWmoCustomizations());
   }, [tick]);
@@ -125,7 +146,7 @@ const Weer = () => {
     }
     if (!confirm(
       `Er zijn ${mislabeled} weken met een fout (jaar, week) label ` +
-      `(bv. 2025 W53..W65 die feitelijk 2026 W1..W13 zijn).\n\n` +
+      `(bv. 2025 W53..W65 die feitelijk 2026 W1..W13 zijn).\\n\\n` +
       `Hernoemen naar canoniek ISO label. Bij dubbele entries wordt de foutieve ` +
       `verwijderd. Doorgaan?`
     )) return;
@@ -211,6 +232,85 @@ const Weer = () => {
     }
   };
 
+  // Group data based on selected grouping level
+  const groupedData = useMemo(() => {
+    if (rows.length === 0) return [];
+    
+    const groupedMap = new Map<string, GroupedRow>();
+    
+    for (const row of rows) {
+      const weatherData = weather[row.date];
+      if (!weatherData) continue; // Skip rows without weather data
+      
+      let groupKey: string;
+      let periodLabel: string;
+      
+      switch (groupBy) {
+        case 'week':
+          groupKey = `${row.year}-W${String(row.week).padStart(2, '0')}`;
+          periodLabel = `${row.year} W${row.week}`;
+          break;
+        case 'month':
+          const date = new Date(row.date);
+          const month = date.getMonth() + 1; // Months are 0-indexed
+          groupKey = `${row.year}-${String(month).padStart(2, '0')}`;
+          periodLabel = `${row.year}-${String(month).padStart(2, '0')}`;
+          break;
+        case 'year':
+          groupKey = String(row.year);
+          periodLabel = String(row.year);
+          break;
+        case 'day':
+        default:
+          groupKey = row.date;
+          periodLabel = row.date;
+          break;
+      }
+      
+      const existing = groupedMap.get(groupKey);
+      if (!existing) {
+        groupedMap.set(groupKey, {
+          period: periodLabel,
+          year: row.year,
+          week: groupBy === 'week' ? row.week : undefined,
+          month: groupBy === 'month' ? (new Date(row.date).getMonth() + 1) : undefined,
+          omzet: row.omzet,
+          avgMaxTemp: weatherData.maxTemp,
+          totalPrecipitation: weatherData.precipitation,
+          wmoCodes: [weatherData.wmoCode],
+          dayCount: 1
+        });
+      } else {
+        // Aggregate data
+        existing.omzet += row.omzet;
+        existing.avgMaxTemp = (existing.avgMaxTemp * existing.dayCount + weatherData.maxTemp) / (existing.dayCount + 1);
+        existing.totalPrecipitation += weatherData.precipitation;
+        existing.wmoCodes.push(weatherData.wmoCode);
+        existing.dayCount += 1;
+      }
+    }
+    
+    // Convert map to array and sort by period (descending for newest first)
+    const result = Array.from(groupedMap.values());
+    result.sort((a, b) => {
+      if (groupBy === 'year') return b.year - a.year;
+      if (groupBy === 'month') {
+        // Sort by year then month
+        if (b.year !== a.year) return b.year - a.year;
+        return (b.month || 1) - (a.month || 1);
+      }
+      if (groupBy === 'week') {
+        // Sort by year then week
+        if (b.year !== a.year) return b.year - a.year;
+        return (b.week || 1) - (a.week || 1);
+      }
+      // For day, sort by date descending
+      return b.period.localeCompare(a.period);
+    });
+    
+    return result;
+  }, [rows, weather, groupBy]);
+
   const temperatureEntries = useMemo(() => {
     return Object.entries(colors)
       .map(([temp, hex]) => ({
@@ -263,7 +363,27 @@ const Weer = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2 text-xs mb-2">
+                  <div className="flex items-center gap-3">
+                    <span className="font-semibold">Groeperen per:</span>
+                    <div className="w-24">
+                      <Select
+                        value={groupBy}
+                        onValueChange={(v) => setGroupBy(v as 'day' | 'week' | 'month' | 'year')}
+                      >
+                        <SelectTrigger className="h-8 text-xs w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="day">Dag</SelectItem>
+                          <SelectItem value="week">Week</SelectItem>
+                          <SelectItem value="month">Maand</SelectItem>
+                          <SelectItem value="year">Jaar</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  
                   <Button size="sm" onClick={handleFetchMissing} disabled={loading}>
                     <RefreshCw className={`h-3.5 w-3.5 mr-1 ${loading ? 'animate-spin' : ''}`} />
                     Ontbrekende ophalen ({missingDates.length})
@@ -279,58 +399,64 @@ const Weer = () => {
                   >
                     Repareer week-labels ({mislabeled})
                   </Button>
-                  <span className="text-muted-foreground">
+                  <span className="text-muted-foreground ml-4">
                     Opgeslagen: {Object.keys(weather).length} dagen
                   </span>
                 </div>
 
                 <div className="overflow-auto border rounded-md max-h-[70vh]">
-                  <table className="w-full text-xs">
+                  <table className="w-full text-xs"> {/* Made text smaller for mobile */}
                     <thead className="bg-muted/50 sticky top-0 z-20">
                       <tr className="text-left">
-                        <th className="px-2 py-1.5 font-medium bg-muted">Datum</th>
-                        <th className="px-2 py-1.5 font-medium bg-muted">Jr/Wk</th>
-                        <th className="px-2 py-1.5 font-medium bg-muted">Dag</th>
-                        <th className="px-2 py-1.5 font-medium text-right bg-muted">Omzet</th>
-                        <th className="px-2 py-1.5 font-medium text-center bg-muted w-24">Max °C</th>
-                        <th className="px-2 py-1.5 font-medium text-right bg-muted">Neerslag mm</th>
-                        <th className="px-2 py-1.5 font-medium text-right bg-muted">WMO</th>
-                        <th className="px-2 py-1.5 font-medium bg-muted w-36">Weerbeeld</th>
-                        <th className="px-2 py-1.5 font-medium bg-muted">Verklaring</th>
+                        <th className="px-2 py-1.5 font-medium bg-muted">Periode</th>
+                        <th className="px-2 py-1.5 font-medium bg-muted hidden sm:table-cell">Omzet</th>
+                        <th className="px-2 py-1.5 font-medium text-right bg-muted">Max °C</th>
+                        <th className="px-2 py-1.5 font-medium text-right bg-muted hidden md:table-cell">Neerslag mm</th>
+                        <th className="px-2 py-1.5 font-medium text-center bg-muted w-24 hidden lg:table-cell">WMO</th>
+                        <th className="px-2 py-1.5 font-medium bg-muted w-36 hidden sm:table-cell">Weerbeeld</th>
+                        <th className="px-2 py-1.5 font-medium bg-muted hidden lg:table-cell">Verklaring</th>
+                        <th className="px-2 py-1.5 font-medium bg-muted text-center">Dagen</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {rows.map(r => {
-                        const w = weather[r.date];
-                        const hasTemp = w && !isNaN(w.maxTemp);
-                        const cellBg = hasTemp ? getTemperatureColor(w.maxTemp) : 'transparent';
+                      {groupedData.map(group => {
+                        // Calculate dominant WMO code (most frequent)
+                        const wmoCounts: Record<number, number> = {};
+                        group.wmoCodes.forEach(code => {
+                          wmoCounts[code] = (wmoCounts[code] || 0) + 1;
+                        });
+                        const dominantWmoCode = Object.keys(wmoCounts)
+                          .reduce((a, b) => wmoCounts[a] > wmoCounts[b] ? +a : +b, 
+                                Number(group.wmoCodes[0]) || 0);
+                        
+                        const wmoDetails = getWmoDetails(dominantWmoCode);
+                        const avgTemp = group.avgMaxTemp;
+                        const hasTemp = !isNaN(avgTemp);
+                        const cellBg = hasTemp ? getTemperatureColor(avgTemp) : 'transparent';
                         const cellText = hasTemp ? getContrastColor(cellBg) : 'inherit';
-                        const wmoDetails = w ? getWmoDetails(w.wmoCode) : null;
-
+                        
                         return (
-                          <tr key={r.date} className="border-t border-border/50 hover:bg-muted/30">
-                            <td className="px-2 py-1.5 font-mono">{r.date}</td>
-                            <td className="px-2 py-1.5 text-muted-foreground">{r.year} W{r.week}</td>
-                            <td className="px-2 py-1.5">{DAY_LABELS[r.day]}</td>
-                            <td className="px-2 py-1.5 text-right tabular-nums">
-                              {(r.omzet / 1000).toFixed(1)}k
+                          <tr key={group.period} className="border-t border-border/50 hover:bg-muted/30">
+                            <td className="px-2 py-1.5 font-mono">{group.period}</td>
+                            <td className="px-2 py-1.5 text-right tabular-nums hidden sm:table-cell">
+                              {(group.omzet / 1000).toFixed(1)}k
                             </td>
-                            <td 
+                            <td
                               className="px-2 py-1.5 text-center font-bold font-mono transition-colors"
-                              style={{ 
-                                backgroundColor: cellBg, 
-                                color: cellText 
+                              style={{
+                                backgroundColor: cellBg,
+                                color: cellText
                               }}
                             >
-                              {hasTemp ? `${w.maxTemp.toFixed(1)}°` : '—'}
+                              {hasTemp ? `${avgTemp.toFixed(1)}°` : '—'}
                             </td>
-                            <td className="px-2 py-1.5 text-right tabular-nums">
-                              {w ? w.precipitation.toFixed(1) : '—'}
+                            <td className="px-2 py-1.5 text-right tabular-nums hidden md:table-cell">
+                              {group.totalPrecipitation.toFixed(1)}
                             </td>
-                            <td className="px-2 py-1.5 text-right tabular-nums">
-                              {w ? w.wmoCode : '—'}
+                            <td className="px-2 py-1.5 text-right tabular-nums hidden lg:table-cell">
+                              {dominantWmoCode !== undefined ? dominantWmoCode : '—'}
                             </td>
-                            <td className="px-2 py-1.5 font-medium align-middle">
+                            <td className="px-2 py-1.5 font-medium align-middle hidden sm:table-cell">
                               {wmoDetails ? (
                                 <div className="flex items-center gap-2">
                                   <div className="text-primary/80 bg-primary/5 p-1 rounded">
@@ -340,15 +466,18 @@ const Weer = () => {
                                 </div>
                               ) : '—'}
                             </td>
-                            <td className="px-2 py-1.5">
+                            <td className="px-2 py-1.5 hidden lg:table-cell">
                               {wmoDetails ? wmoDetails.description : '—'}
+                            </td>
+                            <td className="px-2 py-1.5 text-center text-muted-foreground">
+                              {group.dayCount}
                             </td>
                           </tr>
                         );
                       })}
-                      {!rows.length && (
+                      {!groupedData.length && (
                         <tr>
-                          <td colSpan={9} className="px-2 py-4 text-center text-muted-foreground">
+                          <td colSpan={8} className="px-2 py-4 text-center text-muted-foreground">
                             Nog geen omzetdagen gevonden.
                           </td>
                         </tr>
