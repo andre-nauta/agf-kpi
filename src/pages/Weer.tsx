@@ -342,23 +342,22 @@ const Weer = () => {
                                                                 }}
                                                               >
                                                                 <div className="flex items-center justify-between mb-0.5">
-                                                                  <span className="text-[10px] opacity-80" style={{ fontFamily: 'DM Sans' }}>{row.date.split('-').reverse().slice(0, 2).join('-')}</span>
-                                                                  {wmoDetails && (
-                                                                    <span className="inline-flex items-center justify-center p-0.5 rounded bg-black/10">
-                                                                      {renderWeatherIcon(wmoDetails.icon, "h-3 w-3")}
-                                                                    </span>
-                                                                  )}
-                                                                </div>
-                                                                <div className="font-bold text-sm leading-tight text-left" style={{ fontFamily: 'DM Sans' }}>
-                                                                                                    {hasTemp ? `${w.maxTemp.toFixed(1)}°` : '—'}
+                                                                                                    <span className="text-[10px] opacity-80" style={{ fontFamily: 'DM Sans' }}>{row.date.split('-').reverse().slice(0, 2).join('-')}</span>
+                                                                                                    {wmoDetails && (
+                                                                                                      <span className="inline-flex items-center justify-center p-0.5 rounded bg-black/10">
+                                                                                                        {renderWeatherIcon(wmoDetails.icon, "h-3 w-3")}
+                                                                                                      </span>
+                                                                                                    )}
                                                                                                   </div>
-                                                                <div className="flex items-center justify-between w-full text-[10px] mt-0.5 opacity-90">
-                                                                  <span>WMO {w ? w.wmoCode : '—'}</span>
-                                                                  <span className="text-right">{w ? w.precipitation.toFixed(1) : '—'} mm</span>
-                                                                </div>
-                                                                <div className="text-[10px] leading-tight mt-0.5 truncate" title={wmoDetails?.description}>
-                                                                  {wmoDetails ? wmoDetails.description : '—'}
-                                                                </div>
+                                                                                                  <div className="flex items-baseline justify-between w-full gap-1" style={{ fontFamily: 'DM Sans' }}>
+                                                                                                    <span className="font-bold text-sm leading-tight">
+                                                                                                      {hasTemp ? `${w.maxTemp.toFixed(1)}°` : '—'}
+                                                                                                    </span>
+                                                                                                    <span className="text-[10px] opacity-90">{w ? w.precipitation.toFixed(1) : '—'}mm</span>
+                                                                                                  </div>
+                                                                                                  <div className="text-[10px] leading-tight mt-0.5 truncate" title={wmoDetails?.description} style={{ fontFamily: 'DM Sans' }}>
+                                                                                                    WMO {w ? w.wmoCode : '—'} · {wmoDetails ? wmoDetails.description : '—'}
+                                                                                                  </div>
                                                               </td>
                               );
                             })}
