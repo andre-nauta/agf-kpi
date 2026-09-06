@@ -478,23 +478,54 @@ export default function ArtikelenJaar() {
 
                   <div className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground uppercase">
                     <span>Week</span>
-                    <Input
-                      type="number"
-                      min={1}
-                      max={weeksInYear}
-                      value={weekFrom}
-                      onChange={e => setWeekFrom(Number(e.target.value) || 1)}
-                      className="h-9 w-14 text-xs text-center bg-muted/30 border-none"
-                    />
+                    <Select value={String(wFrom)} onValueChange={v => setWeekFrom(Number(v))}>
+                      <SelectTrigger className="w-[64px] h-9 text-xs font-bold border-none bg-muted/30">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-64">
+                        {Array.from({ length: weeksInYear }, (_, i) => i + 1).map(w => (
+                          <SelectItem key={w} value={String(w)}>{w}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <span>t/m</span>
-                    <Input
-                      type="number"
-                      min={1}
-                      max={weeksInYear}
-                      value={Math.min(weekTo, weeksInYear)}
-                      onChange={e => setWeekTo(Number(e.target.value) || 1)}
-                      className="h-9 w-14 text-xs text-center bg-muted/30 border-none"
-                    />
+                    <Select value={String(wTo)} onValueChange={v => setWeekTo(Number(v))}>
+                      <SelectTrigger className="w-[64px] h-9 text-xs font-bold border-none bg-muted/30">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-64">
+                        {Array.from({ length: weeksInYear }, (_, i) => i + 1).map(w => (
+                          <SelectItem key={w} value={String(w)}>{w}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="flex items-center gap-0.5 flex-wrap">
+                    {Array.from({ length: Math.ceil(weeksInYear / 4) }, (_, i) => {
+                      const from = i * 4 + 1;
+                      const to = Math.min(from + 3, weeksInYear);
+                      const active = wFrom === from && wTo === to;
+                      return (
+                        <Button
+                          key={i}
+                          size="sm"
+                          variant={active ? 'default' : 'outline'}
+                          className="h-9 px-2 text-[10px] font-bold"
+                          onClick={() => { setWeekFrom(from); setWeekTo(to); }}
+                        >
+                          P{i + 1}
+                        </Button>
+                      );
+                    })}
+                    <Button
+                      size="sm"
+                      variant={wFrom === 1 && wTo === weeksInYear ? 'default' : 'outline'}
+                      className="h-9 px-2 text-[10px] font-bold"
+                      onClick={() => { setWeekFrom(1); setWeekTo(weeksInYear); }}
+                    >
+                      Jaar
+                    </Button>
                   </div>
                 </>
               )}
