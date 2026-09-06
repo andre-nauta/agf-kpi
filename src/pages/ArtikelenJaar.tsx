@@ -831,6 +831,42 @@ export default function ArtikelenJaar() {
                       <div className="text-[11px]">{Math.round(totals.avgWeek.st).toLocaleString()}</div>
                       <div className="text-primary text-[10px]">{totals.avgWeek.kg.toFixed(1)}</div>
                     </td>
+                    {compare && (() => {
+                      const diffSt = totals.totalYear.st - totals.prevTotal.st;
+                      const diffKg = totals.totalYear.kg - totals.prevTotal.kg;
+                      const idxSt = totals.prevTotal.st > 0 ? (totals.totalYear.st / totals.prevTotal.st) * 100 : 0;
+                      const idxKg = totals.prevTotal.kg > 0 ? (totals.totalYear.kg / totals.prevTotal.kg) * 100 : 0;
+                      return (
+                        <>
+                          <td
+                            style={{ left: '370px' }}
+                            className="sticky z-50 bg-muted border-r px-1 py-2 text-center tabular-nums leading-tight text-muted-foreground w-[55px] min-w-[55px] max-w-[55px]"
+                          >
+                            <div className="text-[10px]">{Math.round(totals.prevTotal.st).toLocaleString()}</div>
+                            <div className="text-[9px]">{totals.prevTotal.kg.toFixed(0)}</div>
+                          </td>
+                          <td
+                            style={{ left: '425px' }}
+                            className="sticky z-50 bg-muted border-r px-1 py-2 text-center tabular-nums leading-tight w-[55px] min-w-[55px] max-w-[55px]"
+                          >
+                            <div className={cn("text-[10px]", diffSt >= 0 ? "text-primary" : "text-destructive")}>
+                              {diffSt >= 0 ? '+' : '−'}{Math.abs(Math.round(diffSt)).toLocaleString()}
+                            </div>
+                            <div className={cn("text-[9px]", diffKg >= 0 ? "text-primary" : "text-destructive")}>
+                              {diffKg >= 0 ? '+' : '−'}{Math.abs(diffKg).toFixed(0)}
+                            </div>
+                          </td>
+                          <td
+                            style={{ left: '480px' }}
+                            className="sticky z-50 bg-muted border-r px-1 py-2 text-center tabular-nums leading-tight w-[52px] min-w-[52px] max-w-[52px]"
+                          >
+                            <div className={cn("text-[10px]", indexText(idxSt))}>{idxSt > 0 ? Math.round(idxSt) : '-'}</div>
+                            <div className={cn("text-[9px]", indexText(idxKg))}>{idxKg > 0 ? Math.round(idxKg) : '-'}</div>
+                          </td>
+                        </>
+                      );
+                    })()}
+
                     {Array.from({ length: weeksInYear }, (_, i) => {
                       const w = i + 1;
                       const val = totals.weeks[w];
