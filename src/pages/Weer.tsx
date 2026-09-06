@@ -303,7 +303,7 @@ const Weer = () => {
                       <tr className="text-left">
                         <th className="px-1 py-1.5 font-medium bg-muted sticky left-0 z-10 w-10">Wk</th>
                         {DAYS.map(d => (
-                          <th key={d} className="px-1 py-1.5 font-medium bg-muted text-center min-w-[50px]">
+                          <th key={d} className="px-1 py-1.5 font-medium bg-muted text-center min-w-[25px]">
                                                       {DAY_LABELS[d]}
                                                     </th>
                         ))}
@@ -334,13 +334,13 @@ const Weer = () => {
                               const wmoDetails = w ? getWmoDetails(w.wmoCode) : null;
                               return (
                                                               <td
-                                                                key={d}
-                                                                className="px-1 py-1.5 align-top border-l border-border/40 min-w-[50px]"
-                                                                style={{
-                                                                  backgroundColor: cellBg,
-                                                                  color: cellText,
-                                                                }}
-                                                              >
+                                                                                                key={d}
+                                                                                                className="px-1 py-1.5 align-top border-l border-border/40 min-w-[25px]"
+                                                                                                style={{
+                                                                                                  backgroundColor: cellBg,
+                                                                                                  color: cellText,
+                                                                                                }}
+                                                                                              >
                                                                 <div className="flex items-center justify-between mb-0.5">
                                                                   <span className="text-[10px] opacity-80" style={{ fontFamily: 'DM Sans' }}>{row.date.split('-').reverse().slice(0, 2).join('-')}</span>
                                                                   {wmoDetails && (
