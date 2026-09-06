@@ -38,15 +38,15 @@ export default function VerkoopStatistieken() {
   const meta = metaFile.meta;
 
   // Y-axis domains for year trend charts (auto-calculated based on data)
-  const calcDomain = (data: { curr: number; prev: number | null }[]): [number, number] => {
+  const calcDomain = (data: { curr: number | null; prev: number | null }[]): [number, number] => {
     const allValues = data
-      .flatMap(d => [d.curr, d.prev].filter((v): v is number => v !== null && v !== undefined))
-      .filter(v => v > 0);
+      .flatMap(d => [d.curr, d.prev].filter((v): v is number => v !== null && v !== undefined && v > 0));
     if (allValues.length === 0) return [0, 10];
     const min = Math.min(...allValues);
     const max = Math.max(...allValues);
-    const range = max - min;
-    const buffer = range * 0.1;
+    // Add small padding (5%) so the line isn't on the edge
+    const range = max - min || max || 1;
+    const buffer = range * 0.05;
     return [Math.max(0, min - buffer), max + buffer];
   };
 
@@ -198,38 +198,52 @@ export default function VerkoopStatistieken() {
     return '';
   };
 
-  // Trend chart data for year views
+  // Trend chart data for year views (all 53 weeks)
   const stuksTrendData = useMemo(() => {
-    return yearWeeksData.map(w => ({
-      week: `W${w.week}`,
-      curr: w.totalStuks,
-      prev: prevYearWeeksData.find(p => p.week === w.week)?.totalStuks ?? null,
-    }));
+    return Array.from({ length: 53 }, (_, i) => {
+      const w = i + 1;
+      const row = yearWeeksData.find(r => r.week === w);
+      const prevRow = prevYearWeeksData.find(p => p.week === w);
+      return {
+        week: `W${w}`,
+        curr: row ? row.totalStuks : null,
+        prev: prevRow ? prevRow.totalStuks : null,
+      };
+    });
   }, [yearWeeksData, prevYearWeeksData]);
 
   const gewichtTrendData = useMemo(() => {
-    return yearWeeksData.map(w => ({
-      week: `W${w.week}`,
-      curr: w.totalGewicht,
-      prev: prevYearWeeksData.find(p => p.week === w.week)?.totalGewicht ?? null,
-    }));
+    return Array.from({ length: 53 }, (_, i) => {
+      const w = i + 1;
+      const row = yearWeeksData.find(r => r.week === w);
+      const prevRow = prevYearWeeksData.find(p => p.week === w);
+      return {
+        week: `W${w}`,
+        curr: row ? row.totalGewicht : null,
+        prev: prevRow ? prevRow.totalGewicht : null,
+      };
+    });
   }, [yearWeeksData, prevYearWeeksData]);
 
   const gemStuksTrendData = useMemo(() => {
-    return yearWeeksData.map(w => {
-      const curr = w.totalKlanten > 0 ? w.totalStuks / w.totalKlanten : 0;
-      const prevRow = prevYearWeeksData.find(p => p.week === w.week);
+    return Array.from({ length: 53 }, (_, i) => {
+      const w = i + 1;
+      const row = yearWeeksData.find(r => r.week === w);
+      const prevRow = prevYearWeeksData.find(p => p.week === w);
+      const curr = row && row.totalKlanten > 0 ? row.totalStuks / row.totalKlanten : null;
       const prev = prevRow && prevRow.totalKlanten > 0 ? prevRow.totalStuks / prevRow.totalKlanten : null;
-      return { week: `W${w.week}`, curr, prev };
+      return { week: `W${w}`, curr, prev };
     });
   }, [yearWeeksData, prevYearWeeksData]);
 
   const gemGewichtTrendData = useMemo(() => {
-    return yearWeeksData.map(w => {
-      const curr = w.totalKlanten > 0 ? w.totalGewicht / w.totalKlanten : 0;
-      const prevRow = prevYearWeeksData.find(p => p.week === w.week);
+    return Array.from({ length: 53 }, (_, i) => {
+      const w = i + 1;
+      const row = yearWeeksData.find(r => r.week === w);
+      const prevRow = prevYearWeeksData.find(p => p.week === w);
+      const curr = row && row.totalKlanten > 0 ? row.totalGewicht / row.totalKlanten : null;
       const prev = prevRow && prevRow.totalKlanten > 0 ? prevRow.totalGewicht / prevRow.totalKlanten : null;
-      return { week: `W${w.week}`, curr, prev };
+      return { week: `W${w}`, curr, prev };
     });
   }, [yearWeeksData, prevYearWeeksData]);
 
@@ -664,39 +678,50 @@ function YearTrendChart({
       <CardContent className="h-64 pt-4 px-0">
         <ResponsiveContainer width="100%" height={180}>
           <LineChart data={data} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
-            <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
-            <YAxis
-              fontSize={9}
-              tickLine={false}
-              axisLine={false}
-              domain={domain}
-              allowDataOverflow={true}
-              tickFormatter={(v) => `${v.toLocaleString('nl-NL')}${unitSuffix}`}
-            />
-            <Tooltip formatter={(v: any) => format(v)} />
-            {/* Always show previous year line */}
-            <Line
-              type="linear"
-              dataKey="prev"
-              name={String(year - 1)}
-              stroke="#cbd5e1"
-              strokeWidth={1.5}
-              dot={false}
-              connectNulls
-              isAnimationActive={false}
-            />
-            <Line
-              type="linear"
-              dataKey="curr"
-              name={String(year)}
-              stroke={color}
-              strokeWidth={2}
-              dot={{ r: 2 }}
-              connectNulls
-              isAnimationActive={false}
-            />
-          </LineChart>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                      <XAxis
+                        dataKey="week"
+                        fontSize={9}
+                        interval={3}
+                        tickLine={true}
+                        axisLine={true}
+                        tick={{ stroke: '#000' }}
+                        axisLine={{ stroke: '#000' }}
+                        domain={[1, 53]}
+                      />
+                      <YAxis
+                        fontSize={9}
+                        tickLine={true}
+                        axisLine={true}
+                        tick={{ stroke: '#000' }}
+                        axisLine={{ stroke: '#000' }}
+                        domain={domain}
+                        allowDataOverflow={true}
+                        tickFormatter={(v) => `${v.toLocaleString('nl-NL')}${unitSuffix}`}
+                      />
+                      <Tooltip formatter={(v: any) => format(v)} />
+                      {/* Always show previous year line */}
+                      <Line
+                        type="linear"
+                        dataKey="prev"
+                        name={String(year - 1)}
+                        stroke="#cbd5e1"
+                        strokeWidth={1.5}
+                        dot={false}
+                        connectNulls
+                        isAnimationActive={false}
+                      />
+                      <Line
+                        type="linear"
+                        dataKey="curr"
+                        name={String(year)}
+                        stroke={color}
+                        strokeWidth={2}
+                        dot={{ r: 2 }}
+                        connectNulls
+                        isAnimationActive={false}
+                      />
+                    </LineChart>
         </ResponsiveContainer>
         <div className="px-4 mt-2 space-y-1">
           <div className="flex justify-between text-[8px] font-bold text-muted-foreground uppercase tracking-widest">
