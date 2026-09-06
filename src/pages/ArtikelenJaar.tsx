@@ -782,7 +782,7 @@ export default function ArtikelenJaar() {
                               indexBg(art.index)
                             )}
                           >
-                            <span className={cn("flex items-center justify-center gap-0.5", indexText(art.index))}>
+                            <span className="flex items-center justify-center gap-0.5">
                               {art.index === 0 && art.prevTotal > 0 ? <TrendingDown className="h-2.5 w-2.5" /> : null}
                               {art.index > 100 && isFinite(art.index) ? <TrendingUp className="h-2.5 w-2.5" /> : null}
                               {!isFinite(art.index)
