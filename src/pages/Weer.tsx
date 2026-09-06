@@ -315,9 +315,9 @@ const Weer = () => {
                         return (
                           <tr key={`${wk.year}-W${wk.week}`} className="border-t border-border/50">
                             <td className="px-1 py-1.5 font-mono align-top bg-muted sticky left-0 z-10 text-center">
-                              <div className="font-bold text-foreground text-[11px]">{wk.year}</div>
-                              <div className="font-bold text-foreground text-[11px]">W{wk.week}</div>
-                            </td>
+                                                          <div className="font-bold text-foreground text-[11px] font-[DM Sans]">{wk.year}</div>
+                                                                                        <div className="font-bold text-foreground text-[11px] font-[DM Sans]">W{wk.week}</div>
+                                                        </td>
                             {DAYS.map(d => {
                               const row = dayByKey.get(d);
                               if (!row) {
@@ -349,9 +349,9 @@ const Weer = () => {
                                                                     </span>
                                                                   )}
                                                                 </div>
-                                                                <div className="font-bold font-mono text-sm leading-tight text-left">
-                                                                  {hasTemp ? `${w.maxTemp.toFixed(1)}°` : '—'}
-                                                                </div>
+                                                                <div className="font-bold font-mono text-sm leading-tight text-left font-[DM Sans]">
+                                                                                                    {hasTemp ? `${w.maxTemp.toFixed(1)}°` : '—'}
+                                                                                                  </div>
                                                                 <div className="flex items-center justify-between w-full text-[10px] mt-0.5 opacity-90">
                                                                   <span>WMO {w ? w.wmoCode : '—'}</span>
                                                                   <span className="text-right">{w ? w.precipitation.toFixed(1) : '—'} mm</span>
