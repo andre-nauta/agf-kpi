@@ -297,15 +297,15 @@ const Weer = () => {
                   </span>
                 </div>
 
-                <div className="overflow-auto border rounded-md max-h-[70vh]">
-                  <table className="w-full text-xs border-collapse">
+                <div className="overflow-auto border rounded-md max-h-[70vh] w-fit max-w-full">
+                  <table className="text-xs border-collapse table-fixed">
                     <thead className="bg-muted/50 sticky top-0 z-20">
                       <tr className="text-left">
-                        <th className="px-1 py-1.5 font-medium bg-muted sticky left-0 z-10 w-10">Wk</th>
+                        <th className="px-1 py-1 font-medium bg-muted sticky left-0 z-10 w-11 text-center">Wk</th>
                         {DAYS.map(d => (
-                          <th key={d} className="px-1 py-1.5 font-medium bg-muted text-center min-w-[25px]">
-                                                      {DAY_LABELS[d]}
-                                                    </th>
+                          <th key={d} className="px-1 py-1 font-medium bg-muted text-center w-[52px]">
+                            {DAY_LABELS[d]}
+                          </th>
                         ))}
                       </tr>
                     </thead>
@@ -314,15 +314,15 @@ const Weer = () => {
                         const dayByKey = new Map(wk.days.map(d => [d.day, d]));
                         return (
                           <tr key={`${wk.year}-W${wk.week}`} className="border-t border-border/50">
-                            <td className="px-1 py-1.5 font-mono align-top bg-muted sticky left-0 z-10 text-center">
-                                                          <div className="font-bold text-foreground text-[11px]" style={{ fontFamily: 'DM Sans' }}>{wk.year}</div>
-                                                                                        <div className="font-bold text-foreground text-[11px]" style={{ fontFamily: 'DM Sans' }}>W{wk.week}</div>
-                                                        </td>
+                            <td className="px-1 py-1 font-mono align-top bg-muted sticky left-0 z-10 text-center w-11">
+                              <div className="font-bold text-foreground text-[10px]" style={{ fontFamily: 'DM Sans' }}>{wk.year}</div>
+                              <div className="font-bold text-foreground text-[10px]" style={{ fontFamily: 'DM Sans' }}>W{wk.week}</div>
+                            </td>
                             {DAYS.map(d => {
                               const row = dayByKey.get(d);
                               if (!row) {
                                 return (
-                                  <td key={d} className="px-2 py-1.5 align-top border-l border-border/40 text-center text-muted-foreground/50">
+                                  <td key={d} className="px-1 py-1 align-top border-l border-border/40 text-center text-muted-foreground/50 w-[52px]">
                                     —
                                   </td>
                                 );
@@ -333,35 +333,37 @@ const Weer = () => {
                               const cellText = hasTemp ? getContrastColor(cellBg) : 'inherit';
                               const wmoDetails = w ? getWmoDetails(w.wmoCode) : null;
                               return (
-                                                              <td
-                                                                                                key={d}
-                                                                                                className="px-1 py-1.5 align-top border-l border-border/40 min-w-[25px]"
-                                                                                                style={{
-                                                                                                  backgroundColor: cellBg,
-                                                                                                  color: cellText,
-                                                                                                }}
-                                                                                              >
-                                                                <div className="flex items-center justify-between mb-0.5">
-                                                                  <span className="text-[10px] opacity-80" style={{ fontFamily: 'DM Sans' }}>{row.date.split('-').reverse().slice(0, 2).join('-')}</span>
-                                                                  {wmoDetails && (
-                                                                    <span className="inline-flex items-center justify-center p-0.5 rounded bg-black/10">
-                                                                      {renderWeatherIcon(wmoDetails.icon, "h-3 w-3")}
-                                                                    </span>
-                                                                  )}
-                                                                </div>
-                                                                <div className="font-bold text-sm leading-tight text-left" style={{ fontFamily: 'DM Sans' }}>
-                                                                  {hasTemp ? `${w.maxTemp.toFixed(1)}°` : '—'}
-                                                                </div>
-                                                                <div className="text-[10px] mt-0.5" style={{ fontFamily: 'DM Sans' }}>
-                                                                  {w ? w.precipitation.toFixed(1) : '—'} mm
-                                                                </div>
-                                                                <div className="text-[10px] mt-0.5 opacity-90">
-                                                                  WMO {w ? w.wmoCode : '—'}
-                                                                </div>
-                                                                <div className="text-[10px] leading-tight mt-0.5 truncate" title={wmoDetails?.description}>
-                                                                  {wmoDetails ? wmoDetails.description : '—'}
-                                                                </div>
-                                                              </td>
+                                <td
+                                  key={d}
+                                  className="px-1 py-1 align-top border-l border-border/40 w-[52px] max-w-[52px] overflow-hidden"
+                                  style={{
+                                    backgroundColor: cellBg,
+                                    color: cellText,
+                                  }}
+                                >
+                                  <div className="flex items-center justify-between gap-0.5 mb-0.5">
+                                    <span className="text-[9px] opacity-80 leading-none" style={{ fontFamily: 'DM Sans' }}>
+                                      {row.date.split('-').reverse().slice(0, 2).join('-')}
+                                    </span>
+                                    {wmoDetails && (
+                                      <span className="inline-flex items-center justify-center p-0.5 rounded bg-black/10 shrink-0">
+                                        {renderWeatherIcon(wmoDetails.icon, "h-2.5 w-2.5")}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="font-bold text-xs leading-tight text-left" style={{ fontFamily: 'DM Sans' }}>
+                                    {hasTemp ? `${w.maxTemp.toFixed(1)}°` : '—'}
+                                  </div>
+                                  <div className="text-[9px] mt-0.5 leading-tight opacity-90" style={{ fontFamily: 'DM Sans' }}>
+                                    {w ? `${w.precipitation.toFixed(1)}mm` : '—'}
+                                  </div>
+                                  <div className="text-[9px] mt-0.5 leading-tight opacity-80 truncate" title={wmoDetails ? `WMO ${w?.wmoCode}: ${wmoDetails.description}` : undefined}>
+                                    W{w ? w.wmoCode : '—'}
+                                  </div>
+                                  <div className="text-[8px] leading-tight opacity-75 truncate" title={wmoDetails?.description}>
+                                    {wmoDetails ? wmoDetails.description : '—'}
+                                  </div>
+                                </td>
                               );
                             })}
                           </tr>
