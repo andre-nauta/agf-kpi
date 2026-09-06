@@ -1,13 +1,13 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { BarChart3, Package, Weight, TrendingUp, TrendingDown, Users } from 'lucide-react';
 import { getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
 import { getWeekData } from '@/lib/kpi-storage';
-import { WeekArticleData, ArticleRow, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
+import { ArticleRow, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
 import { cn } from '@/lib/utils';
 import React from 'react';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
@@ -24,64 +24,10 @@ import { TempEffectSection } from '@/components/verkoop-stats/TempEffectSection'
 import { GroupDayPatternChart } from '@/components/verkoop-stats/GroupDayPatternChart';
 import { DayShareSection } from '@/components/verkoop-stats/DayShareSection';
 
-const DAY_FULL_LABELS: Record<SaleDay, string> = {
-  maandag: 'Maandag',
-  dinsdag: 'Dinsdag',
-  woensdag: 'Woensdag',
-  donderdag: 'Donderdag',
-  vrijdag: 'Vrijdag',
-  zaterdag: 'Zaterdag',
-};
-
-const CHART_COLORS = {
-  primary: 'hsl(var(--primary))',
-  secondary: 'hsl(var(--accent))',
-  muted: 'hsl(var(--muted-foreground))',
-};
-
-function KpiCard({ label, icon: Icon, value, compareValue, unit }: {
-  label: string; icon: React.ElementType; value: number; compareValue?: number; unit: string;
-}) {
-  const hasCompare = compareValue !== undefined && compareValue > 0;
-  const idx = hasCompare ? (value / compareValue!) * 100 : 0;
-  const isUp = idx >= 100;
-  const TrendIcon = isUp ? TrendingUp : TrendingDown;
-  const trendColor = isUp ? 'text-accent' : 'text-destructive';
-  const bgClass = hasCompare ? (isUp ? 'bg-accent/5 border-accent/20' : 'bg-destructive/5 border-destructive/20') : '';
-
-  return (
-    <Card className={cn("relative overflow-hidden", bgClass)}>
-      <CardContent className="p-3">
-        <div className="flex items-center justify-between mb-1">
-          <div className="flex items-center gap-1">
-            <Icon className="h-3 w-3 text-muted-foreground" />
-            <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
-          </div>
-          {hasCompare && <TrendIcon className={cn("h-3.5 w-3.5", trendColor)} />}
-        </div>
-        <div className="flex items-baseline gap-1.5">
-          <p className="text-xl font-bold leading-tight">
-            {value.toLocaleString('nl-NL', { maximumFractionDigits: unit === 'kg' ? 1 : 0 })}
-          </p>
-          <span className="text-[10px] text-muted-foreground">{unit}</span>
-          {hasCompare && (
-            <span className={cn("text-[10px] font-semibold ml-auto", trendColor)}>
-              {((value / compareValue! - 1) * 100).toFixed(1)}%
-            </span>
-          )}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
 export default function VerkoopStatistieken() {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
-  const [selectedWeek, setSelectedWeek] = useState<string>('');
-  const [compareWeek, setCompareWeek] = useState<string>('');
-  const [weekData, setWeekData] = useState<WeekArticleData | null>(null);
-  const [compareData, setCompareData] = useState<WeekArticleData | null>(null);
+  const [showCompareYear, setShowCompareYear] = useState(false);
   const [bestelgroepFilter, setBestelgroepFilter] = useState('');
   const [tagFilter, setTagFilter] = useState('');
   const [actieFilter, setActieFilter] = useState<'all' | 'only' | 'exclude'>('all');
@@ -108,7 +54,6 @@ export default function VerkoopStatistieken() {
     [year, unit, groupMode, bestelgroepFilter, tagFilter, meta],
   );
 
-
   const filterArticle = (a: ArticleRow, y?: number, w?: number) => {
     if (!matchesArticleFilter(a.artikelNr, meta, bestelgroepFilter, tagFilter)) return false;
     const isActie = isActieArtikel(a, y, w);
@@ -117,77 +62,32 @@ export default function VerkoopStatistieken() {
     return true;
   };
 
-  const availableWeeks = useMemo(() => getAvailableArticleWeeks().reverse(), []);
-
-  useEffect(() => {
-    const weeks = getAvailableArticleWeeks();
-    if (weeks.length > 0 && !selectedWeek) {
-      const last = weeks[weeks.length - 1];
-      const key = `${last.year}-W${String(last.week).padStart(2, '0')}`;
-      setSelectedWeek(key);
-      setWeekData(getArticleWeekData(last.year, last.week));
-    }
-  }, []);
-
-  const handleSelectWeek = (key: string) => {
-    setSelectedWeek(key);
-    const [y, w] = key.split('-W');
-    setWeekData(getArticleWeekData(parseInt(y), parseInt(w)));
-  };
-
-  const handleSelectCompare = (key: string) => {
-    if (key === 'none') { setCompareWeek(''); setCompareData(null); return; }
-    setCompareWeek(key);
-    const [y, w] = key.split('-W');
-    setCompareData(getArticleWeekData(parseInt(y), parseInt(w)));
-  };
-
-  const currentTotals = useMemo(() => {
-    if (!weekData) return { stuks: 0, gewicht: 0 };
-    let s = 0, g = 0;
-    for (const a of weekData.articles) {
-      if (!filterArticle(a, weekData.year, weekData.week)) continue;
-      if (a.isWeighed) g += a.totaalAantal; else s += a.totaalAantal;
-    }
-    return { stuks: s, gewicht: g };
-  }, [weekData, meta, bestelgroepFilter, tagFilter, actieFilter]);
-
-  const compareTotals = useMemo(() => {
-    if (!compareData) return null;
-    let s = 0, g = 0;
-    for (const a of compareData.articles) {
-      if (!filterArticle(a, compareData.year, compareData.week)) continue;
-      if (a.isWeighed) g += a.totaalAantal; else s += a.totaalAantal;
-    }
-    return { stuks: s, gewicht: g };
-  }, [compareData, meta, bestelgroepFilter, tagFilter, actieFilter]);
-
-  const dayChartData = useMemo(() => {
-    if (!weekData) return [];
-    return SALE_DAYS.map(day => {
-      let s = 0, g = 0, cs = 0, cg = 0;
-      for (const a of weekData.articles) {
-        if (!filterArticle(a, weekData.year, weekData.week)) continue;
-        const val = a.dagen[day]?.aantal ?? 0;
-        if (a.isWeighed) g += val; else s += val;
-      }
-      if (compareData) {
-        for (const a of compareData.articles) {
-          if (!filterArticle(a, compareData.year, compareData.week)) continue;
-          const val = a.dagen[day]?.aantal ?? 0;
-          if (a.isWeighed) cg += val; else cs += val;
-        }
-      }
-      return {
-        name: DAY_FULL_LABELS[day].slice(0, 2),
-        stuks: s, gewicht: g,
-        compareStuks: cs, compareGewicht: cg,
-      };
-    });
-  }, [weekData, compareData, meta, bestelgroepFilter, tagFilter, actieFilter]);
-
   const yearWeeksData = useMemo(() => {
     const weeks = getAvailableArticleWeeks().filter(w => w.year === year);
+    return weeks.map(w => {
+      const art = getArticleWeekData(w.year, w.week);
+      const kpi = getWeekData(w.year, w.week);
+      const dayData: Record<string, { stuks: number, gewicht: number, klanten: number }> = {};
+      let totalStuks = 0, totalGewicht = 0, totalKlanten = 0;
+      for (const day of SALE_DAYS) {
+        let s = 0, g = 0;
+        if (art) {
+          for (const a of art.articles) {
+            if (!filterArticle(a, w.year, w.week)) continue;
+            const val = a.dagen[day]?.aantal ?? 0;
+            if (a.isWeighed) g += val; else s += val;
+          }
+        }
+        const k = kpi.days[day]?.klanten ?? 0;
+        dayData[day] = { stuks: s, gewicht: g, klanten: k };
+        totalStuks += s; totalGewicht += g; totalKlanten += k;
+      }
+      return { week: w.week, days: dayData, totalStuks, totalGewicht, totalKlanten };
+    }).sort((a, b) => a.week - b.week);
+  }, [year, meta, bestelgroepFilter, tagFilter, actieFilter]);
+
+  const prevYearWeeksData = useMemo(() => {
+    const weeks = getAvailableArticleWeeks().filter(w => w.year === year - 1);
     return weeks.map(w => {
       const art = getArticleWeekData(w.year, w.week);
       const kpi = getWeekData(w.year, w.week);
@@ -278,13 +178,6 @@ export default function VerkoopStatistieken() {
     return '';
   };
 
-  const chartConfig = {
-    stuks: { label: "Stuks", color: CHART_COLORS.primary },
-    gewicht: { label: "Gewicht", color: CHART_COLORS.secondary },
-    compareStuks: { label: "Vorig (Stuks)", color: CHART_COLORS.muted },
-    compareGewicht: { label: "Vorig (Gewicht)", color: CHART_COLORS.muted },
-  };
-
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -309,79 +202,27 @@ export default function VerkoopStatistieken() {
               <SelectItem value="exclude">Acties uitsluiten</SelectItem>
             </SelectContent>
           </Select>
-          <div className="flex gap-2">
-            <Select value={selectedWeek} onValueChange={handleSelectWeek}>
-              <SelectTrigger className="w-36 h-8 text-xs"><SelectValue placeholder="Week" /></SelectTrigger>
-              <SelectContent>{availableWeeks.map(w => <SelectItem key={`${w.year}-W${w.week}`} value={`${w.year}-W${String(w.week).padStart(2, '0')}`}>{w.year} W{w.week}</SelectItem>)}</SelectContent>
-            </Select>
-            <Select value={compareWeek || 'none'} onValueChange={handleSelectCompare}>
-              <SelectTrigger className="w-36 h-8 text-xs"><SelectValue placeholder="Vergelijk" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Geen</SelectItem>
-                {availableWeeks.map(w => <SelectItem key={`comp-${w.year}-W${w.week}`} value={`${w.year}-W${String(w.week).padStart(2, '0')}`}>{w.year} W{w.week}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
         </div>
 
-        {weekData ? (
-          <>
-            <div className="grid grid-cols-2 gap-4">
-              <KpiCard label="Totaal Stuks" icon={Package} value={currentTotals.stuks} compareValue={compareTotals?.stuks} unit="st" />
-              <KpiCard label="Totaal Gewicht" icon={Weight} value={currentTotals.gewicht} compareValue={compareTotals?.gewicht} unit="kg" />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card>
-                <CardHeader className="py-3"><CardTitle className="text-sm font-semibold">Stuks per dag</CardTitle></CardHeader>
-                <CardContent className="h-64">
-                  <ChartContainer config={chartConfig} className="h-full w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={dayChartData}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                        <XAxis dataKey="name" fontSize={10} />
-                        <YAxis fontSize={10} />
-                        <ChartTooltip content={<ChartTooltipContent />} />
-                        <Bar dataKey="stuks" fill="var(--color-stuks)" name="Huidig" radius={[4, 4, 0, 0]} />
-                        {compareData && <Bar dataKey="compareStuks" fill="var(--color-compareStuks)" name="Vorig" radius={[4, 4, 0, 0]} />}
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </ChartContainer>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="py-3"><CardTitle className="text-sm font-semibold">Gewicht per dag</CardTitle></CardHeader>
-                <CardContent className="h-64">
-                  <ChartContainer config={chartConfig} className="h-full w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={dayChartData}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                        <XAxis dataKey="name" fontSize={10} />
-                        <YAxis fontSize={10} />
-                        <ChartTooltip content={<ChartTooltipContent />} />
-                        <Bar dataKey="gewicht" fill="var(--color-gewicht)" name="Huidig" radius={[4, 4, 0, 0]} />
-                        {compareData && <Bar dataKey="compareGewicht" fill="var(--color-compareGewicht)" name="Vorig" radius={[4, 4, 0, 0]} />}
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </ChartContainer>
-                </CardContent>
-              </Card>
-            </div>
-          </>
-        ) : (
-          <Card className="border-dashed"><CardContent className="py-12 text-center text-muted-foreground">Upload eerst PDF-data bij Verkoop.</CardContent></Card>
-        )}
-
-        <div className="pt-8 border-t flex items-center justify-between">
+        <div className="pt-4 border-t flex items-center justify-between">
           <div className="flex items-center gap-2">
             <TrendingUp className="h-4 w-4 text-primary" />
             <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground font-sans">Jaaroverzichten & Heat-maps</h2>
           </div>
-          <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
-            <SelectTrigger className="w-24 h-7 text-xs"><SelectValue /></SelectTrigger>
-            <SelectContent>{[year - 1, year, year + 1].map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
-          </Select>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center space-x-2 bg-white px-3 py-1.5 rounded-md border shadow-sm">
+              <Checkbox
+                id="compare-year"
+                checked={showCompareYear}
+                onCheckedChange={(checked) => setShowCompareYear(!!checked)}
+              />
+              <Label htmlFor="compare-year" className="text-xs font-bold cursor-pointer select-none">Vergelijk vorig jaar</Label>
+            </div>
+            <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
+              <SelectTrigger className="w-24 h-7 text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>{[year - 1, year, year + 1].map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
         </div>
 
         {yearWeeksData.length > 0 && (
@@ -391,26 +232,34 @@ export default function VerkoopStatistieken() {
               icon={Package}
               year={year}
               rows={yearWeeksData}
+              prevRows={showCompareYear ? prevYearWeeksData : []}
+              showCompare={showCompareYear}
               type="stuks"
               getValue={(w, d) => d === 'total' ? w.totalStuks : w.days[d].stuks}
               getColor={(val, key) => getHeatColor(val, 'stuks', key)}
               format={(v) => Math.round(v).toLocaleString('nl-NL')}
+              diffFormat={(v) => (v >= 0 ? '+' : '') + Math.round(v).toLocaleString('nl-NL')}
             />
             <HeatTable
               title="Gewicht per week"
               icon={Weight}
               year={year}
               rows={yearWeeksData}
+              prevRows={showCompareYear ? prevYearWeeksData : []}
+              showCompare={showCompareYear}
               type="gewicht"
               getValue={(w, d) => d === 'total' ? w.totalGewicht : w.days[d].gewicht}
               getColor={(val, key) => getHeatColor(val, 'gewicht', key)}
               format={(v) => v.toFixed(1)}
+              diffFormat={(v) => (v >= 0 ? '+' : '') + v.toFixed(1)}
             />
             <HeatTable
               title="Gemiddelde aankoop stuks per klant"
               icon={Users}
               year={year}
               rows={yearWeeksData}
+              prevRows={showCompareYear ? prevYearWeeksData : []}
+              showCompare={showCompareYear}
               type="aankoop-st"
               getValue={(w, d) => {
                 if (d === 'total') return w.totalKlanten > 0 ? w.totalStuks / w.totalKlanten : 0;
@@ -419,12 +268,15 @@ export default function VerkoopStatistieken() {
               }}
               getColor={(val, key) => getAankoopHeatColor(val, 'stuks', key)}
               format={(v) => v.toFixed(2)}
+              diffFormat={(v) => (v >= 0 ? '+' : '') + v.toFixed(2)}
             />
             <HeatTable
               title="Gemiddelde aankoop gewicht per klant"
               icon={Users}
               year={year}
               rows={yearWeeksData}
+              prevRows={showCompareYear ? prevYearWeeksData : []}
+              showCompare={showCompareYear}
               type="aankoop-kg"
               getValue={(w, d) => {
                 if (d === 'total') return w.totalKlanten > 0 ? w.totalGewicht / w.totalKlanten : 0;
@@ -433,6 +285,7 @@ export default function VerkoopStatistieken() {
               }}
               getColor={(val, key) => getAankoopHeatColor(val, 'gewicht', key)}
               format={(v) => v.toFixed(2)}
+              diffFormat={(v) => (v >= 0 ? '+' : '') + v.toFixed(2)}
             />
           </>
         )}
@@ -495,18 +348,24 @@ function HeatTable({
   icon: Icon,
   year,
   rows,
+  prevRows,
+  showCompare,
   getValue,
   getColor,
   format,
+  diffFormat,
 }: {
   title: string;
   icon: React.ElementType;
   year: number;
   rows: HeatRow[];
+  prevRows: HeatRow[];
+  showCompare: boolean;
   type: string;
   getValue: (row: HeatRow, key: SaleDay | 'total') => number;
   getColor: (val: number, key: string) => string;
   format: (v: number) => string;
+  diffFormat: (v: number) => string;
 }) {
   return (
     <Card className="border shadow-sm overflow-hidden">
@@ -530,6 +389,7 @@ function HeatTable({
             </thead>
             <tbody>
               {rows.map(row => {
+                const prevRow = prevRows.find(p => p.week === row.week);
                 const dayWeathers = SALE_DAYS.map(day => {
                   const date = getDateFromWeekAndDay(year, row.week, day);
                   const w = getWeatherForDate(date);
@@ -542,6 +402,7 @@ function HeatTable({
                   <tr key={row.week} className="border-b">
                     <td className="px-1 py-0 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r tabular-nums align-middle">
                       <div className="h-[12px] leading-[12px] flex items-center justify-center">{row.week}</div>
+                      {showCompare && <div className="h-[24px]"></div>}
                     </td>
                     <td className="px-0 py-0 align-top text-center w-[32px] min-w-[32px] max-w-[32px] border-r whitespace-nowrap">
                       <div className="h-[12px] w-[32px] flex items-stretch gap-0 overflow-hidden">
@@ -552,23 +413,59 @@ function HeatTable({
                     </td>
                     {SALE_DAYS.map(day => {
                       const val = getValue(row, day);
+                      const prevVal = prevRow ? getValue(prevRow, day) : 0;
+                      const diff = val - prevVal;
                       return (
                         <td key={day} className="p-0 text-center font-sans align-top">
-                          <div
-                            className="h-[12px] flex items-center justify-center leading-[12px] tabular-nums"
-                            style={{ backgroundColor: getColor(val, day) }}
-                          >
-                            {val > 0 ? format(val) : '-'}
+                          <div className="flex flex-col leading-none">
+                            <div
+                              className="h-[12px] flex items-center justify-center leading-[12px] tabular-nums"
+                              style={{ backgroundColor: getColor(val, day) }}
+                            >
+                              {val > 0 ? format(val) : '-'}
+                            </div>
+                            {showCompare && (
+                              <>
+                                <div className="h-[12px] flex items-center justify-center text-muted-foreground border-t border-muted-foreground/10 bg-white leading-[12px]">
+                                  {prevVal > 0 ? format(prevVal) : '-'}
+                                </div>
+                                <div className={cn(
+                                  "h-[12px] flex items-center justify-center font-semibold border-t border-muted-foreground/5 bg-white leading-[12px]",
+                                  diff > 0 ? "text-emerald-600" : diff < 0 ? "text-red-600" : "text-muted-foreground"
+                                )}>
+                                  {val > 0 || prevVal > 0 ? diffFormat(diff) : ''}
+                                </div>
+                              </>
+                            )}
                           </div>
                         </td>
                       );
                     })}
                     <td className="p-0 text-center font-sans align-top">
-                      <div
-                        className="h-[12px] flex items-center justify-center font-bold leading-[12px] tabular-nums"
-                        style={{ backgroundColor: getColor(totalVal, 'total') }}
-                      >
-                        {totalVal > 0 ? format(totalVal) : '-'}
+                      <div className="flex flex-col leading-none">
+                        <div
+                          className="h-[12px] flex items-center justify-center font-bold leading-[12px] tabular-nums"
+                          style={{ backgroundColor: getColor(totalVal, 'total') }}
+                        >
+                          {totalVal > 0 ? format(totalVal) : '-'}
+                        </div>
+                        {showCompare && (() => {
+                          const prevTotal = prevRow ? getValue(prevRow, 'total') : 0;
+                          const totalDiff = totalVal - prevTotal;
+                          return (
+                            <>
+                              <div className="h-[12px] flex items-center justify-center text-muted-foreground font-bold border-t border-muted-foreground/10 bg-white leading-[12px]">
+                                {prevTotal > 0 ? format(prevTotal) : '-'}
+                              </div>
+                              <div className={cn(
+                                "h-[12px] flex items-center justify-center font-bold border-t border-muted-foreground/5 bg-white leading-[12px]",
+                                totalDiff > 0 ? "text-emerald-600" : totalDiff < 0 ? "text-red-600" : "text-muted-foreground"
+                              )}>
+                                {totalVal > 0 || prevTotal > 0 ? diffFormat(totalDiff) : ''}
+                              </div>
+                            </>
+                          );
+                        })()}
                       </div>
                     </td>
                   </tr>
