@@ -310,7 +310,7 @@ export default function ArtikelenJaar() {
     if (idx === 0) return 'bg-destructive text-destructive-foreground';
     if (idx >= 103) return 'bg-primary text-primary-foreground';
     if (idx <= 97) return 'bg-destructive text-destructive-foreground';
-    return 'bg-card text-foreground';
+    return 'bg-muted text-foreground';
   };
 
   const indexText = (idx: number) => {
