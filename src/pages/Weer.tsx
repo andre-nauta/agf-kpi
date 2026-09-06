@@ -342,7 +342,7 @@ const Weer = () => {
                                                                 }}
                                                               >
                                                                 <div className="flex items-center justify-between mb-0.5">
-                                                                  <span className="font-mono text-[10px] opacity-80">{row.date.slice(5)}</span>
+                                                                  <span className="text-[10px] opacity-80" style={{ fontFamily: 'DM Sans' }}>{row.date.split('-').reverse().slice(0, 2).join('-')}</span>
                                                                   {wmoDetails && (
                                                                     <span className="inline-flex items-center justify-center p-0.5 rounded bg-black/10">
                                                                       {renderWeatherIcon(wmoDetails.icon, "h-3 w-3")}
