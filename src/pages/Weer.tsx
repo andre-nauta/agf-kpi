@@ -303,9 +303,9 @@ const Weer = () => {
                       <tr className="text-left">
                         <th className="px-1 py-1.5 font-medium bg-muted sticky left-0 z-10 w-10">Wk</th>
                         {DAYS.map(d => (
-                          <th key={d} className="px-1 py-1.5 font-medium bg-muted text-center min-w-[70px]">
-                            {DAY_LABELS[d]}
-                          </th>
+                          <th key={d} className="px-1 py-1.5 font-medium bg-muted text-center min-w-[50px]">
+                                                      {DAY_LABELS[d]}
+                                                    </th>
                         ))}
                       </tr>
                     </thead>
@@ -335,7 +335,7 @@ const Weer = () => {
                               return (
                                                               <td
                                                                 key={d}
-                                                                className="px-1 py-1.5 align-top border-l border-border/40 min-w-[60px]"
+                                                                className="px-1 py-1.5 align-top border-l border-border/40 min-w-[50px]"
                                                                 style={{
                                                                   backgroundColor: cellBg,
                                                                   color: cellText,
@@ -350,11 +350,13 @@ const Weer = () => {
                                                                   )}
                                                                 </div>
                                                                 <div className="font-bold text-sm leading-tight text-left" style={{ fontFamily: 'DM Sans' }}>
-                                                                                                    {hasTemp ? `${w.maxTemp.toFixed(1)}°` : '—'}
-                                                                                                  </div>
-                                                                <div className="flex items-center justify-between w-full text-[10px] mt-0.5 opacity-90">
-                                                                  <span>WMO {w ? w.wmoCode : '—'}</span>
-                                                                  <span className="text-right">{w ? w.precipitation.toFixed(1) : '—'} mm</span>
+                                                                  {hasTemp ? `${w.maxTemp.toFixed(1)}°` : '—'}
+                                                                </div>
+                                                                <div className="text-[10px] mt-0.5" style={{ fontFamily: 'DM Sans' }}>
+                                                                  {w ? w.precipitation.toFixed(1) : '—'} mm
+                                                                </div>
+                                                                <div className="text-[10px] mt-0.5 opacity-90">
+                                                                  WMO {w ? w.wmoCode : '—'}
                                                                 </div>
                                                                 <div className="text-[10px] leading-tight mt-0.5 truncate" title={wmoDetails?.description}>
                                                                   {wmoDetails ? wmoDetails.description : '—'}
