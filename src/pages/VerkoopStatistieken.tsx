@@ -679,22 +679,9 @@ function YearTrendChart({
         <ResponsiveContainer width="100%" height={180}>
           <LineChart data={data} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
-                      <XAxis
-                        dataKey="week"
-                        fontSize={9}
-                        interval={3}
-                        tickLine={true}
-                        axisLine={true}
-                        tick={{ stroke: '#000' }}
-                        axisLine={{ stroke: '#000' }}
-                        domain={[1, 53]}
-                      />
+                      <XAxis dataKey="week" fontSize={9} interval={3} />
                       <YAxis
                         fontSize={9}
-                        tickLine={true}
-                        axisLine={true}
-                        tick={{ stroke: '#000' }}
-                        axisLine={{ stroke: '#000' }}
                         domain={domain}
                         allowDataOverflow={true}
                         tickFormatter={(v) => `${v.toLocaleString('nl-NL')}${unitSuffix}`}
