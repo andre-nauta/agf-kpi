@@ -306,13 +306,11 @@ export default function ArtikelenJaar() {
   }, [selectedArticleNr, articleData, year, weeksInYear, metaFile]);
 
   const indexBg = (idx: number) => {
-    if (!isFinite(idx)) return 'bg-primary/20';
-    if (idx === 0) return 'bg-destructive/20';
-    if (idx >= 110) return 'bg-primary/20';
-    if (idx >= 103) return 'bg-primary/10';
-    if (idx <= 90) return 'bg-destructive/20';
-    if (idx <= 97) return 'bg-destructive/10';
-    return 'bg-card';
+    if (!isFinite(idx)) return 'bg-primary text-primary-foreground';
+    if (idx === 0) return 'bg-destructive text-destructive-foreground';
+    if (idx >= 103) return 'bg-primary text-primary-foreground';
+    if (idx <= 97) return 'bg-destructive text-destructive-foreground';
+    return 'bg-card text-foreground';
   };
 
   const indexText = (idx: number) => {
