@@ -290,28 +290,6 @@ export default function ArtikelenJaar() {
   }, [articleData, prevData, compare, activeWFrom, activeWTo, searchTerm, sortField, sortDir, bgFilter, tagFilter, metaFile]);
 
 
-  const prevTotals = useMemo(() => {
-    const res = {
-      weeks: {} as Record<number, { st: 0, kg: 0 }>
-    };
-
-    if (!compare) return res;
-
-    for (const [nr, p] of Object.entries(prevData)) {
-      for (let w = 1; w <= weeksInYear; w++) {
-        const val = p.weeks[w] ?? 0;
-        if (val > 0) {
-          if (!res.weeks[w]) res.weeks[w] = { st: 0, kg: 0 };
-          res.weeks[w].st += val;
-          res.weeks[w].kg += val;
-        }
-      }
-    }
-
-    return res;
-  }, [prevData, weeksInYear, compare]);
-
-
   const totals = useMemo(() => {
     const res = {
       totalYear: { st: 0, kg: 0 },
