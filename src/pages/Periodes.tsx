@@ -7,7 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { CalendarDays, TrendingUp, Users, ShoppingCart, CheckCircle2, Circle, Clock3, Clock6, Clock9, AlertTriangle, Percent } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { CalendarDays, TrendingUp, Users, ShoppingCart, CheckCircle2, Circle, Clock3, Clock6, Clock9, AlertTriangle, Percent, CheckSquare, Square } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const PERIODS = 13;
@@ -60,8 +61,25 @@ const Periodes = () => {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [showOnlyDiff, setShowOnlyDiff] = useState(false);
+  const [selectedPeriods, setSelectedPeriods] = useState<Set<number>>(new Set());
   const currentWeek = getISOWeek(now);
   const isCurrentYear = year === now.getFullYear();
+
+  const togglePeriod = (period: number) => {
+    setSelectedPeriods(prev => {
+      const next = new Set(prev);
+      if (next.has(period)) {
+        next.delete(period);
+      } else {
+        next.add(period);
+      }
+      return next;
+    });
+  };
+
+  const clearAllPeriods = () => {
+    setSelectedPeriods(new Set());
+  };
 
   const formatOmzet = (n: number) =>
     (n / 1000).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -135,6 +153,42 @@ const Periodes = () => {
       };
     });
   }, [year, currentWeek]);
+
+  const selectAllPeriods = () => {
+    setSelectedPeriods(new Set(data.map(d => d.period)));
+  };
+
+  // Calculate totals for selected periods only
+  const selectedTotals = useMemo(() => {
+    const selectedData = data.filter(d => selectedPeriods.has(d.period));
+    const curr = selectedData.reduce((acc, d) => ({ 
+      omzet: acc.omzet + d.curr.omzet, 
+      klanten: acc.klanten + d.curr.klanten,
+      dervingEuro: acc.dervingEuro + d.curr.dervingEuro
+    }), { omzet: 0, klanten: 0, dervingEuro: 0 });
+    
+    const prev = selectedData.reduce((acc, d) => ({ 
+      omzet: acc.omzet + d.prev.omzet, 
+      klanten: acc.klanten + d.prev.klanten,
+      dervingEuro: acc.dervingEuro + d.prev.dervingEuro
+    }), { omzet: 0, klanten: 0, dervingEuro: 0 });
+
+    const currBesteding = curr.klanten > 0 ? curr.omzet / curr.klanten : 0;
+    const prevBesteding = prev.klanten > 0 ? prev.omzet / prev.klanten : 0;
+    const currDervPct = curr.omzet > 0 ? (curr.dervingEuro / curr.omzet) * 100 : 0;
+    const prevDervPct = prev.omzet > 0 ? (prev.dervingEuro / prev.omzet) * 100 : 0;
+
+    return {
+      count: selectedData.length,
+      curr: { ...curr, besteding: currBesteding, dervingPercentage: currDervPct },
+      prev: { ...prev, besteding: prevBesteding, dervingPercentage: prevDervPct },
+      indexOmzet: calcIndex(curr.omzet, prev.omzet),
+      indexKlanten: calcIndex(curr.klanten, prev.klanten),
+      indexBesteding: calcIndex(currBesteding, prevBesteding),
+      indexDervingEuro: calcIndex(curr.dervingEuro, prev.dervingEuro),
+      indexDervingPct: calcIndex(currDervPct, prevDervPct),
+    };
+  }, [data, selectedPeriods]);
 
   // Actual Year-To-Date (YTD) totals calculated only for weeks of the current year that contain data
   const ytdTotals = useMemo(() => {
@@ -299,14 +353,27 @@ const Periodes = () => {
             <div className="flex items-center gap-4">
               {/* Checkbox to hide raw values */}
               <div className="flex items-center space-x-2 bg-background px-2 py-1 rounded border shadow-sm">
-                <Checkbox 
-                  id="showOnlyDiff" 
-                  checked={showOnlyDiff} 
-                  onCheckedChange={(checked) => setShowOnlyDiff(!!checked)} 
+                <Checkbox
+                  id="showOnlyDiff"
+                  checked={showOnlyDiff}
+                  onCheckedChange={(checked) => setShowOnlyDiff(!!checked)}
                 />
                 <Label htmlFor="showOnlyDiff" className="text-[10px] font-bold cursor-pointer select-none text-muted-foreground hover:text-foreground transition-colors">
                   Alleen verschil tonen
                 </Label>
+              </div>
+
+              {/* Period selection buttons */}
+              <div className="flex items-center space-x-1 bg-background px-2 py-1 rounded border shadow-sm">
+                <Button variant="ghost" size="sm" className="h-5 px-1.5 text-[10px] font-bold" onClick={selectAllPeriods}>
+                  Alles
+                </Button>
+                <Button variant="ghost" size="sm" className="h-5 px-1.5 text-[10px] font-bold" onClick={clearAllPeriods}>
+                  Wissen
+                </Button>
+                <span className="text-[10px] text-muted-foreground">
+                  {selectedPeriods.size} geselecteerd
+                </span>
               </div>
 
               <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
@@ -322,6 +389,40 @@ const Periodes = () => {
             </div>
           </CardHeader>
           <CardContent className="p-0">
+            {/* Selected periods summary card */}
+            {selectedPeriods.size > 0 && (
+              <div className="bg-primary/5 border-primary/20 p-3 mb-2">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
+                  <div className="text-[10px] font-bold text-primary mb-1 md:mb-0">
+                    {selectedPeriods.size} periodes geselecteerd
+                  </div>
+                  <div className="flex-1 space-x-4">
+                    <div className="text-[9px] text-muted-foreground">
+                      <strong>Omzet:</strong> {formatOmzet(selectedTotals.curr.omzet)} (vs {formatOmzet(selectedTotals.prev.omzet)})
+                    </div>
+                    <div className="text-[9px] text-muted-foreground">
+                      <strong>Klanten:</strong> {selectedTotals.curr.klanten.toLocaleString('nl-NL')} (vs {selectedTotals.prev.klanten.toLocaleString('nl-NL')})
+                    </div>
+                    <div className="text-[9px] text-muted-foreground">
+                      <strong>Besteding:</strong> {formatBesteding(selectedTotals.curr.besteding)} (vs {formatBesteding(selectedTotals.prev.besteding)})
+                    </div>
+                    <div className="text-[9px] text-muted-foreground">
+                      <strong>Derving €:</strong> {formatDervingEuro(selectedTotals.curr.dervingEuro)} (vs {formatDervingEuro(selectedTotals.prev.dervingEuro)})
+                    </div>
+                    <div className="text-[9px] text-muted-foreground">
+                      <strong>Derving %:</strong> {formatDervingPercentage(selectedTotals.curr.dervingPercentage)} (vs {formatDervingPercentage(selectedTotals.prev.dervingPercentage)})
+                    </div>
+                  </div>
+                  <div className="text-[10px] font-bold text-primary flex gap-2">
+                    <span className="bg-accent/10 text-accent px-1 rounded">{selectedTotals.indexOmzet.toFixed(1)} Omzet</span>
+                    <span className="bg-accent/10 text-accent px-1 rounded">{selectedTotals.indexKlanten.toFixed(1)} Klanten</span>
+                    <span className="bg-accent/10 text-accent px-1 rounded">{selectedTotals.indexBesteding.toFixed(1)} Besteding</span>
+                    <span className="bg-destructive/10 text-destructive px-1 rounded">{selectedTotals.indexDervingEuro.toFixed(1)} Derving €</span>
+                    <span className="bg-destructive/10 text-destructive px-1 rounded">{selectedTotals.indexDervingPct.toFixed(1)} Derving %</span>
+                  </div>
+                </div>
+              </div>
+            )}
             <div className="overflow-x-auto">
               <Table className="text-[9px] border-collapse w-auto">
                 <TableHeader>
@@ -383,15 +484,22 @@ const Periodes = () => {
                 <TableBody>
                   {data.map((d, index) => (
                     <React.Fragment key={d.period}>
-                      <TableRow 
+                      <TableRow
                         className={cn(
-                          "hover:bg-muted/30 transition-colors border-b h-auto",
-                          d.status === 'current' && 'bg-primary/5 ring-1 ring-primary/20 relative z-10',
+                          "hover:bg-muted/30 transition-colors border-b h-auto cursor-pointer",
+                          selectedPeriods.has(d.period) && 'bg-primary/10 ring-1 ring-primary/20 relative z-10',
+                          d.status === 'current' && !selectedPeriods.has(d.period) && 'bg-primary/5 ring-1 ring-primary/20 relative z-10',
                           d.status === 'future' && 'opacity-40 grayscale-[50%]'
                         )}
+                        onClick={() => togglePeriod(d.period)}
                       >
-                        <TableCell className="font-bold px-1.5 py-0.5 border-r border-border align-middle whitespace-nowrap">
+                        <TableCell className="font-bold px-1.5 py-0.5 border-r border-border align-middle whitespace-nowrap cursor-pointer hover:bg-muted/20 transition-colors" onClick={() => togglePeriod(d.period)}>
                           <div className="flex items-center gap-0.5">
+                            {selectedPeriods.has(d.period) ? (
+                              <CheckSquare className="h-2.5 w-2.5 text-primary" />
+                            ) : (
+                              <Square className="h-2.5 w-2.5 text-muted-foreground" />
+                            )}
                             {d.status === 'past' && <CheckCircle2 className="h-2.5 w-2.5 text-accent" />}
                             {d.status === 'current' && <ProgressIcon weeks={d.curr.weeksWithData} />}
                             {d.status === 'future' && <Circle className="h-2.5 w-2.5 text-muted-foreground" />}
@@ -603,6 +711,76 @@ const Periodes = () => {
                       )}
                     </React.Fragment>
                   ))}
+
+                  {/* Selected periods summary row (shown when periods are selected) */}
+                  {selectedPeriods.size > 0 && (
+                    <TableRow className="border-t border-b font-bold bg-primary/10 h-auto">
+                      <TableCell className="px-1.5 py-1 border-r border-border font-bold text-primary whitespace-nowrap">
+                        Geselecteerd
+                        <div className="text-[7.5px] font-normal text-muted-foreground mt-0.5">{selectedPeriods.size} periodes</div>
+                      </TableCell>
+                      
+                      {/* Omzet */}
+                      {!showOnlyDiff && (
+                        <TableCell className={`text-right font-mono px-1.5 py-1 tabular-nums whitespace-nowrap ${selectedTotals.indexOmzet >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                          <div className={`leading-tight font-bold ${selectedTotals.indexOmzet >= 100 ? 'text-accent' : 'text-destructive'}`}>{formatOmzet(selectedTotals.curr.omzet)}</div>
+                          <div className="text-[7.5px] text-muted-foreground/65 leading-tight font-normal">{formatOmzet(selectedTotals.prev.omzet)}</div>
+                        </TableCell>
+                      )}
+                      <TableCell className={`text-right px-1.5 py-1 border-r border-border whitespace-nowrap ${selectedTotals.indexOmzet >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                        <div className="leading-tight"><DiffCell value={selectedTotals.curr.omzet - selectedTotals.prev.omzet} type="omzet" /></div>
+                        <div className="leading-tight mt-0.5"><IndexBadge value={selectedTotals.indexOmzet} /></div>
+                      </TableCell>
+
+                      {/* Klanten */}
+                      {!showOnlyDiff && (
+                        <TableCell className={`text-right font-mono px-1.5 py-1 tabular-nums whitespace-nowrap ${selectedTotals.indexKlanten >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                          <div className={`leading-tight font-bold ${selectedTotals.indexKlanten >= 100 ? 'text-accent' : 'text-destructive'}`}>{selectedTotals.curr.klanten.toLocaleString('nl-NL')}</div>
+                          <div className="text-[7.5px] text-muted-foreground/65 leading-tight font-normal">{selectedTotals.prev.klanten.toLocaleString('nl-NL')}</div>
+                        </TableCell>
+                      )}
+                      <TableCell className={`text-right px-1.5 py-1 border-r border-border whitespace-nowrap ${selectedTotals.indexKlanten >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                        <div className="leading-tight"><DiffCell value={selectedTotals.curr.klanten - selectedTotals.prev.klanten} /></div>
+                        <div className="leading-tight mt-0.5"><IndexBadge value={selectedTotals.indexKlanten} /></div>
+                      </TableCell>
+
+                      {/* Besteding */}
+                      {!showOnlyDiff && (
+                        <TableCell className={`text-right font-mono px-1.5 py-1 tabular-nums whitespace-nowrap ${selectedTotals.indexBesteding >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                          <div className={`leading-tight font-bold ${selectedTotals.indexBesteding >= 100 ? 'text-accent' : 'text-destructive'}`}>{formatBesteding(selectedTotals.curr.besteding)}</div>
+                          <div className="text-[7.5px] text-muted-foreground/65 leading-tight font-normal">{formatBesteding(selectedTotals.prev.besteding)}</div>
+                        </TableCell>
+                      )}
+                      <TableCell className={`text-right px-1.5 py-1 border-r border-border whitespace-nowrap ${selectedTotals.indexBesteding >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                        <div className="leading-tight"><DiffCell value={selectedTotals.curr.besteding - selectedTotals.prev.besteding} type="besteding" /></div>
+                        <div className="leading-tight mt-0.5"><IndexBadge value={selectedTotals.indexBesteding} /></div>
+                      </TableCell>
+
+                      {/* Derving € */}
+                      {!showOnlyDiff && (
+                        <TableCell className={`text-right font-mono px-1.5 py-1 tabular-nums whitespace-nowrap ${selectedTotals.indexDervingEuro <= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                          <div className={`leading-tight font-bold ${selectedTotals.indexDervingEuro <= 100 ? 'text-accent' : 'text-destructive'}`}>{formatDervingEuro(selectedTotals.curr.dervingEuro)}</div>
+                          <div className="text-[7.5px] text-muted-foreground/65 leading-tight font-normal">{formatDervingEuro(selectedTotals.prev.dervingEuro)}</div>
+                        </TableCell>
+                      )}
+                      <TableCell className={`text-right px-1.5 py-1 border-r border-border whitespace-nowrap ${selectedTotals.indexDervingEuro <= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                        <div className="leading-tight"><DiffCell value={selectedTotals.curr.dervingEuro - selectedTotals.prev.dervingEuro} type="dervingEuro" /></div>
+                        <div className="leading-tight mt-0.5"><IndexBadge value={selectedTotals.indexDervingEuro} inverse /></div>
+                      </TableCell>
+
+                      {/* Derving % */}
+                      {!showOnlyDiff && (
+                        <TableCell className={`text-right font-mono px-1.5 py-1 tabular-nums whitespace-nowrap ${selectedTotals.indexDervingPct <= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                          <div className={`leading-tight font-bold ${selectedTotals.indexDervingPct <= 100 ? 'text-accent' : 'text-destructive'}`}>{formatDervingPercentage(selectedTotals.curr.dervingPercentage)}</div>
+                          <div className="text-[7.5px] text-muted-foreground/65 leading-tight font-normal">{formatDervingPercentage(selectedTotals.prev.dervingPercentage)}</div>
+                        </TableCell>
+                      )}
+                      <TableCell className={`text-right px-1.5 py-1 whitespace-nowrap ${selectedTotals.indexDervingPct <= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                        <div className="leading-tight"><DiffCell value={selectedTotals.curr.dervingPercentage - selectedTotals.prev.dervingPercentage} type="dervingPct" /></div>
+                        <div className="leading-tight mt-0.5"><IndexBadge value={selectedTotals.indexDervingPct} inverse /></div>
+                      </TableCell>
+                    </TableRow>
+                  )}
 
                   <TableRow className="border-t bg-muted/40 font-bold h-auto">
                     <TableCell className="px-1.5 py-1 border-r border-border font-bold whitespace-nowrap">Jaar Totaal</TableCell>
