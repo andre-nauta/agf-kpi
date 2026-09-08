@@ -1,32 +1,29 @@
-export const BESTELGROEPEN = [
-  'AGF DC',
-  'Maaltijden DC',
-  'Heemskerk',
-  'Fruity Pack',
-  'Extern',
-] as const;
-export type Bestelgroep = typeof BESTELGROEPEN[number];
+export interface Bestelgroep {
+  id: string;
+  naam: string;
+}
 
-export const DEFAULT_TAGS = [
-  'Fruit',
-  'Appels',
-  'Verspakket',
-  'Rungis',
-  'Heezen',
-  'Panklaar',
-] as const;
+export interface TagNode {
+  id: string;
+  label: string;
+  parentId: string | null;
+  children?: TagNode[];
+}
 
 export interface ArticleMeta {
   artikelNr: string;
   bestelgroep?: Bestelgroep | null;
-  tags?: string[];
-  /** Custom productnaam, overschrijft de PDF-omschrijving in tabellen */
+  tagIds?: string[];
   naamOverride?: string;
 }
 
 export interface ArticleMetaFile {
-  /** key = artikelNr */
   meta: Record<string, ArticleMeta>;
-  /** Volledige lijst beschikbare tags (incl. eigen toegevoegde) */
-  tags: string[];
+  tags: TagNode[];
 }
+
+export const BESTELGROEPEN: Bestelgroep[] = [
+  { id: 'bg1', naam: 'Groep A' },
+  { id: 'bg2', naam: 'Groep B' },
+  { id: 'bg3', naam: 'Groep C' },
+];

@@ -1,175 +1,187 @@
-import { ArticleMeta, ArticleMetaFile, Bestelgroep, DEFAULT_TAGS } from './article-meta-types';
+import { v4 as uuidv4 } from 'uuid';
+import { ArticleMeta, ArticleMetaFile, TagNode, Bestelgroep } from './article-meta-types';
+import { buildTree, getDescendantIds, isLeafNode } from './tag-tree-utils';
 
-const STORAGE_KEY = 'kpi-article-meta';
+const STORAGE_KEY = 'article-meta';
 
-let _cache: ArticleMetaFile | null = null;
-function invalidate() { _cache = null; }
+function getDefaultFile(): ArticleMetaFile {
+  return {
+    meta: {},
+    tags: [],
+  };
+}
 
-function readFile(): ArticleMetaFile {
-  if (_cache) return _cache;
+function loadFile(): ArticleMetaFile {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) { _cache = { meta: {}, tags: [...DEFAULT_TAGS] }; return _cache; }
-    const parsed = JSON.parse(raw) as ArticleMetaFile;
-    if (!parsed.meta) parsed.meta = {};
-    if (!parsed.tags || parsed.tags.length === 0) parsed.tags = [...DEFAULT_TAGS];
-    _cache = parsed;
-    return _cache;
-  } catch {
-    _cache = { meta: {}, tags: [...DEFAULT_TAGS] };
-    return _cache;
+    if (raw) {
+      return JSON.parse(raw);
+    }
+  } catch (e) {
+    console.error('Failed to load article meta from localStorage', e);
   }
+  return getDefaultFile();
 }
 
-function writeFile(file: ArticleMetaFile) {
+function saveFile(file: ArticleMetaFile) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(file));
-  // Create a shallow copy of both the object and its key records so that React detects 
-  // reference changes and triggers immediate live updates across subscribers
-  _cache = {
-    meta: { ...file.meta },
-    tags: [...file.tags]
+}
+
+/**
+ * Migrate old flat tag format to new nested TagNode format.
+ * Old tags: string[] → each becomes a root TagNode with parentId: null
+ * Old meta.tags: string[] → converted to tagIds: string[]
+ */
+function migrateToNestedTags(file: ArticleMetaFile): ArticleMetaFile {
+  let changed = false;
+
+  // Migrate tags from string[] to TagNode[]
+  if (file.tags && file.tags.length > 0 && typeof file.tags[0] === 'string') {
+    const oldTags = file.tags as unknown as string[];
+    file.tags = oldTags.map(label => ({
+      id: uuidv4(),
+      label,
+      parentId: null,
+    }));
+    changed = true;
+  }
+
+  // Migrate meta tags from string[] to tagIds: string[]
+  Object.keys(file.meta).forEach(artikelNr => {
+    const meta = file.meta[artikelNr];
+    if (meta && 'tags' in meta && Array.isArray((meta as any).tags)) {
+      const oldTags = (meta as any).tags as string[];
+      (meta as ArticleMeta).tagIds = oldTags;
+      delete (meta as any).tags;
+      changed = true;
+    }
+  });
+
+  if (changed) {
+    saveFile(file);
+  }
+
+  return file;
+}
+
+/** Find a tag node by ID */
+export function getTagNode(nodes: TagNode[], id: string): TagNode | undefined {
+  return nodes.find(n => n.id === id);
+}
+
+/** Get all tags as a flat array */
+export function getAllTags(file: ArticleMetaFile): TagNode[] {
+  return file.tags;
+}
+
+/** Add a new tag node under a parent */
+export function addTagNode(file: ArticleMetaFile, parentId: string | null, label: string): TagNode {
+  const newNode: TagNode = {
+    id: uuidv4(),
+    label,
+    parentId,
   };
-  // Notify listeners (other tabs/components)
-  window.dispatchEvent(new CustomEvent('article-meta-changed'));
+  file.tags.push(newNode);
+  saveFile(file);
+  return newNode;
 }
 
-export function getArticleMetaFile(): ArticleMetaFile {
-  return readFile();
-}
+/** Delete a tag node and all its descendants, unlink from articles */
+export function deleteTagNode(file: ArticleMetaFile, nodeId: string): void {
+  const descendantIds = getDescendantIds(file.tags, nodeId);
+  const idsToDelete = [nodeId, ...descendantIds];
 
-export function getAllMeta(): Record<string, ArticleMeta> {
-  return readFile().meta;
-}
-
-export function getMeta(artikelNr: string): ArticleMeta | undefined {
-  return readFile().meta[artikelNr];
-}
-
-export function setBestelgroep(artikelNr: string, bg: Bestelgroep | null) {
-  const file = readFile();
-  const cur = file.meta[artikelNr] || { artikelNr };
-  cur.bestelgroep = bg ?? null;
-  file.meta[artikelNr] = cur;
-  writeFile(file);
-}
-
-export function setTags(artikelNr: string, tags: string[]) {
-  const file = readFile();
-  const cur = file.meta[artikelNr] || { artikelNr };
-  cur.tags = Array.from(new Set(tags));
-  file.meta[artikelNr] = cur;
-  writeFile(file);
-}
-
-export function setNaamOverride(artikelNr: string, naam: string | null) {
-  const file = readFile();
-  const cur = file.meta[artikelNr] || { artikelNr };
-  if (naam && naam.trim()) cur.naamOverride = naam.trim();
-  else delete cur.naamOverride;
-  file.meta[artikelNr] = cur;
-  writeFile(file);
-}
-
-export function bulkSetBestelgroep(artikelNrs: string[], bg: Bestelgroep | null) {
-  const file = readFile();
-  for (const nr of artikelNrs) {
-    const cur = file.meta[nr] || { artikelNr: nr };
-    cur.bestelgroep = bg ?? null;
-    file.meta[nr] = cur;
-  }
-  writeFile(file);
-}
-
-export function bulkAddTag(artikelNrs: string[], tag: string) {
-  const file = readFile();
-  for (const nr of artikelNrs) {
-    const cur = file.meta[nr] || { artikelNr: nr };
-    const t = new Set(cur.tags || []);
-    t.add(tag);
-    cur.tags = Array.from(t);
-    file.meta[nr] = cur;
-  }
-  writeFile(file);
-}
-
-export function bulkRemoveTag(artikelNrs: string[], tag: string) {
-  const file = readFile();
-  for (const nr of artikelNrs) {
-    const cur = file.meta[nr];
-    if (!cur || !cur.tags) continue;
-    cur.tags = cur.tags.filter(t => t !== tag);
-    file.meta[nr] = cur;
-  }
-  writeFile(file);
-}
-
-export function getAllTags(): string[] {
-  return readFile().tags;
-}
-
-export function addTag(tag: string) {
-  const t = tag.trim();
-  if (!t) return;
-  const file = readFile();
-  if (!file.tags.includes(t)) {
-    file.tags.push(t);
-    file.tags.sort((a, b) => a.localeCompare(b));
-    writeFile(file);
-  }
-}
-
-export function deleteTag(tag: string) {
-  const file = readFile();
-  file.tags = file.tags.filter(t => t !== tag);
-  for (const nr of Object.keys(file.meta)) {
-    const m = file.meta[nr];
-    if (m.tags) m.tags = m.tags.filter(t => t !== tag);
-  }
-  writeFile(file);
-}
-
-export function renameTag(oldTag: string, newTag: string) {
-  const oldT = oldTag.trim();
-  const newT = newTag.trim();
-  if (!oldT || !newT || oldT === newT) return;
-  const file = readFile();
-
-  // Update in global tags list
-  file.tags = file.tags.map(t => t === oldT ? newT : t);
-  file.tags = Array.from(new Set(file.tags));
-  file.tags.sort((a, b) => a.localeCompare(b));
-
-  // Update inside all article meta entries
-  for (const nr of Object.keys(file.meta)) {
-    const m = file.meta[nr];
-    if (m.tags) {
-      m.tags = m.tags.map(t => t === oldT ? newT : t);
-      m.tags = Array.from(new Set(m.tags));
+  // Remove tags from all articles
+  Object.keys(file.meta).forEach(artikelNr => {
+    const meta = file.meta[artikelNr];
+    if (meta.tagIds) {
+      meta.tagIds = meta.tagIds.filter(id => !idsToDelete.includes(id));
     }
+  });
+
+  // Remove nodes from the tree
+  file.tags = file.tags.filter(n => !idsToDelete.includes(n.id));
+  saveFile(file);
+}
+
+/** Rename a tag node */
+export function renameTagNode(file: ArticleMetaFile, nodeId: string, newLabel: string): void {
+  const node = getTagNode(file.tags, nodeId);
+  if (node) {
+    node.label = newLabel;
+    saveFile(file);
   }
-  writeFile(file);
 }
 
-/** Display naam: meta.naamOverride > fallback */
-export function displayName(artikelNr: string, fallback: string): string {
-  const m = readFile().meta[artikelNr];
-  return m?.naamOverride || fallback;
-}
-
-export function exportArticleMeta(): string {
-  return localStorage.getItem(STORAGE_KEY) || JSON.stringify({ meta: {}, tags: [...DEFAULT_TAGS] });
-}
-
-export function importArticleMeta(json: string) {
-  try {
-    const parsed = JSON.parse(json) as ArticleMetaFile;
-    if (parsed && typeof parsed === 'object') {
-      writeFile({
-        meta: parsed.meta || {},
-        tags: parsed.tags && parsed.tags.length ? parsed.tags : [...DEFAULT_TAGS],
-      });
-    }
-  } catch {
-    // ignore
+/** Move a tag node to a new parent */
+export function moveTagNode(file: ArticleMetaFile, nodeId: string, newParentId: string | null): void {
+  // Prevent moving a node into its own descendant
+  const descendants = getDescendantIds(file.tags, nodeId);
+  if (descendants.includes(newParentId)) {
+    console.error('Cannot move a node into its own descendant');
+    return;
   }
+
+  const node = getTagNode(file.tags, nodeId);
+  if (node) {
+    node.parentId = newParentId;
+    saveFile(file);
+  }
+}
+
+/** Set tag IDs for an article (leaf-node IDs only) */
+export function setArticleTagIds(file: ArticleMetaFile, artikelNr: string, tagIds: string[]): void {
+  if (!file.meta[artikelNr]) {
+    file.meta[artikelNr] = { artikelNr };
+  }
+  file.meta[artikelNr].tagIds = tagIds;
+  saveFile(file);
+}
+
+/** Get article meta */
+export function getArticleMeta(file: ArticleMetaFile, artikelNr: string): ArticleMeta | undefined {
+  return file.meta[artikelNr];
+}
+
+/** Update article meta */
+export function updateArticleMeta(file: ArticleMetaFile, artikelNr: string, updates: Partial<ArticleMeta>): void {
+  if (!file.meta[artikelNr]) {
+    file.meta[artikelNr] = { artikelNr };
+  }
+  Object.assign(file.meta[artikelNr], updates);
+  saveFile(file);
+}
+
+/** Add a new article */
+export function addArticle(file: ArticleMetaFile, artikelNr: string): void {
+  if (!file.meta[artikelNr]) {
+    file.meta[artikelNr] = { artikelNr };
+    saveFile(file);
+  }
+}
+
+/** Remove an article */
+export function removeArticle(file: ArticleMetaFile, artikelNr: string): void {
+  delete file.meta[artikelNr];
+  saveFile(file);
+}
+
+/** Load file with migration */
+export function loadArticleMetaFile(): ArticleMetaFile {
+  const file = loadFile();
+  return migrateToNestedTags(file);
+}
+
+/** Get all articles sorted by artikelNr */
+export function getAllArticles(file: ArticleMetaFile): ArticleMeta[] {
+  return Object.values(file.meta).sort((a, b) => a.artikelNr.localeCompare(b.artikelNr));
+}
+
+/** Get leaf tag IDs for an article */
+export function getArticleLeafTagIds(file: ArticleMetaFile, artikelNr: string): string[] {
+  const meta = file.meta[artikelNr];
+  if (!meta || !meta.tagIds) return [];
+
+  // Filter to only leaf nodes
+  return meta.tagIds.filter(id => isLeafNode(file.tags, id));
 }
