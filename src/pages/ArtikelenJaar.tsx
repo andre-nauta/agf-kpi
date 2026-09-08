@@ -291,25 +291,29 @@ export default function ArtikelenJaar() {
 
 
   const prevTotals = useMemo(() => {
-    const res = {
-      weeks: {} as Record<number, { st: 0, kg: 0 }>
-    };
-
-    if (!compare) return res;
-
-    for (const [nr, p] of Object.entries(prevData)) {
-      for (let w = 1; w <= weeksInYear; w++) {
-        const val = p.weeks[w] ?? 0;
-        if (val > 0) {
-          if (!res.weeks[w]) res.weeks[w] = { st: 0, kg: 0 };
-          res.weeks[w].st += val;
-          res.weeks[w].kg += val;
+      const res = {
+        weeks: {} as Record<number, { st: 0, kg: 0 }>
+      };
+  
+      if (!compare) return res;
+  
+      for (const [nr, p] of Object.entries(prevData)) {
+        const isWeighed = p.isWeighed;
+        for (let w = 1; w <= weeksInYear; w++) {
+          const val = p.weeks[w] ?? 0;
+          if (val > 0) {
+            if (!res.weeks[w]) res.weeks[w] = { st: 0, kg: 0 };
+            if (isWeighed) {
+              res.weeks[w].kg += val;
+            } else {
+              res.weeks[w].st += val;
+            }
+          }
         }
       }
-    }
-
-    return res;
-  }, [prevData, weeksInYear, compare]);
+  
+      return res;
+    }, [prevData, weeksInYear, compare]);
 
 
   const totals = useMemo(() => {
@@ -982,19 +986,32 @@ export default function ArtikelenJaar() {
                     })()}
 
                     {Array.from({ length: weeksInYear }, (_, i) => {
-                      const w = i + 1;
-                      const val = totals.weeks[w];
-                      return (
-                        <td key={w} className="text-center px-0.5 py-2 border-r tabular-nums leading-tight">
-                          <div className={cn("text-[10px]", val?.st > 0 ? "text-foreground" : "text-muted-foreground/20 font-normal")}>
-                            {val?.st > 0 ? Math.round(val.st).toLocaleString() : '-'}
-                          </div>
-                          <div className={cn("text-[9px]", val?.kg > 0 ? "text-primary" : "text-muted-foreground/20 font-normal")}>
-                            {val?.kg > 0 ? val.kg.toFixed(0).toLocaleString() : '-'}
-                          </div>
-                        </td>
-                      );
-                    })}
+                                          const w = i + 1;
+                                          const val = totals.weeks[w];
+                                          const prevVal = compare ? prevTotals.weeks[w] : undefined;
+                                          const diffSt = (val?.st ?? 0) - (prevVal?.st ?? 0);
+                                          const diffKg = (val?.kg ?? 0) - (prevVal?.kg ?? 0);
+                                          return (
+                                            <td key={w} className="text-center px-0.5 py-2 border-r tabular-nums leading-tight">
+                                              <div className={cn("text-[10px]", val?.st > 0 ? "text-foreground" : "text-muted-foreground/20 font-normal")}>
+                                                {val?.st > 0 ? Math.round(val.st).toLocaleString() : '-'}
+                                              </div>
+                                              <div className={cn("text-[9px]", val?.kg > 0 ? "text-primary" : "text-muted-foreground/20 font-normal")}>
+                                                {val?.kg > 0 ? val.kg.toFixed(0).toLocaleString() : '-'}
+                                              </div>
+                                              {compare && (
+                                                <div className="mt-0.5 flex flex-col">
+                                                  <span className={cn("text-[8px] font-bold", prevVal?.st > 0 ? "text-muted-foreground" : "text-muted-foreground/20")}>
+                                                    {prevVal?.st > 0 ? Math.round(prevVal.st).toLocaleString() : '·'}
+                                                  </span>
+                                                  <span className={cn("text-[8px] font-black", diffSt > 0 ? "text-primary" : diffSt < 0 ? "text-destructive" : "text-muted-foreground/30")}>
+                                                    {diffSt > 0 ? '+' : diffSt < 0 ? '−' : ''}{Math.abs(Math.round(diffSt)).toLocaleString()}
+                                                  </span>
+                                                </div>
+                                              )}
+                                            </td>
+                                          );
+                                        })}
                   </tr>
                 </tfoot>
               </table>
