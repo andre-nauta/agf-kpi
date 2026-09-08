@@ -57,6 +57,7 @@ export default function ArtikelenJaar() {
   const [compareYear, setCompareYear] = useState(now.getFullYear() - 1);
   const [weekFrom, setWeekFrom] = useState(1);
   const [weekTo, setWeekTo] = useState(53);
+  const [selectedComparePeriods, setSelectedComparePeriods] = useState<Set<number>>(new Set());
   const [sortField, setSortField] = useState<SortField>('omschrijving');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
   const [bgFilter, setBgFilter] = useState('');
@@ -66,6 +67,47 @@ export default function ArtikelenJaar() {
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   const wFrom = Math.max(1, Math.min(weekFrom, weeksInYear));
   const wTo = Math.max(wFrom, Math.min(weekTo, weeksInYear));
+
+  // Bepaal weken van een periode
+  const periodWeeks = (p: number) => {
+    const start = (p - 1) * 4 + 1;
+    return [start, start + 1, start + 2, start + 3].filter(w => w <= weeksInYear);
+  };
+
+  const toggleComparePeriod = (p: number) => {
+    setSelectedComparePeriods(prev => {
+      const next = new Set(prev);
+      if (next.has(p)) next.delete(p);
+      else next.add(p);
+      return next;
+    });
+  };
+
+  const selectAllComparePeriods = () => {
+    setSelectedComparePeriods(new Set(Array.from({ length: Math.ceil(weeksInYear / 4) }, (_, i) => i + 1)));
+  };
+
+  const clearComparePeriods = () => {
+    setSelectedComparePeriods(new Set());
+  };
+
+  // Bepaal de week-range uit geselecteerde periodes
+  const derivedWeekRange = useMemo(() => {
+    if (selectedComparePeriods.size === 0) return { from: weekFrom, to: weekTo };
+    let minW = weeksInYear + 1;
+    let maxW = 0;
+    selectedComparePeriods.forEach(p => {
+      const ws = periodWeeks(p);
+      ws.forEach(w => {
+        if (w < minW) minW = w;
+        if (w > maxW) maxW = w;
+      });
+    });
+    return { from: minW, to: maxW };
+  }, [selectedComparePeriods, weekFrom, weekTo, weeksInYear]);
+
+  const activeWFrom = derivedWeekRange.from;
+  const activeWTo = derivedWeekRange.to;
 
   
   useEffect(() => {
@@ -161,7 +203,7 @@ export default function ArtikelenJaar() {
   };
 
   const processedArticles = useMemo(() => {
-    const inRange = (w: number) => w >= wFrom && w <= wTo;
+      const inRange = (w: number) => w >= activeWFrom && w <= activeWTo;
 
     const sumPrev = (nr: string) => {
       const p = prevData[nr];
@@ -245,7 +287,7 @@ export default function ArtikelenJaar() {
     });
 
     return result;
-  }, [articleData, prevData, compare, wFrom, wTo, searchTerm, sortField, sortDir, bgFilter, tagFilter, metaFile]);
+  }, [articleData, prevData, compare, activeWFrom, activeWTo, searchTerm, sortField, sortDir, bgFilter, tagFilter, metaFile]);
 
 
   const totals = useMemo(() => {
@@ -476,53 +518,71 @@ export default function ArtikelenJaar() {
 
                   <div className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground uppercase">
                     <span>Week</span>
-                    <Select value={String(wFrom)} onValueChange={v => setWeekFrom(Number(v))}>
-                      <SelectTrigger className="w-[64px] h-9 text-xs font-bold border-none bg-muted/30">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-64">
-                        {Array.from({ length: weeksInYear }, (_, i) => i + 1).map(w => (
-                          <SelectItem key={w} value={String(w)}>{w}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <span>t/m</span>
-                    <Select value={String(wTo)} onValueChange={v => setWeekTo(Number(v))}>
-                      <SelectTrigger className="w-[64px] h-9 text-xs font-bold border-none bg-muted/30">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-64">
-                        {Array.from({ length: weeksInYear }, (_, i) => i + 1).map(w => (
-                          <SelectItem key={w} value={String(w)}>{w}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                                        <Select value={String(activeWFrom)} onValueChange={v => { setWeekFrom(Number(v)); setSelectedComparePeriods(new Set()); }}>
+                                          <SelectTrigger className="w-[64px] h-9 text-xs font-bold border-none bg-muted/30">
+                                            <SelectValue />
+                                          </SelectTrigger>
+                                          <SelectContent className="max-h-64">
+                                            {Array.from({ length: weeksInYear }, (_, i) => i + 1).map(w => (
+                                              <SelectItem key={w} value={String(w)}>{w}</SelectItem>
+                                            ))}
+                                          </SelectContent>
+                                        </Select>
+                                        <span>t/m</span>
+                                        <Select value={String(activeWTo)} onValueChange={v => { setWeekTo(Number(v)); setSelectedComparePeriods(new Set()); }}>
+                                          <SelectTrigger className="w-[64px] h-9 text-xs font-bold border-none bg-muted/30">
+                                            <SelectValue />
+                                          </SelectTrigger>
+                                          <SelectContent className="max-h-64">
+                                            {Array.from({ length: weeksInYear }, (_, i) => i + 1).map(w => (
+                                              <SelectItem key={w} value={String(w)}>{w}</SelectItem>
+                                            ))}
+                                          </SelectContent>
+                                        </Select>
                   </div>
 
                   <div className="flex items-center gap-0.5 flex-wrap">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-9 px-2 text-[10px] font-bold"
+                      onClick={selectAllComparePeriods}
+                    >
+                      Alles
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-9 px-2 text-[10px] font-bold"
+                      onClick={clearComparePeriods}
+                    >
+                      Wis
+                    </Button>
                     {Array.from({ length: Math.ceil(weeksInYear / 4) }, (_, i) => {
-                      const from = i * 4 + 1;
-                      const to = Math.min(from + 3, weeksInYear);
-                      const active = wFrom === from && wTo === to;
+                      const p = i + 1;
+                      const isSelected = selectedComparePeriods.has(p);
                       return (
                         <Button
-                          key={i}
+                          key={p}
                           size="sm"
-                          variant={active ? 'default' : 'outline'}
-                          className="h-9 px-2 text-[10px] font-bold"
-                          onClick={() => { setWeekFrom(from); setWeekTo(to); }}
+                          variant={isSelected ? 'default' : 'outline'}
+                          className={cn(
+                            "h-9 px-2 text-[10px] font-bold",
+                            isSelected && "ring-2 ring-black ring-inset"
+                          )}
+                          onClick={() => toggleComparePeriod(p)}
                         >
-                          P{i + 1}
+                          P{p}
                         </Button>
                       );
                     })}
                     <Button
                       size="sm"
-                      variant={wFrom === 1 && wTo === weeksInYear ? 'default' : 'outline'}
-                      className="h-9 px-2 text-[10px] font-bold"
-                      onClick={() => { setWeekFrom(1); setWeekTo(weeksInYear); }}
-                    >
-                      Jaar
+                                            variant={activeWFrom === 1 && activeWTo === weeksInYear ? 'default' : 'outline'}
+                                            className="h-9 px-2 text-[10px] font-bold"
+                                            onClick={() => { setWeekFrom(1); setWeekTo(weeksInYear); setSelectedComparePeriods(new Set()); }}
+                                          >
+                                            Jaar
                     </Button>
                   </div>
                 </>
@@ -642,22 +702,25 @@ export default function ArtikelenJaar() {
                     )}
 
                     {Array.from({ length: weeksInYear }, (_, i) => {
-                      const wNum = i + 1;
-                      const fKey = `week_${wNum}` as SortField;
-                      const isCurrent = wNum === getISOWeek(new Date()) && year === new Date().getFullYear();
-                      const weatherBarcode = weekWeatherBarcodes.get(wNum) || [];
-                      const hasWeather = weatherBarcode.some(d => d.temp !== null);
+                                          const wNum = i + 1;
+                                          const fKey = `week_${wNum}` as SortField;
+                                          const isCurrent = wNum === getISOWeek(new Date()) && year === new Date().getFullYear();
+                                          const weatherBarcode = weekWeatherBarcodes.get(wNum) || [];
+                                          const hasWeather = weatherBarcode.some(d => d.temp !== null);
+                                          const isWeekSelected = selectedComparePeriods.size > 0 &&
+                                            Array.from(selectedComparePeriods).some(p => periodWeeks(p).includes(wNum));
 
                       return (
-                        <th 
-                          key={wNum} 
-                          className={cn(
-                            "sticky top-0 z-40 bg-card border-b border-r px-0.5 py-1 text-center font-bold min-w-[42px] cursor-pointer hover:bg-muted transition-colors tabular-nums select-none",
-                            isCurrent && "bg-primary/5 text-primary"
-                          )}
-                          onClick={() => toggleSort(fKey)}
-                          title={hasWeather ? `Week ${wNum} temperatuur barcode (Ma t/m Za)` : undefined}
-                        >
+                          <th
+                            key={wNum}
+                            className={cn(
+                              "sticky top-0 z-40 bg-card border-b border-r px-0.5 py-1 text-center font-bold min-w-[42px] cursor-pointer hover:bg-muted transition-colors tabular-nums select-none",
+                              isCurrent && "bg-primary/5 text-primary",
+                              isWeekSelected && "ring-2 ring-black ring-inset"
+                            )}
+                            onClick={() => toggleSort(fKey)}
+                            title={hasWeather ? `Week ${wNum} temperatuur barcode (Ma t/m Za)` : undefined}
+                          >
                           <span className="flex flex-col items-center gap-1 leading-none">
                             <span className="flex items-center gap-0.5 text-[9px]">
                               W{wNum}
