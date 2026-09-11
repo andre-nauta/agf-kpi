@@ -684,7 +684,7 @@ function YearTrendChart({
                         fontSize={9}
                         domain={domain}
                         allowDataOverflow={true}
-                        tickFormatter={(v) => `${v.toLocaleString('nl-NL')}${unitSuffix}`}
+                        tickFormatter={(v) => `${v.toLocaleString('nl-NL', { maximumFractionDigits: 0, minimumFractionDigits: 0 })}${unitSuffix}`}
                       />
                       <Tooltip formatter={(v: any) => format(v)} />
                       {/* Always show previous year line */}
