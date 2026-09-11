@@ -389,6 +389,7 @@ export default function VerkoopStatistieken() {
                           onDomainChange={setGemStuksDomain}
                           sliderMax={15}
                           sliderStep={0.1}
+                          tickFormatter={(v) => v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         />
             <HeatTable
               title="Gemiddelde aankoop gewicht per klant"
@@ -418,6 +419,7 @@ export default function VerkoopStatistieken() {
                           sliderMax={8}
                           sliderStep={0.1}
                           unitSuffix=" kg"
+                          tickFormatter={(v) => v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kg'}
                         />
           </>
         )}
@@ -654,6 +656,7 @@ interface YearTrendChartProps {
   sliderMax: number;
   sliderStep: number;
   unitSuffix?: string;
+  tickFormatter?: (v: number) => string;
 }
 
 function YearTrendChart({
@@ -667,7 +670,10 @@ function YearTrendChart({
   sliderMax,
   sliderStep,
   unitSuffix = '',
+  tickFormatter,
 }: YearTrendChartProps) {
+  const defaultTickFormatter = (v: number) =>
+    `${v.toLocaleString('nl-NL', { maximumFractionDigits: 0, minimumFractionDigits: 0 })}${unitSuffix}`;
   return (
     <Card className="border shadow-sm">
       <CardHeader className="py-2 px-3 bg-muted/5 border-b">
@@ -684,7 +690,7 @@ function YearTrendChart({
                         fontSize={9}
                         domain={domain}
                         allowDataOverflow={true}
-                        tickFormatter={(v) => `${v.toLocaleString('nl-NL', { maximumFractionDigits: 0, minimumFractionDigits: 0 })}${unitSuffix}`}
+                        tickFormatter={tickFormatter ?? defaultTickFormatter}
                       />
                       <Tooltip formatter={(v: any) => format(v)} />
                       {/* Always show previous year line */}
@@ -712,9 +718,9 @@ function YearTrendChart({
         </ResponsiveContainer>
         <div className="px-4 mt-2 space-y-1">
           <div className="flex justify-between text-[8px] font-bold text-muted-foreground uppercase tracking-widest">
-            <span>{domain[0].toLocaleString('nl-NL')}{unitSuffix}</span>
+            <span>{(tickFormatter ?? defaultTickFormatter)(domain[0])}</span>
             <span>Y-as schaal</span>
-            <span>{domain[1].toLocaleString('nl-NL')}{unitSuffix}</span>
+            <span>{(tickFormatter ?? defaultTickFormatter)(domain[1])}</span>
           </div>
           <Slider
             min={0}
