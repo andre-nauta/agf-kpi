@@ -37,17 +37,35 @@ export default function VerkoopStatistieken() {
   const metaFile = useArticleMetaFile();
   const meta = metaFile.meta;
 
-  // Y-axis domains for year trend charts (auto-calculated based on data)
-  const calcDomain = (data: { curr: number | null; prev: number | null }[]): [number, number] => {
+  // Y-axis domains for year trend charts (nice round numbers)
+  const niceStep = (range: number): number => {
+    if (range <= 0) return 1;
+    const roughStep = range / 4;
+    const magnitude = Math.pow(10, Math.floor(Math.log10(roughStep)));
+    const niceMultipliers = [1, 2, 2.5, 5, 10];
+    const step = niceMultipliers
+      .map(m => m * magnitude)
+      .find(s => s >= roughStep) ?? (niceMultipliers[niceMultipliers.length - 1] * magnitude);
+    return step;
+  };
+
+  const niceDomain = (
+    data: { curr: number | null; prev: number | null }[],
+    minZero = false
+  ): [number, number] => {
     const allValues = data
       .flatMap(d => [d.curr, d.prev].filter((v): v is number => v !== null && v !== undefined && v > 0));
     if (allValues.length === 0) return [0, 10];
-    const min = Math.min(...allValues);
-    const max = Math.max(...allValues);
-    // Add small padding (5%) so the line isn't on the edge
-    const range = max - min || max || 1;
-    const buffer = range * 0.05;
-    return [Math.max(0, min - buffer), max + buffer];
+    let min = Math.min(...allValues);
+    let max = Math.max(...allValues);
+    if (min === max) {
+      if (min === 0) { max = 10; } else { max = min * 2; min = 0; }
+    }
+    const range = max - min;
+    const step = niceStep(range);
+    const niceMin = minZero ? 0 : Math.floor(min / step) * step;
+    const niceMax = Math.ceil(max / step) * step;
+    return [niceMin, niceMax];
   };
 
   const [stuksDomain, setStuksDomain] = useState<[number, number]>([0, 10000]);
@@ -249,19 +267,19 @@ export default function VerkoopStatistieken() {
 
   // Auto-update domains when trend data changes
   useEffect(() => {
-    setStuksDomain(calcDomain(stuksTrendData));
+    setStuksDomain(niceDomain(stuksTrendData, true));
   }, [stuksTrendData]);
 
   useEffect(() => {
-    setGewichtDomain(calcDomain(gewichtTrendData));
+    setGewichtDomain(niceDomain(gewichtTrendData, true));
   }, [gewichtTrendData]);
 
   useEffect(() => {
-    setGemStuksDomain(calcDomain(gemStuksTrendData));
+    setGemStuksDomain(niceDomain(gemStuksTrendData, false));
   }, [gemStuksTrendData]);
 
   useEffect(() => {
-    setGemGewichtDomain(calcDomain(gemGewichtTrendData));
+    setGemGewichtDomain(niceDomain(gemGewichtTrendData, false));
   }, [gemGewichtTrendData]);
 
   return (
