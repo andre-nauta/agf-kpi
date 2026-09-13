@@ -203,7 +203,7 @@ const Omzet = () => {
                         
                         <td className="px-0 py-0 align-top text-center w-[32px] min-w-[32px] max-w-[32px] border-r whitespace-nowrap">
                           <div className="flex flex-col items-stretch justify-start leading-none">
-                            <div className="h-[12px] w-[32px] flex items-stretch gap-0.5 overflow-hidden">
+                            <div className="h-[12px] w-[32px] flex items-stretch gap-0 overflow-hidden">
                                                           {dayWeathers.map((d, idx) => (
                                                             <div
                                                               key={idx}
@@ -214,7 +214,7 @@ const Omzet = () => {
                                                         </div>
                                                         {showCompare && (
                                                           <>
-                                                            <div className="h-[12px] w-[32px] flex items-stretch gap-0.5 overflow-hidden border-t border-muted-foreground/10">
+                                                            <div className="h-[12px] w-[32px] flex items-stretch gap-0 overflow-hidden border-t border-muted-foreground/10">
                                                               {prevDayWeathers.map((d, idx) => (
                                                                 <div
                                                                   key={idx}

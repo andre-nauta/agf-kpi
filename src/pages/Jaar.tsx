@@ -156,7 +156,7 @@ const Jaar = () => {
                       {hasData && prev !== 0 ? index.toFixed(1) : '-'}
                     </TableCell>
                     <TableCell className="py-0 px-0.5">
-                                          <div className="flex items-stretch h-[12px] gap-0.5 overflow-hidden">
+                                          <div className="flex items-stretch h-[12px] gap-0 overflow-hidden">
                                             {dayWeathers.map((temp, idx) => {
                                               const color = temp !== null ? getTemperatureColor(temp) : 'rgba(0,0,0,0.06)';
                                               return (
