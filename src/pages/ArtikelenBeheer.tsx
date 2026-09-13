@@ -110,6 +110,9 @@ export default function ArtikelenBeheer() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 50;
 
+  // Tabs state
+  const [activeTab, setActiveTab] = useState('articles');
+
   useEffect(() => {
     setArticles(gatherAllArticles());
   }, []);
