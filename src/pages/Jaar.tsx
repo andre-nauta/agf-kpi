@@ -204,6 +204,11 @@ const Jaar = () => {
     });
   }, [rows, activeKpi]);
 
+  const chartConfig = {
+    current: { label: String(year), color: 'hsl(var(--primary))' },
+    previous: { label: String(year - 1), color: 'hsl(var(--muted-foreground))' },
+  };
+
   const activeValues = useMemo(() => {
     return chartData.flatMap(d => [d.current, d.previous]).filter(v => v > 0);
   }, [chartData]);
@@ -472,7 +477,7 @@ const Jaar = () => {
           </CardHeader>
           <CardContent className="p-4">
             <div className="h-72 w-full">
-              <ChartContainer className="h-full w-full">
+              <ChartContainer config={chartConfig} className="h-full w-full">
                 <ComposedChart
                   data={chartData}
                   margin={{ top: 10, right: 20, left: 0, bottom: 5 }}
