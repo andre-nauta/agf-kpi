@@ -26,6 +26,7 @@ import {
 import { useArticleMetaFile } from '@/lib/use-article-meta';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { matchesArticleFilter } from '@/lib/use-article-meta';
+import { getActieSet } from '@/lib/article-utils';
 import { cn } from '@/lib/utils';
 
 interface ArticleEntry {
@@ -109,6 +110,9 @@ export default function ArtikelenBeheer() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 50;
 
+  // Actie filter state
+  const [actieFilter, setActieFilter] = useState<'all' | 'only' | 'exclude'>('all');
+
   useEffect(() => {
     setArticles(gatherAllArticles());
   }, []);
@@ -124,18 +128,28 @@ export default function ArtikelenBeheer() {
   // Reset to first page when filtering changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, bgFilter, tagFilter]);
+  }, [search, bgFilter, tagFilter, actieFilter]);
 
-  const filtered = useMemo(() => {
-    const term = search.toLowerCase();
-    return articles.filter(a => {
-      const m = metaFile.meta[a.artikelNr];
-      const naam = m?.naamOverride || a.omschrijving || `Artikel ${a.artikelNr}`;
-      if (term && !naam.toLowerCase().includes(term) && !a.artikelNr.toLowerCase().includes(term))
-        return false;
-      return matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter);
-    });
-  }, [articles, search, bgFilter, tagFilter, metaFile]);
+  // Bereken actie-set voor de huidige meest recente week
+  const weeks = getAvailableArticleWeeks();
+  const lastWeek = weeks.length > 0 ? weeks[weeks.length - 1] : null;
+  const currentActieSet = lastWeek ? getActieSet(lastWeek.year, lastWeek.week) : new Set<string>();
+
+  const term = search.toLowerCase();
+  const filtered = articles.filter(a => {
+    const m = metaFile.meta[a.artikelNr];
+    const naam = m?.naamOverride || a.omschrijving || `Artikel ${a.artikelNr}`;
+    if (term && !naam.toLowerCase().includes(term) && !a.artikelNr.toLowerCase().includes(term))
+      return false;
+    if (!matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter))
+      return false;
+
+    // Actie filter
+    if (actieFilter === 'only' && !currentActieSet.has(a.artikelNr)) return false;
+    if (actieFilter === 'exclude' && currentActieSet.has(a.artikelNr)) return false;
+
+    return true;
+  });
 
   // Paginated articles
   const totalPages = Math.ceil(filtered.length / itemsPerPage);
@@ -316,6 +330,16 @@ export default function ArtikelenBeheer() {
               if (c.bestelgroep !== undefined) setBgFilter(c.bestelgroep);
               if (c.tag !== undefined) setTagFilter(c.tag);
             }} />
+          <Select value={actieFilter} onValueChange={v => setActieFilter(v as 'all' | 'only' | 'exclude')}>
+            <SelectTrigger className="w-40 h-7 text-xs">
+              <SelectValue placeholder="Actie artikelen" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Alle artikelen</SelectItem>
+              <SelectItem value="only">Alleen acties</SelectItem>
+              <SelectItem value="exclude">Geen acties uitsluiten</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         {/* Bulk actiebalk */}
