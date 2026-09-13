@@ -122,6 +122,7 @@ const Jaar = () => {
                 <TableHead className="text-right py-0 px-0.5 font-bold w-16">{year}</TableHead>
                 <TableHead className="text-right py-0 px-0.5 font-bold w-16">Verschil</TableHead>
                 <TableHead className="text-right py-0 px-0.5 font-bold w-14">Index</TableHead>
+                <TableHead className="text-center py-0 px-0.5 font-bold w-[32px]">Weer {year - 1}</TableHead>
                 <TableHead className="text-center py-0 px-0.5 font-bold w-[32px]">Weer</TableHead>
               </TableRow>
             </TableHeader>
@@ -157,6 +158,16 @@ const Jaar = () => {
                     </TableCell>
                     <TableCell className="py-0 px-0.5">
                                           <div className="flex items-stretch h-[12px] gap-0 overflow-hidden">
+                                            {prevDayWeathers.map((temp, idx) => {
+                                              const color = temp !== null ? getTemperatureColor(temp) : 'rgba(0,0,0,0.06)';
+                                              return (
+                                                <div key={idx} className="w-[5px] h-full" style={{ backgroundColor: color }} />
+                                              );
+                                            })}
+                                          </div>
+                                        </TableCell>
+                    <TableCell className="py-0 px-0.5">
+                                          <div className="flex items-stretch h-[12px] gap-0 overflow-hidden">
                                             {dayWeathers.map((temp, idx) => {
                                               const color = temp !== null ? getTemperatureColor(temp) : 'rgba(0,0,0,0.06)';
                                               return (
@@ -188,6 +199,7 @@ const Jaar = () => {
                 )}>
                   {t.prev !== 0 ? totalIndex.toFixed(1) : '-'}
                 </TableCell>
+                <TableCell className="py-0 px-0.5"></TableCell>
                 <TableCell className="py-0 px-0.5"></TableCell>
               </TableRow>
             </TableBody>
