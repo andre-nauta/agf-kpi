@@ -50,7 +50,7 @@ const App = () => (
           <Route path="/verkoop" element={<Verkoop />} />
           <Route path="/verkoop-statistieken" element={<VerkoopStatistieken />} />
           <Route path="/verkoop-groep" element={<VerkoopGroep />} />
-          <Route path="/artikelen" element={<ArtikelenJaar />} />
+          <Route path="/verkoop-jaar" element={<ArtikelenJaar />} />
           <Route path="/derving" element={<Derving />} />
           <Route path="/derving-jaar" element={<DervingJaar />} />
           <Route path="/derving-analyse" element={<DervingAnalyse />} />

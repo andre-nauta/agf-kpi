@@ -36,7 +36,7 @@ const cijfersItems: SubItem[] = [
 const verkoopItems: SubItem[] = [
   { label: 'Verkoop per artikel', path: '/verkoop', icon: ShoppingBasket },
   { label: 'Verkoop per groep', path: '/verkoop-groep', icon: Columns },
-  { label: 'Artikelen jaar', path: '/artikelen', icon: LayoutList },
+  { label: 'Verkoop jaar', path: '/verkoop-jaar', icon: LayoutList },
   { label: 'Verkoop Statistieken', path: '/verkoop-statistieken', icon: BarChart3 },
 ];
 
