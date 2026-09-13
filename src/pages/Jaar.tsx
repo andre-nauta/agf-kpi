@@ -113,7 +113,7 @@ const Jaar = () => {
       const isWaste = type === 'dervingEuro' || type === 'dervingPct';
 
       return (
-        <div className="overflow-auto max-h-[calc(100vh-220px)]">
+        <div className="overflow-visible">
           <Table className="table-fixed w-full text-[10px]">
             <TableHeader className="sticky top-0 bg-background z-10">
               <TableRow className="h-[20px]">
