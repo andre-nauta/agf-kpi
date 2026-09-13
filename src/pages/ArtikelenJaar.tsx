@@ -49,20 +49,21 @@ export default function ArtikelenJaar() {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [articleData, setArticleData] = useState<AggregatedArticle[]>([]);
-  const [prevData, setPrevData] = useState<Record<string, PrevArticle>>({});
-  const [compare, setCompare] = useState(false);
-  const [compareYear, setCompareYear] = useState(now.getFullYear() - 1);
-  const [weekFrom, setWeekFrom] = useState(1);
-  const [weekTo, setWeekTo] = useState(53);
-  const [selectedComparePeriods, setSelectedComparePeriods] = useState<Set<number>>(new Set());
-  const [sortField, setSortField] = useState<SortField>('omschrijving');
-  const [sortDir, setSortDir] = useState<SortDir>('asc');
-  const [bgFilter, setBgFilter] = useState('');
-  const [tagFilter, setTagFilter] = useState('');
-  const metaFile = useArticleMetaFile();
+    const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [articleData, setArticleData] = useState<AggregatedArticle[]>([]);
+    const [prevData, setPrevData] = useState<Record<string, PrevArticle>>({});
+    const [compare, setCompare] = useState(false);
+    const [compareYear, setCompareYear] = useState(now.getFullYear() - 1);
+    const [weekFrom, setWeekFrom] = useState(1);
+    const [weekTo, setWeekTo] = useState(53);
+    const [selectedComparePeriods, setSelectedComparePeriods] = useState<Set<number>>(new Set());
+    const [sortField, setSortField] = useState<SortField>('omschrijving');
+    const [sortDir, setSortDir] = useState<SortDir>('asc');
+    const [bgFilter, setBgFilter] = useState('');
+    const [tagFilter, setTagFilter] = useState('');
+    const [actieFilter, setActieFilter] = useState<'all' | 'only' | 'exclude'>('all');
+    const metaFile = useArticleMetaFile();
 
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   const wFrom = Math.max(1, Math.min(weekFrom, weeksInYear));
@@ -202,6 +203,13 @@ export default function ArtikelenJaar() {
     return sortDir === 'asc' ? <ArrowUp className="h-2.5 w-2.5" /> : <ArrowDown className="h-2.5 w-2.5" />;
   };
 
+  const isArticleActieInRange = (art: AggregatedArticle) => {
+    for (let w = activeWFrom; w <= activeWTo; w++) {
+      if (isActieInReeks(art.weeks, w)) return true;
+    }
+    return false;
+  };
+
   const processedArticles = useMemo(() => {
       const inRange = (w: number) => w >= activeWFrom && w <= activeWTo;
 
@@ -264,6 +272,13 @@ export default function ArtikelenJaar() {
     if (bgFilter || tagFilter) {
       result = result.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
     }
+
+    // Apply actie filter
+        if (actieFilter === 'only') {
+          result = result.filter(a => isArticleActieInRange(a));
+        } else if (actieFilter === 'exclude') {
+          result = result.filter(a => !isArticleActieInRange(a));
+        }
 
     result.sort((a, b) => {
       let va: any, vb: any;
@@ -468,17 +483,30 @@ export default function ArtikelenJaar() {
             </div>
 
             <div className="flex items-center gap-2 border-l pl-3 border-muted-foreground/10">
-              <ArticleFilterBar
-                bestelgroep={bgFilter}
-                tag={tagFilter}
-                onChange={c => {
-                  if (c.bestelgroep !== undefined) setBgFilter(c.bestelgroep);
-                  if (c.tag !== undefined) setTagFilter(c.tag);
-                }} 
-              />
-            </div>
-
-            <div className="flex items-center gap-2 border-l pl-3 border-muted-foreground/10 ml-auto">
+                          <ArticleFilterBar
+                            bestelgroep={bgFilter}
+                            tag={tagFilter}
+                            onChange={c => {
+                              if (c.bestelgroep !== undefined) setBgFilter(c.bestelgroep);
+                              if (c.tag !== undefined) setTagFilter(c.tag);
+                            }}
+                          />
+                        </div>
+            
+                        <div className="flex items-center gap-2 border-l pl-3 border-muted-foreground/10">
+                          <Select value={actieFilter} onValueChange={v => setActieFilter(v as 'all' | 'only' | 'exclude')}>
+                            <SelectTrigger className="w-36 h-9 text-xs font-bold border-none bg-muted/30">
+                              <SelectValue placeholder="Actie filter" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="all">Alle artikelen</SelectItem>
+                              <SelectItem value="only">Alleen acties</SelectItem>
+                              <SelectItem value="exclude">Geen acties</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+            
+                        <div className="flex items-center gap-2 border-l pl-3 border-muted-foreground/10 ml-auto">
               <Calendar className="h-4 w-4 text-muted-foreground shrink-0" />
               <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
                 <SelectTrigger className="w-[85px] h-9 text-xs font-bold border-none bg-muted/30">
