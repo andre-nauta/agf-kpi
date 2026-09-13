@@ -12,7 +12,8 @@ import {
   Popover, PopoverTrigger, PopoverContent,
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Settings2, Tags, Plus, Trash2, AlertTriangle, Search, X, Save, Pencil } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Settings2, Tags, Plus, Trash2, AlertTriangle, Search, X, Save, Pencil, List } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { getAvailableArticleWeeks, getArticleWeekData } from '@/lib/article-storage';
