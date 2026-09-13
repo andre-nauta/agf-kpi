@@ -236,404 +236,419 @@ export default function ArtikelenBeheer() {
           </div>
         </div>
 
-        {/* Tag beheer */}
-        <Card>
-          <CardHeader className="py-2 px-3">
-            <CardTitle className="text-xs flex items-center gap-1.5">
-              <Tags className="h-3.5 w-3.5 text-primary" /> Tags beheren
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-3 pt-0">
-            <div className="flex flex-wrap gap-1.5 mb-2">
-              {allTags.map(t => {
-                const isRenamingThisTag = editingTag === t;
-                return (
-                  <Badge key={t} variant="secondary" className="text-[10px] gap-1 pr-1 py-0.5">
-                    {isRenamingThisTag ? (
-                      <div className="flex items-center gap-1">
-                        <Input
-                          autoFocus
-                          value={tagRenameValue}
-                          onChange={e => setTagRenameValue(e.target.value)}
-                          onKeyDown={e => {
-                            if (e.key === 'Enter') handleSaveRenameTag(t);
-                            if (e.key === 'Escape') setEditingTag(null);
-                          }}
-                          className="h-5 text-[10px] px-1 w-24 bg-background border-primary" />
-                        <button onClick={() => handleSaveRenameTag(t)} className="p-0.5 hover:bg-primary/20 rounded">
-                          <Save className="h-2.5 w-2.5 text-primary" />
-                        </button>
-                        <button onClick={() => setEditingTag(null)} className="p-0.5 hover:bg-destructive/20 rounded">
-                          <X className="h-2.5 w-2.5 text-destructive" />
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        <span>{t}</span>
-                        <button
-                          onClick={() => handleStartRenameTag(t)}
-                          className="hover:bg-primary/20 rounded p-0.5"
-                          title="Hernoemen">
-                          <Pencil className="h-2.5 w-2.5 text-muted-foreground hover:text-foreground" />
-                        </button>
-                        <button
-                          onClick={() => { if (confirm(`Tag "${t}" herroepen en verwijderen van alle artikelen?`)) deleteTag(t); }}
-                          className="hover:bg-destructive/20 rounded-full p-0.5"
-                          title="Verwijderen">
-                          <X className="h-2.5 w-2.5 text-destructive" />
-                        </button>
-                      </>
-                    )}
-                  </Badge>
-                );
-              })}
-              {allTags.length === 0 && <span className="text-[10px] text-muted-foreground">Nog geen tags</span>}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid grid-cols-2 w-full max-w-md h-9 p-1">
+            <TabsTrigger value="articles" className="text-xs font-bold gap-2">
+              <List className="h-3.5 w-3.5" /> Artikelen beheren
+            </TabsTrigger>
+            <TabsTrigger value="tags" className="text-xs font-bold gap-2">
+              <Tags className="h-3.5 w-3.5" /> Tags beheren
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="articles" className="space-y-3 animate-in fade-in duration-200">
+            {/* Filterbar + zoek */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 min-w-[200px] max-w-sm">
+                <Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" />
+                <Input
+                  value={tempSearch}
+                  onChange={e => setTempSearch(e.target.value)}
+                  placeholder="Zoek op naam of artikelnummer…"
+                  className="h-7 pl-7 text-xs" />
+              </div>
+              <ArticleFilterBar
+                bestelgroep={bgFilter}
+                tag={tagFilter}
+                onChange={c => {
+                  if (c.bestelgroep !== undefined) setBgFilter(c.bestelgroep);
+                  if (c.tag !== undefined) setTagFilter(c.tag);
+                }} />
             </div>
-            <div className="flex items-center gap-1.5">
-              <Input
-                value={newTagInput}
-                onChange={e => setNewTagInput(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') handleAddTag(); }}
-                placeholder="Nieuwe tag…"
-                className="h-7 text-xs w-44" />
-              <Button size="sm" className="h-7 text-xs" onClick={handleAddTag}>
-                <Plus className="h-3 w-3 mr-1" /> Toevoegen
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
 
-        {/* Filterbar + zoek */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 min-w-[200px] max-w-sm">
-            <Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" />
-            <Input
-              value={tempSearch}
-              onChange={e => setTempSearch(e.target.value)}
-              placeholder="Zoek op naam of artikelnummer…"
-              className="h-7 pl-7 text-xs" />
-          </div>
-          <ArticleFilterBar
-            bestelgroep={bgFilter}
-            tag={tagFilter}
-            onChange={c => {
-              if (c.bestelgroep !== undefined) setBgFilter(c.bestelgroep);
-              if (c.tag !== undefined) setTagFilter(c.tag);
-            }} />
-        </div>
-
-        {/* Bulk actiebalk */}
-        {selectedCount > 0 && (
-          <Card className="bg-primary/5 border-primary/30">
-            <CardContent className="p-2 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium">{selectedCount} geselecteerd</span>
-              <Select onValueChange={v => {
-                const bg = v === '__none__' ? null : (v as Bestelgroep);
-                bulkSetBestelgroep(Array.from(selected), bg);
-                toast.success(`Bestelgroep gewijzigd voor ${selectedCount} artikelen`);
-              }}>
-                <SelectTrigger className="w-44 h-7 text-xs"><SelectValue placeholder="Bestelgroep instellen…" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none__">— Wissen</SelectItem>
-                  {BESTELGROEPEN.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              <Popover
-                open={openBulkTagPopover === 'add'}
-                onOpenChange={(open) => {
-                  setOpenBulkTagPopover(open ? 'add' : null);
-                  if (open) setBulkTagSearch('');
-                }}
-              >
-                <PopoverTrigger asChild>
-                  <Button size="sm" variant="outline" className="h-7 text-xs">
-                    <Plus className="h-3 w-3 mr-1" /> Tag toevoegen
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent align="start" className="w-56 p-2">
-                  <div className="space-y-1.5">
-                    <div className="text-[10px] font-medium text-muted-foreground px-1">Tag toevoegen aan {selectedCount} artikelen</div>
-                    <div className="relative">
-                      <Search className="absolute left-2 top-1.5 h-3 w-3 text-muted-foreground" />
-                      <Input
-                        autoFocus
-                        value={bulkTagSearch}
-                        onChange={e => setBulkTagSearch(e.target.value)}
-                        placeholder="Zoek tag…"
-                        className="h-7 pl-7 text-xs"
-                      />
-                    </div>
-                    <ScrollArea className="h-48">
-                      <div className="space-y-0.5 pr-2">
-                        {allTags
-                          .filter(t => t.toLowerCase().includes(bulkTagSearch.toLowerCase()))
-                          .map(t => (
-                            <button
-                              key={t}
-                              className="w-full text-left px-1.5 py-1 rounded hover:bg-muted text-xs truncate"
-                              onClick={() => {
-                                bulkAddTag(Array.from(selected), t);
-                                toast.success(`Tag "${t}" toegevoegd`);
-                              }}
-                            >{t}</button>
-                          ))}
-                        {allTags.length > 0 &&
-                          !allTags.some(t => t.toLowerCase().includes(bulkTagSearch.toLowerCase())) && (
-                            <div className="text-[10px] text-muted-foreground px-1 py-1">Geen tags gevonden</div>
-                        )}
-                      </div>
-                    </ScrollArea>
-                  </div>
-                </PopoverContent>
-              </Popover>
-              <Popover
-                open={openBulkTagPopover === 'remove'}
-                onOpenChange={(open) => {
-                  setOpenBulkTagPopover(open ? 'remove' : null);
-                  if (open) setBulkTagSearch('');
-                }}
-              >
-                <PopoverTrigger asChild>
-                  <Button size="sm" variant="outline" className="h-7 text-xs">
-                    <Trash2 className="h-3 w-3 mr-1" /> Tag verwijderen
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent align="start" className="w-56 p-2">
-                  <div className="space-y-1.5">
-                    <div className="text-[10px] font-medium text-muted-foreground px-1">Tag verwijderen bij {selectedCount} artikelen</div>
-                    <div className="relative">
-                      <Search className="absolute left-2 top-1.5 h-3 w-3 text-muted-foreground" />
-                      <Input
-                        autoFocus
-                        value={bulkTagSearch}
-                        onChange={e => setBulkTagSearch(e.target.value)}
-                        placeholder="Zoek tag…"
-                        className="h-7 pl-7 text-xs"
-                      />
-                    </div>
-                    <ScrollArea className="h-48">
-                      <div className="space-y-0.5 pr-2">
-                        {allTags
-                          .filter(t => t.toLowerCase().includes(bulkTagSearch.toLowerCase()))
-                          .map(t => (
-                            <button
-                              key={t}
-                              className="w-full text-left px-1.5 py-1 rounded hover:bg-muted text-xs truncate"
-                              onClick={() => {
-                                bulkRemoveTag(Array.from(selected), t);
-                                toast.success(`Tag "${t}" verwijderd`);
-                              }}
-                            >{t}</button>
-                          ))}
-                        {allTags.length > 0 &&
-                          !allTags.some(t => t.toLowerCase().includes(bulkTagSearch.toLowerCase())) && (
-                            <div className="text-[10px] text-muted-foreground px-1 py-1">Geen tags gevonden</div>
-                        )}
-                      </div>
-                    </ScrollArea>
-                  </div>
-                </PopoverContent>
-              </Popover>
-              <Button size="sm" variant="ghost" className="h-7 text-xs ml-auto" onClick={() => setSelected(new Set())}>
-                <X className="h-3 w-3 mr-1" /> Selectie wissen
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Tabel */}
-        <Card>
-          <CardContent className="p-0">
-            <div className="overflow-auto max-h-[70vh]">
-              <table className="w-full text-[11px] border-collapse">
-                <thead className="sticky top-0 bg-card border-b z-10">
-                  <tr>
-                    <th className="px-2 py-1.5 w-8 text-left">
-                      <Checkbox checked={allFilteredSelected} onCheckedChange={toggleSelectAll} />
-                    </th>
-                    <th className="px-2 py-1.5 text-left font-semibold w-20">Art.nr</th>
-                    <th className="px-2 py-1.5 text-left font-semibold">Productnaam</th>
-                    <th className="px-2 py-1.5 text-left font-semibold w-44">Bestelgroep</th>
-                    <th className="px-2 py-1.5 text-left font-semibold">Tags</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {paginatedArticles.map(a => {
-                    const m = metaFile.meta[a.artikelNr];
-                    const fallback = a.omschrijving || `Artikel ${a.artikelNr}`;
-                    const naam = m?.naamOverride || fallback;
-                    const isOverride = !!m?.naamOverride;
-                    const isEditing = editingName === a.artikelNr;
-                    const noBg = !m?.bestelgroep;
-                    const tags = m?.tags || [];
-                    return (
-                      <tr key={a.artikelNr} className={cn(
-                        "border-b hover:bg-muted/30 transition-colors",
-                        selected.has(a.artikelNr) && "bg-primary/5",
-                      )}>
-                        <td className="px-2 py-1">
-                          <Checkbox
-                            checked={selected.has(a.artikelNr)}
-                            onCheckedChange={() => toggleSelect(a.artikelNr)} />
-                        </td>
-                        <td className="px-2 py-1 font-mono text-[10px] text-muted-foreground">{a.artikelNr}</td>
-                        <td className="px-2 py-1">
-                          {isEditing ? (
-                            <div className="flex items-center gap-1">
-                              <Input
-                                autoFocus
-                                value={editValue}
-                                onChange={e => setEditValue(e.target.value)}
-                                onKeyDown={e => {
-                                  if (e.key === 'Enter') handleSaveName(a.artikelNr, fallback);
-                                  if (e.key === 'Escape') { setEditingName(null); setEditValue(''); }
-                                }}
-                                className="h-6 text-xs" />
-                              <Button size="icon" variant="ghost" className="h-6 w-6"
-                                onClick={() => handleSaveName(a.artikelNr, fallback)}>
-                                <Save className="h-3 w-3" />
-                              </Button>
-                            </div>
-                          ) : (
-                            <button
-                              onClick={() => { setEditingName(a.artikelNr); setEditValue(naam); }}
-                              className="text-left hover:underline">
-                              <span className={cn(isOverride && "text-primary font-medium")}>{naam}</span>
-                              {isOverride && <span className="text-[9px] text-muted-foreground ml-1">(custom)</span>}
-                              {a.inhoud && <span className="text-[9px] text-muted-foreground ml-1">· {a.inhoud}</span>}
-                            </button>
-                          )}
-                        </td>
-                        <td className="px-2 py-1">
-                          <Select
-                            value={m?.bestelgroep || '__none__'}
-                            onValueChange={v => handleBgChange(a.artikelNr, v)}>
-                            <SelectTrigger className={cn(
-                              "h-7 text-xs",
-                              noBg && "border-destructive/60 bg-destructive/5 text-destructive font-medium",
-                            )}>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="__none__">— geen —</SelectItem>
-                              {BESTELGROEPEN.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}
-                            </SelectContent>
-                          </Select>
-                        </td>
-                        <td className="px-2 py-1">
-                          <div className="flex flex-wrap items-center gap-1">
-                            {tags.map(t => (
-                              <Badge key={t} variant="secondary" className="text-[9px] gap-0.5 pr-0.5">
-                                {t}
-                                <button onClick={() => toggleArticleTag(a.artikelNr, t, false)}
-                                  className="hover:bg-destructive/20 rounded-full p-0.5">
-                                  <X className="h-2 w-2" />
-                                </button>
-                              </Badge>
-                            ))}
-                            <Popover
-                              open={openTagPopover === a.artikelNr}
-                              onOpenChange={(open) => {
-                                setOpenTagPopover(open ? a.artikelNr : null);
-                                if (open) setTagSearch('');
-                              }}
-                            >
-                              <PopoverTrigger asChild>
-                                <Button size="icon" variant="ghost" className="h-5 w-5">
-                                  <Plus className="h-3 w-3" />
-                                </Button>
-                              </PopoverTrigger>
-                              <PopoverContent align="start" className="w-56 p-2">
-                                <div className="space-y-1.5">
-                                  <div className="text-[10px] font-medium text-muted-foreground px-1">Tags kiezen</div>
-                                  <div className="relative">
-                                    <Search className="absolute left-2 top-1.5 h-3 w-3 text-muted-foreground" />
-                                    <Input
-                                      autoFocus
-                                      value={tagSearch}
-                                      onChange={e => setTagSearch(e.target.value)}
-                                      placeholder="Zoek tag…"
-                                      className="h-7 pl-7 text-xs"
-                                    />
-                                  </div>
-                                  <ScrollArea className="h-48">
-                                    <div className="space-y-0.5 pr-2">
-                                      {allTags.length === 0 && (
-                                        <div className="text-[10px] text-muted-foreground px-1 py-1">Nog geen tags</div>
-                                      )}
-                                      {allTags
-                                        .filter(t => t.toLowerCase().includes(tagSearch.toLowerCase()))
-                                        .map(t => (
-                                          <label
-                                            key={t}
-                                            className="flex items-center gap-2 px-1.5 py-1 rounded hover:bg-muted cursor-pointer text-xs"
-                                          >
-                                            <Checkbox
-                                              checked={tags.includes(t)}
-                                              onCheckedChange={(c) => toggleArticleTag(a.artikelNr, t, !!c)}
-                                              className="h-3.5 w-3.5"
-                                            />
-                                            <span className="truncate">{t}</span>
-                                          </label>
-                                        ))}
-                                      {allTags.length > 0 &&
-                                        !allTags.some(t => t.toLowerCase().includes(tagSearch.toLowerCase())) && (
-                                          <div className="text-[10px] text-muted-foreground px-1 py-1">Geen tags gevonden</div>
-                                      )}
-                                    </div>
-                                  </ScrollArea>
-                                </div>
-                              </PopoverContent>
-                            </Popover>
+            {/* Bulk actiebalk */}
+            {selectedCount > 0 && (
+              <Card className="bg-primary/5 border-primary/30">
+                <CardContent className="p-2 flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium">{selectedCount} geselecteerd</span>
+                  <Select onValueChange={v => {
+                    const bg = v === '__none__' ? null : (v as Bestelgroep);
+                    bulkSetBestelgroep(Array.from(selected), bg);
+                    toast.success(`Bestelgroep gewijzigd voor ${selectedCount} artikelen`);
+                  }}>
+                    <SelectTrigger className="w-44 h-7 text-xs"><SelectValue placeholder="Bestelgroep instellen…" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none__">— Wissen</SelectItem>
+                      {BESTELGROEPEN.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <Popover
+                    open={openBulkTagPopover === 'add'}
+                    onOpenChange={(open) => {
+                      setOpenBulkTagPopover(open ? 'add' : null);
+                      if (open) setBulkTagSearch('');
+                    }}
+                  >
+                    <PopoverTrigger asChild>
+                      <Button size="sm" variant="outline" className="h-7 text-xs">
+                        <Plus className="h-3 w-3 mr-1" /> Tag toevoegen
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent align="start" className="w-56 p-2">
+                      <div className="space-y-1.5">
+                        <div className="text-[10px] font-medium text-muted-foreground px-1">Tag toevoegen aan {selectedCount} artikelen</div>
+                        <div className="relative">
+                          <Search className="absolute left-2 top-1.5 h-3 w-3 text-muted-foreground" />
+                          <Input
+                            autoFocus
+                            value={bulkTagSearch}
+                            onChange={e => setBulkTagSearch(e.target.value)}
+                            placeholder="Zoek tag…"
+                            className="h-7 pl-7 text-xs"
+                          />
+                        </div>
+                        <ScrollArea className="h-48">
+                          <div className="space-y-0.5 pr-2">
+                            {allTags
+                              .filter(t => t.toLowerCase().includes(bulkTagSearch.toLowerCase()))
+                              .map(t => (
+                                <button
+                                  key={t}
+                                  className="w-full text-left px-1.5 py-1 rounded hover:bg-muted text-xs truncate"
+                                  onClick={() => {
+                                    bulkAddTag(Array.from(selected), t);
+                                    toast.success(`Tag "${t}" toegevoegd`);
+                                  }}
+                                >{t}</button>
+                              ))}
+                            {allTags.length > 0 &&
+                              !allTags.some(t => t.toLowerCase().includes(bulkTagSearch.toLowerCase())) && (
+                                <div className="text-[10px] text-muted-foreground px-1 py-1">Geen tags gevonden</div>
+                            )}
                           </div>
-                        </td>
+                        </ScrollArea>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                  <Popover
+                    open={openBulkTagPopover === 'remove'}
+                    onOpenChange={(open) => {
+                      setOpenBulkTagPopover(open ? 'remove' : null);
+                      if (open) setBulkTagSearch('');
+                    }}
+                  >
+                    <PopoverTrigger asChild>
+                      <Button size="sm" variant="outline" className="h-7 text-xs">
+                        <Trash2 className="h-3 w-3 mr-1" /> Tag verwijderen
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent align="start" className="w-56 p-2">
+                      <div className="space-y-1.5">
+                        <div className="text-[10px] font-medium text-muted-foreground px-1">Tag verwijderen bij {selectedCount} artikelen</div>
+                        <div className="relative">
+                          <Search className="absolute left-2 top-1.5 h-3 w-3 text-muted-foreground" />
+                          <Input
+                            autoFocus
+                            value={bulkTagSearch}
+                            onChange={e => setBulkTagSearch(e.target.value)}
+                            placeholder="Zoek tag…"
+                            className="h-7 pl-7 text-xs"
+                          />
+                        </div>
+                        <ScrollArea className="h-48">
+                          <div className="space-y-0.5 pr-2">
+                            {allTags
+                              .filter(t => t.toLowerCase().includes(bulkTagSearch.toLowerCase()))
+                              .map(t => (
+                                <button
+                                  key={t}
+                                  className="w-full text-left px-1.5 py-1 rounded hover:bg-muted text-xs truncate"
+                                  onClick={() => {
+                                    bulkRemoveTag(Array.from(selected), t);
+                                    toast.success(`Tag "${t}" verwijderd`);
+                                  }}
+                                >{t}</button>
+                              ))}
+                            {allTags.length > 0 &&
+                              !allTags.some(t => t.toLowerCase().includes(bulkTagSearch.toLowerCase())) && (
+                                <div className="text-[10px] text-muted-foreground px-1 py-1">Geen tags gevonden</div>
+                            )}
+                          </div>
+                        </ScrollArea>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                  <Button size="sm" variant="ghost" className="h-7 text-xs ml-auto" onClick={() => setSelected(new Set())}>
+                    <X className="h-3 w-3 mr-1" /> Selectie wissen
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Tabel */}
+            <Card>
+              <CardContent className="p-0">
+                <div className="overflow-auto max-h-[70vh]">
+                  <table className="w-full text-[11px] border-collapse">
+                    <thead className="sticky top-0 bg-card border-b z-10">
+                      <tr>
+                        <th className="px-2 py-1.5 w-8 text-left">
+                          <Checkbox checked={allFilteredSelected} onCheckedChange={toggleSelectAll} />
+                        </th>
+                        <th className="px-2 py-1.5 text-left font-semibold w-20">Art.nr</th>
+                        <th className="px-2 py-1.5 text-left font-semibold">Productnaam</th>
+                        <th className="px-2 py-1.5 text-left font-semibold w-44">Bestelgroep</th>
+                        <th className="px-2 py-1.5 text-left font-semibold">Tags</th>
                       </tr>
+                    </thead>
+                    <tbody>
+                      {paginatedArticles.map(a => {
+                        const m = metaFile.meta[a.artikelNr];
+                        const fallback = a.omschrijving || `Artikel ${a.artikelNr}`;
+                        const naam = m?.naamOverride || fallback;
+                        const isOverride = !!m?.naamOverride;
+                        const isEditing = editingName === a.artikelNr;
+                        const noBg = !m?.bestelgroep;
+                        const tags = m?.tags || [];
+                        return (
+                          <tr key={a.artikelNr} className={cn(
+                            "border-b hover:bg-muted/30 transition-colors",
+                            selected.has(a.artikelNr) && "bg-primary/5",
+                          )}>
+                            <td className="px-2 py-1">
+                              <Checkbox
+                                checked={selected.has(a.artikelNr)}
+                                onCheckedChange={() => toggleSelect(a.artikelNr)} />
+                            </td>
+                            <td className="px-2 py-1 font-mono text-[10px] text-muted-foreground">{a.artikelNr}</td>
+                            <td className="px-2 py-1">
+                              {isEditing ? (
+                                <div className="flex items-center gap-1">
+                                  <Input
+                                    autoFocus
+                                    value={editValue}
+                                    onChange={e => setEditValue(e.target.value)}
+                                    onKeyDown={e => {
+                                      if (e.key === 'Enter') handleSaveName(a.artikelNr, fallback);
+                                      if (e.key === 'Escape') { setEditingName(null); setEditValue(''); }
+                                    }}
+                                    className="h-6 text-xs" />
+                                  <Button size="icon" variant="ghost" className="h-6 w-6"
+                                    onClick={() => handleSaveName(a.artikelNr, fallback)}>
+                                    <Save className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              ) : (
+                                <button
+                                  onClick={() => { setEditingName(a.artikelNr); setEditValue(naam); }}
+                                  className="text-left hover:underline">
+                                  <span className={cn(isOverride && "text-primary font-medium")}>{naam}</span>
+                                  {isOverride && <span className="text-[9px] text-muted-foreground ml-1">(custom)</span>}
+                                  {a.inhoud && <span className="text-[9px] text-muted-foreground ml-1">· {a.inhoud}</span>}
+                                </button>
+                              )}
+                            </td>
+                            <td className="px-2 py-1">
+                              <Select
+                                value={m?.bestelgroep || '__none__'}
+                                onValueChange={v => handleBgChange(a.artikelNr, v)}>
+                                <SelectTrigger className={cn(
+                                  "h-7 text-xs",
+                                  noBg && "border-destructive/60 bg-destructive/5 text-destructive font-medium",
+                                )}>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="__none__">— geen —</SelectItem>
+                                  {BESTELGROEPEN.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}
+                                </SelectContent>
+                              </Select>
+                            </td>
+                            <td className="px-2 py-1">
+                              <div className="flex flex-wrap items-center gap-1">
+                                {tags.map(t => (
+                                  <Badge key={t} variant="secondary" className="text-[9px] gap-0.5 pr-0.5">
+                                    {t}
+                                    <button onClick={() => toggleArticleTag(a.artikelNr, t, false)}
+                                      className="hover:bg-destructive/20 rounded-full p-0.5">
+                                      <X className="h-2 w-2" />
+                                    </button>
+                                  </Badge>
+                                ))}
+                                <Popover
+                                  open={openTagPopover === a.artikelNr}
+                                  onOpenChange={(open) => {
+                                    setOpenTagPopover(open ? a.artikelNr : null);
+                                    if (open) setTagSearch('');
+                                  }}
+                                >
+                                  <PopoverTrigger asChild>
+                                    <Button size="icon" variant="ghost" className="h-5 w-5">
+                                      <Plus className="h-3 w-3" />
+                                    </Button>
+                                  </PopoverTrigger>
+                                  <PopoverContent align="start" className="w-56 p-2">
+                                    <div className="space-y-1.5">
+                                      <div className="text-[10px] font-medium text-muted-foreground px-1">Tags kiezen</div>
+                                      <div className="relative">
+                                        <Search className="absolute left-2 top-1.5 h-3 w-3 text-muted-foreground" />
+                                        <Input
+                                          autoFocus
+                                          value={tagSearch}
+                                          onChange={e => setTagSearch(e.target.value)}
+                                          placeholder="Zoek tag…"
+                                          className="h-7 pl-7 text-xs"
+                                        />
+                                      </div>
+                                      <ScrollArea className="h-48">
+                                        <div className="space-y-0.5 pr-2">
+                                          {allTags.length === 0 && (
+                                            <div className="text-[10px] text-muted-foreground px-1 py-1">Nog geen tags</div>
+                                          )}
+                                          {allTags
+                                            .filter(t => t.toLowerCase().includes(tagSearch.toLowerCase()))
+                                            .map(t => (
+                                              <label
+                                                key={t}
+                                                className="flex items-center gap-2 px-1.5 py-1 rounded hover:bg-muted cursor-pointer text-xs"
+                                              >
+                                                <Checkbox
+                                                  checked={tags.includes(t)}
+                                                  onCheckedChange={(c) => toggleArticleTag(a.artikelNr, t, !!c)}
+                                                  className="h-3.5 w-3.5"
+                                                />
+                                                <span className="truncate">{t}</span>
+                                              </label>
+                                            ))}
+                                          {allTags.length > 0 &&
+                                            !allTags.some(t => t.toLowerCase().includes(tagSearch.toLowerCase())) && (
+                                              <div className="text-[10px] text-muted-foreground px-1 py-1">Geen tags gevonden</div>
+                                          )}
+                                        </div>
+                                      </ScrollArea>
+                                    </div>
+                                  </PopoverContent>
+                                </Popover>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {filtered.length === 0 && (
+                        <tr>
+                          <td colSpan={5} className="text-center py-8 text-xs text-muted-foreground">
+                            Geen artikelen gevonden.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between px-3 py-2 bg-card border rounded-md text-xs shadow-sm">
+                <span className="text-muted-foreground">
+                  Toont {Math.min(filtered.length, (currentPage - 1) * itemsPerPage + 1)}–{Math.min(filtered.length, currentPage * itemsPerPage)} van {filtered.length} artikelen
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-xs px-2.5"
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  >
+                    Vorige
+                  </Button>
+                  <span className="font-semibold px-2">
+                    Pagina {currentPage} van {totalPages}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-xs px-2.5"
+                    disabled={currentPage === totalPages}
+                    onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                  >
+                    Volgende
+                  </Button>
+                </div>
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="tags" className="space-y-3 animate-in fade-in duration-200">
+            {/* Tag beheer */}
+            <Card>
+              <CardHeader className="py-2 px-3">
+                <CardTitle className="text-xs flex items-center gap-1.5">
+                  <Tags className="h-3.5 w-3.5 text-primary" /> Tags beheren
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-3 pt-0">
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {allTags.map(t => {
+                    const isRenamingThisTag = editingTag === t;
+                    return (
+                      <Badge key={t} variant="secondary" className="text-[10px] gap-1 pr-1 py-0.5">
+                        {isRenamingThisTag ? (
+                          <div className="flex items-center gap-1">
+                            <Input
+                              autoFocus
+                              value={tagRenameValue}
+                              onChange={e => setTagRenameValue(e.target.value)}
+                              onKeyDown={e => {
+                                if (e.key === 'Enter') handleSaveRenameTag(t);
+                                if (e.key === 'Escape') setEditingTag(null);
+                              }}
+                              className="h-5 text-[10px] px-1 w-24 bg-background border-primary" />
+                            <button onClick={() => handleSaveRenameTag(t)} className="p-0.5 hover:bg-primary/20 rounded">
+                              <Save className="h-2.5 w-2.5 text-primary" />
+                            </button>
+                            <button onClick={() => setEditingTag(null)} className="p-0.5 hover:bg-destructive/20 rounded">
+                              <X className="h-2.5 w-2.5 text-destructive" />
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <span>{t}</span>
+                            <button
+                              onClick={() => handleStartRenameTag(t)}
+                              className="hover:bg-primary/20 rounded p-0.5"
+                              title="Hernoemen">
+                              <Pencil className="h-2.5 w-2.5 text-muted-foreground hover:text-foreground" />
+                            </button>
+                            <button
+                              onClick={() => { if (confirm(`Tag "${t}" herroepen en verwijderen van alle artikelen?`)) deleteTag(t); }}
+                              className="hover:bg-destructive/20 rounded-full p-0.5"
+                              title="Verwijderen">
+                              <X className="h-2.5 w-2.5 text-destructive" />
+                            </button>
+                          </>
+                        )}
+                      </Badge>
                     );
                   })}
-                  {filtered.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className="text-center py-8 text-xs text-muted-foreground">
-                        Geen artikelen gevonden.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Pagination Controls */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between px-3 py-2 bg-card border rounded-md text-xs shadow-sm">
-            <span className="text-muted-foreground">
-              Toont {Math.min(filtered.length, (currentPage - 1) * itemsPerPage + 1)}–{Math.min(filtered.length, currentPage * itemsPerPage)} van {filtered.length} artikelen
-            </span>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 text-xs px-2.5"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-              >
-                Vorige
-              </Button>
-              <span className="font-semibold px-2">
-                Pagina {currentPage} van {totalPages}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 text-xs px-2.5"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-              >
-                Volgende
-              </Button>
-            </div>
-          </div>
-        )}
+                  {allTags.length === 0 && <span className="text-[10px] text-muted-foreground">Nog geen tags</span>}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Input
+                    value={newTagInput}
+                    onChange={e => setNewTagInput(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') handleAddTag(); }}
+                    placeholder="Nieuwe tag…"
+                    className="h-7 text-xs w-44" />
+                  <Button size="sm" className="h-7 text-xs" onClick={handleAddTag}>
+                    <Plus className="h-3 w-3 mr-1" /> Toevoegen
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );
