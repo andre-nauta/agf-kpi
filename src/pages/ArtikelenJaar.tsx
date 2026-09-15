@@ -335,15 +335,42 @@ export default function ArtikelenJaar() {
   }, [articleData, selectedArticleNr]);
 
   const chartData = useMemo(() => {
-    if (!selectedArticle) return [];
-    return Object.entries(selectedArticle.weeks)
-      .map(([week, data]) => ({
-        week: `W${week}`,
-        aantal: data.aantal,
-        avgPrice: data.avgPrice > 0 ? parseFloat(data.avgPrice.toFixed(2)) : null,
-      }))
-      .sort((a, b) => parseInt(a.week.slice(1)) - parseInt(b.week.slice(1)));
-  }, [selectedArticle]);
+      if (!selectedArticle) return [];
+  
+      const result: Array<{
+        week: string;
+        aantal: number;
+        avgPrice: number | null;
+        compareAantal?: number;
+        compareAvgPrice?: number | null;
+      }> = [];
+  
+      for (let w = 1; w <= weeksInYear; w++) {
+        const cur = selectedArticle.weeks[w];
+        const entry: any = {
+          week: `W${w}`,
+          aantal: cur?.aantal || 0,
+          avgPrice: cur && cur.avgPrice > 0 ? parseFloat(cur.avgPrice.toFixed(2)) : null,
+        };
+  
+        if (compare && selectedArticleNr) {
+          const cmpData = getArticleWeekData(compareYear, w);
+          const cmpArt = cmpData?.articles.find(a => a.artikelNr === selectedArticleNr);
+          if (cmpArt) {
+            entry.compareAantal = cmpArt.totaalAantal;
+            const cmpPrice = cmpArt.totaalAantal > 0 ? cmpArt.totaalOmzet / cmpArt.totaalAantal : 0;
+            entry.compareAvgPrice = cmpPrice > 0 ? parseFloat(cmpPrice.toFixed(2)) : null;
+          } else {
+            entry.compareAantal = 0;
+            entry.compareAvgPrice = null;
+          }
+        }
+  
+        result.push(entry);
+      }
+  
+      return result.sort((a, b) => parseInt(a.week.slice(1)) - parseInt(b.week.slice(1)));
+    }, [selectedArticle, compare, compareYear, selectedArticleNr, weeksInYear]);
 
   const selectedArticleHistory = useMemo(() => {
     if (!selectedArticleNr) return null;
@@ -386,7 +413,9 @@ export default function ArtikelenJaar() {
 
   const chartConfig = {
     aantal: { label: selectedArticle?.isWeighed ? "Gewicht (kg)" : "Aantal (st)", color: "hsl(var(--primary))" },
-    avgPrice: { label: "Gem. Prijs (€)", color: "hsl(var(--accent))" }
+    compareAantal: { label: "Gem. Prijs (€) vergelijken", color: "hsl(210 20% 55%)" },
+    avgPrice: { label: "Gem. Prijs (€)", color: "hsl(var(--accent))" },
+    compareAvgPrice: { label: "Gem. Prijs (€) vergelijken", color: "hsl(210 20% 55%)" }
   };
 
   const isAnyFilterActive = !!searchTerm || !!bgFilter || !!tagFilter;
@@ -431,16 +460,22 @@ export default function ArtikelenJaar() {
             </CardHeader>
             <CardContent className="p-0">
               <ChartContainer config={chartConfig} className="h-[250px] w-full">
-                <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
-                  <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
-                  <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
-                  <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} tickFormatter={(v) => `€${v.toFixed(2)}`} />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar yAxisId="left" dataKey="aantal" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} opacity={0.8} />
-                  <Line yAxisId="right" type="monotone" dataKey="avgPrice" stroke="hsl(var(--accent))" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
-                </ComposedChart>
-              </ChartContainer>
+                              <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
+                                <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
+                                <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
+                                <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} tickFormatter={(v) => `€${v.toFixed(2)}`} />
+                                <ChartTooltip content={<ChartTooltipContent />} />
+                                <Bar yAxisId="left" dataKey="aantal" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} opacity={0.8} />
+                                {compare && (
+                                  <Bar yAxisId="left" dataKey="compareAantal" fill="hsl(210 20% 55%)" radius={[3, 3, 0, 0]} opacity={0.6} />
+                                )}
+                                <Line yAxisId="right" type="monotone" dataKey="avgPrice" stroke="hsl(var(--accent))" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
+                                {compare && (
+                                  <Line yAxisId="right" type="monotone" dataKey="compareAvgPrice" stroke="hsl(210 20% 55%)" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
+                                )}
+                              </ComposedChart>
+                            </ChartContainer>
             </CardContent>
           </Card>
         )}
