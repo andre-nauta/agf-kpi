@@ -20,7 +20,7 @@ import { LoadingScreen } from '@/components/LoadingScreen';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { Button } from '@/components/ui/button';
-import { isActieInReeks } from '@/lib/article-utils';
+import { isActieInReeks, getActieSet } from '@/lib/article-utils';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor } from '@/lib/weather-colors-storage';
@@ -205,7 +205,7 @@ export default function ArtikelenJaar() {
 
   const isArticleActieInRange = (art: AggregatedArticle) => {
     for (let w = activeWFrom; w <= activeWTo; w++) {
-      if (isActieInReeks(art.weeks, w)) return true;
+      if (getActieSet(year, w).has(art.artikelNr)) return true;
     }
     return false;
   };
@@ -302,7 +302,7 @@ export default function ArtikelenJaar() {
     });
 
     return result;
-  }, [articleData, prevData, compare, activeWFrom, activeWTo, searchTerm, sortField, sortDir, bgFilter, tagFilter, metaFile]);
+  }, [articleData, prevData, compare, activeWFrom, activeWTo, searchTerm, sortField, sortDir, bgFilter, tagFilter, metaFile, actieFilter]);
 
 
   const totals = useMemo(() => {
