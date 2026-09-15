@@ -593,7 +593,7 @@ export default function DervingGroep() {
                     <RechartsTooltip formatter={(v: number) => fmtPct(v)} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />
                     <Legend iconType="circle" onClick={handleLegendClick} formatter={legendFormatter} wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
                     {groupNames.map(g => (
-                                          <Line key={g} type="linear" dataKey={g} stroke={colorFor(g)} strokeWidth={2} dot={{ r: 3, strokeWidth: 2, fill: '#fff' }} name={g} hide={hiddenGroups.has(g)} />
+                                          <Line key={g} type="linear" dataKey={g} stroke={colorFor(g)} strokeWidth={2} dot={{ r: 3, strokeWidth: 2, fill: '#fff' }} name={g} hide={hiddenGroups.has(g)} isAnimationActive={false} />
                                         ))}
                   </LineChart>
                 )}
