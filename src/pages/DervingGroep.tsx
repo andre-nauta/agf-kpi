@@ -22,6 +22,7 @@ import {
 import { cn } from '@/lib/utils';
 import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles, initDervingStorage } from '@/lib/derving-storage';
 import { getArticleWeekData } from '@/lib/article-storage';
+import { getWeeksInYear } from '@/lib/kpi-types';
 
 const GROUP_COLORS: Record<string, string> = {
   'AGF DC': 'hsl(220 70% 45%)',
@@ -63,6 +64,52 @@ export default function DervingGroep() {
   const [ready, setReady] = useState(false);
   const metaFile = useArticleMetaFile();
 
+  const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
+  const [selectedPeriods, setSelectedPeriods] = useState<Set<number>>(new Set());
+
+  const periodWeeks = (p: number) => {
+    const start = (p - 1) * 4 + 1;
+    return [start, start + 1, start + 2, start + 3].filter(w => w <= weeksInYear);
+  };
+
+  const togglePeriod = (p: number) => {
+    setSelectedPeriods(prev => {
+      const next = new Set(prev);
+      if (next.has(p)) next.delete(p);
+      else next.add(p);
+      return next;
+    });
+  };
+
+  const selectAllPeriods = () => {
+    setSelectedPeriods(new Set(Array.from({ length: Math.ceil(weeksInYear / 4) }, (_, i) => i + 1)));
+  };
+
+  const clearPeriods = () => {
+    setSelectedPeriods(new Set());
+  };
+
+  const derivedWeekRange = useMemo(() => {
+    if (selectedPeriods.size === 0) {
+      const from = Math.max(1, Math.min(weekFrom, weeksInYear));
+      const to = Math.max(from, Math.min(weekTo, weeksInYear));
+      return { from, to };
+    }
+    let minW = weeksInYear + 1;
+    let maxW = 0;
+    selectedPeriods.forEach(p => {
+      const ws = periodWeeks(p);
+      ws.forEach(w => {
+        if (w < minW) minW = w;
+        if (w > maxW) maxW = w;
+      });
+    });
+    return { from: minW, to: maxW };
+  }, [selectedPeriods, weekFrom, weekTo, weeksInYear]);
+
+  const activeWFrom = derivedWeekRange.from;
+  const activeWTo = derivedWeekRange.to;
+
   // Groepen of tags die uitgeschakeld/verborgen zijn in de grafiek
   const [hiddenGroups, setHiddenGroups] = useState<Set<string>>(new Set());
 
@@ -75,10 +122,10 @@ export default function DervingGroep() {
   }, []);
 
   useEffect(() => {
-    setIsLoading(true);
-    const t = setTimeout(() => setIsLoading(false), 150);
-    return () => clearTimeout(t);
-  }, [year, weekFrom, weekTo, bestelgroepFilter, tagFilter, mode, ready]);
+      setIsLoading(true);
+      const t = setTimeout(() => setIsLoading(false), 150);
+      return () => clearTimeout(t);
+    }, [year, activeWFrom, activeWTo, bestelgroepFilter, tagFilter, mode, ready]);
 
   // Reset de verborgen reeksen wanneer er geswitcht wordt tussen Bestelgroep en Tag
   useEffect(() => {
@@ -95,7 +142,7 @@ export default function DervingGroep() {
   // Bouw per-week, per-groep totalen op
   const weekData = useMemo(() => {
     if (!ready) return [] as { year: number; week: number; label: string; groups: Record<string, { euro: number; omzet: number }> }[];
-    const weeks = getAvailableDervingWeeks().filter(w => w.year === year && w.week >= weekFrom && w.week <= weekTo);
+    const weeks = getAvailableDervingWeeks().filter(w => w.year === year && w.week >= activeWFrom && w.week <= activeWTo);
     return weeks.map(({ year: y, week }) => {
       const wd = getDervingWeek(y, week);
       const groups: Record<string, { euro: number; omzet: number }> = {};
@@ -142,7 +189,7 @@ export default function DervingGroep() {
         groups, tagGroups,
       } as any;
     });
-  }, [ready, year, weekFrom, weekTo, metaFile, bestelgroepFilter, tagFilter]);
+  }, [ready, year, activeWFrom, activeWTo, metaFile, bestelgroepFilter, tagFilter]);
 
   // Bepaal groepen-set afhankelijk van mode
   const groupNames = useMemo(() => {
@@ -378,11 +425,71 @@ export default function DervingGroep() {
               <SelectTrigger className="w-24 h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>{availableYears.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
             </Select>
+
             <div className="flex items-center gap-1 text-xs">
               <span className="text-muted-foreground">W</span>
-              <Input type="number" min={1} max={53} value={weekFrom} onChange={e => setWeekFrom(Math.max(1, Math.min(53, Number(e.target.value) || 1)))} className="w-14 h-8 text-xs" />
+              <Select value={String(activeWFrom)} onValueChange={v => { setWeekFrom(Number(v)); setSelectedPeriods(new Set()); }}>
+                <SelectTrigger className="w-14 h-8 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent className="max-h-64">
+                  {Array.from({ length: weeksInYear }, (_, i) => i + 1).map(w => (
+                    <SelectItem key={w} value={String(w)}>{w}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <span className="text-muted-foreground">–</span>
-              <Input type="number" min={1} max={53} value={weekTo} onChange={e => setWeekTo(Math.max(1, Math.min(53, Number(e.target.value) || 53)))} className="w-14 h-8 text-xs" />
+              <Select value={String(activeWTo)} onValueChange={v => { setWeekTo(Number(v)); setSelectedPeriods(new Set()); }}>
+                <SelectTrigger className="w-14 h-8 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent className="max-h-64">
+                  {Array.from({ length: weeksInYear }, (_, i) => i + 1).map(w => (
+                    <SelectItem key={w} value={String(w)}>{w}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex items-center gap-0.5 flex-wrap">
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 px-2 text-[10px] font-bold"
+                onClick={selectAllPeriods}
+              >
+                Alles
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 px-2 text-[10px] font-bold"
+                onClick={clearPeriods}
+              >
+                Wis
+              </Button>
+              {Array.from({ length: Math.ceil(weeksInYear / 4) }, (_, i) => {
+                const p = i + 1;
+                const isSelected = selectedPeriods.has(p);
+                return (
+                  <Button
+                    key={p}
+                    size="sm"
+                    variant={isSelected ? 'default' : 'outline'}
+                    className={cn(
+                      "h-8 px-2 text-[10px] font-bold",
+                      isSelected && "ring-2 ring-black ring-inset"
+                    )}
+                    onClick={() => togglePeriod(p)}
+                  >
+                    P{p}
+                  </Button>
+                );
+              })}
+              <Button
+                size="sm"
+                variant={activeWFrom === 1 && activeWTo === weeksInYear ? 'default' : 'outline'}
+                className="h-8 px-2 text-[10px] font-bold"
+                onClick={() => { setWeekFrom(1); setWeekTo(weeksInYear); setSelectedPeriods(new Set()); }}
+              >
+                Jaar
+              </Button>
             </div>
           </div>
         </div>
