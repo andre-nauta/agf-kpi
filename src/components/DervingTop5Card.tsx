@@ -7,24 +7,30 @@ import { Bestelgroep } from '@/lib/article-meta-types';
 import { AlertTriangle } from 'lucide-react';
 
 interface Props {
-  bestelgroep: Bestelgroep;
+  bestelgroep: Bestelgroep | null;
   year: number;
   week: number;
   color: string;
+  totalDervingAllGroups: number;
 }
 
 const fmtEuro = (v: number) =>
   `€ ${v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fmtPct = (v: number) => `${v.toFixed(2)}%`;
 
-export default function DervingTop5Card({ bestelgroep, year, week, color }: Props) {
+export default function DervingTop5Card({ bestelgroep, year, week, color, totalDervingAllGroups }: Props) {
   const metaFile = useArticleMetaFile();
   const meta = metaFile.meta;
+
+  const label = bestelgroep === null ? 'Geen bestelgroep' : bestelgroep;
 
   const data = useMemo(() => {
     const wd = getDervingWeek(year, week);
     if (!wd) return [];
-    const filtered = wd.articles.filter(a => meta[a.artikelNr]?.bestelgroep === bestelgroep);
+    const filtered = wd.articles.filter(a => {
+      if (bestelgroep === null) return !meta[a.artikelNr]?.bestelgroep;
+      return meta[a.artikelNr]?.bestelgroep === bestelgroep;
+    });
     if (filtered.length === 0) return [];
     const enriched = enrichDervingArticles(year, week, filtered);
     const top = [...enriched]
@@ -61,6 +67,24 @@ export default function DervingTop5Card({ bestelgroep, year, week, color }: Prop
     });
   }, [year, week, bestelgroep, meta]);
 
+  const groupStats = useMemo(() => {
+    const wd = getDervingWeek(year, week);
+    if (!wd) return { dervingEuro: 0, omzetEuro: 0, dervingPct: 0, dervingShare: 0 };
+
+    const filtered = wd.articles.filter(a => {
+      if (bestelgroep === null) return !meta[a.artikelNr]?.bestelgroep;
+      return meta[a.artikelNr]?.bestelgroep === bestelgroep;
+    });
+
+    const enriched = enrichDervingArticles(year, week, filtered);
+    const dervingEuro = enriched.reduce((s, a) => s + a.totaalDervingExclBtw, 0);
+    const omzetEuro = enriched.reduce((s, a) => s + (a.omzetEuro || 0), 0);
+    const dervingPct = omzetEuro > 0 ? (dervingEuro / omzetEuro) * 100 : 0;
+    const dervingShare = totalDervingAllGroups > 0 ? (dervingEuro / totalDervingAllGroups) * 100 : 0;
+
+    return { dervingEuro, omzetEuro, dervingPct, dervingShare };
+  }, [year, week, bestelgroep, meta, totalDervingAllGroups]);
+
   return (
     <Card className="overflow-hidden">
       <CardHeader
@@ -69,7 +93,10 @@ export default function DervingTop5Card({ bestelgroep, year, week, color }: Prop
       >
         <CardTitle className="text-[10px] font-bold flex items-center gap-1">
           <AlertTriangle className="h-3 w-3" style={{ color }} />
-          {bestelgroep} — Top 5 derving
+          {label} — Top 5 derving
+          <span className="text-[8px] font-normal text-muted-foreground ml-1">
+            {fmtEuro(groupStats.dervingEuro)} · {fmtPct(groupStats.dervingPct)} van omzet · {fmtPct(groupStats.dervingShare)} dervingsaandeel
+          </span>
         </CardTitle>
       </CardHeader>
       <CardContent className="p-1.5">
