@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { BarChart, Bar, ResponsiveContainer, YAxis, Tooltip } from 'recharts';
 import { getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
+import { getArticleWeekData } from '@/lib/article-storage';
 import { useArticleMetaFile } from '@/lib/use-article-meta';
 import { Bestelgroep } from '@/lib/article-meta-types';
 import { AlertTriangle } from 'lucide-react';
@@ -78,7 +79,16 @@ export default function DervingTop5Card({ bestelgroep, year, week, color, totalD
 
     const enriched = enrichDervingArticles(year, week, filtered);
     const dervingEuro = enriched.reduce((s, a) => s + a.totaalDervingExclBtw, 0);
-    const omzetEuro = enriched.reduce((s, a) => s + (a.omzetEuro || 0), 0);
+
+    const artWeekData = getArticleWeekData(year, week);
+    const omzetEuro = artWeekData
+      ? artWeekData.articles.reduce((s, a) => {
+          const bg = meta[a.artikelNr]?.bestelgroep;
+          if (bestelgroep === null) return bg ? s : s + (a.totaalOmzet || 0);
+          return bg === bestelgroep ? s + (a.totaalOmzet || 0) : s;
+        }, 0)
+      : 0;
+
     const dervingPct = omzetEuro > 0 ? (dervingEuro / omzetEuro) * 100 : 0;
     const dervingShare = totalDervingAllGroups > 0 ? (dervingEuro / totalDervingAllGroups) * 100 : 0;
 
