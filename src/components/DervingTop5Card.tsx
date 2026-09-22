@@ -114,53 +114,53 @@ export default function DervingTop5Card({ bestelgroep, year, week, color, totalD
       <CardContent className="p-1.5">
         <div className="space-y-0">
                   <div className="flex items-center text-[8px] uppercase font-bold text-muted-foreground px-1 pb-0.5 border-b">
-                    <div className="flex-1 min-w-0">Artikel</div>
-                    <div className="w-14 text-right shrink-0">Derv</div>
-                    <div className="w-8 text-right shrink-0">%</div>
-                    <div className="w-12 text-center shrink-0">8w</div>
-                    <div className="w-16 text-right shrink-0">8w gem</div>
-                  </div>
-                  {data.map((a, i) => (
-                    <div
-                      key={a.artikelNr}
-                      className="flex items-center text-[9px] py-0.5 border-b border-border/30 last:border-0"
-                    >
-                      <div className="flex-1 min-w-0 leading-tight">
-                        <div className="font-medium truncate" title={a.name}>
-                          {i + 1}. {a.name}
-                        </div>
-                      </div>
-                      <div className="w-14 text-right tabular-nums font-semibold text-red-600 leading-tight shrink-0">
-                        {fmtEuro(a.derEuro)}
-                      </div>
-                      <div className="w-8 text-right tabular-nums font-semibold text-orange-600 leading-tight shrink-0">
-                        {fmtPct(a.derPct)}
-                      </div>
-                      <div className="w-12 flex justify-center shrink-0">
-                        <div className="h-5 w-12 leading-none">
-                          <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={a.spark} margin={{ top: 1, bottom: 1, left: 0, right: 0 }}>
-                              <YAxis hide domain={[0, 'dataMax']} />
-                              <Tooltip
-                                contentStyle={{ fontSize: '9px', padding: '1px 4px', borderRadius: 4, lineHeight: 1 }}
-                                formatter={(v: any) => v != null ? fmtEuro(v) : '-'}
-                                labelFormatter={(l: any) => `W${l}`}
-                              />
-                              <Bar
-                                dataKey="euro"
-                                fill={color}
-                                radius={[1, 1, 0, 0]}
-                                isAnimationActive={false}
-                              />
-                            </BarChart>
-                          </ResponsiveContainer>
-                        </div>
-                      </div>
-                      <div className="w-16 text-right tabular-nums text-muted-foreground text-[9px] leading-tight shrink-0">
-                        {fmtEuro(a.avg8Euro)} · {fmtPct(a.avg8Pct)}
-                      </div>
-                    </div>
-                  ))}
+                              <div className="flex-1 min-w-0">Artikel</div>
+                              <div className="w-16 text-right shrink-0">Derv</div>
+                              <div className="w-10 text-right shrink-0">%</div>
+                              <div className="w-16 text-center shrink-0">8w</div>
+                              <div className="w-24 text-right shrink-0">8w gem</div>
+                            </div>
+                            {data.map((a, i) => (
+                              <div
+                                key={a.artikelNr}
+                                className="flex items-center text-[9px] py-0.5 border-b border-border/30 last:border-0"
+                              >
+                                <div className="flex-1 min-w-0 leading-tight">
+                                  <div className="font-medium truncate" title={a.name}>
+                                    {i + 1}. {a.name}
+                                  </div>
+                                </div>
+                                <div className="w-16 text-right tabular-nums font-semibold text-red-600 leading-tight shrink-0">
+                                  {fmtEuro(a.derEuro)}
+                                </div>
+                                <div className="w-10 text-right tabular-nums font-semibold text-orange-600 leading-tight shrink-0">
+                                  {fmtPct(a.derPct)}
+                                </div>
+                                <div className="w-16 flex justify-center shrink-0">
+                                  <div className="h-5 w-14 leading-none">
+                                    <ResponsiveContainer width="100%" height="100%">
+                                      <BarChart data={a.spark} margin={{ top: 1, bottom: 1, left: 0, right: 0 }}>
+                                        <YAxis hide domain={[0, 'dataMax']} />
+                                        <Tooltip
+                                          contentStyle={{ fontSize: '9px', padding: '1px 4px', borderRadius: 4, lineHeight: 1 }}
+                                          formatter={(v: any) => v != null ? fmtEuro(v) : '-'}
+                                          labelFormatter={(l: any) => `W${l}`}
+                                        />
+                                        <Bar
+                                          dataKey="euro"
+                                          fill={color}
+                                          radius={[1, 1, 0, 0]}
+                                          isAnimationActive={false}
+                                        />
+                                      </BarChart>
+                                    </ResponsiveContainer>
+                                  </div>
+                                </div>
+                                <div className="w-24 text-right tabular-nums text-muted-foreground text-[9px] leading-tight shrink-0 whitespace-nowrap">
+                                  {fmtEuro(a.avg8Euro)} · {fmtPct(a.avg8Pct)}
+                                </div>
+                              </div>
+                            ))}
                 </div>
       </CardContent>
     </Card>
