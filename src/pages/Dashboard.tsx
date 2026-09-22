@@ -7,13 +7,14 @@ import { getArticleWeekData } from '@/lib/article-storage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine } from 'recharts';
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine, PieChart, Pie, Cell } from 'recharts';
 import { ChevronLeft, ChevronRight, Layers, LayoutGrid, TrendingUp, BarChart3, LineChart as LineChartIcon, Euro, Users, ShoppingCart, AlertTriangle, Percent, Package, Weight } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
 import { Header } from '@/components/Header';
 import DashboardKpiCard from '@/components/DashboardKpiCard';
 import { DashboardDailyPerformanceCard } from '@/components/DashboardDailyPerformanceCard';
 import DervingTop5Card from '@/components/DervingTop5Card';
+import DervingSharePieChart from '@/components/DervingSharePieChart';
 import { getDervingWeek } from '@/lib/derving-storage';
 
 // Weather utilities
@@ -401,7 +402,10 @@ const Dashboard = () => {
           />
         </div>
 
-        {/* Derving top 5 per groep (incl. Extern en geen bestelgroep) */}
+        {/* Dervingsaandeel per bestelgroep (pie chart) */}
+                <DervingSharePieChart year={year} week={selectedWeek} />
+        
+                {/* Derving top 5 per groep (incl. Extern en geen bestelgroep) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   <DervingTop5Card bestelgroep="AGF DC" year={year} week={selectedWeek} color="hsl(220 70% 45%)" totalDervingAllGroups={totalDervingAllGroups} />
                   <DervingTop5Card bestelgroep="Maaltijden DC" year={year} week={selectedWeek} color="hsl(160 60% 42%)" totalDervingAllGroups={totalDervingAllGroups} />
