@@ -75,14 +75,14 @@ export default function DervingSharePieChart({ year, week }: Props) {
       }));
   }, [year, week, meta]);
 
-  // Bereken het dervingspercentage per bestelgroep over de afgelopen 8 weken (cumulatief)
+  // Bereken het gemiddelde dervingspercentage per bestelgroep over de afgelopen 8 weken
   const historicalAverages = useMemo(() => {
     const allWeeks = getAvailableDervingWeeks()
       .filter(w => w.year < year || (w.year === year && w.week <= week))
       .sort((a, b) => b.year - a.year || b.week - a.week)
       .slice(0, 8);
 
-    const bgSums: Record<string, { totalDerving: number; totalOmzet: number }> = {};
+    const bgSums: Record<string, { totalPct: number; count: number }> = {};
 
     allWeeks.forEach(w => {
       const wd = getDervingWeek(w.year, w.week);
@@ -103,17 +103,18 @@ export default function DervingSharePieChart({ year, week }: Props) {
         if (!bg) return;
         const omzet = omzetPerBg[bg] || 0;
         if (omzet > 0) {
-          if (!bgSums[bg]) bgSums[bg] = { totalDerving: 0, totalOmzet: 0 };
-          bgSums[bg].totalDerving += a.totaalDervingExclBtw;
-          bgSums[bg].totalOmzet += omzet;
+          const pct = (a.totaalDervingExclBtw / omzet) * 100;
+          if (!bgSums[bg]) bgSums[bg] = { totalPct: 0, count: 0 };
+          bgSums[bg].totalPct += pct;
+          bgSums[bg].count += 1;
         }
       });
     });
 
     const averages: Record<string, number> = {};
     Object.entries(bgSums).forEach(([bg, data]) => {
-      if (data.totalOmzet > 0) {
-        averages[bg] = (data.totalDerving / data.totalOmzet) * 100;
+      if (data.count > 0) {
+        averages[bg] = data.totalPct / data.count;
       }
     });
     return averages;
