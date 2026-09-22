@@ -83,6 +83,7 @@ export default function DervingSharePieChart({ year, week }: Props) {
                   dataKey="value"
                   stroke="hsl(var(--background))"
                   strokeWidth={1}
+                  isAnimationActive={false}
                 >
                   {pieData.map((entry, i) => (
                     <Cell key={i} fill={entry.color} />
@@ -106,7 +107,7 @@ export default function DervingSharePieChart({ year, week }: Props) {
                   <span className="truncate">{g.name}</span>
                 </div>
                 <div className="flex items-center gap-1 tabular-nums">
-                  <span className="font-semibold text-red-600">{fmtEuro(g.value)}</span>
+                  <span className="font-semibold text-black">{fmtEuro(g.value)}</span>
                   <span className="text-muted-foreground">{fmtPct((g.value / totalDerving) * 100)}</span>
                 </div>
               </div>
