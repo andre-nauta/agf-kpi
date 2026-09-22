@@ -113,49 +113,50 @@ export default function DervingTop5Card({ bestelgroep, year, week, color, totalD
       </CardHeader>
       <CardContent className="p-1.5">
         <div className="space-y-0">
-          <div className="grid grid-cols-[1fr_52px_40px_48px] gap-1 items-center text-[8px] uppercase font-bold text-muted-foreground px-1 pb-0.5 border-b">
+          <div className="grid grid-cols-[60px_60px_40px_48px_80px] gap-1 items-center text-[8px] uppercase font-bold text-muted-foreground px-1 pb-0.5 border-b">
             <div>Artikel</div>
             <div className="text-right">Derv</div>
             <div className="text-right">%</div>
             <div className="text-center">8w</div>
+            <div className="text-right">8w gem</div>
           </div>
           {data.map((a, i) => (
             <div
               key={a.artikelNr}
-              className="grid grid-cols-[1fr_52px_40px_48px] gap-1 items-start text-[9px] py-0.5 border-b border-border/30 last:border-0"
+              className="grid grid-cols-[60px_60px_40px_48px_80px] gap-1 items-start text-[9px] py-0.5 border-b border-border/30 last:border-0"
             >
               <div className="min-w-0 leading-tight">
-                              <div className="font-medium truncate" title={a.name}>
-                                {i + 1}. {a.name}
-                              </div>
-                            </div>
+                <div className="font-medium truncate" title={a.name}>
+                  {i + 1}. {a.name}
+                </div>
+              </div>
               <div className="text-right tabular-nums font-semibold text-red-600 leading-tight">
                 {fmtEuro(a.derEuro)}
               </div>
               <div className="text-right tabular-nums font-semibold text-orange-600 leading-tight">
                 {fmtPct(a.derPct)}
               </div>
-              <div className="h-7 w-12 mx-auto leading-none flex flex-col justify-center">
-                              <ResponsiveContainer>
-                                <BarChart data={a.spark} margin={{ top: 1, bottom: 1, left: 0, right: 0 }}>
-                                  <YAxis hide domain={[0, 'dataMax']} />
-                                  <Tooltip
-                                    contentStyle={{ fontSize: '9px', padding: '1px 4px', borderRadius: 4, lineHeight: 1 }}
-                                    formatter={(v: any) => v != null ? fmtEuro(v) : '-'}
-                                    labelFormatter={(l: any) => `W${l}`}
-                                  />
-                                  <Bar
-                                    dataKey="euro"
-                                    fill={color}
-                                    radius={[1, 1, 0, 0]}
-                                    isAnimationActive={false}
-                                  />
-                                </BarChart>
-                              </ResponsiveContainer>
-                              <div className="text-muted-foreground text-[9px] leading-none mt-px text-center">
-                                8w gem: {fmtEuro(a.avg8Euro)} — {fmtPct(a.avg8Pct)}
-                              </div>
-                            </div>
+              <div className="h-7 w-12 mx-auto leading-none">
+                <ResponsiveContainer>
+                  <BarChart data={a.spark} margin={{ top: 1, bottom: 1, left: 0, right: 0 }}>
+                    <YAxis hide domain={[0, 'dataMax']} />
+                    <Tooltip
+                      contentStyle={{ fontSize: '9px', padding: '1px 4px', borderRadius: 4, lineHeight: 1 }}
+                      formatter={(v: any) => v != null ? fmtEuro(v) : '-'}
+                      labelFormatter={(l: any) => `W${l}`}
+                    />
+                    <Bar
+                      dataKey="euro"
+                      fill={color}
+                      radius={[1, 1, 0, 0]}
+                      isAnimationActive={false}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="text-right tabular-nums text-muted-foreground text-[9px] leading-tight">
+                {fmtEuro(a.avg8Euro)} · {fmtPct(a.avg8Pct)}
+              </div>
             </div>
           ))}
         </div>
