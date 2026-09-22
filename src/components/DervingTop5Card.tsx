@@ -43,18 +43,21 @@ export default function DervingTop5Card({ bestelgroep, year, week, color, totalD
       let sumPct = 0, cntPct = 0;
       let sumEuro = 0, cntEuro = 0;
       for (let i = 7; i >= 0; i--) {
-        let w = week - i;
-        let y = year;
-        while (w < 1) { y -= 1; w += 52; }
-        const ww = getDervingWeek(y, w);
-        const row = ww?.articles.find(r => r.artikelNr === a.artikelNr);
-        const euro = row && row.totaalDervingExclBtw > 0 ? row.totaalDervingExclBtw : null;
-        spark.push({ week: w, euro });
-        if (euro != null) { sumEuro += euro; cntEuro++; }
-        if (row && row.dervingPercentage > 0) { sumPct += row.dervingPercentage; cntPct++; }
-      }
-      const avg8Pct = cntPct ? sumPct / cntPct : 0;
-      const avg8Euro = cntEuro ? sumEuro / cntEuro : 0;
+              let w = week - i;
+              let y = year;
+              while (w < 1) { y -= 1; w += 52; }
+              const ww = getDervingWeek(y, w);
+              const row = ww?.articles.find(r => r.artikelNr === a.artikelNr);
+              const euro = row ? row.totaalDervingExclBtw : 0;
+              spark.push({ week: w, euro: euro > 0 ? euro : null });
+              sumEuro += euro;
+              cntEuro++;
+              const pct = row ? row.dervingPercentage : 0;
+              sumPct += pct;
+              cntPct++;
+            }
+            const avg8Pct = cntPct ? sumPct / cntPct : 0;
+            const avg8Euro = cntEuro ? sumEuro / cntEuro : 0;
       const name = meta[a.artikelNr]?.naamOverride || a.omschrijving;
       return {
         artikelNr: a.artikelNr,
