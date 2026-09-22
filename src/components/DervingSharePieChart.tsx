@@ -32,7 +32,6 @@ export default function DervingSharePieChart({ year, week }: Props) {
     const wd = getDervingWeek(year, week);
     if (!wd) return [];
 
-    // Omzet per bestelgroep ophalen uit verkoopdata van dezelfde week
     const artWeekData = getArticleWeekData(year, week);
     const omzetPerBg: Record<string, number> = {};
     if (artWeekData) {
@@ -58,7 +57,6 @@ export default function DervingSharePieChart({ year, week }: Props) {
       if (target) target.dervingEuro += a.totaalDervingExclBtw;
     });
 
-    // Omzet toevoegen aan groepen
     Object.entries(omzetPerBg).forEach(([bg, omzet]) => {
       const target = groepen.find(g => g.name === bg);
       if (target) target.omzetEuro = omzet;
@@ -75,16 +73,20 @@ export default function DervingSharePieChart({ year, week }: Props) {
       }));
   }, [year, week, meta]);
 
-  // Bereken het dervingspercentage per bestelgroep over de afgelopen 8 weken (cumulatief)
-  const historicalAverages = useMemo(() => {
+  // Per week het dervingspercentage per bestelgroep (8 weken, meest recente eerst)
+  const historicalPercentages = useMemo(() => {
     const allWeeks = getAvailableDervingWeeks()
       .filter(w => w.year < year || (w.year === year && w.week <= week))
       .sort((a, b) => b.year - a.year || b.week - a.week)
       .slice(0, 8);
 
-    const bgSums: Record<string, { totalDerving: number; totalOmzet: number }> = {};
+    const bgNames = ['AGF DC', 'Maaltijden DC', 'Heemskerk', 'Fruity Pack', 'Extern', 'geen bestelgroep'];
+    const percentages: Record<string, number[]> = {};
+    bgNames.forEach(bg => {
+      percentages[bg] = new Array(allWeeks.length).fill(0);
+    });
 
-    allWeeks.forEach(w => {
+    allWeeks.forEach((w, idx) => {
       const wd = getDervingWeek(w.year, w.week);
       if (!wd) return;
 
@@ -103,20 +105,12 @@ export default function DervingSharePieChart({ year, week }: Props) {
         if (!bg) return;
         const omzet = omzetPerBg[bg] || 0;
         if (omzet > 0) {
-          if (!bgSums[bg]) bgSums[bg] = { totalDerving: 0, totalOmzet: 0 };
-          bgSums[bg].totalDerving += a.totaalDervingExclBtw;
-          bgSums[bg].totalOmzet += omzet;
+          percentages[bg][idx] = (a.totaalDervingExclBtw / omzet) * 100;
         }
       });
     });
 
-    const averages: Record<string, number> = {};
-    Object.entries(bgSums).forEach(([bg, data]) => {
-      if (data.totalOmzet > 0) {
-        averages[bg] = (data.totalDerving / data.totalOmzet) * 100;
-      }
-    });
-    return averages;
+    return percentages;
   }, [year, week, meta]);
 
   if (pieData.length === 0) {
@@ -160,9 +154,18 @@ export default function DervingSharePieChart({ year, week }: Props) {
           </div>
           <div className="flex-1 space-y-0.5">
             {pieData.map((g, i) => {
-              const avg = historicalAverages[g.name] || 0;
-              const isHigher = g.dervingPercentage > avg;
-              const isLower = g.dervingPercentage < avg;
+              const currentPct = g.dervingPercentage;
+              const weekPcts = historicalPercentages[g.name] || [];
+              // Huidige week is index 0, eerdere weken zijn index 1..n
+              const earlierPcts = weekPcts.slice(1).filter(p => p > 0);
+              const avgEarlier = earlierPcts.length > 0
+                ? earlierPcts.reduce((a, b) => a + b, 0) / earlierPcts.length
+                : 0;
+              const isHigher = currentPct > avgEarlier;
+              const isLower = currentPct < avgEarlier;
+
+              const historyString = weekPcts.map(p => fmtPct(p)).join(' / ');
+
               return (
                 <div key={i} className="flex items-center justify-between text-[9px]">
                   <div className="flex items-center gap-1 min-w-0">
@@ -174,13 +177,11 @@ export default function DervingSharePieChart({ year, week }: Props) {
                   </div>
                   <div className="flex items-center gap-1 tabular-nums">
                     <span className="font-semibold text-black">{fmtEuro(g.value)}</span>
-                    <div className="flex items-center gap-0.5">
-                      <span className="text-muted-foreground">{fmtPct(g.dervingPercentage)}</span>
-                      <span className="text-muted-foreground">({fmtPct(avg)})</span>
-                      {isHigher && <TrendingUp className="h-3 w-3 text-green-500" />}
-                      {isLower && <TrendingDown className="h-3 w-3 text-red-500" />}
-                      {!isHigher && !isLower && <span className="h-3 w-3 text-muted-foreground">–</span>}
-                    </div>
+                    <span className="text-muted-foreground">{fmtPct(currentPct)}</span>
+                    <span className="text-xs text-muted-foreground">({historyString})</span>
+                    {isHigher && <TrendingUp className="h-3 w-3 text-green-500" />}
+                    {isLower && <TrendingDown className="h-3 w-3 text-red-500" />}
+                    {!isHigher && !isLower && <span className="h-3 w-3 text-muted-foreground">–</span>}
                   </div>
                 </div>
               );
