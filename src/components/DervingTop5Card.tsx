@@ -106,7 +106,7 @@ export default function DervingTop5Card({ bestelgroep, year, week, color, totalD
         <CardTitle className="text-[10px] font-bold flex items-center gap-1">
           <AlertTriangle className="h-3 w-3" style={{ color }} />
           {label} — Top 5 derving
-          <span className="text-[8px] font-normal text-muted-foreground ml-1">
+          <span className="text-[10px] font-normal text-muted-foreground ml-1">
             {fmtEuro(groupStats.dervingEuro)} · {fmtPct(groupStats.dervingPct)} van omzet · {fmtPct(groupStats.dervingShare)} dervingsaandeel
           </span>
         </CardTitle>
