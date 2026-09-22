@@ -122,8 +122,8 @@ export default function DervingSharePieChart({ year, week }: Props) {
                 <tr className="border-b text-muted-foreground">
                   <th className="p-1 text-left font-semibold">Bestelgroep</th>
                   <th className="p-1 text-right font-semibold">Derving (€)</th>
-                  <th className="p-1 text-right font-semibold">% van totaal</th>
-                  <th className="p-1 text-right font-semibold">% van omzet</th>
+                  <th className="p-1 text-right font-semibold">% totaal</th>
+                  <th className="p-1 text-right font-semibold">% omzetgroep</th>
                 </tr>
               </thead>
               <tbody>
