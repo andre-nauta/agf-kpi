@@ -75,7 +75,7 @@ export default function DervingSharePieChart({ year, week }: Props) {
       }));
   }, [year, week, meta]);
 
-  const totalDerving = pieData.reduce((s, d) => s + d.value, 0);
+  const totalDerving = getDervingWeek(year, week)?.totaalDervingEuro || 0;
 
   if (pieData.length === 0) {
     return null;
@@ -116,23 +116,35 @@ export default function DervingSharePieChart({ year, week }: Props) {
               </PieChart>
             </ResponsiveContainer>
           </div>
-          <div className="flex-1 space-y-0.5">
-            {pieData.map((g, i) => (
-              <div key={i} className="flex items-center justify-between text-[9px]">
-                <div className="flex items-center gap-1 min-w-0">
-                  <span
-                    className="h-2.5 w-2.5 rounded-sm shrink-0"
-                    style={{ backgroundColor: g.color }}
-                  />
-                  <span className="truncate">{g.name}</span>
-                </div>
-                <div className="flex items-center gap-1 tabular-nums">
-                                  <span className="font-semibold text-black">{fmtEuro(g.value)}</span>
-                                  <span className="text-muted-foreground">{fmtPct((g.value / totalDerving) * 100)}</span>
-                                  <span className="text-muted-foreground">{fmtPct(g.dervingPercentage)}</span>
-                                </div>
-              </div>
-            ))}
+          <div className="flex-1 overflow-x-auto">
+            <table className="w-full border-collapse text-[9px] tabular-nums whitespace-nowrap">
+              <thead>
+                <tr className="border-b text-muted-foreground">
+                  <th className="p-1 text-left font-semibold">Bestelgroep</th>
+                  <th className="p-1 text-right font-semibold">Derving (€)</th>
+                  <th className="p-1 text-right font-semibold">% van totaal</th>
+                  <th className="p-1 text-right font-semibold">% van omzet</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pieData.map((g, i) => (
+                  <tr key={i} className="border-b">
+                    <td className="p-1">
+                      <div className="flex items-center gap-1 min-w-0">
+                        <span
+                          className="h-2.5 w-2.5 rounded-sm shrink-0"
+                          style={{ backgroundColor: g.color }}
+                        />
+                        <span className="truncate">{g.name}</span>
+                      </div>
+                    </td>
+                    <td className="p-1 text-right font-semibold text-black">{fmtEuro(g.value)}</td>
+                    <td className="p-1 text-right text-muted-foreground">{fmtPct((g.value / totalDerving) * 100)}</td>
+                    <td className="p-1 text-right text-muted-foreground">{fmtPct(g.dervingPercentage)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </CardContent>
