@@ -5,15 +5,6 @@ import { getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
 import { useArticleMetaFile } from '@/lib/use-article-meta';
 import { AlertTriangle } from 'lucide-react';
 
-const BG_COLORS: Record<string, string> = {
-  'AGF DC': 'hsl(220 70% 45%)',
-  'Maaltijden DC': 'hsl(160 60% 42%)',
-  'Heemskerk': 'hsl(35 90% 55%)',
-  'Fruity Pack': 'hsl(350 65% 55%)',
-  'Extern': 'hsl(260 60% 50%)',
-  'geen bestelgroep': 'hsl(0 0% 50%)',
-};
-
 const fmtEuro = (v: number) =>
   `€ ${v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fmtPct = (v: number) => `${v.toFixed(1)}%`;
@@ -31,19 +22,31 @@ export default function DervingSharePieChart({ year, week }: Props) {
     const wd = getDervingWeek(year, week);
     if (!wd) return [];
 
-    const groepen: { name: string; dervingEuro: number; color: string }[] = [
-      { name: 'AGF DC', dervingEuro: 0, color: BG_COLORS['AGF DC'] },
-      { name: 'Maaltijden DC', dervingEuro: 0, color: BG_COLORS['Maaltijden DC'] },
-      { name: 'Heemskerk', dervingEuro: 0, color: BG_COLORS['Heemskerk'] },
-      { name: 'Fruity Pack', dervingEuro: 0, color: BG_COLORS['Fruity Pack'] },
-      { name: 'Extern', dervingEuro: 0, color: BG_COLORS['Extern'] },
-      { name: 'geen bestelgroep', dervingEuro: 0, color: BG_COLORS['geen bestelgroep'] },
+    // Enrich articles with omzetEuro
+    const enrichedArticles = enrichDervingArticles(year, week, wd.articles);
+
+    const groepen: {
+      name: string;
+      dervingEuro: number;
+      omzetEuro: number;
+    }[] = [
+      { name: 'AGF DC', dervingEuro: 0, omzetEuro: 0 },
+      { name: 'Maaltijden DC', dervingEuro: 0, omzetEuro: 0 },
+      { name: 'Heemskerk', dervingEuro: 0, omzetEuro: 0 },
+      { name: 'Fruity Pack', dervingEuro: 0, omzetEuro: 0 },
+      { name: 'Extern', dervingEuro: 0, omzetEuro: 0 },
+      { name: 'geen bestelgroep', dervingEuro: 0, omzetEuro: 0 },
     ];
 
-    wd.articles.forEach(a => {
+    enrichedArticles.forEach(a => {
       const bg = meta[a.artikelNr]?.bestelgroep;
-      const target = bg ? groepen.find(g => g.name === bg) : groepen.find(g => g.name === 'geen bestelgroep');
-      if (target) target.dervingEuro += a.totaalDervingExclBtw;
+      const target = bg
+        ? groepen.find(g => g.name === bg)
+        : groepen.find(g => g.name === 'geen bestelgroep');
+      if (target) {
+        target.dervingEuro += a.totaalDervingExclBtw;
+        target.omzetEuro += a.omzetEuro || 0;
+      }
     });
 
     return groepen
@@ -51,7 +54,8 @@ export default function DervingSharePieChart({ year, week }: Props) {
       .map(g => ({
         name: g.name,
         value: g.dervingEuro,
-        color: g.color,
+        omzetEuro: g.omzetEuro,
+        dervingPctOfOmzet: g.omzetEuro > 0 ? (g.dervingEuro / g.omzetEuro) * 100 : 0,
       }));
   }, [year, week, meta]);
 
@@ -60,6 +64,9 @@ export default function DervingSharePieChart({ year, week }: Props) {
   if (pieData.length === 0) {
     return null;
   }
+
+  // Use black for all pie slices
+  const SLICE_COLOR = 'hsl(0 0% 10%)';
 
   return (
     <Card className="overflow-hidden">
@@ -83,9 +90,10 @@ export default function DervingSharePieChart({ year, week }: Props) {
                   dataKey="value"
                   stroke="hsl(var(--background))"
                   strokeWidth={1}
+                  isAnimationActive={false}
                 >
-                  {pieData.map((entry, i) => (
-                    <Cell key={i} fill={entry.color} />
+                  {pieData.map((_, i) => (
+                    <Cell key={i} fill={SLICE_COLOR} />
                   ))}
                 </Pie>
                 <Tooltip
@@ -101,13 +109,20 @@ export default function DervingSharePieChart({ year, week }: Props) {
                 <div className="flex items-center gap-1 min-w-0">
                   <span
                     className="h-2.5 w-2.5 rounded-sm shrink-0"
-                    style={{ backgroundColor: g.color }}
+                    style={{ backgroundColor: SLICE_COLOR }}
                   />
                   <span className="truncate">{g.name}</span>
                 </div>
                 <div className="flex items-center gap-1 tabular-nums">
-                  <span className="font-semibold text-red-600">{fmtEuro(g.value)}</span>
-                  <span className="text-muted-foreground">{fmtPct((g.value / totalDerving) * 100)}</span>
+                  <span className="font-semibold text-foreground">{fmtEuro(g.value)}</span>
+                  <span className="text-muted-foreground">
+                    {fmtPct((g.value / totalDerving) * 100)}
+                  </span>
+                  {g.omzetEuro > 0 && (
+                    <span className="text-muted-foreground ml-1">
+                      ({fmtPct(g.dervingPctOfOmzet)} van omzet)
+                    </span>
+                  )}
                 </div>
               </div>
             ))}
