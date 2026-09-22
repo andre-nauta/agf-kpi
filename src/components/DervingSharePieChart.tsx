@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-import { getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
+import { getDervingWeek } from '@/lib/derving-storage';
+import { getArticleWeekData } from '@/lib/article-storage';
 import { useArticleMetaFile } from '@/lib/use-article-meta';
 import { AlertTriangle } from 'lucide-react';
 
@@ -31,13 +32,24 @@ export default function DervingSharePieChart({ year, week }: Props) {
     const wd = getDervingWeek(year, week);
     if (!wd) return [];
 
-    const groepen: { name: string; dervingEuro: number; color: string }[] = [
-      { name: 'AGF DC', dervingEuro: 0, color: BG_COLORS['AGF DC'] },
-      { name: 'Maaltijden DC', dervingEuro: 0, color: BG_COLORS['Maaltijden DC'] },
-      { name: 'Heemskerk', dervingEuro: 0, color: BG_COLORS['Heemskerk'] },
-      { name: 'Fruity Pack', dervingEuro: 0, color: BG_COLORS['Fruity Pack'] },
-      { name: 'Extern', dervingEuro: 0, color: BG_COLORS['Extern'] },
-      { name: 'geen bestelgroep', dervingEuro: 0, color: BG_COLORS['geen bestelgroep'] },
+    // Omzet per bestelgroep ophalen uit verkoopdata van dezelfde week
+    const artWeekData = getArticleWeekData(year, week);
+    const omzetPerBg: Record<string, number> = {};
+    if (artWeekData) {
+      artWeekData.articles.forEach(a => {
+        const bg = meta[a.artikelNr]?.bestelgroep;
+        if (!bg) return;
+        omzetPerBg[bg] = (omzetPerBg[bg] || 0) + (a.totaalOmzet || 0);
+      });
+    }
+
+    const groepen: { name: string; dervingEuro: number; omzetEuro: number; color: string }[] = [
+      { name: 'AGF DC', dervingEuro: 0, omzetEuro: 0, color: BG_COLORS['AGF DC'] },
+      { name: 'Maaltijden DC', dervingEuro: 0, omzetEuro: 0, color: BG_COLORS['Maaltijden DC'] },
+      { name: 'Heemskerk', dervingEuro: 0, omzetEuro: 0, color: BG_COLORS['Heemskerk'] },
+      { name: 'Fruity Pack', dervingEuro: 0, omzetEuro: 0, color: BG_COLORS['Fruity Pack'] },
+      { name: 'Extern', dervingEuro: 0, omzetEuro: 0, color: BG_COLORS['Extern'] },
+      { name: 'geen bestelgroep', dervingEuro: 0, omzetEuro: 0, color: BG_COLORS['geen bestelgroep'] },
     ];
 
     wd.articles.forEach(a => {
@@ -46,12 +58,20 @@ export default function DervingSharePieChart({ year, week }: Props) {
       if (target) target.dervingEuro += a.totaalDervingExclBtw;
     });
 
+    // Omzet toevoegen aan groepen
+    Object.entries(omzetPerBg).forEach(([bg, omzet]) => {
+      const target = groepen.find(g => g.name === bg);
+      if (target) target.omzetEuro = omzet;
+    });
+
     return groepen
       .filter(g => g.dervingEuro > 0)
       .map(g => ({
         name: g.name,
         value: g.dervingEuro,
         color: g.color,
+        omzetEuro: g.omzetEuro,
+        dervingPercentage: g.omzetEuro > 0 ? (g.dervingEuro / g.omzetEuro) * 100 : 0,
       }));
   }, [year, week, meta]);
 
@@ -108,7 +128,7 @@ export default function DervingSharePieChart({ year, week }: Props) {
                 </div>
                 <div className="flex items-center gap-1 tabular-nums">
                   <span className="font-semibold text-black">{fmtEuro(g.value)}</span>
-                  <span className="text-muted-foreground">{fmtPct((g.value / totalDerving) * 100)}</span>
+                                    <span className="text-muted-foreground">{fmtPct(g.dervingPercentage)}</span>
                 </div>
               </div>
             ))}
