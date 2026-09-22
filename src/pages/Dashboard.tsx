@@ -402,16 +402,14 @@ const Dashboard = () => {
         </div>
 
         {/* Derving top 5 per groep (incl. Extern en geen bestelgroep) */}
-        {totalDervingAllGroups > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            <DervingTop5Card bestelgroep="AGF DC" year={year} week={selectedWeek} color="hsl(220 70% 45%)" totalDervingAllGroups={totalDervingAllGroups} />
-            <DervingTop5Card bestelgroep="Maaltijden DC" year={year} week={selectedWeek} color="hsl(160 60% 42%)" totalDervingAllGroups={totalDervingAllGroups} />
-            <DervingTop5Card bestelgroep="Heemskerk" year={year} week={selectedWeek} color="hsl(35 90% 55%)" totalDervingAllGroups={totalDervingAllGroups} />
-            <DervingTop5Card bestelgroep="Fruity Pack" year={year} week={selectedWeek} color="hsl(350 65% 55%)" totalDervingAllGroups={totalDervingAllGroups} />
-            <DervingTop5Card bestelgroep="Extern" year={year} week={selectedWeek} color="hsl(260 60% 50%)" totalDervingAllGroups={totalDervingAllGroups} />
-            <DervingTop5Card bestelgroep={null} year={year} week={selectedWeek} color="hsl(0 0% 50%)" totalDervingAllGroups={totalDervingAllGroups} />
-          </div>
-        )}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  <DervingTop5Card bestelgroep="AGF DC" year={year} week={selectedWeek} color="hsl(220 70% 45%)" totalDervingAllGroups={totalDervingAllGroups} />
+                  <DervingTop5Card bestelgroep="Maaltijden DC" year={year} week={selectedWeek} color="hsl(160 60% 42%)" totalDervingAllGroups={totalDervingAllGroups} />
+                  <DervingTop5Card bestelgroep="Heemskerk" year={year} week={selectedWeek} color="hsl(35 90% 55%)" totalDervingAllGroups={totalDervingAllGroups} />
+                  <DervingTop5Card bestelgroep="Fruity Pack" year={year} week={selectedWeek} color="hsl(350 65% 55%)" totalDervingAllGroups={totalDervingAllGroups} />
+                  <DervingTop5Card bestelgroep="Extern" year={year} week={selectedWeek} color="hsl(260 60% 50%)" totalDervingAllGroups={totalDervingAllGroups} />
+                  <DervingTop5Card bestelgroep={null} year={year} week={selectedWeek} color="hsl(0 0% 50%)" totalDervingAllGroups={totalDervingAllGroups} />
+                </div>
 
         <Tabs defaultValue="dag" className="space-y-4">
           <TabsList className="bg-muted/50 p-1 h-9">
