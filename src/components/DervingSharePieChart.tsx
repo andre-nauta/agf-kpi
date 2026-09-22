@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-import { getDervingWeek } from '@/lib/derving-storage';
+import { getDervingWeek, getAvailableDervingWeeks } from '@/lib/derving-storage';
 import { getArticleWeekData } from '@/lib/article-storage';
 import { useArticleMetaFile } from '@/lib/use-article-meta';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, TrendingUp, TrendingDown } from 'lucide-react';
 
 const BG_COLORS: Record<string, string> = {
   'AGF DC': 'hsl(220 70% 45%)',
@@ -75,7 +75,50 @@ export default function DervingSharePieChart({ year, week }: Props) {
       }));
   }, [year, week, meta]);
 
-  const totalDerving = pieData.reduce((s, d) => s + d.value, 0);
+  // Bereken het gemiddelde dervingspercentage per bestelgroep over de afgelopen 8 weken
+  const historicalAverages = useMemo(() => {
+    const allWeeks = getAvailableDervingWeeks()
+      .filter(w => w.year < year || (w.year === year && w.week <= week))
+      .sort((a, b) => b.year - a.year || b.week - a.week)
+      .slice(0, 8);
+
+    const bgSums: Record<string, { totalPct: number; count: number }> = {};
+
+    allWeeks.forEach(w => {
+      const wd = getDervingWeek(w.year, w.week);
+      if (!wd) return;
+
+      const artWeekData = getArticleWeekData(w.year, w.week);
+      const omzetPerBg: Record<string, number> = {};
+      if (artWeekData) {
+        artWeekData.articles.forEach(a => {
+          const bg = meta[a.artikelNr]?.bestelgroep;
+          if (!bg) return;
+          omzetPerBg[bg] = (omzetPerBg[bg] || 0) + (a.totaalOmzet || 0);
+        });
+      }
+
+      wd.articles.forEach(a => {
+        const bg = meta[a.artikelNr]?.bestelgroep;
+        if (!bg) return;
+        const omzet = omzetPerBg[bg] || 0;
+        if (omzet > 0) {
+          const pct = (a.totaalDervingExclBtw / omzet) * 100;
+          if (!bgSums[bg]) bgSums[bg] = { totalPct: 0, count: 0 };
+          bgSums[bg].totalPct += pct;
+          bgSums[bg].count += 1;
+        }
+      });
+    });
+
+    const averages: Record<string, number> = {};
+    Object.entries(bgSums).forEach(([bg, data]) => {
+      if (data.count > 0) {
+        averages[bg] = data.totalPct / data.count;
+      }
+    });
+    return averages;
+  }, [year, week, meta]);
 
   if (pieData.length === 0) {
     return null;
@@ -117,21 +160,32 @@ export default function DervingSharePieChart({ year, week }: Props) {
             </ResponsiveContainer>
           </div>
           <div className="flex-1 space-y-0.5">
-            {pieData.map((g, i) => (
-              <div key={i} className="flex items-center justify-between text-[9px]">
-                <div className="flex items-center gap-1 min-w-0">
-                  <span
-                    className="h-2.5 w-2.5 rounded-sm shrink-0"
-                    style={{ backgroundColor: g.color }}
-                  />
-                  <span className="truncate">{g.name}</span>
+            {pieData.map((g, i) => {
+              const avg = historicalAverages[g.name] || 0;
+              const isHigher = g.dervingPercentage > avg;
+              const isLower = g.dervingPercentage < avg;
+              return (
+                <div key={i} className="flex items-center justify-between text-[9px]">
+                  <div className="flex items-center gap-1 min-w-0">
+                    <span
+                      className="h-2.5 w-2.5 rounded-sm shrink-0"
+                      style={{ backgroundColor: g.color }}
+                    />
+                    <span className="truncate">{g.name}</span>
+                  </div>
+                  <div className="flex items-center gap-1 tabular-nums">
+                    <span className="font-semibold text-black">{fmtEuro(g.value)}</span>
+                    <div className="flex items-center gap-0.5">
+                      <span className="text-muted-foreground">{fmtPct(g.dervingPercentage)}</span>
+                      <span className="text-muted-foreground">({fmtPct(avg)})</span>
+                      {isHigher && <TrendingUp className="h-3 w-3 text-green-500" />}
+                      {isLower && <TrendingDown className="h-3 w-3 text-red-500" />}
+                      {!isHigher && !isLower && <span className="h-3 w-3 text-muted-foreground">–</span>}
+                    </div>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1 tabular-nums">
-                  <span className="font-semibold text-black">{fmtEuro(g.value)}</span>
-                                    <span className="text-muted-foreground">{fmtPct(g.dervingPercentage)}</span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </CardContent>
