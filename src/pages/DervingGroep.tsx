@@ -579,15 +579,15 @@ export default function DervingGroep() {
             <CardContent className="h-80 px-2 pb-6">
               <ResponsiveContainer width="100%" height="100%">
                 {chartMetric === 'euro' ? (
-                  <BarChart data={stackedChartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
-                    <XAxis dataKey="week" fontSize={10} />
-                    <YAxis fontSize={10} tickFormatter={v => `€${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`} />
-                    <RechartsTooltip formatter={(v: number) => fmtEuro(v)} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />
-                    <Legend iconType="circle" onClick={handleLegendClick} formatter={legendFormatter} wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
-                    {groupNames.map(g => (
-                      <Bar key={g} dataKey={g} stackId="1" fill={colorFor(g)} name={g} hide={hiddenGroups.has(g)} />
-                    ))}
+                                  <BarChart data={stackedChartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }} animationDuration={0}>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                                    <XAxis dataKey="week" fontSize={10} />
+                                    <YAxis fontSize={10} tickFormatter={v => `€${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`} />
+                                    <RechartsTooltip formatter={(v: number) => fmtEuro(v)} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />
+                                    <Legend iconType="circle" onClick={handleLegendClick} formatter={legendFormatter} wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
+                                    {groupNames.map(g => (
+                                      <Bar key={g} dataKey={g} stackId="1" fill={colorFor(g)} name={g} hide={hiddenGroups.has(g)} />
+                                    ))}
                   </BarChart>
                 ) : (
                   <LineChart data={stackedChartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
