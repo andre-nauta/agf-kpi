@@ -17,7 +17,7 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   AlertTriangle, TrendingUp, TrendingDown, Minus, Euro, Percent,
-  ArrowUpDown, Search, HelpCircle,
+  ArrowUpDown, Search, HelpCircle, LayoutList, Tag,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles, initDervingStorage } from '@/lib/derving-storage';
@@ -407,11 +407,15 @@ export default function DervingGroep() {
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex bg-muted p-0.5 rounded-md">
               <Button variant={mode === 'bestelgroep' ? 'default' : 'ghost'} size="sm"
-                className={cn('h-7 px-3 text-xs', mode === 'bestelgroep' && 'bg-primary text-primary-foreground')}
-                onClick={() => setMode('bestelgroep')}>Bestelgroep</Button>
+                              className={cn('h-7 px-3 text-xs', mode === 'bestelgroep' && 'bg-primary text-primary-foreground')}
+                              onClick={() => setMode('bestelgroep')}>
+                              <LayoutList className="mr-2 h-4 w-4" />Bestelgroep
+                            </Button>
               <Button variant={mode === 'tag' ? 'default' : 'ghost'} size="sm"
-                className={cn('h-7 px-3 text-xs', mode === 'tag' && 'bg-primary text-primary-foreground')}
-                onClick={() => setMode('tag')}>Tag</Button>
+                              className={cn('h-7 px-3 text-xs', mode === 'tag' && 'bg-primary text-primary-foreground')}
+                              onClick={() => setMode('tag')}>
+                              <Tag className="mr-2 h-4 w-4" />Tag
+                            </Button>
             </div>
             <ArticleFilterBar
               bestelgroep={bestelgroepFilter}
