@@ -579,7 +579,7 @@ export default function DervingGroep() {
             <CardContent className="h-80 px-2 pb-6">
               <ResponsiveContainer width="100%" height="100%">
                 {chartMetric === 'euro' ? (
-                                  <BarChart data={stackedChartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }} animationDuration={0}>
+                                  <BarChart data={stackedChartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }} isAnimationActive={false}>
                                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                                     <XAxis dataKey="week" fontSize={10} />
                                     <YAxis fontSize={10} tickFormatter={v => `€${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`} />
@@ -590,7 +590,7 @@ export default function DervingGroep() {
                                     ))}
                   </BarChart>
                 ) : (
-                  <LineChart data={stackedChartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                  <LineChart data={stackedChartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }} isAnimationActive={false}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                     <XAxis dataKey="week" fontSize={10} />
                     <YAxis fontSize={10} tickFormatter={v => `${v.toFixed(1)}%`} />
@@ -612,7 +612,7 @@ export default function DervingGroep() {
             <CardContent className="h-80 flex items-center pr-4">
               <div className="flex-1 h-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
+                  <PieChart isAnimationActive={false}>
                     <Pie data={pieData} cx="50%" cy="50%" outerRadius={80} dataKey="value" stroke="none">
                       {pieData.map((d, i) => <Cell key={i} fill={colorFor(d.name)} />)}
                     </Pie>
@@ -788,8 +788,8 @@ export default function DervingGroep() {
                       <td className="px-3 py-2 text-right border-r tabular-nums"><TrendBadge delta={r.deltaPct} unit="%" /></td>
                       <td className="px-1 py-1">
                         <ResponsiveContainer width="100%" height={32}>
-                          <AreaChart data={r.trendData}>
-                            <Area type="monotone" dataKey="euro" stroke={colorFor(r.name)} fill={colorFor(r.name)} fillOpacity={0.3} strokeWidth={1.5} />
+                          <AreaChart data={r.trendData} isAnimationActive={false}>
+                            <Area type="monotone" dataKey="euro" stroke={colorFor(r.name)} fill={colorFor(r.name)} fillOpacity={0.3} strokeWidth={1.5} isAnimationActive={false} />
                           </AreaChart>
                         </ResponsiveContainer>
                       </td>
