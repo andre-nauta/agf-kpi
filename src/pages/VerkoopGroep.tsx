@@ -209,7 +209,9 @@ export default function VerkoopGroep() {
             <div className="flex bg-muted p-0.5 rounded-md">
               <Button variant={mode === 'bestelgroep' ? 'default' : 'ghost'} size="sm"
                 className={cn('h-7 px-3 text-xs', mode === 'bestelgroep' && 'bg-primary text-primary-foreground shadow-sm')}
-                onClick={() => setMode('bestelgroep')}>Bestelgroep</Button>
+                onClick={() => setMode('bestelgroep')}>
+                <LayoutList className="mr-2 h-4 w-4" />Bestelgroep
+              </Button>
               <Button variant={mode === 'tag' ? 'default' : 'ghost'} size="sm"
                               className={cn('h-7 px-3 text-xs', mode === 'tag' && 'bg-primary text-primary-foreground shadow-sm')}
                               onClick={() => setMode('tag')}>
