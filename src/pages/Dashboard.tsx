@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine, PieChart, Pie, Cell } from 'recharts';
-import { ChevronLeft, ChevronRight, Layers, LayoutGrid, TrendingUp, BarChart3, LineChart as LineChartIcon, Euro, Users, ShoppingCart, AlertTriangle, Percent, Package, Weight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Layers, LayoutGrid, TrendingUp, BarChart3, LineChart as LineChartIcon, Euro, Users, ShoppingCart, AlertTriangle, Percent, Package, Weight, Gauge } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
 import { Header } from '@/components/Header';
 import DashboardKpiCard from '@/components/DashboardKpiCard';
@@ -281,7 +281,7 @@ const Dashboard = () => {
 
       <main className="container mx-auto px-2 py-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h1 className="text-lg font-extrabold tracking-tight text-black ml-4">Dashboard</h1>
+          <h1 className="text-lg font-extrabold tracking-tight text-black ml-4"><Gauge className="mr-2 h-5 w-5" />Dashboard</h1>
           <div className="flex items-center gap-0.5 bg-muted rounded-md p-0.5 shadow-inner">
             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { if (selectedWeek > 1) setSelectedWeek(w => w - 1); else { setYear(y => y - 1); setSelectedWeek(getWeeksInYear(year - 1)); } }}>
               <ChevronLeft className="h-4 w-4" />
