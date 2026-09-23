@@ -133,10 +133,10 @@ export default function DervingTop5Card({ bestelgroep, year, week, color, totalD
                                     {i + 1}. {a.name}
                                   </div>
                                 </div>
-                                <div className="w-16 text-right tabular-nums font-semibold text-red-600 leading-tight shrink-0">
-                                  {fmtEuro(a.derEuro)}
-                                </div>
-                                <div className="w-10 text-right tabular-nums font-semibold text-orange-600 leading-tight shrink-0">
+                                <div className="w-16 text-right tabular-nums font-semibold text-black leading-tight shrink-0">
+                                                                  {fmtEuro(a.derEuro)}
+                                                                </div>
+                                                                <div className="w-10 text-right tabular-nums font-semibold text-black leading-tight shrink-0">
                                   {fmtPct(a.derPct)}
                                 </div>
                                 <div className="w-16 flex justify-center shrink-0">
