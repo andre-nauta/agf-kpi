@@ -309,7 +309,7 @@ const Periodes = () => {
     const isGood = inverse ? value <= 100 : value >= 100;
     return (
       <span className={cn(
-        "inline-flex items-center rounded px-1 py-0 text-[8.5px] font-bold mt-0.5 whitespace-nowrap",
+        "inline-flex items-center rounded px-1 py-0 text-[8.5px] font-sans font-bold mt-0.5 whitespace-nowrap",
         isGood ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
       )}>
         {value.toFixed(1)}
@@ -333,9 +333,9 @@ const Periodes = () => {
     else text = formatDiff(value);
 
     return (
-      <span className={cn("font-mono text-[8.5px] whitespace-nowrap", colorClass)}>
-        {text}
-      </span>
+      <span className={cn("font-sans text-[8.5px] whitespace-nowrap", colorClass)}>
+              {text}
+            </span>
     );
   };
 
@@ -511,60 +511,60 @@ const Periodes = () => {
                         </TableCell>
                         
                         {/* Omzet */}
-                        {!showOnlyDiff && (
-                          <TableCell className="text-right font-mono px-1.5 py-0.5 align-middle tabular-nums whitespace-nowrap">
-                            <div className="leading-tight font-medium">{formatOmzet(d.curr.omzet)}</div>
-                            <div className="text-[7.5px] text-muted-foreground/65 leading-tight">{formatOmzet(d.prev.omzet)}</div>
-                          </TableCell>
-                        )}
+                                                {!showOnlyDiff && (
+                                                  <TableCell className="text-right font-sans px-1.5 py-0.5 align-middle tabular-nums whitespace-nowrap">
+                                                    <div className="leading-tight font-medium">{formatOmzet(d.curr.omzet)}</div>
+                                                    <div className="text-[7.5px] text-muted-foreground/65 leading-tight">{formatOmzet(d.prev.omzet)}</div>
+                                                  </TableCell>
+                                                )}
                         <TableCell className="text-right px-1.5 py-0.5 border-r border-border align-middle whitespace-nowrap">
                           <div className="leading-tight"><DiffCell value={d.curr.omzet - d.prev.omzet} type="omzet" /></div>
                           <div className="leading-tight mt-0.5"><IndexBadge value={d.indexOmzet} /></div>
                         </TableCell>
 
                         {/* Klanten */}
-                        {!showOnlyDiff && (
-                          <TableCell className="text-right font-mono px-1.5 py-0.5 align-middle tabular-nums whitespace-nowrap">
-                            <div className="leading-tight font-medium">{d.curr.klanten.toLocaleString('nl-NL')}</div>
-                            <div className="text-[7.5px] text-muted-foreground/65 leading-tight">{d.prev.klanten.toLocaleString('nl-NL')}</div>
-                          </TableCell>
-                        )}
+                                                {!showOnlyDiff && (
+                                                  <TableCell className="text-right font-sans px-1.5 py-0.5 align-middle tabular-nums whitespace-nowrap">
+                                                    <div className="leading-tight font-medium">{d.curr.klanten.toLocaleString('nl-NL')}</div>
+                                                    <div className="text-[7.5px] text-muted-foreground/65 leading-tight">{d.prev.klanten.toLocaleString('nl-NL')}</div>
+                                                  </TableCell>
+                                                )}
                         <TableCell className="text-right px-1.5 py-0.5 border-r border-border align-middle whitespace-nowrap">
                           <div className="leading-tight"><DiffCell value={d.curr.klanten - d.prev.klanten} /></div>
                           <div className="leading-tight mt-0.5"><IndexBadge value={d.indexKlanten} /></div>
                         </TableCell>
 
                         {/* Besteding */}
-                        {!showOnlyDiff && (
-                          <TableCell className="text-right font-mono px-1.5 py-0.5 align-middle tabular-nums whitespace-nowrap">
-                            <div className="leading-tight font-medium">{formatBesteding(d.curr.besteding)}</div>
-                            <div className="text-[7.5px] text-muted-foreground/65 leading-tight">{formatBesteding(d.prev.besteding)}</div>
-                          </TableCell>
-                        )}
+                                                {!showOnlyDiff && (
+                                                  <TableCell className="text-right font-sans px-1.5 py-0.5 align-middle tabular-nums whitespace-nowrap">
+                                                    <div className="leading-tight font-medium">{formatBesteding(d.curr.besteding)}</div>
+                                                    <div className="text-[7.5px] text-muted-foreground/65 leading-tight">{formatBesteding(d.prev.besteding)}</div>
+                                                  </TableCell>
+                                                )}
                         <TableCell className="text-right px-1.5 py-0.5 border-r border-border align-middle whitespace-nowrap">
                           <div className="leading-tight"><DiffCell value={d.curr.besteding - d.prev.besteding} type="besteding" /></div>
                           <div className="leading-tight mt-0.5"><IndexBadge value={d.indexBesteding} /></div>
                         </TableCell>
 
                         {/* Derving € */}
-                        {!showOnlyDiff && (
-                          <TableCell className="text-right font-mono px-1.5 py-0.5 align-middle tabular-nums whitespace-nowrap">
-                            <div className="leading-tight font-medium">{formatDervingEuro(d.curr.dervingEuro)}</div>
-                            <div className="text-[7.5px] text-muted-foreground/65 leading-tight">{formatDervingEuro(d.prev.dervingEuro)}</div>
-                          </TableCell>
-                        )}
+                                                {!showOnlyDiff && (
+                                                  <TableCell className="text-right font-sans px-1.5 py-0.5 align-middle tabular-nums whitespace-nowrap">
+                                                    <div className="leading-tight font-medium">{formatDervingEuro(d.curr.dervingEuro)}</div>
+                                                    <div className="text-[7.5px] text-muted-foreground/65 leading-tight">{formatDervingEuro(d.prev.dervingEuro)}</div>
+                                                  </TableCell>
+                                                )}
                         <TableCell className="text-right px-1.5 py-0.5 border-r border-border align-middle whitespace-nowrap">
                           <div className="leading-tight"><DiffCell value={d.curr.dervingEuro - d.prev.dervingEuro} type="dervingEuro" /></div>
                           <div className="leading-tight mt-0.5"><IndexBadge value={d.indexDervingEuro} inverse /></div>
                         </TableCell>
 
                         {/* Derving % */}
-                        {!showOnlyDiff && (
-                          <TableCell className="text-right font-mono px-1.5 py-0.5 align-middle tabular-nums whitespace-nowrap">
-                            <div className="leading-tight font-medium">{formatDervingPercentage(d.curr.dervingPercentage)}</div>
-                            <div className="text-[7.5px] text-muted-foreground/65 leading-tight">{formatDervingPercentage(d.prev.dervingPercentage)}</div>
-                          </TableCell>
-                        )}
+                                                {!showOnlyDiff && (
+                                                  <TableCell className="text-right font-sans px-1.5 py-0.5 align-middle tabular-nums whitespace-nowrap">
+                                                    <div className="leading-tight font-medium">{formatDervingPercentage(d.curr.dervingPercentage)}</div>
+                                                    <div className="text-[7.5px] text-muted-foreground/65 leading-tight">{formatDervingPercentage(d.prev.dervingPercentage)}</div>
+                                                  </TableCell>
+                                                )}
                         <TableCell className="text-right px-1.5 py-0.5 align-middle whitespace-nowrap">
                           <div className="leading-tight"><DiffCell value={d.curr.dervingPercentage - d.prev.dervingPercentage} type="dervingPct" /></div>
                           <div className="leading-tight mt-0.5"><IndexBadge value={d.indexDervingPct} inverse /></div>
@@ -580,24 +580,24 @@ const Periodes = () => {
                           </TableCell>
                           
                           {/* Omzet */}
-                          {!showOnlyDiff && (
-                            <TableCell className={`text-right font-mono px-1.5 py-1 tabular-nums whitespace-nowrap ${ytdTotals.indexOmzet >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
-                              <div className={`leading-tight font-bold ${ytdTotals.indexOmzet >= 100 ? 'text-accent' : 'text-destructive'}`}>{formatOmzet(ytdTotals.curr.omzet)}</div>
-                              <div className="text-[7.5px] text-muted-foreground/65 leading-tight font-normal">{formatOmzet(ytdTotals.prev.omzet)}</div>
-                            </TableCell>
-                          )}
+                                                    {!showOnlyDiff && (
+                                                      <TableCell className={`text-right font-sans px-1.5 py-1 tabular-nums whitespace-nowrap ${ytdTotals.indexOmzet >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                                                        <div className={`leading-tight font-bold ${ytdTotals.indexOmzet >= 100 ? 'text-accent' : 'text-destructive'}`}>{formatOmzet(ytdTotals.curr.omzet)}</div>
+                                                        <div className="text-[7.5px] text-muted-foreground/65 leading-tight font-normal">{formatOmzet(ytdTotals.prev.omzet)}</div>
+                                                      </TableCell>
+                                                    )}
                           <TableCell className={`text-right px-1.5 py-1 border-r border-border whitespace-nowrap ${ytdTotals.indexOmzet >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
                             <div className="leading-tight"><DiffCell value={ytdTotals.curr.omzet - ytdTotals.prev.omzet} type="omzet" /></div>
                             <div className="leading-tight mt-0.5"><IndexBadge value={ytdTotals.indexOmzet} /></div>
                           </TableCell>
 
                           {/* Klanten */}
-                          {!showOnlyDiff && (
-                            <TableCell className={`text-right font-mono px-1.5 py-1 tabular-nums whitespace-nowrap ${ytdTotals.indexKlanten >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
-                              <div className={`leading-tight font-bold ${ytdTotals.indexKlanten >= 100 ? 'text-accent' : 'text-destructive'}`}>{ytdTotals.curr.klanten.toLocaleString('nl-NL')}</div>
-                              <div className="text-[7.5px] text-muted-foreground/65 leading-tight font-normal">{ytdTotals.prev.klanten.toLocaleString('nl-NL')}</div>
-                            </TableCell>
-                          )}
+                                                    {!showOnlyDiff && (
+                                                      <TableCell className={`text-right font-sans px-1.5 py-1 tabular-nums whitespace-nowrap ${ytdTotals.indexKlanten >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
+                                                        <div className={`leading-tight font-bold ${ytdTotals.indexKlanten >= 100 ? 'text-accent' : 'text-destructive'}`}>{ytdTotals.curr.klanten.toLocaleString('nl-NL')}</div>
+                                                        <div className="text-[7.5px] text-muted-foreground/65 leading-tight font-normal">{ytdTotals.prev.klanten.toLocaleString('nl-NL')}</div>
+                                                      </TableCell>
+                                                    )}
                           <TableCell className={`text-right px-1.5 py-1 border-r border-border whitespace-nowrap ${ytdTotals.indexKlanten >= 100 ? 'bg-accent/5' : 'bg-destructive/5'}`}>
                             <div className="leading-tight"><DiffCell value={ytdTotals.curr.klanten - ytdTotals.prev.klanten} /></div>
                             <div className="leading-tight mt-0.5"><IndexBadge value={ytdTotals.indexKlanten} /></div>

@@ -825,10 +825,10 @@ export default function ArtikelenJaar() {
                       onClick={() => setSelectedArticleNr(art.artikelNr === selectedArticleNr ? null : art.artikelNr)}
                     >
                       {/* 1. Nr. */}
-                      <td 
+                      <td
                         style={{ left: '0px' }}
                         className={cn(
-                          "sticky z-30 border-b border-r px-1.5 py-1 font-mono text-[9px] text-muted-foreground whitespace-nowrap w-[60px] min-w-[60px] max-w-[60px]",
+                          "sticky z-30 border-b border-r px-1.5 py-1 font-sans text-[9px] text-muted-foreground whitespace-nowrap w-[60px] min-w-[60px] max-w-[60px]",
                           isSelected ? "bg-primary/10" : "bg-card"
                         )}
                       >
