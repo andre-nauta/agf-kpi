@@ -12,7 +12,7 @@ import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Legend, PieChart, Pie, Cell, BarChart, Bar, LineChart, Line } from 'recharts';
-import { LayoutList, TrendingUp, Euro, Package, Weight, Target, Info, Percent } from 'lucide-react';
+import { LayoutList, TrendingUp, Euro, Package, Weight, Target, Info, Percent, Tag } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import React from 'react';
 
@@ -211,8 +211,10 @@ export default function VerkoopGroep() {
                 className={cn('h-7 px-3 text-xs', mode === 'bestelgroep' && 'bg-primary text-primary-foreground shadow-sm')}
                 onClick={() => setMode('bestelgroep')}>Bestelgroep</Button>
               <Button variant={mode === 'tag' ? 'default' : 'ghost'} size="sm"
-                className={cn('h-7 px-3 text-xs', mode === 'tag' && 'bg-primary text-primary-foreground shadow-sm')}
-                onClick={() => setMode('tag')}>Tag</Button>
+                              className={cn('h-7 px-3 text-xs', mode === 'tag' && 'bg-primary text-primary-foreground shadow-sm')}
+                              onClick={() => setMode('tag')}>
+                              <Tag className="mr-2 h-4 w-4" />Tag
+                            </Button>
             </div>
 
              <div className="flex bg-muted p-0.5 rounded-md">
