@@ -510,7 +510,7 @@ export default function Verkoop() {
                       const isAanbieding = gemPrijs > 0 && article.prijs > 0 && (article.prijs - gemPrijs) > 0.20;
                       return (
                         <tr key={article.artikelNr} className={`border-b hover:bg-muted/30 cursor-pointer ${isAanbieding ? 'bg-red-50 dark:bg-red-950/30' : ''} ${selectedArticleNr === article.artikelNr ? 'ring-1 ring-primary ring-inset' : ''}`} onClick={() => setSelectedArticleNr(article.artikelNr === selectedArticleNr ? null : article.artikelNr)}>
-                          <td className="px-1 py-0.5 text-muted-foreground font-mono">{article.artikelNr}</td>
+                          <td className="px-1 py-0.5 text-muted-foreground font-sans">{article.artikelNr}</td>
                           <td className="px-1 py-0.5"><div className="leading-tight font-medium">{article.omschrijving} <span className="text-[9px] text-muted-foreground font-normal">{article.inhoud}</span></div></td>
                           <td className="px-1 py-0.5 text-right tabular-nums border-l">
                             <div className="font-bold">{fmtNum(article.totaalAantal, article.isWeighed)}</div>
