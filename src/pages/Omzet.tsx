@@ -50,8 +50,8 @@ const Omzet = () => {
     return data;
   };
 
-  const currentYearData = getYearWeeklyData(year, year === now.getFullYear() ? currentWeek : undefined);
-  const prevYearData = getYearWeeklyData(year - 1);
+  const currentYearData = getYearWeeklyData(year, year === now.getFullYear() && !showCompare ? currentWeek : undefined);
+    const prevYearData = showCompare ? getYearWeeklyData(year - 1) : [];
 
   const dayStats = useMemo(() => {
     const stats: Record<string, { min: number; max: number; avg: number }> = {};
