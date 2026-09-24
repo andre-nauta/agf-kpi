@@ -13,8 +13,8 @@ import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
 import { WeeklyHistoryTable } from '@/components/WeeklyHistoryTable';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
-import { isActieArtikel } from '@/lib/article-utils';
-import { getArtikelActieType } from '@/lib/article-actie-storage';
+import { getArtikelActieType } from '@/lib/article-utils';
+import type { ActieType } from '@/lib/article-types';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import { cn } from '@/lib/utils';
 
@@ -49,6 +49,17 @@ function fmtDiff(cur: number, prev: number, isWeighed: boolean) {
 
 function formatEuroDec(n: number) {
   return `€${n.toFixed(2).replace('.', ',')}`;
+}
+
+function getActieStyling(actieType: ActieType): { rowBg: string; priceText: string; gemPrijsText: string } {
+  switch (actieType) {
+    case 'week':
+      return { rowBg: 'bg-red-50 dark:bg-red-950/30', priceText: 'text-red-600 font-bold', gemPrijsText: 'text-red-600 font-medium' };
+    case 'weekend':
+      return { rowBg: 'bg-amber-50 dark:bg-amber-950/30', priceText: 'text-orange-600 font-bold', gemPrijsText: 'text-orange-600 font-medium' };
+    default:
+      return { rowBg: '', priceText: '', gemPrijsText: 'text-muted-foreground' };
+  }
 }
 
 function KpiCard({ label, icon: Icon, value, compareValue, unit, active, onClick, sharePercentage, isFiltered, noShare }: {
@@ -177,11 +188,11 @@ export default function Verkoop() {
     if (metric === 'stuks') arr = arr.filter(a => !a.isWeighed);
     else if (metric === 'gewicht') arr = arr.filter(a => a.isWeighed);
     
-    // Actie filter logic
+    // Actie filter logic - beide actie-types tellen als actie
     if (actieFilter === 'only') {
-      arr = arr.filter(a => isActieArtikel(a, weekData.year, weekData.week));
+      arr = arr.filter(a => getArtikelActieType(a.artikelNr, weekData.year, weekData.week) !== 'none');
     } else if (actieFilter === 'exclude') {
-      arr = arr.filter(a => !isActieArtikel(a, weekData.year, weekData.week));
+      arr = arr.filter(a => getArtikelActieType(a.artikelNr, weekData.year, weekData.week) === 'none');
     }
 
     if (searchTerm) {
@@ -218,7 +229,8 @@ export default function Verkoop() {
     if (!weekData) return { stuks: 0, gewicht: 0, actieStuks: 0, actieGewicht: 0, omzet: 0 };
     let stuks = 0, gewicht = 0, actieStuks = 0, actieGewicht = 0, omzet = 0;
     for (const a of weekData.articles) {
-      const isActie = isActieArtikel(a, weekData.year, weekData.week);
+      const actieType = getArtikelActieType(a.artikelNr, weekData.year, weekData.week);
+      const isActie = actieType !== 'none';
       if (a.isWeighed) { gewicht += a.totaalAantal; if (isActie) actieGewicht += a.totaalAantal; }
       else { stuks += a.totaalAantal; if (isActie) actieStuks += a.totaalAantal; }
       omzet += a.totaalOmzet;
@@ -231,7 +243,8 @@ export default function Verkoop() {
     let stuks = 0, gewicht = 0, actieStuks = 0, actieGewicht = 0, omzet = 0;
     const filteredByMeta = weekData.articles.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
     for (const a of filteredByMeta) {
-      const isActie = isActieArtikel(a, weekData.year, weekData.week);
+      const actieType = getArtikelActieType(a.artikelNr, weekData.year, weekData.week);
+      const isActie = actieType !== 'none';
       if (a.isWeighed) { gewicht += a.totaalAantal; if (isActie) actieGewicht += a.totaalAantal; }
       else { stuks += a.totaalAantal; if (isActie) actieStuks += a.totaalAantal; }
       omzet += a.totaalOmzet;
@@ -244,7 +257,8 @@ export default function Verkoop() {
     let stuks = 0, gewicht = 0, actieStuks = 0, actieGewicht = 0, omzet = 0;
     const filteredByMeta = compareData.articles.filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter));
     for (const a of filteredByMeta) {
-      const isActie = isActieArtikel(a, compareData.year, compareData.week);
+      const actieType = getArtikelActieType(a.artikelNr, compareData.year, compareData.week);
+      const isActie = actieType !== 'none';
       if (a.isWeighed) { gewicht += a.totaalAantal; if (isActie) actieGewicht += a.totaalAantal; }
       else { stuks += a.totaalAantal; if (isActie) actieStuks += a.totaalAantal; }
       omzet += a.totaalOmzet;
@@ -279,9 +293,9 @@ export default function Verkoop() {
     else if (metric === 'gewicht') filtered = filtered.filter(a => a.isWeighed);
     
     if (actieFilter === 'only') {
-      filtered = filtered.filter(a => isActieArtikel(a, compareData.year, compareData.week));
+      filtered = filtered.filter(a => getArtikelActieType(a.artikelNr, compareData.year, compareData.week) !== 'none');
     } else if (actieFilter === 'exclude') {
-      filtered = filtered.filter(a => !isActieArtikel(a, compareData.year, compareData.week));
+      filtered = filtered.filter(a => getArtikelActieType(a.artikelNr, compareData.year, compareData.week) === 'none');
     }
 
     if (searchTerm) {
@@ -401,7 +415,7 @@ export default function Verkoop() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <KpiCard label="Omzet" icon={Euro} value={kpiTotals.omzet} compareValue={kpiCompare?.omzet} unit="€" isFiltered={!!bgFilter || !!tagFilter} sharePercentage={globalTotals.omzet > 0 ? (kpiTotals.omzet / globalTotals.omzet) * 100 : 0} />
               <KpiCard label="Stuks" icon={Package} value={kpiTotals.stuks} compareValue={kpiCompare?.stuks} unit="st" active={metric === 'stuks'} onClick={() => setMetric(f => f === 'stuks' ? 'all' : 'stuks')} isFiltered={!!bgFilter || !!tagFilter} sharePercentage={globalTotals.stuks > 0 ? (kpiTotals.stuks / globalTotals.stuks) * 100 : 0} />
-              <KpiCard label="Actie" icon={Flame} value={kpiTotals.actieStuks} compareValue={kpiCompare?.actieStuks} unit="st" active={metric === 'all' && actieFilter === 'only'} onClick={() => setActieFilter(f => f === 'only' ? 'all' : 'only')} isFiltered={!!bgFilter || !!tagFilter} sharePercentage={globalTotals.actieStuks > 0 ? (kpiTotals.actieStuks / globalTotals.actieStuks) * 100 : 0} />
+              <KpiCard label="Actie" icon={Flame} value={kpiTotals.actieStuks} compareValue={kpiCompare?.actieStuks} unit="st" active={metric === 'all' && actieFilter === 'only'} onClick={() => setActieFilter(f => f === 'only' ? 'all' : 'only')} isFiltered={!!bgFilter || !!tagFilter} sharePercentage={globalTotals.stuks > 0 ? (kpiTotals.actieStuks / globalTotals.stuks) * 100 : 0} />
               <KpiCard label="Kg" icon={Weight} value={kpiTotals.gewicht} compareValue={kpiCompare?.gewicht} unit="kg" active={metric === 'gewicht'} onClick={() => setMetric(f => f === 'gewicht' ? 'all' : 'gewicht')} isFiltered={!!bgFilter || !!tagFilter} sharePercentage={globalTotals.gewicht > 0 ? (kpiTotals.gewicht / globalTotals.gewicht) * 100 : 0} />
             </div>
 
@@ -508,9 +522,10 @@ export default function Verkoop() {
                     {sortedArticles.map((article) => {
                       const cmp = compareMap?.get(article.artikelNr);
                       const gemPrijs = article.totaalAantal > 0 ? article.totaalOmzet / article.totaalAantal : 0;
-                      const isAanbieding = gemPrijs > 0 && article.prijs > 0 && (article.prijs - gemPrijs) > 0.20;
+                      const actieType = getArtikelActieType(article.artikelNr, weekData.year, weekData.week);
+                      const styling = getActieStyling(actieType);
                       return (
-                        <tr key={article.artikelNr} className={`border-b hover:bg-muted/30 cursor-pointer ${isAanbieding ? 'bg-red-50 dark:bg-red-950/30' : ''} ${selectedArticleNr === article.artikelNr ? 'ring-1 ring-primary ring-inset' : ''}`} onClick={() => setSelectedArticleNr(article.artikelNr === selectedArticleNr ? null : article.artikelNr)}>
+                        <tr key={article.artikelNr} className={`border-b hover:bg-muted/30 cursor-pointer ${styling.rowBg} ${selectedArticleNr === article.artikelNr ? 'ring-1 ring-primary ring-inset' : ''}`} onClick={() => setSelectedArticleNr(article.artikelNr === selectedArticleNr ? null : article.artikelNr)}>
                           <td className="px-1 py-0.5 text-muted-foreground font-sans">{article.artikelNr}</td>
                           <td className="px-1 py-0.5"><div className="leading-tight font-medium">{article.omschrijving} <span className="text-[9px] text-muted-foreground font-normal">{article.inhoud}</span></div></td>
                           <td className="px-1 py-0.5 text-right tabular-nums border-l">
@@ -550,8 +565,8 @@ export default function Verkoop() {
                               })()}
                             </td>
                           )}
-                          <td className={`px-1 py-0.5 text-right tabular-nums border-l ${isAanbieding ? 'text-red-600 font-bold' : ''}`}>{gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}</td>
-                          <td className="px-1 py-0.5 text-right text-muted-foreground border-l tabular-nums">{fmtEuro(article.prijs)}</td>
+                          <td className={`px-1 py-0.5 text-right tabular-nums border-l ${styling.gemPrijsText}`}>{gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}</td>
+                          <td className={`px-1 py-0.5 text-right ${styling.priceText || 'text-muted-foreground'} border-l tabular-nums`}>{fmtEuro(article.prijs)}</td>
                           {SALE_DAYS.map(day => {
                             const curVal = article.dagen[day]?.aantal ?? 0;
                             const cmpVal = cmp?.dagen[day]?.aantal ?? 0;
