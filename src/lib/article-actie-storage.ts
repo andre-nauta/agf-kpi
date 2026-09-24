@@ -33,7 +33,6 @@ function getDB(): Promise<IDBDatabase> {
 }
 
 export async function initArticleActies(): Promise<void> {
-  if (_initialized) return;
   try {
     const db = await getDB();
     const transaction = db.transaction(STORE_NAME, 'readonly');
@@ -43,13 +42,17 @@ export async function initArticleActies(): Promise<void> {
       req.onsuccess = () => resolve(req.result as string[]);
       req.onerror = () => reject(req.error);
     });
+    // Clear existing cache and repopulate from IndexedDB
+    _cache = {};
     for (const k of keys) {
-      const v = await new Promise<ActieType>((resolve, reject) => {
+      const stored = await new Promise<{ key: string; value: ActieType } | undefined>((resolve, reject) => {
         const req = store.get(k);
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
-      if (v) _cache[k] = v;
+      if (stored && stored.value !== undefined) {
+        _cache[k] = stored.value;
+      }
     }
   } catch (e) {
     console.error('IDB init acties mislukt', e);
