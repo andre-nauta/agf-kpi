@@ -253,21 +253,20 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
               replaceAllEvents([]);
             }
             // Actie-overrides (v8+). Ontbreekt in oudere bestanden ⇒ leeg.
-            if (parsed.actieData && typeof parsed.actieData === 'object') {
-              // We moeten de actie-overrides in het IDB opslaan
-              // Dit is een vereenvoudigde implementatie - in een echte app zouden we
-              // de overrides in batches opslaan
-              for (const [key, value] of Object.entries(parsed.actieData)) {
-                if (typeof value === 'string' && ['none', 'week', 'weekend'].includes(value)) {
-                  const [yearStr, weekStr, artikelNr] = key.split('-');
-                  if (yearStr && weekStr && artikelNr) {
-                    saveArtikelActieOverrideAsync(artikelNr, parseInt(yearStr), parseInt(weekStr), value as any);
-                  }
-                }
-              }
-            } else {
-              await clearAllArticleActies();
-            }
+                        if (parsed.actieData && typeof parsed.actieData === 'object') {
+                          const actiePromises: Promise<void>[] = [];
+                          for (const [key, value] of Object.entries(parsed.actieData)) {
+                            if (typeof value === 'string' && ['none', 'week', 'weekend'].includes(value)) {
+                              const [yearStr, weekStr, artikelNr] = key.split('-');
+                              if (yearStr && weekStr && artikelNr) {
+                                actiePromises.push(saveArtikelActieOverrideAsync(artikelNr, parseInt(yearStr), parseInt(weekStr), value as any));
+                              }
+                            }
+                          }
+                          await Promise.all(actiePromises);
+                        } else {
+                          await clearAllArticleActies();
+                        }
             localStorage.setItem(FILENAME_KEY, file.name);
             const weekCount = Object.keys(weekData).length;
             resolve({ filename: file.name, weekCount });
