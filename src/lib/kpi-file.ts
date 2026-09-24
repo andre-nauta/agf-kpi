@@ -18,12 +18,13 @@ import {
 } from './weather-storage';
 import { getAllEvents, replaceAllEvents } from './events-storage';
 import { EventItem } from './events-types';
+import { getAllArticleActies, clearAllArticleActies, saveArtikelActieOverrideAsync } from './article-actie-storage';
 
 const STORAGE_KEY = 'kpi-data';
 const ARTICLE_META_KEY = 'kpi-article-meta';
 const FILENAME_KEY = 'kpi-filename';
 
-const FILE_VERSION = 7;
+const FILE_VERSION = 8;
 
 // ============ COMPACT ENCODING ============
 // Reduces file size by replacing repeated keys (omzet/klanten/maandag/...) with arrays.
@@ -251,6 +252,22 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
             } else {
               replaceAllEvents([]);
             }
+            // Actie-overrides (v8+). Ontbreekt in oudere bestanden ⇒ leeg.
+            if (parsed.actieData && typeof parsed.actieData === 'object') {
+              // We moeten de actie-overrides in het IDB opslaan
+              // Dit is een vereenvoudigde implementatie - in een echte app zouden we
+              // de overrides in batches opslaan
+              for (const [key, value] of Object.entries(parsed.actieData)) {
+                if (typeof value === 'string' && ['none', 'week', 'weekend'].includes(value)) {
+                  const [yearStr, weekStr, artikelNr] = key.split('-');
+                  if (yearStr && weekStr && artikelNr) {
+                    saveArtikelActieOverrideAsync(parseInt(yearStr), parseInt(weekStr), artikelNr, value as any);
+                  }
+                }
+              }
+            } else {
+              await clearAllArticleActies();
+            }
             localStorage.setItem(FILENAME_KEY, file.name);
             const weekCount = Object.keys(weekData).length;
             resolve({ filename: file.name, weekCount });
@@ -294,12 +311,15 @@ export function saveFile(filename?: string): void {
   let dervingData: Record<string, any> = {};
   try { dervingData = JSON.parse(exportDervingData()); } catch {}
 
+  const allActies = getAllArticleActies();
+
   const combined: any = {
     v: FILE_VERSION,
     weekData: encodeWeekData(weekData),
     articleData: encodeArticleData(allArticleData),
     dervingData: encodeDervingData(dervingData),
     weatherData: exportWeatherCompact(),
+    actieData: Object.keys(allActies).length > 0 ? allActies : undefined,
   };
   if (articleMeta) combined.articleMeta = articleMeta;
   const events = getAllEvents();
@@ -328,6 +348,7 @@ export function closeFile(): void {
   localStorage.removeItem(FILENAME_KEY);
   // Wis IDB data
   clearAllArticleData();
+  clearAllArticleActies();
   replaceAllDervingData({});
   clearAllWeather();
   replaceAllEvents([]);
@@ -339,6 +360,7 @@ export function newFile(): void {
   localStorage.removeItem(ARTICLE_META_KEY);
   localStorage.setItem(FILENAME_KEY, getDefaultName());
   clearAllArticleData();
+  clearAllArticleActies();
   replaceAllDervingData({});
   clearAllWeather();
   replaceAllEvents([]);

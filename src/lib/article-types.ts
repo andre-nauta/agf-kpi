@@ -29,3 +29,6 @@ export interface WeekArticleData {
   dateRange: string;   // e.g. "30-03-2026 Tot 05-04-2026"
   articles: ArticleRow[];
 }
+
+/** Handmatig beheerbare actiestatus per artikel per week. */
+export type ActieType = 'none' | 'week' | 'weekend';

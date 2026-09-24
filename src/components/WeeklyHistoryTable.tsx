@@ -1,15 +1,23 @@
 "use client";
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { X, History } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { X, History, Megaphone } from 'lucide-react';
 import { ArticleRow, SALE_DAYS, SALE_DAY_LABELS } from '@/lib/article-types';
 import { cn } from '@/lib/utils';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor } from '@/lib/weather-colors-storage';
 import { DAYS } from '@/lib/kpi-types';
+import { getArtikelActieType, saveArtikelActieOverride } from '@/lib/article-actie-storage';
+import type { ActieType } from '@/lib/article-types';
 
 interface WeeklyHistoryTableProps {
   articleNr: string;
@@ -30,6 +38,18 @@ const fmtNum = (n: number, isWeighed: boolean) => {
 const fmtEuro = (n: number) => {
   if (n === 0) return '-';
   return `€${n.toFixed(2).replace('.', ',')}`;
+};
+
+const actieLabel: Record<ActieType, string> = {
+  none: 'Geen actie',
+  week: 'Weekactie (ma–za)',
+  weekend: 'Weekendactie (do–za)',
+};
+
+const actieColor: Record<ActieType, string> = {
+  none: 'text-muted-foreground',
+  week: 'text-red-500',
+  weekend: 'text-amber-500',
 };
 
 export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }: WeeklyHistoryTableProps) => {
@@ -53,13 +73,17 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
     return map;
   }, [history]);
 
+  const handleActieChange = (artikelNr: string, year: number, week: number, type: ActieType) => {
+    saveArtikelActieOverride(artikelNr, year, week, type);
+  };
+
   return (
     <Card className="border-primary/50 shadow-md mb-6 animate-in fade-in slide-in-from-top-4 duration-300">
       <CardHeader className="py-2 px-3 bg-primary/5 flex flex-row items-center justify-between">
         <CardTitle className="text-sm font-bold text-primary flex items-center gap-2">
-                  <History className="h-4 w-4" />
-                  Historie: {omschrijving} <span className="text-[10px] font-sans font-normal text-muted-foreground">({articleNr})</span>
-                </CardTitle>
+          <History className="h-4 w-4" />
+          Historie: {omschrijving} <span className="text-[10px] font-sans font-normal text-muted-foreground">({articleNr})</span>
+        </CardTitle>
         <Button variant="ghost" size="icon" onClick={onClose} className="h-6 w-6">
           <X className="h-4 w-4" />
         </Button>
@@ -69,6 +93,7 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
           <table className="w-full text-[10px] border-collapse">
             <thead>
               <tr className="bg-muted/50">
+                <th className="px-1 py-1 text-left font-semibold border-b border-r">Actie</th>
                 <th className="px-1 py-1 text-left font-semibold border-b border-r">Week / weer</th>
                 <th className="px-1 py-1 text-right font-bold border-b border-l border-r">Totaal</th>
                 <th className="px-1 py-1 text-right font-semibold border-b border-l border-r whitespace-nowrap">Gem. prijs</th>
@@ -83,18 +108,39 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
               {history.map(({ year, week, row }) => {
                 const gemPrijs = row.totaalAantal > 0 ? row.totaalOmzet / row.totaalAantal : 0;
                 const isActie = gemPrijs > 0 && row.prijs > 0 && (row.prijs - gemPrijs) > 0.20;
+                const actieType = getArtikelActieType(articleNr, year, week);
                 const weekLabel = `${year.toString().slice(-2)}-${week.toString().padStart(2, '0')}`;
                 const tempKey = `${year}-${week}`;
                 const dayTemps = weekTempDays.get(tempKey) || [];
 
                 return (
-                  <tr 
-                    key={`${year}-${week}`} 
+                  <tr
+                    key={`${year}-${week}`}
                     className={cn(
                       "border-b hover:bg-muted/30 cursor-pointer",
                       isActie ? "bg-red-50 dark:bg-red-950/30" : ""
                     )}
                   >
+                    <td className="px-1 py-0.5 border-r align-top" style={{ borderLeftWidth: '1px', borderLeftColor: 'var(--border)' }}>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button className="focus:outline-none">
+                            <Megaphone className={cn("h-3.5 w-3.5", actieColor[actieType])} />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="text-[10px]">
+                          <DropdownMenuItem onClick={() => handleActieChange(articleNr, year, week, 'none')}>
+                            ⚪ Geen actie
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleActieChange(articleNr, year, week, 'week')}>
+                            🔴 Weekactie (ma–za)
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleActieChange(articleNr, year, week, 'weekend')}>
+                            🟠 Weekendactie (do–za)
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
                     <td className="px-1 py-0.5 border-r align-top" style={{ borderLeftWidth: '1px', borderLeftColor: 'var(--border)' }}>
                       <div className="font-mono font-semibold text-[9px] text-muted-foreground mb-px">{weekLabel}</div>
                       {/* Temperature barcode: 6 dagen (Ma t/m Za) */}

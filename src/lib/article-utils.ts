@@ -1,5 +1,7 @@
 import { ArticleRow } from './article-types';
 import { getArticleWeekData, getAvailableArticleWeeks } from './article-storage';
+import { getArtikelActieOverride } from './article-actie-storage';
+import type { ActieType } from './article-types';
 
 /** Drempels voor actie-detectie op basis van historie */
 export const ACTIE_LOOKBACK_WEEKS = 4;      // aantal weken historie
@@ -25,6 +27,23 @@ const actieCache = new Map<string, Set<string>>();
 /** Wist de cache met actie-berekeningen (na import van nieuwe weekdata) */
 export function clearActieCache() {
   actieCache.clear();
+}
+
+/**
+ * Bepaalt de actiestatus voor een artikel in een specifieke week,
+ * met prioriteit voor handmatig ingestelde overrides.
+ * @returns ActieType ('none', 'week', of 'weekend')
+ */
+export function getArtikelActieType(artikelNr: string, year: number, week: number): ActieType {
+  // 1. Controleer eerst of er een handmatige override bestaat
+  const override = getArtikelActieOverride(artikelNr, year, week);
+  if (override !== undefined) {
+    return override;
+  }
+
+  // 2. Geen override → val terug op automatische detectie
+  const isActie = getActieSet(year, week).has(artikelNr);
+  return isActie ? 'week' : 'none';
 }
 
 /**
@@ -93,9 +112,15 @@ export function getActieSet(year: number, week: number): Set<string> {
  * Bepaalt of een artikel als "actie"/promotioneel beschouwd wordt.
  * Geef year/week mee voor de historie-gebaseerde bepaling (aanbevolen);
  * zonder week valt de logica terug op de prijsvergelijking uit de bron.
+ * Handmatige overrides hebben voorrang boven automatische detectie.
  */
 export function isActieArtikel(a: ArticleRow, year?: number, week?: number): boolean {
+  // Check for manual override first (only when year/week provided)
   if (year !== undefined && week !== undefined) {
+    const override = getArtikelActieOverride(a.artikelNr, year, week);
+    if (override !== undefined) {
+      return override !== 'none';
+    }
     return getActieSet(year, week).has(a.artikelNr);
   }
   return isActieViaPrijsveld(a);
