@@ -58,6 +58,15 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
 
   const isWeighed = history[0].row.isWeighed;
 
+  // State to track actie types per row for immediate re-render on change
+  const [actieTypes, setActieTypes] = useState<Record<string, ActieType>>(() => {
+    const initial: Record<string, ActieType> = {};
+    history.forEach(({ year, week }) => {
+      initial[`${year}-${week}`] = getArtikelActieType(articleNr, year, week);
+    });
+    return initial;
+  });
+
   // Compute per-day temperatures per week (Ma-Za) for barcode display
   const weekTempDays = useMemo(() => {
     const map = new Map<string, { day: string; color: string; temp: number | null }[]>();
@@ -76,6 +85,8 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
 
   const handleActieChange = (artikelNr: string, year: number, week: number, type: ActieType) => {
     saveArtikelActieOverride(artikelNr, year, week, type);
+    // Update local state for immediate visual feedback
+    setActieTypes(prev => ({ ...prev, [`${year}-${week}`]: type }));
   };
 
   return (
@@ -107,8 +118,8 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
             </thead>
             <tbody>
               {history.map(({ year, week, row }) => {
+                const actieType = actieTypes[`${year}-${week}`] || getArtikelActieType(articleNr, year, week);
                 const gemPrijs = row.totaalAantal > 0 ? row.totaalOmzet / row.totaalAantal : 0;
-                const actieType = getArtikelActieType(articleNr, year, week);
                 const isActie = actieType !== 'none';
                 const weekLabel = `${year.toString().slice(-2)}-${week.toString().padStart(2, '0')}`;
                 const tempKey = `${year}-${week}`;
