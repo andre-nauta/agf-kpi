@@ -108,8 +108,8 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
             <tbody>
               {history.map(({ year, week, row }) => {
                 const gemPrijs = row.totaalAantal > 0 ? row.totaalOmzet / row.totaalAantal : 0;
-                const isActie = gemPrijs > 0 && row.prijs > 0 && (row.prijs - gemPrijs) > 0.20;
                 const actieType = getArtikelActieType(articleNr, year, week);
+                const isActie = actieType !== 'none';
                 const weekLabel = `${year.toString().slice(-2)}-${week.toString().padStart(2, '0')}`;
                 const tempKey = `${year}-${week}`;
                 const dayTemps = weekTempDays.get(tempKey) || [];
@@ -119,7 +119,7 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
                     key={`${year}-${week}`}
                     className={cn(
                       "border-b hover:bg-muted/30 cursor-pointer",
-                      isActie ? "bg-red-50 dark:bg-red-950/30" : ""
+                      actieType === 'week' ? "bg-red-50 dark:bg-red-950/30" : actieType === 'weekend' ? "bg-amber-50 dark:bg-amber-950/30" : ""
                     )}
                   >
                     <td className="px-1 py-0.5 border-r align-top" style={{ borderLeftWidth: '1px', borderLeftColor: 'var(--border)' }}>
@@ -161,7 +161,7 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
                     </td>
                     <td className={cn(
                       "px-1 py-0.5 text-right tabular-nums border-l border-r align-top",
-                      isActie ? "text-red-600 font-medium" : "text-muted-foreground"
+                      actieType === 'week' ? "text-red-600 font-medium" : actieType === 'weekend' ? "text-orange-600 font-medium" : "text-muted-foreground"
                     )}>
                       {gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}
                     </td>
