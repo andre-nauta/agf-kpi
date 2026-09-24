@@ -1,11 +1,12 @@
 "use client";
 
-import { get as idbGet, set as idbSet, del as idbDel, keys as idbKeys, createStore } from 'idb-keyval';
 import { ActieType } from './article-types';
 
 export const ARTICLE_ACTIES_KEY = 'agf_article_acties';
 
-const actieStore = createStore('kpi-articles-db', 'acties');
+const DB_NAME = 'kpi-articles-db';
+const STORE_NAME = 'acties';
+const DB_VERSION = 2; // Incremented to ensure 'acties' store is created
 
 let _cache: Record<string, ActieType> = {};
 let _initialized = false;
@@ -14,12 +15,40 @@ export function makeActieKey(year: number, week: number, artikelNr: string): str
   return `${year}-${week}-${artikelNr}`;
 }
 
+function getDB(): Promise<IDBDatabase> {
+  // Always open a new connection to ensure the 'acties' store exists.
+  // The DB_VERSION was incremented to force onupgradeneeded to fire
+  // and create the store if it was missing from an older database.
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'key' });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
 export async function initArticleActies(): Promise<void> {
   if (_initialized) return;
   try {
-    const keys = (await idbKeys(actieStore)) as string[];
+    const db = await getDB();
+    const transaction = db.transaction(STORE_NAME, 'readonly');
+    const store = transaction.objectStore(STORE_NAME);
+    const keys = await new Promise<string[]>((resolve, reject) => {
+      const req = store.getAllKeys();
+      req.onsuccess = () => resolve(req.result as string[]);
+      req.onerror = () => reject(req.error);
+    });
     for (const k of keys) {
-      const v = await idbGet<ActieType>(k, actieStore);
+      const v = await new Promise<ActieType>((resolve, reject) => {
+        const req = store.get(k);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
       if (v) _cache[k] = v;
     }
   } catch (e) {
@@ -35,29 +64,50 @@ export function getArtikelActieOverride(artikelNr: string, year: number, week: n
 export function saveArtikelActieOverride(artikelNr: string, year: number, week: number, type: ActieType): void {
   const key = makeActieKey(year, week, artikelNr);
   _cache[key] = type;
-  idbSet(key, type, actieStore).catch(e => console.error('IDB save acties mislukt', e));
+  getDB().then(db => {
+    const transaction = db.transaction(STORE_NAME, 'readwrite');
+    const store = transaction.objectStore(STORE_NAME);
+    store.put({ key, value: type });
+    transaction.oncomplete = () => {};
+    transaction.onerror = (e) => console.error('IDB save acties mislukt', e);
+  }).catch(e => console.error('IDB save acties mislukt', e));
 }
 
 export async function saveArtikelActieOverrideAsync(artikelNr: string, year: number, week: number, type: ActieType): Promise<void> {
   const key = makeActieKey(year, week, artikelNr);
   _cache[key] = type;
-  await idbSet(key, type, actieStore);
+  const db = await getDB();
+  const transaction = db.transaction(STORE_NAME, 'readwrite');
+  const store = transaction.objectStore(STORE_NAME);
+  await new Promise<void>((resolve, reject) => {
+    store.put({ key, value: type });
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = (e) => reject(e);
+  });
 }
 
 export function clearArtikelActieOverride(artikelNr: string, year: number, week: number): void {
   const key = makeActieKey(year, week, artikelNr);
   delete _cache[key];
-  idbDel(key, actieStore).catch(e => console.error('IDB delete acties mislukt', e));
+  getDB().then(db => {
+    const transaction = db.transaction(STORE_NAME, 'readwrite');
+    const store = transaction.objectStore(STORE_NAME);
+    store.delete(key);
+    transaction.oncomplete = () => {};
+    transaction.onerror = (e) => console.error('IDB delete acties mislukt', e);
+  }).catch(e => console.error('IDB delete acties mislukt', e));
 }
 
 export async function clearAllArticleActies(): Promise<void> {
   _cache = {};
-  try {
-    const ks = (await idbKeys(actieStore)) as string[];
-    await Promise.all(ks.map(k => idbDel(k, actieStore)));
-  } catch (e) {
-    console.error('Clear IDB acties mislukt', e);
-  }
+  const db = await getDB();
+  const transaction = db.transaction(STORE_NAME, 'readwrite');
+  const store = transaction.objectStore(STORE_NAME);
+  await new Promise<void>((resolve, reject) => {
+    store.clear();
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = (e) => reject(e);
+  });
 }
 
 export function getAllArticleActies(): Record<string, ActieType> {
