@@ -261,7 +261,7 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
                 if (typeof value === 'string' && ['none', 'week', 'weekend'].includes(value)) {
                   const [yearStr, weekStr, artikelNr] = key.split('-');
                   if (yearStr && weekStr && artikelNr) {
-                    saveArtikelActieOverrideAsync(parseInt(yearStr), parseInt(weekStr), artikelNr, value as any);
+                    saveArtikelActieOverrideAsync(artikelNr, parseInt(yearStr), parseInt(weekStr), value as any);
                   }
                 }
               }

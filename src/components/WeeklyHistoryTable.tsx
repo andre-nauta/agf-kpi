@@ -16,7 +16,8 @@ import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor } from '@/lib/weather-colors-storage';
 import { DAYS } from '@/lib/kpi-types';
-import { getArtikelActieType, saveArtikelActieOverride } from '@/lib/article-actie-storage';
+import { saveArtikelActieOverride } from '@/lib/article-actie-storage';
+import { getArtikelActieType } from '@/lib/article-utils';
 import type { ActieType } from '@/lib/article-types';
 
 interface WeeklyHistoryTableProps {
