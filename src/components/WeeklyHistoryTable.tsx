@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useReducer } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -58,14 +58,8 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
 
   const isWeighed = history[0].row.isWeighed;
 
-  // State to track actie types per row for immediate re-render on change
-  const [actieTypes, setActieTypes] = useState<Record<string, ActieType>>(() => {
-    const initial: Record<string, ActieType> = {};
-    history.forEach(({ year, week }) => {
-      initial[`${year}-${week}`] = getArtikelActieType(articleNr, year, week);
-    });
-    return initial;
-  });
+  // Force update for immediate visual feedback when actie changes
+  const [, forceUpdate] = useReducer(x => x + 1, 0);
 
   // Compute per-day temperatures per week (Ma-Za) for barcode display
   const weekTempDays = useMemo(() => {
@@ -84,10 +78,10 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
   }, [history]);
 
   const handleActieChange = (artikelNr: string, year: number, week: number, type: ActieType) => {
-    saveArtikelActieOverride(artikelNr, year, week, type);
-    // Update local state for immediate visual feedback
-    setActieTypes(prev => ({ ...prev, [`${year}-${week}`]: type }));
-  };
+      saveArtikelActieOverride(artikelNr, year, week, type);
+      // Force re-render so the new actie type is picked up from the cache
+      forceUpdate();
+    };
 
   return (
     <Card className="border-primary/50 shadow-md mb-6 animate-in fade-in slide-in-from-top-4 duration-300">
@@ -118,7 +112,7 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
             </thead>
             <tbody>
               {history.map(({ year, week, row }) => {
-                const actieType = actieTypes[`${year}-${week}`] || getArtikelActieType(articleNr, year, week);
+                              const actieType = getArtikelActieType(articleNr, year, week);
                 const gemPrijs = row.totaalAantal > 0 ? row.totaalOmzet / row.totaalAantal : 0;
                 const isActie = actieType !== 'none';
                 const weekLabel = `${year.toString().slice(-2)}-${week.toString().padStart(2, '0')}`;
