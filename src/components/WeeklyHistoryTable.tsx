@@ -9,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { X, History, Megaphone } from 'lucide-react';
+import { X, History, Megaphone, MegaphoneOff } from 'lucide-react';
 import { ArticleRow, SALE_DAYS, SALE_DAY_LABELS } from '@/lib/article-types';
 import { cn } from '@/lib/utils';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
@@ -140,19 +140,24 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start" className="text-[10px]">
                                                   <DropdownMenuItem onClick={() => handleActieChange(articleNr, year, week, 'none')}>
-                                                    ⚪ Geen actie
+                                                    <MegaphoneOff className="h-3 w-3 mr-2 text-muted-foreground" />
+                                                    Geen actie
                                                   </DropdownMenuItem>
                                                   <DropdownMenuItem onClick={() => handleActieChange(articleNr, year, week, 'week')}>
-                                                    🔴 Weekactie (ma–za)
+                                                    <Megaphone className="h-3 w-3 mr-2 text-red-500" />
+                                                    Week actie
                                                   </DropdownMenuItem>
                                                   <DropdownMenuItem onClick={() => handleActieChange(articleNr, year, week, 'weekend')}>
-                                                    🟠 Weekendactie (do–za)
+                                                    <Megaphone className="h-3 w-3 mr-2 text-amber-500" />
+                                                    Weekend actie
                                                   </DropdownMenuItem>
                                                   <DropdownMenuItem onClick={() => handleActieChange(articleNr, year, week, 'weekend-nieuwsbrief')}>
-                                                    🔵 Weekend nieuwsbrief
+                                                    <Megaphone className="h-3 w-3 mr-2 text-blue-500" />
+                                                    Weekend nieuwsbrief actie
                                                   </DropdownMenuItem>
                                                   <DropdownMenuItem onClick={() => handleActieChange(articleNr, year, week, 'eigen-actie')}>
-                                                    🟣 Eigen actie
+                                                    <Megaphone className="h-3 w-3 mr-2 text-purple-500" />
+                                                    Eigen actie
                                                   </DropdownMenuItem>
                                                 </DropdownMenuContent>
                       </DropdownMenu>
