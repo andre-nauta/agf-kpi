@@ -113,7 +113,7 @@ export default function WeekPicker({ year, week, onYearChange, onWeekChange }: W
                 </DialogHeader>
 
         <div className="mt-2">
-                  <table className="w-full border-collapse text-xs">
+                  <table className="w-full border-collapse text-xs" cellSpacing={0}>
                     <tbody>
                       {weekGrid.map(({ month, weeks: monthWeeks }) => (
                         <tr key={month}>
@@ -127,11 +127,11 @@ export default function WeekPicker({ year, week, onYearChange, onWeekChange }: W
                                                         }
                             const isSelected = w === week;
                             return (
-                              <td key={col} className="p-0 text-center">
+                              <td key={col} className="p-0 m-0">
                                                                                             <Button
                                                                                               variant={isSelected ? "ghost" : "ghost"}
                                                                                               size="sm"
-                                                                                              className={`h-10 w-10 text-sm p-0 border border-gray-200 bg-gray-100 ${isSelected ? 'bg-blue-600 text-white font-bold border-blue-600' : 'font-normal'}`}
+                                                                                              className={`h-10 w-10 text-sm p-0 m-0 border border-gray-200 bg-gray-100 ${isSelected ? 'bg-blue-600 text-white font-bold border-blue-600' : 'font-normal'}`}
                                                                                               onClick={() => handleWeekClick(w)}
                                                                                             >
                                                                                               {w}
