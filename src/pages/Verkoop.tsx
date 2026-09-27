@@ -51,14 +51,14 @@ function formatEuroDec(n: number) {
   return `€${n.toFixed(2).replace('.', ',')}`;
 }
 
-function getActieStyling(actieType: ActieType): { rowBg: string; priceText: string; gemPrijsText: string } {
+function getActieStyling(actieType: ActieType): { rowBg: string; priceText: string; gemPrijsText: string; weekendOnly?: boolean } {
   switch (actieType) {
     case 'week':
       return { rowBg: 'bg-red-50 dark:bg-red-950/30', priceText: 'text-red-600 font-bold', gemPrijsText: 'text-red-600 font-medium' };
     case 'weekend':
-      return { rowBg: 'bg-amber-50 dark:bg-amber-950/30', priceText: 'text-orange-600 font-bold', gemPrijsText: 'text-orange-600 font-medium' };
+      return { rowBg: 'bg-amber-50 dark:bg-amber-950/30', priceText: 'text-orange-600 font-bold', gemPrijsText: 'text-orange-600 font-medium', weekendOnly: true };
     case 'weekend-nieuwsbrief':
-      return { rowBg: 'bg-blue-50 dark:bg-blue-950/30', priceText: 'text-blue-600 font-bold', gemPrijsText: 'text-blue-600 font-medium' };
+      return { rowBg: 'bg-blue-50 dark:bg-blue-950/30', priceText: 'text-blue-600 font-bold', gemPrijsText: 'text-blue-600 font-medium', weekendOnly: true };
     case 'eigen-actie':
       return { rowBg: 'bg-purple-50 dark:bg-purple-950/30', priceText: 'text-purple-600 font-bold', gemPrijsText: 'text-purple-600 font-medium' };
     default:
@@ -572,27 +572,30 @@ export default function Verkoop() {
                           <td className={`px-1 py-0.5 text-right tabular-nums border-l ${styling.gemPrijsText}`}>{gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}</td>
                           <td className={`px-1 py-0.5 text-right ${styling.priceText || 'text-muted-foreground'} border-l tabular-nums`}>{fmtEuro(article.prijs)}</td>
                           {SALE_DAYS.map(day => {
-                            const curVal = article.dagen[day]?.aantal ?? 0;
-                            const cmpVal = cmp?.dagen[day]?.aantal ?? 0;
-                            return (
-                              <td key={day} className="px-1 py-0.5 text-right tabular-nums border-l">
-                                <div className="font-semibold">{fmtNum(curVal, article.isWeighed)}</div>
-                                {compareData && cmpVal > 0 && (
-                                  <div className="text-[8px] text-muted-foreground/60 leading-none">
-                                    {fmtNum(cmpVal, article.isWeighed)}
-                                  </div>
-                                )}
-                              </td>
-                            );
-                          })}
+                                                      const curVal = article.dagen[day]?.aantal ?? 0;
+                                                      const cmpVal = cmp?.dagen[day]?.aantal ?? 0;
+                                                      const isWeekendDay = day === 'donderdag' || day === 'vrijdag' || day === 'zaterdag';
+                                                      // For weekend-only acties, Mon-Wad cells should have normal background
+                                                      const cellBg = styling.weekendOnly && !isWeekendDay ? 'bg-card' : styling.rowBg;
+                                                      return (
+                                                        <td key={day} className={`px-1 py-0.5 text-right tabular-nums border-l ${cellBg}`}>
+                                                          <div className="font-semibold">{fmtNum(curVal, article.isWeighed)}</div>
+                                                          {compareData && cmpVal > 0 && (
+                                                            <div className="text-[8px] text-muted-foreground/60 leading-none">
+                                                              {fmtNum(cmpVal, article.isWeighed)}
+                                                            </div>
+                                                          )}
+                                                        </td>
+                                                      );
+                                                    })}
                           <td className="px-1 py-0.5 text-right tabular-nums border-l">
-                            <div className="font-bold">{fmtEuro(article.totaalOmzet)}</div>
-                            {cmp && cmp.totaalOmzet > 0 && (
-                              <div className="text-[8px] text-muted-foreground/60 leading-none mt-0.5">
-                                {fmtEuro(cmp.totaalOmzet)}
-                              </div>
-                            )}
-                          </td>
+                                                                                <div className="font-bold">{fmtEuro(article.totaalOmzet)}</div>
+                                                                                {cmp && cmp.totaalOmzet > 0 && (
+                                                                                  <div className="text-[8px] text-muted-foreground/60 leading-none mt-0.5">
+                                                                                    {fmtEuro(cmp.totaalOmzet)}
+                                                                                  </div>
+                                                                                )}
+                                                                              </td>
                         </tr>
                       );
                     })}
