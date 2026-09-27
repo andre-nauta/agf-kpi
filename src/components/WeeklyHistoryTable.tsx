@@ -57,6 +57,10 @@ const actieColor: Record<ActieType, string> = {
   'eigen-actie': 'text-purple-500',
 };
 
+const isWeekendOnly = (actieType: ActieType): boolean => {
+  return actieType === 'weekend' || actieType === 'weekend-nieuwsbrief';
+};
+
 export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }: WeeklyHistoryTableProps) => {
   if (!history.length) return null;
 
@@ -188,11 +192,15 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
                     <td className="px-1 py-0.5 text-right tabular-nums text-muted-foreground border-l border-r align-top">
                       {fmtEuro(row.prijs)}
                     </td>
-                    {SALE_DAYS.map(day => (
-                      <td key={day} className="px-1 py-0.5 text-right tabular-nums border-l border-r align-top">
-                        {fmtNum(row.dagen[day]?.aantal || 0, isWeighed)}
-                      </td>
-                    ))}
+                    {SALE_DAYS.map(day => {
+                                          const isWeekendDay = day === 'donderdag' || day === 'vrijdag' || day === 'zaterdag';
+                                          const cellBg = isWeekendOnly(actieType) && !isWeekendDay ? 'bg-card' : '';
+                                          return (
+                                            <td key={day} className={`px-1 py-0.5 text-right tabular-nums border-l border-r align-top ${cellBg}`}>
+                                              {fmtNum(row.dagen[day]?.aantal || 0, isWeighed)}
+                                            </td>
+                                          );
+                                        })}
                     <td className="px-1 py-0.5 text-right tabular-nums font-medium border-l align-top">
                       {fmtEuro(row.totaalOmzet)}
                     </td>
