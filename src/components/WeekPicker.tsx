@@ -69,47 +69,47 @@ export default function WeekPicker({ year, week, onYearChange, onWeekChange }: W
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button
-          variant="outline"
-          size="sm"
-          className="h-7 px-2 text-xs font-bold bg-background hover:bg-muted"
-        >
-          <Calendar className="h-3.5 w-3.5 mr-1" />
-          Week {week}, {year}
-        </Button>
+                  variant="outline"
+                  size="sm"
+                  className="h-8 px-3 text-xs font-bold bg-background hover:bg-muted"
+                >
+                  <Calendar className="h-4 w-4 mr-1" />
+                  Week {week}, {year}
+                </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-xs p-3">
         <DialogHeader>
-                  <div className="flex items-center justify-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6"
-                      onClick={() => handleYearChange(year - 1)}
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5" />
-                    </Button>
-                    <Select
-                      value={String(year)}
-                      onValueChange={(v) => handleYearChange(Number(v))}
-                    >
-                      <SelectTrigger className="h-6 w-20 text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Array.from({ length: 11 }, (_, i) => 2020 + i).map(y => (
-                          <SelectItem key={y} value={String(y)}>{y}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6"
-                      onClick={() => handleYearChange(year + 1)}
-                    >
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
+                  <div className="flex items-center justify-center gap-0.5">
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-7 w-7"
+                                        onClick={() => handleYearChange(year - 1)}
+                                      >
+                                        <ChevronLeft className="h-4 w-4" />
+                                      </Button>
+                                      <Select
+                                        value={String(year)}
+                                        onValueChange={(v) => handleYearChange(Number(v))}
+                                      >
+                                        <SelectTrigger className="h-7 w-20 text-sm">
+                                          <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {Array.from({ length: 11 }, (_, i) => 2020 + i).map(y => (
+                                            <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-7 w-7"
+                                        onClick={() => handleYearChange(year + 1)}
+                                      >
+                                        <ChevronRight className="h-4 w-4" />
+                                      </Button>
+                                    </div>
                 </DialogHeader>
 
         <div className="mt-2">
@@ -117,9 +117,9 @@ export default function WeekPicker({ year, week, onYearChange, onWeekChange }: W
                     <tbody>
                       {weekGrid.map(({ month, weeks: monthWeeks }) => (
                         <tr key={month}>
-                          <td className="p-1 text-right text-muted-foreground pr-2 text-[10px] font-medium w-8">
-                            {MONTHS[month]}
-                          </td>
+                          <td className="p-0.5 text-right text-muted-foreground pr-1.5 text-[10px] font-medium w-8">
+                                                      {MONTHS[month]}
+                                                    </td>
                           {Array.from({ length: 6 }, (_, col) => {
                             const w = monthWeeks[col];
                             if (!w) {
@@ -127,16 +127,16 @@ export default function WeekPicker({ year, week, onYearChange, onWeekChange }: W
                             }
                             const isSelected = w === week;
                             return (
-                              <td key={col} className="p-0.5 text-center">
-                                <Button
-                                  variant={isSelected ? "default" : "ghost"}
-                                  size="sm"
-                                  className={`h-6 w-6 text-xs p-0 ${isSelected ? 'font-bold' : 'font-normal'}`}
-                                  onClick={() => handleWeekClick(w)}
-                                >
-                                  {w}
-                                </Button>
-                              </td>
+                              <td key={col} className="p-0 text-center">
+                                                              <Button
+                                                                variant={isSelected ? "ghost" : "ghost"}
+                                                                size="sm"
+                                                                className={`h-7 w-7 text-xs p-0 ${isSelected ? 'bg-blue-600 text-white font-bold' : 'font-normal'}`}
+                                                                onClick={() => handleWeekClick(w)}
+                                                              >
+                                                                {w}
+                                                              </Button>
+                                                            </td>
                             );
                           })}
                         </tr>
