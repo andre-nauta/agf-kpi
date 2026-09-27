@@ -35,6 +35,14 @@ const actieBgColor: Record<ActieType, string> = {
   'eigen-actie': 'bg-purple-50 dark:bg-purple-950/30',
 };
 
+const actieTextColor: Record<ActieType, string> = {
+  none: '',
+  week: 'text-red-600',
+  weekend: 'text-orange-600',
+  'weekend-nieuwsbrief': 'text-blue-600',
+  'eigen-actie': 'text-purple-600',
+};
+
 export const WeeklyHistoryGrid = ({ article, weeksInYear, year, onClose }: WeeklyHistoryGridProps) => {
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null);
 
@@ -136,20 +144,20 @@ export const WeeklyHistoryGrid = ({ article, weeksInYear, year, onClose }: Weekl
                   ))}
                 </div>
                 <div className={cn(
-                  "text-[11px] font-mono tabular-nums leading-none",
-                  data?.aantal ? 'font-bold text-foreground' : 'text-muted-foreground/30',
-                  isPromo && 'text-destructive'
-                )}>
-                  {hasData ? fmtNum(data?.aantal) : ''}
-                </div>
+                                  "text-[11px] font-mono tabular-nums leading-none",
+                                  data?.aantal ? 'font-bold text-foreground' : 'text-muted-foreground/30',
+                                  isPromo && actieTextColor[actieType]
+                                )}>
+                                  {hasData ? fmtNum(data?.aantal) : ''}
+                                </div>
                 {data?.aantal > 0 && (
-                  <div className={cn(
-                    "text-[8px] mt-0.5 font-medium",
-                    isPromo ? 'text-destructive' : 'text-muted-foreground'
-                  )}>
-                    {fmtEuro(data.avgPrice)}
-                  </div>
-                )}
+                                  <div className={cn(
+                                    "text-[8px] mt-0.5 font-medium",
+                                    isPromo ? actieTextColor[actieType] : 'text-muted-foreground'
+                                  )}>
+                                    {fmtEuro(data.avgPrice)}
+                                  </div>
+                                )}
               </div>
             );
           })}
