@@ -6,11 +6,12 @@ import { Button } from '@/components/ui/button';
 import { X, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { WeekDetailPopup } from './WeekDetailPopup';
-import { isActieInReeks } from '@/lib/article-utils';
+import { getArtikelActieType } from '@/lib/article-utils';
 import { DAYS, DAY_LABELS } from '@/lib/kpi-types';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor, getContrastColor } from '@/lib/weather-colors-storage';
+import type { ActieType } from '@/lib/article-types';
 
 interface WeeklyHistoryGridProps {
   article: {
@@ -26,6 +27,14 @@ interface WeeklyHistoryGridProps {
   onClose: () => void;
 }
 
+const actieBgColor: Record<ActieType, string> = {
+  none: '',
+  week: 'bg-red-50 dark:bg-red-950/30',
+  weekend: 'bg-amber-50 dark:bg-amber-950/30',
+  'weekend-nieuwsbrief': 'bg-blue-50 dark:bg-blue-950/30',
+  'eigen-actie': 'bg-purple-50 dark:bg-purple-950/30',
+};
+
 export const WeeklyHistoryGrid = ({ article, weeksInYear, year, onClose }: WeeklyHistoryGridProps) => {
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null);
 
@@ -38,6 +47,16 @@ export const WeeklyHistoryGrid = ({ article, weeksInYear, year, onClose }: Weekl
     if (n === undefined || n === 0) return '';
     return `€${n.toFixed(2).replace('.', ',')}`;
   };
+
+  // Pre-calculate actie type per week
+  const actieTypesPerWeek = useMemo(() => {
+    const map = new Map<number, ActieType>();
+    for (let w = 1; w <= weeksInYear; w++) {
+      const actieType = getArtikelActieType(article.artikelNr, year, w);
+      map.set(w, actieType);
+    }
+    return map;
+  }, [article.artikelNr, year, weeksInYear]);
 
   // Pre-calculate weather barcodes per week (Ma t/m Za)
   const weekWeatherBarcodes = useMemo(() => {
@@ -84,17 +103,20 @@ export const WeeklyHistoryGrid = ({ article, weeksInYear, year, onClose }: Weekl
           {weekIndices.map((w) => {
             const hasData = w <= weeksInYear;
             const data = article.weeks[w];
-            const isPromo = isActieInReeks(article.weeks, w);
+            const actieType = actieTypesPerWeek.get(w) || 'none';
+            const isPromo = actieType !== 'none';
             const isSelected = selectedWeek === w;
             const weatherBarcode = weekWeatherBarcodes.get(w) || [];
             const hasWeather = weatherBarcode.some(d => d.temp !== null);
+
+            const cellBg = actieBgColor[actieType];
 
             return (
               <div
                 key={w}
                 className={cn(
                   "p-1 text-center flex flex-col items-center justify-center min-h-[45px] transition-all duration-200 border-r border-b cursor-pointer",
-                  isPromo ? "bg-destructive/15 border-destructive/30 hover:bg-destructive/25" : "bg-card hover:bg-muted/50",
+                  isPromo && cellBg ? cellBg : "bg-card hover:bg-muted/50",
                   !hasData && "opacity-20 bg-muted/20",
                   isSelected && "ring-2 ring-primary ring-inset bg-primary/10"
                 )}
@@ -131,7 +153,7 @@ export const WeeklyHistoryGrid = ({ article, weeksInYear, year, onClose }: Weekl
               </div>
             );
           })}
-          
+
           <div className="col-span-3 bg-primary/5 p-2 flex flex-col items-center justify-center border-b border-muted">
             <div className="flex items-center gap-1.5 mb-1">
               <TrendingUp className="h-3 w-3 text-primary" />
@@ -152,7 +174,7 @@ export const WeeklyHistoryGrid = ({ article, weeksInYear, year, onClose }: Weekl
 
         {/* Popup for selected week */}
         {selectedWeek !== null && (
-          <WeekDetailPopup 
+          <WeekDetailPopup
             artikelNr={article.artikelNr}
             year={year}
             week={selectedWeek}
