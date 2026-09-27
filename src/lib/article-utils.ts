@@ -32,7 +32,7 @@ export function clearActieCache() {
 /**
  * Bepaalt de actiestatus voor een artikel in een specifieke week,
  * met prioriteit voor handmatig ingestelde overrides.
- * @returns ActieType ('none', 'week', of 'weekend')
+ * @returns ActieType ('none', 'week', 'weekend', 'weekend-nieuwsbrief', 'eigen-actie')
  */
 export function getArtikelActieType(artikelNr: string, year: number, week: number): ActieType {
   // 1. Controleer eerst of er een handmatige override bestaat

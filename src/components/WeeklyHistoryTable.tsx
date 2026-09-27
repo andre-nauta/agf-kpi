@@ -45,12 +45,16 @@ const actieLabel: Record<ActieType, string> = {
   none: 'Geen actie',
   week: 'Weekactie (ma–za)',
   weekend: 'Weekendactie (do–za)',
+  'weekend-nieuwsbrief': 'Weekend nieuwsbrief',
+  'eigen-actie': 'Eigen actie',
 };
 
 const actieColor: Record<ActieType, string> = {
   none: 'text-muted-foreground',
   week: 'text-red-500',
   weekend: 'text-amber-500',
+  'weekend-nieuwsbrief': 'text-blue-500',
+  'eigen-actie': 'text-purple-500',
 };
 
 export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }: WeeklyHistoryTableProps) => {
@@ -123,9 +127,9 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
                   <tr
                     key={`${year}-${week}`}
                     className={cn(
-                      "border-b hover:bg-muted/30 cursor-pointer",
-                      actieType === 'week' ? "bg-red-50 dark:bg-red-950/30" : actieType === 'weekend' ? "bg-amber-50 dark:bg-amber-950/30" : ""
-                    )}
+                                          "border-b hover:bg-muted/30 cursor-pointer",
+                                          actieType === 'week' ? "bg-red-50 dark:bg-red-950/30" : actieType === 'weekend' ? "bg-amber-50 dark:bg-amber-950/30" : actieType === 'weekend-nieuwsbrief' ? "bg-blue-50 dark:bg-blue-950/30" : actieType === 'eigen-actie' ? "bg-purple-50 dark:bg-purple-950/30" : ""
+                                        )}
                   >
                     <td className="px-1 py-0.5 border-r align-top" style={{ borderLeftWidth: '1px', borderLeftColor: 'var(--border)' }}>
                       <DropdownMenu>
@@ -135,16 +139,22 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
                           </button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start" className="text-[10px]">
-                          <DropdownMenuItem onClick={() => handleActieChange(articleNr, year, week, 'none')}>
-                            ⚪ Geen actie
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleActieChange(articleNr, year, week, 'week')}>
-                            🔴 Weekactie (ma–za)
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleActieChange(articleNr, year, week, 'weekend')}>
-                            🟠 Weekendactie (do–za)
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
+                                                  <DropdownMenuItem onClick={() => handleActieChange(articleNr, year, week, 'none')}>
+                                                    ⚪ Geen actie
+                                                  </DropdownMenuItem>
+                                                  <DropdownMenuItem onClick={() => handleActieChange(articleNr, year, week, 'week')}>
+                                                    🔴 Weekactie (ma–za)
+                                                  </DropdownMenuItem>
+                                                  <DropdownMenuItem onClick={() => handleActieChange(articleNr, year, week, 'weekend')}>
+                                                    🟠 Weekendactie (do–za)
+                                                  </DropdownMenuItem>
+                                                  <DropdownMenuItem onClick={() => handleActieChange(articleNr, year, week, 'weekend-nieuwsbrief')}>
+                                                    🔵 Weekend nieuwsbrief
+                                                  </DropdownMenuItem>
+                                                  <DropdownMenuItem onClick={() => handleActieChange(articleNr, year, week, 'eigen-actie')}>
+                                                    🟣 Eigen actie
+                                                  </DropdownMenuItem>
+                                                </DropdownMenuContent>
                       </DropdownMenu>
                     </td>
                     <td className="px-1 py-0.5 border-r align-top" style={{ borderLeftWidth: '1px', borderLeftColor: 'var(--border)' }}>
@@ -165,9 +175,9 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
                       {fmtNum(row.totaalAantal, isWeighed)}
                     </td>
                     <td className={cn(
-                      "px-1 py-0.5 text-right tabular-nums border-l border-r align-top",
-                      actieType === 'week' ? "text-red-600 font-medium" : actieType === 'weekend' ? "text-orange-600 font-medium" : "text-muted-foreground"
-                    )}>
+                                          "px-1 py-0.5 text-right tabular-nums border-l border-r align-top",
+                                          actieType === 'week' ? "text-red-600 font-medium" : actieType === 'weekend' ? "text-orange-600 font-medium" : actieType === 'weekend-nieuwsbrief' ? "text-blue-600 font-medium" : actieType === 'eigen-actie' ? "text-purple-600 font-medium" : "text-muted-foreground"
+                                        )}>
                       {gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}
                     </td>
                     <td className="px-1 py-0.5 text-right tabular-nums text-muted-foreground border-l border-r align-top">

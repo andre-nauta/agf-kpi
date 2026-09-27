@@ -256,7 +256,7 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
                         if (parsed.actieData && typeof parsed.actieData === 'object') {
                           const actiePromises: Promise<void>[] = [];
                           for (const [key, value] of Object.entries(parsed.actieData)) {
-                            if (typeof value === 'string' && ['none', 'week', 'weekend'].includes(value)) {
+                            if (typeof value === 'string' && ['none', 'week', 'weekend', 'weekend-nieuwsbrief', 'eigen-actie'].includes(value)) {
                               const [yearStr, weekStr, artikelNr] = key.split('-');
                               if (yearStr && weekStr && artikelNr) {
                                 actiePromises.push(saveArtikelActieOverrideAsync(artikelNr, parseInt(yearStr), parseInt(weekStr), value as any));

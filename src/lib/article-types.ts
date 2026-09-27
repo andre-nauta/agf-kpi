@@ -31,4 +31,4 @@ export interface WeekArticleData {
 }
 
 /** Handmatig beheerbare actiestatus per artikel per week. */
-export type ActieType = 'none' | 'week' | 'weekend';
+export type ActieType = 'none' | 'week' | 'weekend' | 'weekend-nieuwsbrief' | 'eigen-actie';
