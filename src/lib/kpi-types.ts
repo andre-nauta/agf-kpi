@@ -68,3 +68,18 @@ export function getWeeksInYear(year: number): number {
   const d = new Date(year, 11, 28);
   return getISOWeek(d);
 }
+
+// Bepaal welke maand een week in valt (week begint op maandag)
+// Als week 1 in December valt (van het vorige jaar), wordt het als January beschouwd
+export function getMonthForWeek(year: number, week: number): number {
+  const jan4 = new Date(year, 0, 4);
+  const dayOfWeek = jan4.getDay() || 7; // maandag = 1
+  const weekStart = new Date(jan4);
+  weekStart.setDate(jan4.getDate() + (week - 1) * 7 - (dayOfWeek - 1));
+  const month = weekStart.getMonth();
+  // Week 1 dat valt in December van het vorige jaar -> beschouw het als January
+  if (week === 1 && month === 11) {
+    return 0;
+  }
+  return month;
+}

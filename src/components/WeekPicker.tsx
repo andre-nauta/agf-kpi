@@ -15,22 +15,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
+import { getWeeksInYear, getISOWeek, getMonthForWeek } from '@/lib/kpi-types';
 
 const MONTHS = [
   'Jan', 'Feb', 'Mrt', 'Apr', 'Mei', 'Jun',
   'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec'
 ];
-
-// Bepaal welke maand een week in valt (week begint op maandag)
-function getMonthForWeek(year: number, week: number): number {
-  // Eerste dag van de week (maandag)
-  const jan4 = new Date(year, 0, 4);
-  const dayOfWeek = jan4.getDay() || 7; // maandag = 1
-  const weekStart = new Date(jan4);
-  weekStart.setDate(jan4.getDate() + (week - 1) * 7 - (dayOfWeek - 1));
-  return weekStart.getMonth();
-}
 
 interface WeekPickerProps {
   year: number;
@@ -47,12 +37,19 @@ export default function WeekPicker({ year, week, onYearChange, onWeekChange }: W
   const weekGrid = Array.from({ length: 12 }, (_, m) => {
     const weeks: number[] = [];
     for (let w = 1; w <= weeksInYear; w++) {
+      // Sluit week 1 uit als het in December valt (het wordt aan het einde getoond)
+      if (w === 1 && getMonthForWeek(year, w) === 11) continue;
       if (getMonthForWeek(year, w) === m) {
         weeks.push(w);
       }
     }
     return { month: m, weeks };
   });
+  
+  // Voeg week 1 toe aan het einde van de grid als het in December valt
+  if (getMonthForWeek(year, 1) === 11) {
+    weekGrid[11].weeks.push(1);
+  }
 
   const handleWeekClick = (w: number) => {
     onWeekChange(w);
