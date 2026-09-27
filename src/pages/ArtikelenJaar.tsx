@@ -573,101 +573,102 @@ export default function ArtikelenJaar() {
             </div>
 
             <div className="flex items-center gap-2 border-l pl-3 border-muted-foreground/10 flex-wrap">
-              <Button
-                size="sm"
-                variant={compare ? 'default' : 'outline'}
-                className="h-9 px-3 text-xs font-bold gap-1"
-                onClick={() => setCompare(c => !c)}
-              >
-                <GitCompare className="h-3.5 w-3.5" />
-                Vergelijk
-              </Button>
-
-              {compare && (
-                <>
-                  <Select value={String(compareYear)} onValueChange={v => setCompareYear(Number(v))}>
-                    <SelectTrigger className="w-[85px] h-9 text-xs font-bold border-none bg-muted/30">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {[year - 3, year - 2, year - 1].map(y => (
-                        <SelectItem key={y} value={String(y)}>{y}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-
-                  <div className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground uppercase">
-                    <span>Week</span>
-                                        <Select value={String(activeWFrom)} onValueChange={v => { setWeekFrom(Number(v)); setSelectedComparePeriods(new Set()); }}>
-                                          <SelectTrigger className="w-[64px] h-9 text-xs font-bold border-none bg-muted/30">
-                                            <SelectValue />
-                                          </SelectTrigger>
-                                          <SelectContent className="max-h-64">
-                                            {Array.from({ length: weeksInYear }, (_, i) => i + 1).map(w => (
-                                              <SelectItem key={w} value={String(w)}>{w}</SelectItem>
-                                            ))}
-                                          </SelectContent>
-                                        </Select>
-                                        <span>t/m</span>
-                                        <Select value={String(activeWTo)} onValueChange={v => { setWeekTo(Number(v)); setSelectedComparePeriods(new Set()); }}>
-                                          <SelectTrigger className="w-[64px] h-9 text-xs font-bold border-none bg-muted/30">
-                                            <SelectValue />
-                                          </SelectTrigger>
-                                          <SelectContent className="max-h-64">
-                                            {Array.from({ length: weeksInYear }, (_, i) => i + 1).map(w => (
-                                              <SelectItem key={w} value={String(w)}>{w}</SelectItem>
-                                            ))}
-                                          </SelectContent>
-                                        </Select>
-                  </div>
-
-                  <div className="flex items-center gap-0.5 flex-wrap">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-9 px-2 text-[10px] font-bold"
-                      onClick={selectAllComparePeriods}
-                    >
-                      Alles
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-9 px-2 text-[10px] font-bold"
-                      onClick={clearComparePeriods}
-                    >
-                      Wis
-                    </Button>
-                    {Array.from({ length: Math.ceil(weeksInYear / 4) }, (_, i) => {
-                      const p = i + 1;
-                      const isSelected = selectedComparePeriods.has(p);
-                      return (
-                        <Button
-                          key={p}
-                          size="sm"
-                          variant={isSelected ? 'default' : 'outline'}
-                          className={cn(
-                            "h-9 px-2 text-[10px] font-bold",
-                            isSelected && "ring-2 ring-black ring-inset"
+                                      <Button
+                                        size="sm"
+                                        variant={compare ? 'default' : 'outline'}
+                                        className="h-9 px-3 text-xs font-bold gap-1"
+                                        onClick={() => setCompare(c => !c)}
+                                      >
+                                        <GitCompare className="h-3.5 w-3.5" />
+                                        Vergelijk
+                                      </Button>
+                      
+                                      <div className="flex items-center gap-0.5 flex-wrap">
+                                        <Button
+                                          size="sm"
+                                          variant="outline"
+                                          className="h-9 px-2 text-[10px] font-bold"
+                                          onClick={selectAllComparePeriods}
+                                        >
+                                          Alles
+                                        </Button>
+                                        <Button
+                                          size="sm"
+                                          variant="outline"
+                                          className="h-9 px-2 text-[10px] font-bold"
+                                          onClick={clearComparePeriods}
+                                        >
+                                          Wis
+                                        </Button>
+                                        {Array.from({ length: Math.ceil(weeksInYear / 4) }, (_, i) => {
+                                          const p = i + 1;
+                                          const isSelected = selectedComparePeriods.has(p);
+                                          return (
+                                            <Button
+                                              key={p}
+                                              size="sm"
+                                              variant={isSelected ? 'default' : 'outline'}
+                                              className={cn(
+                                                "h-9 px-2 text-[10px] font-bold",
+                                                isSelected && "ring-2 ring-black ring-inset"
+                                              )}
+                                              onClick={() => toggleComparePeriod(p)}
+                                            >
+                                              P{p}
+                                            </Button>
+                                          );
+                                        })}
+                                      </div>
+                            <Button
+                              size="sm"
+                              variant={activeWFrom === 1 && activeWTo === weeksInYear ? 'default' : 'outline'}
+                              className="h-9 px-2 text-[10px] font-bold"
+                              onClick={() => { setWeekFrom(1); setWeekTo(weeksInYear); setSelectedComparePeriods(new Set()); }}
+                            >
+                              Jaar
+                            </Button>
+                          </div>
+            
+                          {compare && (
+                            <>
+                              <Select value={String(compareYear)} onValueChange={v => setCompareYear(Number(v))} className="ml-2">
+                                <SelectTrigger className="w-[85px] h-9 text-xs font-bold border-none bg-muted/30">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {[year - 3, year - 2, year - 1].map(y => (
+                                    <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+            
+                              <div className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground uppercase">
+                                <span>Week</span>
+                                                    <Select value={String(activeWFrom)} onValueChange={v => { setWeekFrom(Number(v)); setSelectedComparePeriods(new Set()); }}>
+                                                      <SelectTrigger className="w-[64px] h-9 text-xs font-bold border-none bg-muted/30">
+                                                        <SelectValue />
+                                                      </SelectTrigger>
+                                                      <SelectContent className="max-h-64">
+                                                        {Array.from({ length: weeksInYear }, (_, i) => i + 1).map(w => (
+                                                          <SelectItem key={w} value={String(w)}>{w}</SelectItem>
+                                                        ))}
+                                                      </SelectContent>
+                                                    </Select>
+                                                    <span>t/m</span>
+                                                    <Select value={String(activeWTo)} onValueChange={v => { setWeekTo(Number(v)); setSelectedComparePeriods(new Set()); }}>
+                                                      <SelectTrigger className="w-[64px] h-9 text-xs font-bold border-none bg-muted/30">
+                                                        <SelectValue />
+                                                      </SelectTrigger>
+                                                      <SelectContent className="max-h-64">
+                                                        {Array.from({ length: weeksInYear }, (_, i) => i + 1).map(w => (
+                                                          <SelectItem key={w} value={String(w)}>{w}</SelectItem>
+                                                        ))}
+                                                      </SelectContent>
+                                                    </Select>
+                              </div>
+                            </>
                           )}
-                          onClick={() => toggleComparePeriod(p)}
-                        >
-                          P{p}
-                        </Button>
-                      );
-                    })}
-                    <Button
-                      size="sm"
-                                            variant={activeWFrom === 1 && activeWTo === weeksInYear ? 'default' : 'outline'}
-                                            className="h-9 px-2 text-[10px] font-bold"
-                                            onClick={() => { setWeekFrom(1); setWeekTo(weeksInYear); setSelectedComparePeriods(new Set()); }}
-                                          >
-                                            Jaar
-                    </Button>
-                  </div>
-                </>
-              )}
-            </div>
+                        </div>
 
             
             {isAnyFilterActive && (
