@@ -128,15 +128,15 @@ export default function WeekPicker({ year, week, onYearChange, onWeekChange }: W
                             const isSelected = w === week;
                             return (
                               <td key={col} className="p-0 text-center">
-                                                              <Button
-                                                                variant={isSelected ? "ghost" : "ghost"}
-                                                                size="sm"
-                                                                className={`h-7 w-7 text-xs p-0 ${isSelected ? 'bg-blue-600 text-white font-bold' : 'font-normal'}`}
-                                                                onClick={() => handleWeekClick(w)}
-                                                              >
-                                                                {w}
-                                                              </Button>
-                                                            </td>
+                                                                                            <Button
+                                                                                              variant={isSelected ? "ghost" : "ghost"}
+                                                                                              size="sm"
+                                                                                              className={`h-10 w-10 text-xs p-0 ${isSelected ? 'bg-blue-600 text-white font-bold' : 'font-normal'}`}
+                                                                                              onClick={() => handleWeekClick(w)}
+                                                                                            >
+                                                                                              {w}
+                                                                                            </Button>
+                                                                                          </td>
                             );
                           })}
                         </tr>
