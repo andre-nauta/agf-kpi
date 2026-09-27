@@ -100,30 +100,29 @@ export const WeeklyHistoryGrid = ({ article, weeksInYear, year, onClose }: Weekl
     <Card className="border-primary/50 shadow-md mb-6 animate-in fade-in slide-in-from-top-4 duration-300">
       <CardHeader className="py-2 px-3 bg-primary/5 flex flex-row items-center justify-between">
         <CardTitle className="text-sm font-bold text-primary flex items-center gap-2">
-                  Verkoophistorie: {article.omschrijving}
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-6 px-2 py-0.5 text-[10px] font-sans font-normal text-muted-foreground hover:text-foreground hover:bg-muted"
-                      onClick={() => {
-                        navigator.clipboard.writeText(article.artikelNr);
-                        setCopied(true);
-                        setTimeout(() => setCopied(false), 1500);
-                      }}
-                      title="Kopieer artikelnummer"
-                    >
-                      <span className="flex items-center gap-1">
-                        {article.artikelNr} - {article.inhoud}
-                        {copied ? (
-                          <Check className="h-3 w-3 text-green-500" />
-                        ) : (
-                          <Copy className="h-3 w-3 opacity-50" />
-                        )}
-                      </span>
-                    </Button>
-                  </div>
-                </CardTitle>
+                          Verkoophistorie: {article.omschrijving}
+                          <span className="text-sm font-sans font-bold text-foreground">{article.artikelNr}</span>
+                          <span className="text-[10px] font-sans font-normal text-muted-foreground">{article.inhoud}</span>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-6 px-2 py-0.5 text-[10px] font-sans font-normal bg-muted border-border hover:bg-muted/80 hover:text-foreground"
+                            onClick={() => {
+                              navigator.clipboard.writeText(article.artikelNr);
+                              setCopied(true);
+                              setTimeout(() => setCopied(false), 1500);
+                            }}
+                            title="Kopieer artikelnummer"
+                          >
+                            <span className="flex items-center gap-1">
+                              {copied ? (
+                                <Check className="h-3 w-3 text-green-500" />
+                              ) : (
+                                <Copy className="h-3 w-3 opacity-50" />
+                              )}
+                            </span>
+                          </Button>
+                        </CardTitle>
         <Button variant="ghost" size="icon" onClick={onClose} className="h-6 w-6">
           <X className="h-4 w-4" />
         </Button>
