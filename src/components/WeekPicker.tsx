@@ -116,47 +116,37 @@ export default function WeekPicker({ year, week, onYearChange, onWeekChange }: W
                 </DialogHeader>
 
         <div className="mt-2">
-          <table className="w-full border-collapse text-xs">
-            <thead>
-              <tr>
-                <th className="p-1 text-left text-muted-foreground font-semibold w-8"></th>
-                {Array.from({ length: 6 }, (_, i) => (
-                  <th key={i} className="p-1 text-center text-muted-foreground font-semibold">
-                    {i + 1}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {weekGrid.map(({ month, weeks: monthWeeks }) => (
-                <tr key={month}>
-                  <td className="p-1 text-right text-muted-foreground pr-2 text-[10px] font-medium">
-                    {MONTHS[month]}
-                  </td>
-                  {Array.from({ length: 6 }, (_, col) => {
-                    const w = monthWeeks[col];
-                    if (!w) {
-                      return <td key={col} className="p-0.5"></td>;
-                    }
-                    const isSelected = w === week;
-                    return (
-                      <td key={col} className="p-0.5 text-center">
-                        <Button
-                          variant={isSelected ? "default" : "ghost"}
-                          size="sm"
-                          className={`h-6 w-6 text-xs p-0 ${isSelected ? 'font-bold' : 'font-normal'}`}
-                          onClick={() => handleWeekClick(w)}
-                        >
-                          {w}
-                        </Button>
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  <table className="w-full border-collapse text-xs">
+                    <tbody>
+                      {weekGrid.map(({ month, weeks: monthWeeks }) => (
+                        <tr key={month}>
+                          <td className="p-1 text-right text-muted-foreground pr-2 text-[10px] font-medium w-8">
+                            {MONTHS[month]}
+                          </td>
+                          {Array.from({ length: 6 }, (_, col) => {
+                            const w = monthWeeks[col];
+                            if (!w) {
+                              return <td key={col} className="p-0.5"></td>;
+                            }
+                            const isSelected = w === week;
+                            return (
+                              <td key={col} className="p-0.5 text-center">
+                                <Button
+                                  variant={isSelected ? "default" : "ghost"}
+                                  size="sm"
+                                  className={`h-6 w-6 text-xs p-0 ${isSelected ? 'font-bold' : 'font-normal'}`}
+                                  onClick={() => handleWeekClick(w)}
+                                >
+                                  {w}
+                                </Button>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
       </DialogContent>
     </Dialog>
   );
