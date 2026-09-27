@@ -123,15 +123,15 @@ export default function WeekPicker({ year, week, onYearChange, onWeekChange }: W
                           {Array.from({ length: 6 }, (_, col) => {
                             const w = monthWeeks[col];
                             if (!w) {
-                              return <td key={col} className="p-0.5"></td>;
-                            }
+                                                          return <td key={col} className="p-0"></td>;
+                                                        }
                             const isSelected = w === week;
                             return (
                               <td key={col} className="p-0 text-center">
                                                                                             <Button
                                                                                               variant={isSelected ? "ghost" : "ghost"}
                                                                                               size="sm"
-                                                                                              className={`h-10 w-10 text-xs p-0 ${isSelected ? 'bg-blue-600 text-white font-bold' : 'font-normal'}`}
+                                                                                              className={`h-10 w-10 text-sm p-0 border border-gray-200 bg-gray-100 ${isSelected ? 'bg-blue-600 text-white font-bold border-blue-600' : 'font-normal'}`}
                                                                                               onClick={() => handleWeekClick(w)}
                                                                                             >
                                                                                               {w}
