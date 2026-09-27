@@ -20,9 +20,10 @@ import { LoadingScreen } from '@/components/LoadingScreen';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { Button } from '@/components/ui/button';
-import { isActieInReeks, getActieSet } from '@/lib/article-utils';
+import { isActieInReeks, getActieSet, getArtikelActieType } from '@/lib/article-utils';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
+import type { ActieType } from '@/lib/article-types';
 import { getTemperatureColor } from '@/lib/weather-colors-storage';
 
 interface AggregatedArticle {
@@ -40,6 +41,22 @@ interface PrevArticle {
   isWeighed: boolean;
   weeks: Record<number, number>;
 }
+
+const actieBgColor: Record<ActieType, string> = {
+  none: '',
+  week: 'bg-red-50 dark:bg-red-950/30',
+  weekend: 'bg-amber-50 dark:bg-amber-950/30',
+  'weekend-nieuwsbrief': 'bg-blue-50 dark:bg-blue-950/30',
+  'eigen-actie': 'bg-purple-50 dark:bg-purple-950/30',
+};
+
+const actieTextColor: Record<ActieType, string> = {
+  none: '',
+  week: 'text-red-600',
+  weekend: 'text-orange-600',
+  'weekend-nieuwsbrief': 'text-blue-600',
+  'eigen-actie': 'text-purple-600',
+};
 
 
 type SortField = 'artikelNr' | 'omschrijving' | 'totalYear' | 'activeWeeks' | 'avgWeek' | 'prevTotal' | 'diff' | 'index' | `week_${number}`;
@@ -921,33 +938,37 @@ export default function ArtikelenJaar() {
                         </>
                       )}
                       {Array.from({ length: weeksInYear }, (_, i) => {
-                        const w = i + 1;
-                        const data = art.weeks[w];
-                        const val = data?.aantal;
-                        const isPromo = isActieInReeks(art.weeks, w);
-                        const prevVal = compare ? (prevData[art.artikelNr]?.weeks[w] ?? 0) : 0;
-                        const weekIdx = prevVal > 0 && val > 0 ? (val / prevVal) * 100 : null;
-
-                        return (
-                          <td key={w} className={cn(
-                            "text-center px-0.5 py-1.5 border-b border-r tabular-nums min-w-[42px] leading-none",
-                            val > 0 ? "font-bold text-foreground" : "text-muted-foreground/10 font-normal",
-                            isPromo && "bg-destructive/10 text-destructive font-black",
-                            !isPromo && weekIdx !== null && weekIdx >= 105 && "bg-primary/10",
-                            !isPromo && weekIdx !== null && weekIdx <= 95 && "bg-destructive/10"
-                          )}>
-                            <div>{fmtNum(val, art.isWeighed)}</div>
-                            {compare && (
-                              <div className={cn(
-                                "text-[8px] font-normal mt-0.5",
-                                prevVal > 0 ? "text-muted-foreground" : "text-muted-foreground/20"
-                              )}>
-                                {prevVal > 0 ? fmtNum(prevVal, art.isWeighed) : '·'}
-                              </div>
-                            )}
-                          </td>
-                        );
-                      })}
+                                              const w = i + 1;
+                                              const data = art.weeks[w];
+                                              const val = data?.aantal;
+                                              const isPromo = isActieInReeks(art.weeks, w);
+                                              const actieType = getArtikelActieType(art.artikelNr, year, w);
+                                              const prevVal = compare ? (prevData[art.artikelNr]?.weeks[w] ?? 0) : 0;
+                                              const weekIdx = prevVal > 0 && val > 0 ? (val / prevVal) * 100 : null;
+                      
+                                              const cellBg = actieBgColor[actieType];
+                                              const cellText = actieTextColor[actieType];
+                      
+                                              return (
+                                                <td key={w} className={cn(
+                                                  "text-center px-0.5 py-1.5 border-b border-r tabular-nums min-w-[42px] leading-none",
+                                                  val > 0 ? "font-bold text-foreground" : "text-muted-foreground/10 font-normal",
+                                                  actieType !== 'none' ? `${cellBg} ${cellText} font-black` : "",
+                                                  !isPromo && weekIdx !== null && weekIdx >= 105 && "bg-primary/10",
+                                                  !isPromo && weekIdx !== null && weekIdx <= 95 && "bg-destructive/10"
+                                                )}>
+                                                  <div>{fmtNum(val, art.isWeighed)}</div>
+                                                  {compare && (
+                                                    <div className={cn(
+                                                      "text-[8px] font-normal mt-0.5",
+                                                      prevVal > 0 ? "text-muted-foreground" : "text-muted-foreground/20"
+                                                    )}>
+                                                      {prevVal > 0 ? fmtNum(prevVal, art.isWeighed) : '·'}
+                                                    </div>
+                                                  )}
+                                                </td>
+                                              );
+                                            })}
 
                     </tr>
                     );
