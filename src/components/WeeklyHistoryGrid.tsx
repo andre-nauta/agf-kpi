@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { X, TrendingUp } from 'lucide-react';
+import { X, TrendingUp, Copy, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { WeekDetailPopup } from './WeekDetailPopup';
 import { getArtikelActieType } from '@/lib/article-utils';
@@ -45,6 +45,7 @@ const actieTextColor: Record<ActieType, string> = {
 
 export const WeeklyHistoryGrid = ({ article, weeksInYear, year, onClose }: WeeklyHistoryGridProps) => {
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null);
+    const [copied, setCopied] = useState(false);
 
   const fmtNum = (n: number | undefined) => {
     if (n === undefined || n === 0) return '-';
@@ -99,9 +100,30 @@ export const WeeklyHistoryGrid = ({ article, weeksInYear, year, onClose }: Weekl
     <Card className="border-primary/50 shadow-md mb-6 animate-in fade-in slide-in-from-top-4 duration-300">
       <CardHeader className="py-2 px-3 bg-primary/5 flex flex-row items-center justify-between">
         <CardTitle className="text-sm font-bold text-primary flex items-center gap-2">
-          Verkoophistorie: {article.omschrijving}
-          <span className="text-[10px] font-sans font-normal text-muted-foreground">{article.artikelNr} - {article.inhoud}</span>
-        </CardTitle>
+                  Verkoophistorie: {article.omschrijving}
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 px-2 py-0.5 text-[10px] font-sans font-normal text-muted-foreground hover:text-foreground hover:bg-muted"
+                      onClick={() => {
+                        navigator.clipboard.writeText(article.artikelNr);
+                        setCopied(true);
+                        setTimeout(() => setCopied(false), 1500);
+                      }}
+                      title="Kopieer artikelnummer"
+                    >
+                      <span className="flex items-center gap-1">
+                        {article.artikelNr} - {article.inhoud}
+                        {copied ? (
+                          <Check className="h-3 w-3 text-green-500" />
+                        ) : (
+                          <Copy className="h-3 w-3 opacity-50" />
+                        )}
+                      </span>
+                    </Button>
+                  </div>
+                </CardTitle>
         <Button variant="ghost" size="icon" onClick={onClose} className="h-6 w-6">
           <X className="h-4 w-4" />
         </Button>
