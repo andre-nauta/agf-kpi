@@ -455,8 +455,9 @@ const Dashboard = () => {
             <Card>
               <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold flex items-center gap-2"><Users className="h-3.5 w-3.5" /> Klanten per week — {year}</CardTitle></CardHeader>
               <CardContent className="h-60 pt-4"><ResponsiveContainer><LineChart data={trendData.filter(d => d.currKlanten !== null)}><CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} /><XAxis dataKey="week" fontSize={9} interval={3} /><YAxis fontSize={9} /><Tooltip /><Line type="linear" dataKey="currKlanten" stroke="#10b981" strokeWidth={2} dot={{r:3}}  isAnimationActive={false} /></LineChart></ResponsiveContainer></CardContent>
-            </Card>
-          </TabsContent>
+             </Card>
+             <DashboardWeekStackChart year={year} className="md:col-span-2" />
+           </TabsContent>
 
           <TabsContent value="grafiek" className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in">
              <Card>
