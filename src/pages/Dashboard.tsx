@@ -15,6 +15,7 @@ import { Header } from '@/components/Header';
 import DashboardKpiCard from '@/components/DashboardKpiCard';
 import { DashboardDailyPerformanceCard } from '@/components/DashboardDailyPerformanceCard';
 import { DashboardDayYearChart } from '@/components/DashboardDayYearChart';
+import { DashboardWeekStackChart } from '@/components/DashboardWeekStackChart';
 import DervingTop5Card from '@/components/DervingTop5Card';
 import DervingSharePieChart from '@/components/DervingSharePieChart';
 import { getDervingWeek } from '@/lib/derving-storage';

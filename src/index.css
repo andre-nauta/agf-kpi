@@ -41,6 +41,14 @@
     --chart-spending: 35 90% 55%;
     --chart-prev-year: 220 15% 70%;
 
+    /* Kleurper weekdag, voor de gestapelde weekomzetgrafiek */
+    --chart-day-ma: 220 70% 52%;
+    --chart-day-di: 199 80% 52%;
+    --chart-day-wo: 160 60% 45%;
+    --chart-day-do: 82 50% 45%;
+    --chart-day-vr: 35 90% 55%;
+    --chart-day-za: 340 68% 55%;
+
     --sidebar-background: 220 30% 12%;
     --sidebar-foreground: 220 15% 85%;
     --sidebar-primary: 220 70% 55%;
