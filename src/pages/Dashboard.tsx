@@ -14,6 +14,7 @@ import { Slider } from '@/components/ui/slider';
 import { Header } from '@/components/Header';
 import DashboardKpiCard from '@/components/DashboardKpiCard';
 import { DashboardDailyPerformanceCard } from '@/components/DashboardDailyPerformanceCard';
+import { DashboardDayYearChart } from '@/components/DashboardDayYearChart';
 import DervingTop5Card from '@/components/DervingTop5Card';
 import DervingSharePieChart from '@/components/DervingSharePieChart';
 import { getDervingWeek } from '@/lib/derving-storage';
@@ -427,7 +428,7 @@ const Dashboard = () => {
             <TabsTrigger value="jaar" className="text-[10px] font-bold uppercase gap-1.5"><BarChart3 className="h-3 w-3" /> Jaar grafiek</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="dag" className="animate-in fade-in duration-300">
+          <TabsContent value="dag" className="space-y-4 animate-in fade-in duration-300">
             <Card>
               <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold">Omzet per dag — Week {selectedWeek}</CardTitle></CardHeader>
               <CardContent className="h-80 pt-6">
@@ -442,6 +443,7 @@ const Dashboard = () => {
                  </ResponsiveContainer>
               </CardContent>
             </Card>
+            <DashboardDayYearChart year={year} />
           </TabsContent>
 
           <TabsContent value="week" className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in">
