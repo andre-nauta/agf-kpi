@@ -7,8 +7,10 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Search, Tag, Trash2, CalendarDays } from 'lucide-react';
 import { toast } from 'sonner';
-import { getAvailableArticleWeeks, getArticleWeekData } from '@/lib/article-storage';
+import { getAvailableArticleWeeks, getArticleWeekData, initArticleStorage } from '@/lib/article-storage';
 import { ActieType } from '@/lib/article-types';
+import { BESTELGROEPEN } from '@/lib/article-meta-types';
+import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { clearArtikelActieOverride, getAllArticleActies, initArticleActies, saveArtikelActieOverrideAsync } from '@/lib/article-actie-storage';
 
 const ACTIONS: { value: ActieType; label: string }[] = [
@@ -47,19 +49,29 @@ export default function ArtikelActies() {
   const [week, setWeek] = useState(today.week);
   const [articles, setArticles] = useState<{ artikelNr: string; omschrijving: string }[]>([]);
   const [search, setSearch] = useState('');
+  const [bestelgroep, setBestelgroep] = useState('');
   const [selectedArticle, setSelectedArticle] = useState('');
   const [action, setAction] = useState<ActieType>('weekend');
   const [acties, setActies] = useState<Record<string, ActieType>>({});
+  const metaFile = useArticleMetaFile();
 
   useEffect(() => {
-    setArticles(allArticles());
+    initArticleStorage().then(() => setArticles(allArticles()));
     initArticleActies().then(() => setActies(getAllArticleActies()));
   }, []);
 
   const filteredArticles = useMemo(() => {
-    const term = search.toLowerCase();
-    return articles.filter(article => article.artikelNr.toLowerCase().includes(term) || article.omschrijving.toLowerCase().includes(term)).slice(0, 40);
-  }, [articles, search]);
+    const term = search.toLowerCase().trim();
+    return articles
+      .filter(article => matchesArticleFilter(article.artikelNr, metaFile.meta, bestelgroep, ''))
+      .filter(article => !term || article.artikelNr.toLowerCase().includes(term) || article.omschrijving.toLowerCase().includes(term))
+      .slice(0, 40);
+  }, [articles, search, bestelgroep, metaFile]);
+
+  const bestelgroepen = useMemo(() => Array.from(new Set([
+    ...BESTELGROEPEN,
+    ...Object.values(metaFile.meta).map(meta => meta.bestelgroep).filter((group): group is string => Boolean(group)),
+  ])), [metaFile]);
 
   const weekActions = useMemo(() => Object.entries(acties).filter(([key]) => key.startsWith(`${year}-${week}-`)), [acties, year, week]);
   const articleByNr = useMemo(() => new Map(articles.map(article => [article.artikelNr, article])), [articles]);
@@ -100,8 +112,9 @@ export default function ArtikelActies() {
               <div className="flex flex-1 flex-col gap-1"><label htmlFor="actie-jaar" className="text-xs font-medium text-muted-foreground">Jaar</label><Input id="actie-jaar" type="number" value={year} onChange={e => setYear(Number(e.target.value))} /></div>
               <div className="flex flex-1 flex-col gap-1"><label htmlFor="actie-week" className="text-xs font-medium text-muted-foreground">Week</label><Input id="actie-week" type="number" min={1} max={53} value={week} onChange={e => setWeek(Number(e.target.value))} /></div>
             </div>
-            <div className="flex flex-col gap-1"><label className="text-xs font-medium text-muted-foreground">Artikel zoeken</label><div className="relative"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input value={search} onChange={e => { setSearch(e.target.value); setSelectedArticle(''); }} placeholder="Artikelnummer of omschrijving" className="pl-9" /></div></div>
-            {search && !selectedArticle && <div className="flex max-h-44 flex-col overflow-auto rounded-md border">{filteredArticles.length ? filteredArticles.map(article => <button type="button" key={article.artikelNr} className="flex flex-col gap-0.5 border-b p-3 text-left last:border-0 hover:bg-muted" onClick={() => { setSelectedArticle(article.artikelNr); setSearch(`${article.artikelNr} – ${article.omschrijving}`); }}><span className="text-sm font-medium">{article.artikelNr}</span><span className="text-xs text-muted-foreground">{article.omschrijving || 'Geen omschrijving'}</span></button>) : <p className="p-3 text-sm text-muted-foreground">Geen artikelen gevonden.</p>}</div>}
+            <div className="flex flex-col gap-1"><label className="text-xs font-medium text-muted-foreground" htmlFor="actie-bestelgroep">Bestelgroep</label><Select value={bestelgroep || '__all__'} onValueChange={value => { setBestelgroep(value === '__all__' ? '' : value); setSelectedArticle(''); }}><SelectTrigger id="actie-bestelgroep"><SelectValue placeholder="Alle bestelgroepen" /></SelectTrigger><SelectContent><SelectItem value="__all__">Alle bestelgroepen</SelectItem>{bestelgroepen.map(group => <SelectItem key={group} value={group}>{group}</SelectItem>)}</SelectContent></Select></div>
+            <div className="flex flex-col gap-1"><label className="text-xs font-medium text-muted-foreground" htmlFor="actie-artikel-zoeken">Artikel zoeken</label><div className="relative"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input id="actie-artikel-zoeken" value={search} onChange={e => { setSearch(e.target.value); setSelectedArticle(''); }} placeholder="Artikelnummer of omschrijving" className="pl-9" /></div></div>
+            {(search || bestelgroep) && !selectedArticle && <div className="flex max-h-44 flex-col overflow-auto rounded-md border">{filteredArticles.length ? filteredArticles.map(article => <button type="button" key={article.artikelNr} className="flex flex-col gap-0.5 border-b p-3 text-left last:border-0 hover:bg-muted" onClick={() => { setSelectedArticle(article.artikelNr); setSearch(`${article.artikelNr} – ${article.omschrijving}`); }}><span className="text-sm font-medium">{article.artikelNr}</span><span className="text-xs text-muted-foreground">{article.omschrijving || 'Geen omschrijving'}</span></button>) : <p className="p-3 text-sm text-muted-foreground">Geen artikelen gevonden.</p>}</div>}
             <div className="flex flex-col gap-1"><label className="text-xs font-medium text-muted-foreground">Soort actie</label><Select value={action} onValueChange={value => setAction(value as ActieType)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{ACTIONS.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
             <Button onClick={saveAction} className="w-full">Actie toevoegen</Button>
           </CardContent>
