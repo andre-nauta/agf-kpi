@@ -1,122 +1,117 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Header } from '@/components/Header';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, Plus, Trash2, Tag } from 'lucide-react';
+import { Search, Tag, Trash2, CalendarDays } from 'lucide-react';
 import { toast } from 'sonner';
 import { getAvailableArticleWeeks, getArticleWeekData } from '@/lib/article-storage';
 import { ActieType } from '@/lib/article-types';
-import { clearArtikelActieOverride, getAllArticleActies, saveArtikelActieOverrideAsync, makeActieKey } from '@/lib/article-actie-storage';
+import { clearArtikelActieOverride, getAllArticleActies, initArticleActies, saveArtikelActieOverrideAsync } from '@/lib/article-actie-storage';
 
-const ACTIE_LABELS: Record<ActieType, string> = {
-  none: 'Geen actie',
-  week: 'Week actie',
-  weekend: 'Weekend actie',
-  'weekend-nieuwsbrief': 'Weekend nieuwsbrief',
-  'eigen-actie': 'Eigen actie',
-};
+const ACTIONS: { value: ActieType; label: string }[] = [
+  { value: 'week', label: 'Week actie' },
+  { value: 'weekend', label: 'Weekend actie' },
+  { value: 'weekend-nieuwsbrief', label: 'Weekend nieuwsbrief' },
+  { value: 'eigen-actie', label: 'Eigen actie' },
+];
 
-function getCurrentWeek() {
-  const date = new Date();
-  const day = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const weekday = day.getUTCDay() || 7;
-  day.setUTCDate(day.getUTCDate() + 4 - weekday);
-  const yearStart = new Date(Date.UTC(day.getUTCFullYear(), 0, 1));
-  return { year: day.getUTCFullYear(), week: Math.ceil((((day.getTime() - yearStart.getTime()) / 86400000) + 1) / 7) };
+function getIsoWeek(date: Date) {
+  const copy = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = copy.getUTCDay() || 7;
+  copy.setUTCDate(copy.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(copy.getUTCFullYear(), 0, 1));
+  return { year: copy.getUTCFullYear(), week: Math.ceil((((copy.getTime() - yearStart.getTime()) / 86400000) + 1) / 7) };
 }
 
-function formatWeek(year: number, week: number) {
-  return `${year} · week ${String(week).padStart(2, '0')}`;
+function allArticles() {
+  const map = new Map<string, string>();
+  for (const period of getAvailableArticleWeeks()) {
+    const data = getArticleWeekData(period.year, period.week);
+    data?.articles.forEach(article => {
+      if (!map.has(article.artikelNr) || article.omschrijving) map.set(article.artikelNr, article.omschrijving);
+    });
+  }
+  return Array.from(map, ([artikelNr, omschrijving]) => ({ artikelNr, omschrijving })).sort((a, b) => a.artikelNr.localeCompare(b.artikelNr));
+}
+
+function actionLabel(value: ActieType) {
+  return ACTIONS.find(action => action.value === value)?.label ?? value;
 }
 
 export default function ArtikelActies() {
-  const current = getCurrentWeek();
-  const [year, setYear] = useState(String(current.year));
-  const [week, setWeek] = useState(String(current.week));
+  const today = getIsoWeek(new Date());
+  const [year, setYear] = useState(today.year);
+  const [week, setWeek] = useState(today.week);
+  const [articles, setArticles] = useState<{ artikelNr: string; omschrijving: string }[]>([]);
   const [search, setSearch] = useState('');
   const [selectedArticle, setSelectedArticle] = useState('');
-  const [actie, setActie] = useState<ActieType>('weekend');
-  const [refresh, setRefresh] = useState(0);
+  const [action, setAction] = useState<ActieType>('weekend');
+  const [acties, setActies] = useState<Record<string, ActieType>>({});
 
-  const articles = useMemo(() => {
-    const map = new Map<string, { artikelNr: string; omschrijving: string; inhoud: string }>();
-    for (const available of getAvailableArticleWeeks()) {
-      const data = getArticleWeekData(available.year, available.week);
-      data?.articles.forEach(article => {
-        if (!map.has(article.artikelNr)) map.set(article.artikelNr, { artikelNr: article.artikelNr, omschrijving: article.omschrijving, inhoud: article.inhoud });
-      });
-    }
-    return Array.from(map.values()).sort((a, b) => a.omschrijving.localeCompare(b.omschrijving));
-  }, [refresh]);
+  useEffect(() => {
+    setArticles(allArticles());
+    initArticleActies().then(() => setActies(getAllArticleActies()));
+  }, []);
 
-  const weekActions = useMemo(() => {
-    const prefix = `${year}-${week}-`;
-    return Object.entries(getAllArticleActies())
-      .filter(([key, value]) => key.startsWith(prefix) && value !== 'none')
-      .map(([key, value]) => {
-        const artikelNr = key.slice(prefix.length);
-        const article = articles.find(item => item.artikelNr === artikelNr);
-        return { artikelNr, omschrijving: article?.omschrijving || `Artikel ${artikelNr}`, inhoud: article?.inhoud || '', value };
-      })
-      .sort((a, b) => a.omschrijving.localeCompare(b.omschrijving));
-  }, [year, week, articles, refresh]);
-
-  const filteredArticles = articles.filter(article => {
+  const filteredArticles = useMemo(() => {
     const term = search.toLowerCase();
-    return !term || article.artikelNr.toLowerCase().includes(term) || article.omschrijving.toLowerCase().includes(term);
-  });
+    return articles.filter(article => article.artikelNr.toLowerCase().includes(term) || article.omschrijving.toLowerCase().includes(term)).slice(0, 40);
+  }, [articles, search]);
 
-  const addAction = async () => {
-    if (!selectedArticle) { toast.error('Selecteer eerst een artikel'); return; }
-    await saveArtikelActieOverrideAsync(selectedArticle, Number(year), Number(week), actie);
-    toast.success('Actie opgeslagen');
+  const weekActions = useMemo(() => Object.entries(acties).filter(([key]) => key.startsWith(`${year}-${week}-`)), [acties, year, week]);
+  const articleByNr = useMemo(() => new Map(articles.map(article => [article.artikelNr, article])), [articles]);
+
+  async function saveAction() {
+    if (!selectedArticle) {
+      toast.error('Selecteer eerst een artikel');
+      return;
+    }
+    await saveArtikelActieOverrideAsync(selectedArticle, year, week, action);
+    setActies(getAllArticleActies());
     setSelectedArticle('');
-    setRefresh(value => value + 1);
-  };
+    setSearch('');
+    toast.success('Actie opgeslagen');
+  }
 
-  const removeAction = (artikelNr: string) => {
-    clearArtikelActieOverride(artikelNr, Number(year), Number(week));
+  function removeAction(key: string) {
+    const parts = key.split('-');
+    const articleNr = parts.slice(2).join('-');
+    clearArtikelActieOverride(articleNr, year, week);
+    setActies(getAllArticleActies());
     toast.success('Actie verwijderd');
-    setRefresh(value => value + 1);
-  };
-
-  const years = Array.from(new Set([current.year, ...getAvailableArticleWeeks().map(item => item.year)])).sort((a, b) => a - b);
+  }
 
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="mx-auto flex w-full max-w-lg flex-col gap-3 p-3 pb-8">
-        <div className="flex items-center gap-2 px-1">
-          <Tag className="size-4 text-primary" />
-          <div>
-            <h1 className="text-base font-semibold">Artikel acties</h1>
-            <p className="text-[11px] text-muted-foreground">Koppel acties alvast aan artikelen</p>
-          </div>
+      <main className="mx-auto flex w-full max-w-lg flex-col gap-4 p-4 pb-8">
+        <div>
+          <div className="flex items-center gap-2 text-primary"><Tag className="size-5" /><h1 className="text-xl font-semibold">Artikel acties</h1></div>
+          <p className="mt-1 text-sm text-muted-foreground">Koppel alvast acties aan artikelen voor een week.</p>
         </div>
 
         <Card>
-          <CardHeader className="p-3 pb-2"><CardTitle className="text-sm">Actie toevoegen</CardTitle></CardHeader>
-          <CardContent className="flex flex-col gap-3 p-3 pt-0">
-            <div className="grid grid-cols-2 gap-2">
-              <Select value={year} onValueChange={setYear}><SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger><SelectContent>{years.map(item => <SelectItem key={item} value={String(item)}>{item}</SelectItem>)}</SelectContent></Select>
-              <Select value={week} onValueChange={setWeek}><SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger><SelectContent>{Array.from({ length: 53 }, (_, i) => i + 1).map(item => <SelectItem key={item} value={String(item)}>Week {String(item).padStart(2, '0')}</SelectItem>)}</SelectContent></Select>
+          <CardHeader className="pb-3"><CardTitle className="text-base">Nieuwe actie</CardTitle></CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex gap-2">
+              <div className="flex flex-1 flex-col gap-1"><label htmlFor="actie-jaar" className="text-xs font-medium text-muted-foreground">Jaar</label><Input id="actie-jaar" type="number" value={year} onChange={e => setYear(Number(e.target.value))} /></div>
+              <div className="flex flex-1 flex-col gap-1"><label htmlFor="actie-week" className="text-xs font-medium text-muted-foreground">Week</label><Input id="actie-week" type="number" min={1} max={53} value={week} onChange={e => setWeek(Number(e.target.value))} /></div>
             </div>
-            <div className="relative"><Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" /><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="Zoek artikelnummer of omschrijving…" className="h-9 pl-8 text-xs" /></div>
-            <Select value={selectedArticle} onValueChange={setSelectedArticle}><SelectTrigger className="h-10 text-xs"><SelectValue placeholder={`${filteredArticles.length} artikelen beschikbaar`} /></SelectTrigger><SelectContent>{filteredArticles.slice(0, 100).map(article => <SelectItem key={article.artikelNr} value={article.artikelNr}><span className="font-medium">{article.artikelNr}</span> · {article.omschrijving}{article.inhoud ? ` (${article.inhoud})` : ''}</SelectItem>)}</SelectContent></Select>
-            <div className="flex gap-2"><Select value={actie} onValueChange={value => setActie(value as ActieType)}><SelectTrigger className="h-10 flex-1 text-xs"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(ACTIE_LABELS).filter(([key]) => key !== 'none').map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select><Button onClick={addAction} className="h-10"><Plus data-icon="inline-start" />Toevoegen</Button></div>
+            <div className="flex flex-col gap-1"><label className="text-xs font-medium text-muted-foreground">Artikel zoeken</label><div className="relative"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input value={search} onChange={e => { setSearch(e.target.value); setSelectedArticle(''); }} placeholder="Artikelnummer of omschrijving" className="pl-9" /></div></div>
+            {search && !selectedArticle && <div className="flex max-h-44 flex-col overflow-auto rounded-md border">{filteredArticles.length ? filteredArticles.map(article => <button type="button" key={article.artikelNr} className="flex flex-col gap-0.5 border-b p-3 text-left last:border-0 hover:bg-muted" onClick={() => { setSelectedArticle(article.artikelNr); setSearch(`${article.artikelNr} – ${article.omschrijving}`); }}><span className="text-sm font-medium">{article.artikelNr}</span><span className="text-xs text-muted-foreground">{article.omschrijving || 'Geen omschrijving'}</span></button>) : <p className="p-3 text-sm text-muted-foreground">Geen artikelen gevonden.</p>}</div>}
+            <div className="flex flex-col gap-1"><label className="text-xs font-medium text-muted-foreground">Soort actie</label><Select value={action} onValueChange={value => setAction(value as ActieType)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{ACTIONS.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
+            <Button onClick={saveAction} className="w-full">Actie toevoegen</Button>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="p-3 pb-2"><CardTitle className="flex items-center justify-between text-sm"><span>Acties voor {formatWeek(Number(year), Number(week))}</span><Badge variant="secondary">{weekActions.length}</Badge></CardTitle></CardHeader>
-          <CardContent className="p-3 pt-0">{weekActions.length === 0 ? <p className="py-5 text-center text-xs text-muted-foreground">Nog geen acties toegevoegd voor deze week.</p> : <div className="flex flex-col gap-2">{weekActions.map(item => <div key={makeActieKey(Number(year), Number(week), item.artikelNr)} className="flex items-center justify-between gap-2 rounded-md border p-2"><div className="min-w-0"><p className="truncate text-xs font-medium">{item.omschrijving}</p><p className="text-[10px] text-muted-foreground">{item.artikelNr}{item.inhoud ? ` · ${item.inhoud}` : ''}</p></div><div className="flex shrink-0 items-center gap-2"><Badge variant="outline" className="text-[10px]">{ACTIE_LABELS[item.value]}</Badge><Button variant="ghost" size="icon" className="size-7" onClick={() => removeAction(item.artikelNr)} aria-label={`Verwijder actie voor ${item.omschrijving}`}><Trash2 className="size-3.5 text-destructive" /></Button></div></div>)}</div>}</CardContent>
+          <CardHeader className="flex-row items-center justify-between space-y-0 pb-3"><CardTitle className="flex items-center gap-2 text-base"><CalendarDays className="size-4" />Acties week {week}</CardTitle><Badge variant="secondary">{weekActions.length}</Badge></CardHeader>
+          <CardContent className="flex flex-col gap-2">{weekActions.length ? weekActions.map(([key, value]) => { const articleNr = key.split('-').slice(2).join('-'); const article = articleByNr.get(articleNr); return <div key={key} className="flex items-center justify-between gap-3 rounded-md border p-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{article?.omschrijving || `Artikel ${articleNr}`}</p><p className="text-xs text-muted-foreground">{articleNr}</p></div><div className="flex items-center gap-2"><Badge>{actionLabel(value)}</Badge><Button variant="ghost" size="icon" className="size-8" onClick={() => removeAction(key)} aria-label={`Verwijder actie voor ${articleNr}`}><Trash2 className="size-4" /></Button></div></div>; }) : <p className="py-4 text-center text-sm text-muted-foreground">Nog geen acties toegevoegd voor deze week.</p>}</CardContent>
         </Card>
       </main>
     </div>
   );
 }
-
-export { getCurrentWeek };
