@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, Tag, Trash2, CalendarDays } from 'lucide-react';
+import { Search, Tag, Trash2, CalendarDays, Megaphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { getAvailableArticleWeeks, getArticleWeekData, initArticleStorage } from '@/lib/article-storage';
 import { ActieType } from '@/lib/article-types';
@@ -41,6 +41,23 @@ function allArticles() {
 
 function actionLabel(value: ActieType) {
   return ACTIONS.find(action => action.value === value)?.label ?? value;
+}
+
+const ACTION_STYLES: Record<ActieType, { color: string; bg: string }> = {
+  week: { color: 'text-red-600', bg: 'bg-red-50 dark:bg-red-950/30' },
+  weekend: { color: 'text-orange-600', bg: 'bg-amber-50 dark:bg-amber-950/30' },
+  'weekend-nieuwsbrief': { color: 'text-blue-600', bg: 'bg-blue-50 dark:bg-blue-950/30' },
+  'eigen-actie': { color: 'text-purple-600', bg: 'bg-purple-50 dark:bg-purple-950/30' },
+};
+
+function ActionIcon({ value }: { value: ActieType }) {
+  const style = ACTION_STYLES[value];
+  return <Megaphone aria-hidden="true" className={`size-4 ${style.color}`} />;
+}
+
+function ActionOption({ value, label }: { value: ActieType; label: string }) {
+  const style = ACTION_STYLES[value];
+  return <div className="flex items-center gap-2"><span className={`flex size-7 items-center justify-center rounded-full ${style.bg}`}><ActionIcon value={value} /></span><span>{label}</span></div>;
 }
 
 export default function ArtikelActies() {
@@ -115,7 +132,7 @@ export default function ArtikelActies() {
             <div className="flex flex-col gap-1"><label className="text-xs font-medium text-muted-foreground" htmlFor="actie-bestelgroep">Bestelgroep</label><Select value={bestelgroep || '__all__'} onValueChange={value => { setBestelgroep(value === '__all__' ? '' : value); setSelectedArticle(''); }}><SelectTrigger id="actie-bestelgroep"><SelectValue placeholder="Alle bestelgroepen" /></SelectTrigger><SelectContent><SelectItem value="__all__">Alle bestelgroepen</SelectItem>{bestelgroepen.map(group => <SelectItem key={group} value={group}>{group}</SelectItem>)}</SelectContent></Select></div>
             <div className="flex flex-col gap-1"><label className="text-xs font-medium text-muted-foreground" htmlFor="actie-artikel-zoeken">Artikel zoeken</label><div className="relative"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input id="actie-artikel-zoeken" value={search} onChange={e => { setSearch(e.target.value); setSelectedArticle(''); }} placeholder="Artikelnummer of omschrijving" className="pl-9" /></div></div>
             {(search || bestelgroep) && !selectedArticle && <div className="flex max-h-44 flex-col overflow-auto rounded-md border">{filteredArticles.length ? filteredArticles.map(article => <button type="button" key={article.artikelNr} className="flex flex-col gap-0.5 border-b p-3 text-left last:border-0 hover:bg-muted" onClick={() => { setSelectedArticle(article.artikelNr); setSearch(`${article.artikelNr} – ${article.omschrijving}`); }}><span className="text-sm font-medium">{article.artikelNr}</span><span className="text-xs text-muted-foreground">{article.omschrijving || 'Geen omschrijving'}</span></button>) : <p className="p-3 text-sm text-muted-foreground">Geen artikelen gevonden.</p>}</div>}
-            <div className="flex flex-col gap-1"><label className="text-xs font-medium text-muted-foreground">Soort actie</label><Select value={action} onValueChange={value => setAction(value as ActieType)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{ACTIONS.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
+            <div className="flex flex-col gap-1"><label className="text-xs font-medium text-muted-foreground">Soort actie</label><Select value={action} onValueChange={value => setAction(value as ActieType)}><SelectTrigger><SelectValue><ActionOption value={action} label={actionLabel(action)} /></SelectValue></SelectTrigger><SelectContent>{ACTIONS.map(item => <SelectItem key={item.value} value={item.value}><ActionOption value={item.value} label={item.label} /></SelectItem>)}</SelectContent></Select></div>
             <Button onClick={saveAction} className="w-full">Actie toevoegen</Button>
           </CardContent>
         </Card>
