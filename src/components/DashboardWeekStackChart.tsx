@@ -11,14 +11,18 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Layers } from 'lucide-react';
+import { Layers, Users } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DAYS, DAY_LABELS, Day, getWeeksInYear } from '@/lib/kpi-types';
 import { getWeekData } from '@/lib/kpi-storage';
 import { cn } from '@/lib/utils';
 
+type StackMetric = 'omzet' | 'klanten';
+
 interface DashboardWeekStackChartProps {
   year: number;
+  /** Welke waarde gestapeld wordt; standaard de weekomzet. */
+  metric?: StackMetric;
   className?: string;
 }
 
@@ -32,16 +36,31 @@ const DAY_COLORS: Record<Day, string> = {
 };
 
 const formatEuro = (value: number) => `€ ${Math.round(value).toLocaleString('nl-NL')}`;
+const formatKlanten = (value: number) => Math.round(value).toLocaleString('nl-NL');
+
+const AXIS_TITLES: Record<StackMetric, string> = {
+  omzet: 'Weekomzet per dag',
+  klanten: 'Klanten per dag per week',
+};
+
+const formatAxisValue = (metric: StackMetric, value: number) =>
+  metric === 'omzet'
+    ? `€${Math.round(value / 1000)}k`
+    : value >= 10000
+      ? `${Math.round(value / 1000)}k`
+      : `${Math.round(value)}`;
 
 type StackRow = { week: string } & Partial<Record<Day, number | null>>;
 
-function StackTooltip({ active, payload, label }: {
+function StackTooltip({ active, payload, label, metric = 'omzet' }: {
   active?: boolean;
   payload?: Array<{ dataKey: Day; value: number; color: string }>;
   label?: string;
+  metric?: StackMetric;
 }) {
   if (!active || !payload || payload.length === 0) return null;
 
+  const format = metric === 'omzet' ? formatEuro : formatKlanten;
   const ordered = [...payload].sort(
     (a, b) => DAYS.indexOf(a.dataKey) - DAYS.indexOf(b.dataKey),
   );
@@ -62,18 +81,18 @@ function StackTooltip({ active, payload, label }: {
             />
             {DAY_LABELS[entry.dataKey]}
           </span>
-          <span className="font-semibold tabular-nums">{formatEuro(entry.value)}</span>
+          <span className="font-semibold tabular-nums">{format(entry.value)}</span>
         </div>
       ))}
       <div className="mt-0.5 flex items-center justify-between gap-3 border-t pt-0.5 font-bold">
         <span>Totaal</span>
-        <span className="tabular-nums">{formatEuro(total)}</span>
+        <span className="tabular-nums">{format(total)}</span>
       </div>
     </div>
   );
 }
 
-export function DashboardWeekStackChart({ year, className }: DashboardWeekStackChartProps) {
+export function DashboardWeekStackChart({ year, metric = 'omzet', className }: DashboardWeekStackChartProps) {
   const [hiddenDays, setHiddenDays] = useState<Day[]>([]);
 
   const data = useMemo<StackRow[]>(() => {
@@ -82,15 +101,15 @@ export function DashboardWeekStackChart({ year, className }: DashboardWeekStackC
     return Array.from({ length: weeks }, (_, index) => {
       const week = index + 1;
       const days = getWeekData(year, week).days;
-      const hasData = DAYS.some((day) => days[day].omzet > 0);
+      const hasData = DAYS.some((day) => days[day][metric] > 0);
 
       const row: StackRow = { week: `W${week}` };
       for (const day of DAYS) {
-        row[day] = hasData && days[day].omzet > 0 ? days[day].omzet : null;
+        row[day] = hasData && days[day][metric] > 0 ? days[day][metric] : null;
       }
       return row;
     });
-  }, [year]);
+  }, [metric, year]);
 
   const toggleDay = (day: Day) => {
     setHiddenDays((prev) => (prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]));
@@ -122,12 +141,14 @@ export function DashboardWeekStackChart({ year, className }: DashboardWeekStackC
     </div>
   );
 
+  const Icon = metric === 'omzet' ? Layers : Users;
+
   return (
     <Card className={className}>
       <CardHeader className="space-y-1 border-b px-3 py-2">
         <CardTitle className="flex items-center gap-2 text-xs font-bold">
-          <Layers className="h-3.5 w-3.5 text-primary" />
-          Weekomzet per dag — {year}
+          <Icon className="h-3.5 w-3.5 text-primary" />
+          {AXIS_TITLES[metric]} — {year}
         </CardTitle>
       </CardHeader>
       <CardContent className="px-1 pb-2 pt-4 sm:px-3">
@@ -147,11 +168,11 @@ export function DashboardWeekStackChart({ year, className }: DashboardWeekStackC
                 tickLine={false}
                 axisLine={false}
                 width={44}
-                tickFormatter={(value: number) => `€${Math.round(value / 1000)}k`}
+                tickFormatter={(value: number) => formatAxisValue(metric, value)}
               />
               <Tooltip
                 cursor={{ fill: 'hsl(var(--muted))' }}
-                content={<StackTooltip />}
+                content={<StackTooltip metric={metric} />}
               />
               <Legend content={renderLegend} />
               {DAYS.map((day) => (
@@ -159,7 +180,7 @@ export function DashboardWeekStackChart({ year, className }: DashboardWeekStackC
                   key={day}
                   dataKey={day}
                   name={DAY_LABELS[day]}
-                  stackId="weekomzet"
+                  stackId={`week-${metric}`}
                   fill={DAY_COLORS[day]}
                   hide={hiddenDays.includes(day)}
                   maxBarSize={22}
