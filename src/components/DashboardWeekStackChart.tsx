@@ -44,7 +44,11 @@ const AXIS_TITLES: Record<StackMetric, string> = {
 };
 
 const formatAxisValue = (metric: StackMetric, value: number) =>
-  metric === 'omzet' ? `€${Math.round(value / 1000)}k` : `${+(value / 1000).toFixed(1)}k`;
+  metric === 'omzet'
+    ? `€${Math.round(value / 1000)}k`
+    : value >= 10000
+      ? `${Math.round(value / 1000)}k`
+      : `${Math.round(value)}`;
 
 type StackRow = { week: string } & Partial<Record<Day, number | null>>;
 
