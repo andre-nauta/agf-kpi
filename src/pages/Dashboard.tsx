@@ -459,6 +459,8 @@ const Dashboard = () => {
              </Card>
              <DashboardWeekStackChart year={year} className="md:col-span-2" />
              <DashboardWeekStackChart year={year} metric="klanten" className="md:col-span-2" />
+             <DashboardWeekShareChart year={year} className="md:col-span-2" />
+             <DashboardWeekShareChart year={year} metric="klanten" className="md:col-span-2" />
            </TabsContent>
 
           <TabsContent value="grafiek" className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in">
