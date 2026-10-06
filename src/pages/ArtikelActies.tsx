@@ -50,13 +50,19 @@ const ACTION_STYLES: Record<ActieType, { color: string; bg: string }> = {
   'eigen-actie': { color: 'text-purple-600', bg: 'bg-purple-50 dark:bg-purple-950/30' },
 };
 
-function ActionIcon({ value }: { value: ActieType }) {
-  const style = ACTION_STYLES[value];
+const FALLBACK_ACTION_STYLE = { color: 'text-muted-foreground', bg: 'bg-muted' };
+
+function getActionStyle(value: ActieType | string) {
+  return ACTION_STYLES[value as ActieType] ?? FALLBACK_ACTION_STYLE;
+}
+
+function ActionIcon({ value }: { value: ActieType | string }) {
+  const style = getActionStyle(value);
   return <Megaphone aria-hidden="true" className={`size-4 ${style.color}`} />;
 }
 
 function ActionOption({ value, label }: { value: ActieType; label: string }) {
-  const style = ACTION_STYLES[value];
+  const style = getActionStyle(value);
   return <div className="flex items-center gap-2"><span className={`flex size-7 items-center justify-center rounded-full ${style.bg}`}><ActionIcon value={value} /></span><span>{label}</span></div>;
 }
 
@@ -153,7 +159,7 @@ export default function ArtikelActies() {
 
         <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0 pb-3"><div className="flex items-center gap-1"><Button variant="ghost" size="icon" className="size-8" onClick={() => changeWeek(-1)} aria-label="Vorige week"><ChevronLeft className="size-4" /></Button><CardTitle className="flex items-center gap-2 px-1 text-base"><CalendarDays className="size-4" />Week {week}</CardTitle><Button variant="ghost" size="icon" className="size-8" onClick={() => changeWeek(1)} aria-label="Volgende week"><ChevronRight className="size-4" /></Button></div><Badge variant="secondary">{weekActions.length}</Badge></CardHeader>
-          <CardContent className="flex flex-col gap-2">{weekActions.length ? weekActions.map(([key, value]) => { const articleNr = key.split('-').slice(2).join('-'); const article = articleByNr.get(articleNr); const meta = metaFile.meta[articleNr]; return <div key={key} className="flex items-center justify-between gap-3 rounded-md border p-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{article?.omschrijving || `Artikel ${articleNr}`}</p><p className="text-xs text-muted-foreground">{articleNr}</p><div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground"><span>{meta?.bestelgroep || 'Geen bestelgroep'}</span>{meta?.tags?.length ? <span>• {meta.tags.join(', ')}</span> : <span>• Geen tag</span>}</div></div><div className="flex items-center gap-2"><div className="flex items-center gap-2 rounded-full px-2 py-1 text-xs font-medium"><span className={`flex size-6 items-center justify-center rounded-full ${ACTION_STYLES[value].bg}`}><ActionIcon value={value} /></span><span className={ACTION_STYLES[value].color}>{actionLabel(value)}</span></div><Button variant="ghost" size="icon" className="size-8" onClick={() => removeAction(key)} aria-label={`Verwijder actie voor ${articleNr}`}><Trash2 className="size-4" /></Button></div></div>; }) : <p className="py-4 text-center text-sm text-muted-foreground">Nog geen acties toegevoegd voor deze week.</p>}</CardContent>
+          <CardContent className="flex flex-col gap-2">{weekActions.length ? weekActions.map(([key, value]) => { const articleNr = key.split('-').slice(2).join('-'); const article = articleByNr.get(articleNr); const meta = metaFile.meta[articleNr]; return <div key={key} className="flex items-center justify-between gap-3 rounded-md border p-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{article?.omschrijving || `Artikel ${articleNr}`}</p><p className="text-xs text-muted-foreground">{articleNr}</p><div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground"><span>{meta?.bestelgroep || 'Geen bestelgroep'}</span>{meta?.tags?.length ? <span>• {meta.tags.join(', ')}</span> : <span>• Geen tag</span>}</div></div><div className="flex items-center gap-2"><div className="flex items-center gap-2 rounded-full px-2 py-1 text-xs font-medium"><span className={`flex size-6 items-center justify-center rounded-full ${getActionStyle(value).bg}`}><ActionIcon value={value} /></span><span className={getActionStyle(value).color}>{actionLabel(value)}</span></div><Button variant="ghost" size="icon" className="size-8" onClick={() => removeAction(key)} aria-label={`Verwijder actie voor ${articleNr}`}><Trash2 className="size-4" /></Button></div></div>; }) : <p className="py-4 text-center text-sm text-muted-foreground">Nog geen acties toegevoegd voor deze week.</p>}</CardContent>
         </Card>
       </main>
     </div>
