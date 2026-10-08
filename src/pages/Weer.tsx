@@ -289,7 +289,7 @@ const Weer = () => {
                   Deze verwachting staat los van omzetregistraties en wordt daarom altijd getoond.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <CardContent className="grid grid-cols-3 gap-2">
                 {forecastDays.map(({ date, weather: dayWeather }) => {
                   const hasTemp = dayWeather && !Number.isNaN(dayWeather.maxTemp);
                   const backgroundColor = hasTemp ? getTemperatureColor(dayWeather.maxTemp) : undefined;
