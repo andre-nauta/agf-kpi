@@ -129,6 +129,22 @@ const Weer = () => {
       [rows, weather],
     );
 
+  const forecastDays = useMemo(() => {
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Amsterdam',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+    const base = new Date(`${today}T12:00:00Z`);
+    return Array.from({ length: 3 }, (_, index) => {
+      const date = new Date(base);
+      date.setUTCDate(date.getUTCDate() + index + 1);
+      const iso = date.toISOString().slice(0, 10);
+      return { date: iso, weather: weather[iso] };
+    });
+  }, [weather]);
+
   const mislabeled = useMemo(() => countMislabeledWeeks(), [tick]);
 
   const handleRepair = () => {
@@ -266,6 +282,39 @@ const Weer = () => {
           </TabsList>
 
           <TabsContent value="data" className="space-y-3 animate-in fade-in duration-200">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">Verwachting komende 3 dagen</CardTitle>
+                <CardDescription className="text-xs">
+                  Deze verwachting staat los van omzetregistraties en wordt daarom altijd getoond.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {forecastDays.map(({ date, weather: dayWeather }) => {
+                  const hasTemp = dayWeather && !Number.isNaN(dayWeather.maxTemp);
+                  const backgroundColor = hasTemp ? getTemperatureColor(dayWeather.maxTemp) : undefined;
+                  const textColor = backgroundColor ? getContrastColor(backgroundColor) : undefined;
+                  const details = dayWeather ? getWmoDetails(dayWeather.wmoCode) : null;
+                  return (
+                    <div
+                      key={date}
+                      className="rounded-md border border-border/50 px-3 py-2"
+                      style={{ backgroundColor, color: textColor }}
+                    >
+                      <div className="text-xs font-semibold">
+                        {new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'short' }).format(new Date(`${date}T12:00:00Z`))}
+                      </div>
+                      <div className="mt-1 flex items-center gap-2">
+                        {details && renderWeatherIcon(details.icon, 'h-5 w-5')}
+                        <span className="text-xl font-bold">{hasTemp ? `${Math.round(dayWeather.maxTemp)}°` : '—'}</span>
+                        <span className="text-xs">{dayWeather ? `${dayWeather.precipitation.toFixed(1)} mm` : 'Geen data'}</span>
+                      </div>
+                      <div className="text-xs opacity-85">{details?.description || 'Nog niet opgehaald'}</div>
+                    </div>
+                  );
+                })}
+              </CardContent>
+            </Card>
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-base">
