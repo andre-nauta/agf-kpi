@@ -43,6 +43,7 @@ export type WeatherMap = Record<string, WeatherDay>;
 export const BARENDRECHT_COORDS = { latitude: 51.85, longitude: 4.53 } as const;
 export const BARENDRECHT_TIMEZONE = 'Europe/Amsterdam';
 export const OPEN_METEO_ARCHIVE_URL = 'https://archive-api.open-meteo.com/v1/archive';
+export const OPEN_METEO_FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 
 /** WMO weather interpretation code → Nederlandse beschrijving. */
 export const WMO_DESCRIPTIONS: Record<number, string> = {

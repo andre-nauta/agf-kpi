@@ -4,6 +4,7 @@ import {
   BARENDRECHT_TIMEZONE,
   DAY_INDEX,
   OPEN_METEO_ARCHIVE_URL,
+  OPEN_METEO_FORECAST_URL,
   OpenMeteoArchiveResponse,
   WeatherDay,
   WeatherMap,
@@ -140,4 +141,38 @@ export async function fetchWeatherForDates(
   if (!range) return {};
   const days = await fetchWeatherRange(range.start, range.end, signal);
   return toWeatherMap(days);
+}
+
+/** Ververs de actuele dag, drie historische dagen en drie forecastdagen. */
+export async function refreshRecentWeather(signal?: AbortSignal): Promise<WeatherMap> {
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: BARENDRECHT_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  const todayDate = new Date(`${today}T12:00:00Z`);
+  const offsetDate = (offset: number) => {
+    const date = new Date(todayDate);
+    date.setUTCDate(date.getUTCDate() + offset);
+    return date.toISOString().slice(0, 10);
+  };
+
+  const historical = fetchWeatherRange(offsetDate(-3), offsetDate(-1), signal);
+  const forecastParams = new URLSearchParams({
+    latitude: String(BARENDRECHT_COORDS.latitude),
+    longitude: String(BARENDRECHT_COORDS.longitude),
+    start_date: offsetDate(0),
+    end_date: offsetDate(3),
+    timezone: BARENDRECHT_TIMEZONE,
+    daily: 'temperature_2m_max,precipitation_sum,weather_code',
+  });
+  const forecast = fetch(`${OPEN_METEO_FORECAST_URL}?${forecastParams.toString()}`, { signal })
+    .then(async (resp) => {
+      if (!resp.ok) throw new Error(`Open-Meteo gaf status ${resp.status} (${resp.statusText})`);
+      return transformDailyResponse((await resp.json()) as OpenMeteoArchiveResponse);
+    });
+
+  const [historicalDays, forecastDays] = await Promise.all([historical, forecast]);
+  return toWeatherMap([...historicalDays, ...forecastDays]);
 }
