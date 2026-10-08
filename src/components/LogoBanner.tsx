@@ -12,10 +12,11 @@ import { getContrastColor, getTemperatureColor } from '@/lib/weather-colors-stor
 import type { WeatherMap } from '@/lib/weather-types';
 
 const DAY_NAMES = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
+const MONTH_NAMES = ['jan.', 'feb.', 'mrt.', 'apr.', 'mei', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.'];
 
 function formatWeatherDate(date: string) {
   const parsed = new Date(`${date}T12:00:00Z`);
-  return `${DAY_NAMES[parsed.getUTCDay()]} ${parsed.getUTCDate()}/${parsed.getUTCMonth() + 1}`;
+  return `${DAY_NAMES[parsed.getUTCDay()]} ${parsed.getUTCDate()} ${MONTH_NAMES[parsed.getUTCMonth()]}`;
 }
 
 function WeatherSyncToast({ weather, toastId }: { weather: WeatherMap; toastId: string | number }) {
@@ -57,14 +58,17 @@ function WeatherSyncToast({ weather, toastId }: { weather: WeatherMap; toastId: 
                 </p>
               )}
               <div
-                className="grid grid-cols-[3.5rem_1.5rem_1fr_auto] items-center gap-2 rounded-md px-2 py-1 text-xs"
+                className="grid grid-cols-[3.5rem_1.5rem_3rem_1fr_auto] items-center gap-2 rounded-md px-2 py-1 text-xs"
                 style={{ backgroundColor: temperatureColor, color: textColor }}
               >
                 <span className="font-medium capitalize">{formatWeatherDate(day.date)}</span>
                 <Icon aria-hidden="true" />
+                <span className="text-2xl font-bold leading-none tabular-nums">
+                  {temperature === null ? '—' : `${Math.round(temperature)}°`}
+                </span>
                 <span className="truncate opacity-90">{details.description}</span>
                 <span className="font-medium tabular-nums">
-                  {temperature === null ? '—' : `${temperature.toFixed(1)}°C`} · {Number.isFinite(day.precipitation) ? `${day.precipitation.toFixed(1)} mm` : '—'}
+                  {Number.isFinite(day.precipitation) ? `${day.precipitation.toFixed(1)} mm` : '—'}
                 </span>
               </div>
             </div>
