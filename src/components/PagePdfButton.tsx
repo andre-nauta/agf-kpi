@@ -36,7 +36,23 @@ export function PagePdfButton() {
       pdf.addImage(dataUrl, 'JPEG', 0, 0, width, height);
       const page = window.location.pathname.replace(/^\/+|\/+$/g, '').replace(/\//g, '-') || 'dashboard';
       const date = new Date().toISOString().slice(0, 10);
-      pdf.save(`boons-barendrecht-${page}-${date}.pdf`);
+      const name = `boons-barendrecht-${page}-${date}.pdf`;
+      const url = URL.createObjectURL(pdf.output('blob'));
+      const download = () => {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      };
+      // Browsers block downloads started long after the click; offer a fresh click as well.
+      toast.success('PDF is klaar', {
+        description: name,
+        duration: 60000,
+        action: { label: 'Download PDF', onClick: download },
+        onAutoClose: () => URL.revokeObjectURL(url),
+      });
     } catch (error) {
       console.error(error);
       toast.error('PDF maken mislukt.');
