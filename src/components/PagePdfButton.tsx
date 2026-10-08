@@ -37,21 +37,34 @@ export function PagePdfButton() {
       const page = window.location.pathname.replace(/^\/+|\/+$/g, '').replace(/\//g, '-') || 'dashboard';
       const date = new Date().toISOString().slice(0, 10);
       const name = `boons-barendrecht-${page}-${date}.pdf`;
-      const url = URL.createObjectURL(pdf.output('blob'));
-      const download = () => {
+      const blob = pdf.output('blob');
+      const file = new File([blob], name, { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const download = async () => {
+        // Mobile browsers ignore anchor downloads; use the share sheet ("Bewaar in Bestanden").
+        const isTouch = window.matchMedia('(pointer: coarse)').matches;
+        if (isTouch && navigator.canShare?.({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: name });
+            return;
+          } catch (err) {
+            if ((err as Error).name === 'AbortError') return;
+          }
+        }
         const a = document.createElement('a');
         a.href = url;
         a.download = name;
+        a.target = '_blank';
+        a.rel = 'noopener';
         document.body.appendChild(a);
         a.click();
         a.remove();
       };
-      // Browsers block downloads started long after the click; offer a fresh click as well.
+      // Browsers block downloads started long after the click; a fresh click is required.
       toast.success('PDF is klaar', {
         description: name,
         duration: 60000,
-        action: { label: 'Download PDF', onClick: download },
-        onAutoClose: () => URL.revokeObjectURL(url),
+        action: { label: 'Download PDF', onClick: () => { void download(); } },
       });
     } catch (error) {
       console.error(error);
