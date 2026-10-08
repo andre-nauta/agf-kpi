@@ -8,6 +8,32 @@ const STORAGE_PREFIX = 'kpi-art-';
 const INDEX_KEY = 'kpi-article-index';
 
 const artStore = createStore('kpi-articles-db', 'weeks');
+const ARTICLE_DB_NAME = 'kpi-articles-db';
+const ARTICLE_DB_VERSION = 3;
+
+/**
+ * Older versions created the shared database with only the acties store.
+ * idb-keyval does not upgrade an existing database when its requested store
+ * is missing, so ensure both stores exist before using the idb-keyval store.
+ */
+async function ensureArticleStores(): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open(ARTICLE_DB_NAME, ARTICLE_DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains('weeks')) db.createObjectStore('weeks');
+      if (!db.objectStoreNames.contains('acties')) {
+        db.createObjectStore('acties', { keyPath: 'key' });
+      }
+    };
+    request.onsuccess = () => {
+      request.result.close();
+      resolve();
+    };
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error('De database wordt nog gebruikt door een oudere verbinding.'));
+  });
+}
 
 // In-memory cache
 let _cache: Record<string, WeekArticleData> = {};
@@ -25,6 +51,8 @@ function makeKey(year: number, week: number) {
 export async function initArticleStorage(): Promise<void> {
   if (_initialized) return;
   try {
+    // Repair databases created by older versions before idb-keyval accesses them.
+    await ensureArticleStores();
     // Migrate legacy localStorage entries (one-time).
     await migrateLegacyLocalStorage();
 

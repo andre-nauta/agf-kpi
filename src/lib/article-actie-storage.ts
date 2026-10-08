@@ -6,7 +6,8 @@ export const ARTICLE_ACTIES_KEY = 'agf_article_acties';
 
 const DB_NAME = 'kpi-articles-db';
 const STORE_NAME = 'acties';
-const DB_VERSION = 2; // Incremented to ensure 'acties' store is created
+// Keep this in sync with article-storage.ts: both stores share one database.
+const DB_VERSION = 3;
 
 let _cache: Record<string, ActieType> = {};
 let _initialized = false;
