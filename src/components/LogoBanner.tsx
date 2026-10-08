@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { CloudCog, PenLine, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppMenu } from './AppMenu';
+import { PagePdfButton } from './PagePdfButton';
 import { refreshRecentWeather } from '@/lib/weather-service';
 import { mergeWeather } from '@/lib/weather-storage';
 import { AVAILABLE_WEATHER_ICONS, getWmoDetails } from '@/lib/weather-wmo-storage';
@@ -108,6 +109,7 @@ export function LogoBanner() {
             <PenLine className="h-4 w-4" />
           </Button>
         </Link>
+        <PagePdfButton />
         <Button
           variant="ghost"
           size="icon"
