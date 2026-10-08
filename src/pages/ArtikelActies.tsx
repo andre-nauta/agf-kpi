@@ -45,6 +45,7 @@ function actionLabel(value: ActieType) {
 }
 
 const ACTION_STYLES: Record<ActieType, { color: string; bg: string }> = {
+  none: { color: 'text-muted-foreground', bg: 'bg-muted' },
   week: { color: 'text-red-600', bg: 'bg-red-50 dark:bg-red-950/30' },
   weekend: { color: 'text-orange-600', bg: 'bg-amber-50 dark:bg-amber-950/30' },
   'weekend-nieuwsbrief': { color: 'text-blue-600', bg: 'bg-blue-50 dark:bg-blue-950/30' },
@@ -92,9 +93,9 @@ export default function ArtikelActies() {
       .slice(0, 40);
   }, [articles, search, bestelgroep, metaFile]);
 
-  const bestelgroepen = useMemo(() => Array.from(new Set([
+  const bestelgroepen = useMemo(() => Array.from(new Set<string>([
     ...BESTELGROEPEN,
-    ...Object.values(metaFile.meta).map(meta => meta.bestelgroep).filter((group): group is string => Boolean(group)),
+    ...Object.values(metaFile.meta).map(meta => meta.bestelgroep as string | undefined).filter((group): group is string => Boolean(group)),
   ])), [metaFile]);
 
   const weekActions = useMemo(() => Object.entries(acties).filter(([key]) => key.startsWith(`${year}-${week}-`)), [acties, year, week]);
