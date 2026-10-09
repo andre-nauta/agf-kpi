@@ -5,7 +5,7 @@ import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowUpDown, ArrowUp, ArrowDown, BarChart3, Package, Weight, TrendingUp, TrendingDown, Flame, Euro, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowUpDown, ArrowUp, ArrowDown, BarChart3, Package, Weight, TrendingUp, TrendingDown, Flame, Euro, ChevronDown, ChevronUp, ShoppingCart } from 'lucide-react';
 import { getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
 import { WeekArticleData, ArticleRow, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
 import { getWeeksInYear } from '@/lib/kpi-types';
@@ -383,6 +383,10 @@ export default function Verkoop() {
     <div className="min-h-screen bg-background">
       <Header />
       <main className="max-w-[1400px] mx-auto p-3 space-y-3">
+        <h1 className="text-lg font-extrabold tracking-tight text-foreground ml-4 flex items-center">
+          <ShoppingCart className="mr-2 h-5 w-5" />
+          Verkoop{selectedWeek ? ` van week ${parseInt(selectedWeek.split('-W')[1], 10)}` : ''}
+        </h1>
         <div className="flex flex-wrap items-center gap-2">
           {availableWeeks.length > 0 && (
             <Select value={selectedWeek} onValueChange={handleSelectWeek}>
