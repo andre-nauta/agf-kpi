@@ -16,7 +16,8 @@ export function PagePdfButton() {
     try {
       const [{ toJpeg }, { jsPDF }] = await Promise.all([import('html-to-image'), import('jspdf')]);
       const width = target.scrollWidth;
-      const height = target.scrollHeight;
+      const header = target.querySelector<HTMLElement>('header[data-pdf-ignore="true"]');
+      const height = Math.max(1, target.scrollHeight - (header?.offsetHeight ?? 0));
       const ratio = Math.max(0.5, Math.min(2, MAX_CANVAS_SIDE / Math.max(width, height)));
       const background = getComputedStyle(document.body).backgroundColor;
       const dataUrl = await toJpeg(target, {

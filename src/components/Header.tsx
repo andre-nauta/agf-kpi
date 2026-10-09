@@ -3,7 +3,7 @@ import { NavBar } from './NavBar';
 
 export function Header() {
   return (
-    <header className="border-b bg-card">
+    <header className="border-b bg-card" data-pdf-ignore="true">
       <LogoBanner />
       <div className="container mx-auto px-4 py-2">
         <NavBar />
