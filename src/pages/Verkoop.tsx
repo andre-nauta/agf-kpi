@@ -493,7 +493,7 @@ export default function Verkoop() {
                       <th className="bg-card px-1 py-1 text-right font-semibold border-l cursor-pointer" rowSpan={2} onClick={() => toggleSort('gemPrijs')}>Gem. prijs <SortIcon field="gemPrijs" /></th>
                       <th className="bg-card px-1 py-1 text-right font-semibold border-l cursor-pointer" rowSpan={2} onClick={() => toggleSort('prijs')}>Prijs <SortIcon field="prijs" /></th>
                       {SALE_DAYS.map(day => (
-                        <th key={day} className="bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l" onClick={() => toggleSort(`dag_${day}` as SortField)}>
+                        <th key={day} className="bg-card px-1 py-1 text-center font-semibold cursor-pointer border-l" onClick={() => toggleSort(`dag_${day}` as SortField)}>
                           {SALE_DAY_LABELS[day]} <SortIcon field={`dag_${day}` as SortField} />
                         </th>
                       ))}
@@ -578,7 +578,7 @@ export default function Verkoop() {
                                                       // For weekend-only acties, Mon-Wad cells should have normal background
                                                       const cellBg = styling.weekendOnly && !isWeekendDay ? 'bg-card' : styling.rowBg;
                                                       return (
-                                                        <td key={day} className={`px-1 py-0.5 text-right tabular-nums border-l ${cellBg}`}>
+                                                        <td key={day} className={`px-1 py-0.5 text-center tabular-nums border-l ${cellBg}`}>
                                                           <div className="font-semibold">{fmtNum(curVal, article.isWeighed)}</div>
                                                           {compareData && cmpVal > 0 && (
                                                             <div className="text-[8px] text-muted-foreground/60 leading-none">
@@ -653,7 +653,7 @@ export default function Verkoop() {
                           });
                         }
                         return (
-                          <td key={day} className="px-1 py-1 text-right border-l leading-tight">
+                          <td key={day} className="px-1 py-1 text-center border-l leading-tight">
                             <div>
                               <div>{Math.round(curSt)}</div>
                               <div className="text-primary">{curKg.toFixed(1)}</div>
