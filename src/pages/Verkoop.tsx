@@ -486,18 +486,18 @@ export default function Verkoop() {
                     <tr className="bg-muted/50 sticky top-0 z-20 border-b">
                       <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer" rowSpan={2} onClick={() => toggleSort('artikelNr')}>Art.nr <SortIcon field="artikelNr" /></th>
                       <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer" rowSpan={2} onClick={() => toggleSort('omschrijving')}>Product <SortIcon field="omschrijving" /></th>
-                      <th className="bg-card px-1 py-1 text-right font-bold cursor-pointer border-l" rowSpan={2} onClick={() => toggleSort('totaalAantal')}>Totaal <SortIcon field="totaalAantal" /></th>
+                      <th className="bg-card px-1 py-1 text-center font-bold cursor-pointer border-l" rowSpan={2} onClick={() => toggleSort('totaalAantal')}>Totaal <SortIcon field="totaalAantal" /></th>
                       {compareData && (
                         <th className="bg-card px-1 py-1 text-center font-bold cursor-pointer border-l" rowSpan={2} onClick={() => toggleSort('diffPct')}>Verschil <SortIcon field="diffPct" /></th>
                       )}
-                      <th className="bg-card px-1 py-1 text-right font-semibold border-l cursor-pointer" rowSpan={2} onClick={() => toggleSort('gemPrijs')}>Gem. prijs <SortIcon field="gemPrijs" /></th>
-                      <th className="bg-card px-1 py-1 text-right font-semibold border-l cursor-pointer" rowSpan={2} onClick={() => toggleSort('prijs')}>Prijs <SortIcon field="prijs" /></th>
+                      <th className="bg-card px-1 py-1 text-center font-semibold border-l cursor-pointer" rowSpan={2} onClick={() => toggleSort('gemPrijs')}>Gem. prijs <SortIcon field="gemPrijs" /></th>
+                      <th className="bg-card px-1 py-1 text-center font-semibold border-l cursor-pointer" rowSpan={2} onClick={() => toggleSort('prijs')}>Prijs <SortIcon field="prijs" /></th>
                       {SALE_DAYS.map(day => (
                         <th key={day} className="bg-card px-1 py-1 text-center font-semibold cursor-pointer border-l" onClick={() => toggleSort(`dag_${day}` as SortField)}>
                           {SALE_DAY_LABELS[day]} <SortIcon field={`dag_${day}` as SortField} />
                         </th>
                       ))}
-                      <th className="bg-card px-1 py-1 text-right font-semibold cursor-pointer border-l" rowSpan={2} onClick={() => toggleSort('totaalOmzet')}>Omzet <SortIcon field="totaalOmzet" /></th>
+                      <th className="bg-card px-1 py-1 text-center font-semibold cursor-pointer border-l" rowSpan={2} onClick={() => toggleSort('totaalOmzet')}>Omzet <SortIcon field="totaalOmzet" /></th>
                     </tr>
                     <tr className="bg-card sticky top-[21px] z-20 border-b h-6">
                       {SALE_DAYS.map(day => {
@@ -532,7 +532,7 @@ export default function Verkoop() {
                         <tr key={article.artikelNr} className={`border-b hover:bg-muted/30 cursor-pointer ${styling.rowBg} ${selectedArticleNr === article.artikelNr ? 'ring-1 ring-primary ring-inset' : ''}`} onClick={() => setSelectedArticleNr(article.artikelNr === selectedArticleNr ? null : article.artikelNr)}>
                           <td className="px-1 py-0.5 text-muted-foreground font-sans">{article.artikelNr}</td>
                           <td className="px-1 py-0.5"><div className="leading-tight font-medium">{article.omschrijving} <span className="text-[9px] text-muted-foreground font-normal">{article.inhoud}</span></div></td>
-                          <td className="px-1 py-0.5 text-right tabular-nums border-l">
+                          <td className="px-1 py-0.5 text-center tabular-nums border-l">
                             <div className="font-bold">{fmtNum(article.totaalAantal, article.isWeighed)}</div>
                             {cmp && (
                               <div className="text-[8px] text-muted-foreground leading-none">
@@ -569,8 +569,8 @@ export default function Verkoop() {
                               })()}
                             </td>
                           )}
-                          <td className={`px-1 py-0.5 text-right tabular-nums border-l ${styling.gemPrijsText}`}>{gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}</td>
-                          <td className={`px-1 py-0.5 text-right ${styling.priceText || 'text-muted-foreground'} border-l tabular-nums`}>{fmtEuro(article.prijs)}</td>
+                          <td className={`px-1 py-0.5 text-center tabular-nums border-l ${styling.gemPrijsText}`}>{gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}</td>
+                          <td className={`px-1 py-0.5 text-center ${styling.priceText || 'text-muted-foreground'} border-l tabular-nums`}>{fmtEuro(article.prijs)}</td>
                           {SALE_DAYS.map(day => {
                                                       const curVal = article.dagen[day]?.aantal ?? 0;
                                                       const cmpVal = cmp?.dagen[day]?.aantal ?? 0;
@@ -588,7 +588,7 @@ export default function Verkoop() {
                                                         </td>
                                                       );
                                                     })}
-                          <td className="px-1 py-0.5 text-right tabular-nums border-l">
+                          <td className="px-1 py-0.5 text-center tabular-nums border-l">
                                                                                 <div className="font-bold">{fmtEuro(article.totaalOmzet)}</div>
                                                                                 {cmp && cmp.totaalOmzet > 0 && (
                                                                                   <div className="text-[8px] text-muted-foreground/60 leading-none mt-0.5">
@@ -603,7 +603,7 @@ export default function Verkoop() {
                   <tfoot className="sticky bottom-0 bg-muted/90 font-bold border-t-2">
                     <tr>
                       <td colSpan={2} className="px-2 py-1">TOTAAL</td>
-                      <td className="px-1 py-1 text-right border-l leading-tight">
+                      <td className="px-1 py-1 text-center border-l leading-tight">
                         <div>{Math.round(tableTotals.totaalAantal.st)}</div>
                         <div className="text-primary">{tableTotals.totaalAantal.kg.toFixed(1)}</div>
                       </td>
@@ -667,7 +667,7 @@ export default function Verkoop() {
                           </td>
                         );
                       })}
-                      <td className="px-1 py-1 text-right border-l leading-tight">
+                      <td className="px-1 py-1 text-center border-l leading-tight">
                         <div>€{Math.round(tableTotals.totaalOmzet)}</div>
                         {compareData && (
                           <div className="text-[8px] text-muted-foreground font-normal border-t border-dashed mt-0.5 pt-0.5">
