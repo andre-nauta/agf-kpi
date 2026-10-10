@@ -411,11 +411,11 @@ export default function VerkoopGroep() {
                   <tr className="bg-muted/50 sticky top-0 z-10 border-b">
                     <th className="px-2 py-2 text-left border-r font-bold">{mode === 'bestelgroep' ? 'Groep' : 'Tag'}</th>
                     {yearlyData.map(w => (
-                      <th key={w.week} className="px-2 py-2 text-right border-r font-bold">
+                      <th key={w.week} className="px-2 py-2 text-center border-r font-bold">
                         {year.toString().slice(-2)}-{String(w.week).padStart(2, '0')}
                       </th>
                     ))}
-                    <th className="px-2 py-2 text-right font-bold bg-muted/30">Totaal</th>
+                    <th className="px-2 py-2 text-center font-bold bg-muted/30">Totaal</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -430,7 +430,7 @@ export default function VerkoopGroep() {
                         const val = w[`${g}_val`] || 0;
                         const pct = w[`${g}_pct`] || 0;
                         return (
-                          <td key={w.week} className={cn("px-2 py-1.5 text-right border-r tabular-nums", val === 0 && "opacity-20")}>
+                          <td key={w.week} className={cn("px-2 py-1.5 text-center border-r tabular-nums", val === 0 && "opacity-20")}>
                             <div className="font-medium">{val > 0 ? formatTableValue(val) : '-'}</div>
                             <div className={cn("text-[9px]", pct > 20 ? "text-primary font-bold" : "text-muted-foreground")}>
                               {pct > 0 ? `${pct.toFixed(1)}%` : ''}
@@ -438,7 +438,7 @@ export default function VerkoopGroep() {
                           </td>
                         );
                       })}
-                      <td className="px-2 py-1.5 text-right font-bold bg-muted/5 tabular-nums">
+                      <td className="px-2 py-1.5 text-center font-bold bg-muted/5 tabular-nums">
                         {formatVal(yearTotals.groups[g])}
                       </td>
                     </tr>
@@ -448,11 +448,11 @@ export default function VerkoopGroep() {
                   <tr>
                     <td className="px-2 py-2 border-r">Totaal</td>
                     {yearlyData.map(w => (
-                      <td key={w.week} className="px-2 py-2 text-right border-r tabular-nums">
+                      <td key={w.week} className="px-2 py-2 text-center border-r tabular-nums">
                         {formatVal(w.weekTotal[metric])}
                       </td>
                     ))}
-                    <td className="px-2 py-2 text-right">
+                    <td className="px-2 py-2 text-center">
                       {formatVal(yearTotals.globalTotal)}
                     </td>
                   </tr>
