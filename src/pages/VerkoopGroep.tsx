@@ -160,6 +160,11 @@ export default function VerkoopGroep() {
     return `${v.toLocaleString('nl-NL')} st`;
   };
 
+  const formatAxisVal = (v: number) => {
+    if (metric === 'omzet') return `€${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`;
+    return `${v.toLocaleString('nl-NL', { maximumFractionDigits: metric === 'gewicht' ? 1 : 0 })} ${metric === 'gewicht' ? 'kg' : 'st'}`;
+  };
+
   const pieData = useMemo(() => {
     return groupNames.map(g => ({
       name: g,
@@ -309,7 +314,7 @@ export default function VerkoopGroep() {
                   <BarChart data={yearlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                     <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
-                    <YAxis fontSize={10} tickFormatter={v => `€${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`} />
+                    <YAxis fontSize={10} tickFormatter={formatAxisVal} />
                     <Tooltip formatter={(v: number) => formatVal(v)} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />
                     <Legend onClick={handleLegendClick} formatter={legendFormatter} wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
                     {groupNames.map(g => (
