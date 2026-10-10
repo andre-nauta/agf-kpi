@@ -148,6 +148,15 @@ export default function VerkoopGroep() {
     return { groups: res, globalTotal };
   }, [yearlyData, groupNames, metric]);
 
+  const percentageAxisMax = useMemo(() => {
+    const maxPercentage = yearlyData.reduce((max, week) => {
+      return Math.max(max, ...groupNames.map(g => week[`${g}_pct`] || 0));
+    }, 0);
+
+    if (maxPercentage === 0) return 100;
+    return Math.min(100, Math.max(10, Math.ceil(maxPercentage / 10) * 10));
+  }, [yearlyData, groupNames]);
+
   useEffect(() => {
     setIsLoading(true);
     const t = setTimeout(() => setIsLoading(false), 200);
@@ -325,7 +334,7 @@ export default function VerkoopGroep() {
                   <LineChart data={yearlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                     <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
-                    <YAxis fontSize={10} unit="%" domain={[0, 100]} />
+                    <YAxis fontSize={10} unit="%" domain={[0, percentageAxisMax]} />
                     <Tooltip formatter={(v: number) => [`${v.toFixed(1)}%`, 'Aandeel']} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />
                     <Legend onClick={handleLegendClick} formatter={legendFormatter} wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
                     {groupNames.map(g => (
