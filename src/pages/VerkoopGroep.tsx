@@ -393,25 +393,27 @@ export default function VerkoopGroep() {
               <table className="w-full text-[10px] border-collapse">
                 <thead>
                   <tr className="bg-muted/50 sticky top-0 z-10 border-b">
-                    <th className="px-2 py-2 text-left border-r font-bold">Week</th>
-                    {groupNames.map(g => (
-                      <th key={g} className="px-2 py-2 text-right border-r" style={{ borderBottom: `2px solid ${colorFor(g)}` }}>
-                        <div className="leading-tight">{g}</div>
-                        <div className="text-[8px] font-normal text-muted-foreground">waarde | %</div>
+                    <th className="px-2 py-2 text-left border-r font-bold">{mode === 'bestelgroep' ? 'Groep' : 'Tag'}</th>
+                    {yearlyData.map(w => (
+                      <th key={w.week} className="px-2 py-2 text-right border-r font-bold">
+                        {year.toString().slice(-2)}-{String(w.week).padStart(2, '0')}
                       </th>
                     ))}
                     <th className="px-2 py-2 text-right font-bold bg-muted/30">Totaal</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {yearlyData.map(w => (
-                    <tr key={w.week} className="border-b hover:bg-muted/30 transition-colors">
-                      <td className="px-2 py-1.5 border-r font-bold bg-muted/10">{year.toString().slice(-2)}-{String(w.week).padStart(2, '0')}</td>
-                      {groupNames.map(g => {
+                  {groupNames.map(g => (
+                    <tr key={g} className="border-b hover:bg-muted/30 transition-colors">
+                      <td className="px-2 py-1.5 border-r font-bold bg-muted/10" style={{ borderLeft: `2px solid ${colorFor(g)}` }}>
+                        <div className="leading-tight">{g}</div>
+                        <div className="text-[8px] font-normal text-muted-foreground">waarde | %</div>
+                      </td>
+                      {yearlyData.map(w => {
                         const val = w[`${g}_val`] || 0;
                         const pct = w[`${g}_pct`] || 0;
                         return (
-                          <td key={g} className={cn("px-2 py-1.5 text-right border-r tabular-nums", val === 0 && "opacity-20")}>
+                          <td key={w.week} className={cn("px-2 py-1.5 text-right border-r tabular-nums", val === 0 && "opacity-20")}>
                             <div className="font-medium">{val > 0 ? (metric === 'omzet' ? Math.round(val) : val.toFixed(1)) : '-'}</div>
                             <div className={cn("text-[9px]", pct > 20 ? "text-primary font-bold" : "text-muted-foreground")}>
                               {pct > 0 ? `${pct.toFixed(1)}%` : ''}
@@ -420,24 +422,19 @@ export default function VerkoopGroep() {
                         );
                       })}
                       <td className="px-2 py-1.5 text-right font-bold bg-muted/5 tabular-nums">
-                        {formatVal(w.weekTotal[metric])}
+                        {formatVal(yearTotals.groups[g])}
                       </td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot className="sticky bottom-0 bg-muted/90 backdrop-blur-sm border-t-2 font-bold">
-                   <tr>
+                  <tr>
                     <td className="px-2 py-2 border-r">Totaal</td>
-                    {groupNames.map(g => {
-                      const val = yearTotals.groups[g];
-                      const pct = yearTotals.globalTotal > 0 ? (val / yearTotals.globalTotal * 100) : 0;
-                      return (
-                        <td key={g} className="px-2 py-2 text-right border-r">
-                           <div>{metric === 'omzet' ? Math.round(val) : val.toFixed(1)}</div>
-                           <div className="text-[9px] text-primary">{pct.toFixed(1)}%</div>
-                        </td>
-                      );
-                    })}
+                    {yearlyData.map(w => (
+                      <td key={w.week} className="px-2 py-2 text-right border-r tabular-nums">
+                        {formatVal(w.weekTotal[metric])}
+                      </td>
+                    ))}
                     <td className="px-2 py-2 text-right">
                       {formatVal(yearTotals.globalTotal)}
                     </td>
