@@ -183,6 +183,12 @@ export default function VerkoopGroep() {
     return `${v.toLocaleString('nl-NL', { maximumFractionDigits: metric === 'gewicht' ? 1 : 0 })} ${metric === 'gewicht' ? 'kg' : 'st'}`;
   };
 
+  const formatTableValue = (v: number) => {
+    if (metric === 'omzet') return `€${v.toLocaleString('nl-NL', { maximumFractionDigits: 0 })}`;
+    if (metric === 'gewicht') return v.toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    return Math.round(v).toLocaleString('nl-NL');
+  };
+
   const pieData = useMemo(() => {
     return groupNames.map(g => ({
       name: g,
@@ -425,7 +431,7 @@ export default function VerkoopGroep() {
                         const pct = w[`${g}_pct`] || 0;
                         return (
                           <td key={w.week} className={cn("px-2 py-1.5 text-right border-r tabular-nums", val === 0 && "opacity-20")}>
-                            <div className="font-medium">{val > 0 ? (metric === 'omzet' ? Math.round(val) : val.toFixed(1)) : '-'}</div>
+                            <div className="font-medium">{val > 0 ? formatTableValue(val) : '-'}</div>
                             <div className={cn("text-[9px]", pct > 20 ? "text-primary font-bold" : "text-muted-foreground")}>
                               {pct > 0 ? `${pct.toFixed(1)}%` : ''}
                             </div>
