@@ -53,8 +53,8 @@ export default function VerkoopGroep() {
       const weekArtData = getArticleWeekData(year, w);
       if (!weekArtData) continue;
 
-      const groups: Record<string, { omzet: number, stuks: number, gewicht: number }> = {};
-      const tagGroups: Record<string, { omzet: number, stuks: number, gewicht: number }> = {};
+      const groups: Record<string, { omzet: number, stuks: number, gewicht: number, articleIds: Set<string> }> = {};
+      const tagGroups: Record<string, { omzet: number, stuks: number, gewicht: number, articleIds: Set<string> }> = {};
       let weekTotal = { omzet: 0, stuks: 0, gewicht: 0 };
 
       // Filter artikelen eerst
@@ -74,7 +74,8 @@ export default function VerkoopGroep() {
 
         // Bestelgroep aggregatie
         const group = m?.bestelgroep || 'Onbekend';
-        if (!groups[group]) groups[group] = { omzet: 0, stuks: 0, gewicht: 0 };
+          if (!groups[group]) groups[group] = { omzet: 0, stuks: 0, gewicht: 0, articleIds: new Set() };
+        groups[group].articleIds.add(art.artikelNr);
         groups[group].omzet += rev;
         if (art.isWeighed) groups[group].gewicht += val;
         else groups[group].stuks += val;
@@ -82,7 +83,8 @@ export default function VerkoopGroep() {
         // Tag aggregatie (artikel kan meerdere tags hebben)
         const tags = m?.tags && m.tags.length > 0 ? m.tags : ['(geen tag)'];
         for (const t of tags) {
-          if (!tagGroups[t]) tagGroups[t] = { omzet: 0, stuks: 0, gewicht: 0 };
+          if (!tagGroups[t]) tagGroups[t] = { omzet: 0, stuks: 0, gewicht: 0, articleIds: new Set() };
+          tagGroups[t].articleIds.add(art.artikelNr);
           tagGroups[t].omzet += rev;
           if (art.isWeighed) tagGroups[t].gewicht += val;
           else tagGroups[t].stuks += val;
@@ -121,7 +123,7 @@ export default function VerkoopGroep() {
       const entry: any = { week, weekTotal };
       groupNames.forEach(g => {
         const src = mode === 'bestelgroep' ? groups : tagGroups;
-        const v = src[g] || { omzet: 0, stuks: 0, gewicht: 0 };
+        const v = src[g] || { omzet: 0, stuks: 0, gewicht: 0, articleIds: new Set<string>() };
         const val = v[metric];
         const tot = weekTotal[metric];
         
@@ -135,18 +137,25 @@ export default function VerkoopGroep() {
 
   const yearTotals = useMemo(() => {
     const res: Record<string, number> = {};
+    const articleCounts: Record<string, number> = {};
     let globalTotal = 0;
-    groupNames.forEach(g => { res[g] = 0; });
+    groupNames.forEach(g => { res[g] = 0; articleCounts[g] = 0; });
+
+    const articleIdsByGroup: Record<string, Set<string>> = {};
+    groupNames.forEach(g => { articleIdsByGroup[g] = new Set(); });
 
     yearlyData.forEach(w => {
       groupNames.forEach(g => {
         res[g] += w[`${g}_val`];
+        const source = mode === 'bestelgroep' ? weeklyDataRaw.find(raw => raw.week === w.week)?.groups : weeklyDataRaw.find(raw => raw.week === w.week)?.tagGroups;
+        source?.[g]?.articleIds.forEach(id => articleIdsByGroup[g].add(id));
       });
       globalTotal += w.weekTotal[metric];
     });
 
-    return { groups: res, globalTotal };
-  }, [yearlyData, groupNames, metric]);
+    groupNames.forEach(g => { articleCounts[g] = articleIdsByGroup[g].size; });
+    return { groups: res, articleCounts, globalTotal };
+  }, [yearlyData, weeklyDataRaw, groupNames, metric, mode]);
 
   const percentageAxisMax = useMemo(() => {
     const maxPercentage = yearlyData.reduce((max, week) => {
@@ -288,6 +297,7 @@ export default function VerkoopGroep() {
                 <CardContent className="p-3">
                   <p className="text-[10px] font-bold text-muted-foreground uppercase truncate mb-1">{g}</p>
                   <p className="text-lg font-bold">{formatVal(val)}</p>
+                  <p className="text-[10px] text-muted-foreground">{yearTotals.articleCounts[g]} artikelen</p>
                   <div className="flex items-center gap-1.5 mt-1">
                     <div className="flex-1 h-1 bg-muted rounded-full overflow-hidden">
                       <div className="h-full" style={{ width: `${pct}%`, backgroundColor: colorFor(g) }} />
@@ -407,6 +417,7 @@ export default function VerkoopGroep() {
                     <tr key={g} className="border-b hover:bg-muted/30 transition-colors">
                       <td className="px-2 py-1.5 border-r font-bold bg-muted/10" style={{ borderLeft: `2px solid ${colorFor(g)}` }}>
                         <div className="leading-tight">{g}</div>
+                        <div className="text-[8px] font-normal text-muted-foreground">{yearTotals.articleCounts[g]} artikelen</div>
                         <div className="text-[8px] font-normal text-muted-foreground">waarde | %</div>
                       </td>
                       {yearlyData.map(w => {
