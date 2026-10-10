@@ -135,6 +135,34 @@ export default function VerkoopGroep() {
     });
   }, [weeklyDataRaw, mode, metric, groupNames]);
 
+  const articleWeeklyData = useMemo(() => {
+    if (!tagFilter) return [];
+
+    const articles = new Map<string, { artikelNr: string; omschrijving: string; isWeighed: boolean; weeks: Record<number, number>; total: number }>();
+    weeklyDataRaw.forEach(({ week }) => {
+      const weekArtData = getArticleWeekData(year, week);
+      weekArtData?.articles
+        .filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bestelgroepFilter, tagFilter))
+        .forEach(a => {
+          const existing = articles.get(a.artikelNr) ?? {
+            artikelNr: a.artikelNr,
+            omschrijving: a.omschrijving || '',
+            isWeighed: a.isWeighed,
+            weeks: {},
+            total: 0,
+          };
+          const value = metric === 'omzet'
+            ? a.totaalOmzet
+            : a.isWeighed === (metric === 'gewicht') ? a.totaalAantal : 0;
+          existing.weeks[week] = value;
+          existing.total += value;
+          articles.set(a.artikelNr, existing);
+        });
+    });
+
+    return Array.from(articles.values()).sort((a, b) => a.artikelNr.localeCompare(b.artikelNr));
+  }, [mode, tagFilter, year, weeklyDataRaw, metaFile, bestelgroepFilter, metric]);
+
   const yearTotals = useMemo(() => {
     const res: Record<string, number> = {};
     const articleCounts: Record<string, number> = {};
@@ -461,6 +489,52 @@ export default function VerkoopGroep() {
             </div>
           </CardContent>
         </Card>
+
+        {tagFilter && (
+          <Card>
+            <CardHeader className="py-2 px-4 border-b">
+              <CardTitle className="text-sm font-semibold">Wekelijkse Verkoop per Artikel in tag &quot;{tagFilter}&quot;</CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="overflow-auto max-h-[500px]">
+                <table className="w-full text-[10px] border-collapse">
+                  <thead>
+                    <tr className="bg-muted/50 sticky top-0 z-10 border-b">
+                      <th className="px-2 py-2 text-left border-r font-bold">Artikel</th>
+                      {yearlyData.map(w => (
+                        <th key={w.week} className="px-2 py-2 text-center border-r font-bold">
+                          {year.toString().slice(-2)}-{String(w.week).padStart(2, '0')}
+                        </th>
+                      ))}
+                      <th className="px-2 py-2 text-center font-bold bg-muted/30">Totaal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {articleWeeklyData.map(article => (
+                      <tr key={article.artikelNr} className="border-b hover:bg-muted/30 transition-colors">
+                        <td className="px-2 py-1.5 border-r bg-muted/10">
+                          <div className="font-bold">{article.artikelNr}</div>
+                          {article.omschrijving && <div className="text-[8px] text-muted-foreground max-w-48 truncate">{article.omschrijving}</div>}
+                        </td>
+                        {yearlyData.map(w => {
+                          const value = article.weeks[w.week] || 0;
+                          return (
+                            <td key={w.week} className={cn("px-2 py-1.5 text-center border-r tabular-nums", value === 0 && "opacity-20")}>
+                              {value > 0 ? formatTableValue(value) : '-'}
+                            </td>
+                          );
+                        })}
+                        <td className="px-2 py-1.5 text-center font-bold bg-muted/5 tabular-nums">
+                          {formatTableValue(article.total)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </main>
     </div>
   );
