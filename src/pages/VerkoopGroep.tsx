@@ -42,7 +42,7 @@ function WeatherBarcode({ year, week }: { year: number; week: number }) {
     : 'Geen weerdata beschikbaar';
 
   return (
-    <div className="mt-1 flex h-2.5 w-full overflow-hidden rounded-sm" title={`Max. temperatuur per dag (ma-za): ${label}`} aria-label={`Temperaturen ma-za: ${label}`}>
+    <div className="mt-1 flex h-2.5 w-full overflow-hidden" title={`Max. temperatuur per dag (ma-za): ${label}`} aria-label={`Temperaturen ma-za: ${label}`}>
       {temperatures.map((temp, index) => {
         const color = temp === null ? 'hsl(var(--muted))' : getTemperatureColor(temp);
         return <span key={DAYS[index]} className="min-w-0 flex-1" style={{ backgroundColor: color }} />;
