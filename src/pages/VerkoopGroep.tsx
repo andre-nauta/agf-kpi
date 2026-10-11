@@ -528,7 +528,7 @@ export default function VerkoopGroep() {
                       <th className="sticky left-0 z-20 px-2 py-2 text-left border-r font-bold bg-muted">Artikel</th>
                       {yearlyData.map(w => (
                         <th key={w.week} className="px-2 py-2 text-center border-r font-bold">
-                          <div>Week {w.week}</div>
+                          <div>{w.week}</div>
                           <WeatherBarcode year={year} week={w.week} />
                         </th>
                       ))}
