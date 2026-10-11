@@ -545,7 +545,7 @@ export default function VerkoopGroep() {
                   />
                   <Legend onClick={handleLegendClick} formatter={legendFormatter} wrapperStyle={{ fontSize: '10px', paddingTop: '6px' }} />
                   {groupNames.map(g => (
-                    <Bar key={g} dataKey={`${g}_dev`} stackId="idx" name={g} hide={hiddenGroups.has(g)} isAnimationActive={false}>
+                    <Bar key={g} dataKey={`${g}_dev`} stackId="idx" name={g} fill={colorFor(g)} hide={hiddenGroups.has(g)} isAnimationActive={false}>
                       {indexData.map((d, i) => {
                         const idx = d[`${g}_idx`];
                         const hasIdx = idx !== null && idx !== undefined;
