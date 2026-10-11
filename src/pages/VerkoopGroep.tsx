@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DAYS, getWeeksInYear } from '@/lib/kpi-types';
 import { getArticleWeekData } from '@/lib/article-storage';
@@ -60,6 +61,7 @@ export default function VerkoopGroep() {
   const [metric, setMetric] = useState<'omzet' | 'stuks' | 'gewicht'>('omzet');
   const [chartMetric, setChartMetric] = useState<'euro' | 'pct'>('euro');
   const [isLoading, setIsLoading] = useState(true);
+  const [compareLY, setCompareLY] = useState(false);
   const [hiddenGroups, setHiddenGroups] = useState<Set<string>>(new Set());
   const metaFile = useArticleMetaFile();
 
@@ -71,10 +73,11 @@ export default function VerkoopGroep() {
   }, [metric, mode]);
 
   // Bouw wekelijks data op inclusief filters
-  const weeklyDataRaw = useMemo(() => {
+  const buildWeekly = (y: number) => {
     const data = [];
-    for (let w = 1; w <= weeksInYear; w++) {
-      const weekArtData = getArticleWeekData(year, w);
+    const nWeeks = getWeeksInYear(y);
+    for (let w = 1; w <= nWeeks; w++) {
+      const weekArtData = getArticleWeekData(y, w);
       if (!weekArtData) continue;
 
       const groups: Record<string, { omzet: number, stuks: number, gewicht: number, articleIds: Set<string> }> = {};
@@ -118,7 +121,13 @@ export default function VerkoopGroep() {
       data.push({ week: w, groups, tagGroups, weekTotal });
     }
     return data;
-  }, [year, metaFile, bestelgroepFilter, tagFilter, weeksInYear]);
+  };
+  const weeklyDataRaw = useMemo(() => buildWeekly(year),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [year, metaFile, bestelgroepFilter, tagFilter, weeksInYear]);
+  const prevWeeklyRaw = useMemo(() => compareLY ? buildWeekly(year - 1) : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [compareLY, year, metaFile, bestelgroepFilter, tagFilter]);
 
   // Bepaal welke groepsnamen we tonen op basis van de mode
   const groupNames = useMemo(() => {
@@ -141,6 +150,8 @@ export default function VerkoopGroep() {
     return `hsl(${h} 60% 50%)`;
   };
 
+  const prevByWeek = useMemo(() => new Map(prevWeeklyRaw.map(w => [w.week, w])), [prevWeeklyRaw]);
+
   // Final data for charts & tables
   const yearlyData = useMemo(() => {
     return weeklyDataRaw.map(({ week, groups, tagGroups, weekTotal }) => {
@@ -154,10 +165,17 @@ export default function VerkoopGroep() {
         entry[g] = val;
         entry[`${g}_val`] = val;
         entry[`${g}_pct`] = tot > 0 ? (val / tot) * 100 : 0;
+        const pw = prevByWeek.get(week);
+        const psrc = pw ? (mode === 'bestelgroep' ? pw.groups : pw.tagGroups) : null;
+        const pv = psrc?.[g]?.[metric] ?? 0;
+        const ptot = pw?.weekTotal[metric] ?? 0;
+        entry[`${g}_ly`] = pv;
+        entry[`${g}_lypct`] = ptot > 0 ? (pv / ptot) * 100 : 0;
       });
+      entry.lyTotal = prevByWeek.get(week)?.weekTotal[metric] ?? 0;
       return entry;
     });
-  }, [weeklyDataRaw, mode, metric, groupNames]);
+  }, [weeklyDataRaw, prevByWeek, mode, metric, groupNames]);
 
   const articleWeeklyData = useMemo(() => {
     if (!tagFilter) return [];
@@ -341,6 +359,10 @@ export default function VerkoopGroep() {
               <SelectTrigger className="w-24 h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>{[year - 1, year, year + 1].map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
             </Select>
+            <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+              <Switch checked={compareLY} onCheckedChange={setCompareLY} />
+              Vergelijk met {year - 1}
+            </label>
             </CardContent>
           </Card>
         </div>
@@ -399,6 +421,9 @@ export default function VerkoopGroep() {
                     {groupNames.map(g => (
                       <Bar key={g} dataKey={`${g}_val`} stackId="1" fill={colorFor(g)} name={g} hide={hiddenGroups.has(g)} />
                     ))}
+                    {compareLY && groupNames.map(g => (
+                      <Bar key={`${g}_ly`} dataKey={`${g}_ly`} stackId="ly" fill={colorFor(g)} fillOpacity={0.35} name={`${g} (${year - 1})`} hide={hiddenGroups.has(g)} legendType="none" />
+                    ))}
                   </BarChart>
                 ) : (
                   <LineChart data={yearlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
@@ -409,6 +434,9 @@ export default function VerkoopGroep() {
                     <Legend onClick={handleLegendClick} formatter={legendFormatter} wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
                     {groupNames.map(g => (
                       <Line key={g} type="monotone" dataKey={`${g}_pct`} stroke={colorFor(g)} strokeWidth={2} dot={false} name={g} hide={hiddenGroups.has(g)} isAnimationActive={false} />
+                    ))}
+                    {compareLY && groupNames.map(g => (
+                      <Line key={`${g}_ly`} type="monotone" dataKey={`${g}_lypct`} stroke={colorFor(g)} strokeOpacity={0.4} strokeWidth={1.5} dot={false} name={`${g} (${year - 1})`} hide={hiddenGroups.has(g)} isAnimationActive={false} legendType="none" />
                     ))}
                   </LineChart>
                 )}
@@ -490,6 +518,17 @@ export default function VerkoopGroep() {
                             <div className={cn("text-[9px]", pct > 20 ? "text-primary font-bold" : "text-muted-foreground")}>
                               {pct > 0 ? `${pct.toFixed(1)}%` : ''}
                             </div>
+                            {compareLY && (() => {
+                              const ly = w[`${g}_ly`] || 0;
+                              if (ly <= 0) return <div className="text-[9px] text-muted-foreground">{year - 1}: -</div>;
+                              const idx = (val / ly) * 100;
+                              return (
+                                <div className="text-[9px] border-t mt-0.5 pt-0.5">
+                                  <div className="text-muted-foreground">{year - 1}: {formatTableValue(ly)}</div>
+                                  {val > 0 && <div className={cn("font-bold", idx >= 100 ? "text-green-600" : "text-destructive")}>idx {idx.toFixed(1)}</div>}
+                                </div>
+                              );
+                            })()}
                           </td>
                         );
                       })}
@@ -505,6 +544,9 @@ export default function VerkoopGroep() {
                     {yearlyData.map(w => (
                       <td key={w.week} className="px-2 py-2 text-center border-r tabular-nums">
                         {formatVal(w.weekTotal[metric])}
+                        {compareLY && w.lyTotal > 0 && (
+                          <div className="text-[9px] font-normal text-muted-foreground">{year - 1}: {formatVal(w.lyTotal)}</div>
+                        )}
                       </td>
                     ))}
                     <td className="px-2 py-2 text-center">
