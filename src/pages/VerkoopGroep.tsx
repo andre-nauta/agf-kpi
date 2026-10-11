@@ -5,8 +5,11 @@ import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { getWeeksInYear } from '@/lib/kpi-types';
+import { DAYS, getWeeksInYear } from '@/lib/kpi-types';
 import { getArticleWeekData } from '@/lib/article-storage';
+import { getDateFromWeekAndDay } from '@/lib/weather-service';
+import { getWeatherForDate } from '@/lib/weather-storage';
+import { getTemperatureColor } from '@/lib/weather-colors-storage';
 import { BESTELGROEPEN } from '@/lib/article-meta-types';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
@@ -26,6 +29,27 @@ const GROUP_COLORS: Record<string, string> = {
 };
 
 type Mode = 'bestelgroep' | 'tag';
+
+function WeatherBarcode({ year, week }: { year: number; week: number }) {
+  const temperatures = DAYS.map(day => {
+    const date = getDateFromWeekAndDay(year, week, day);
+    const weather = getWeatherForDate(date);
+    return weather && !Number.isNaN(weather.maxTemp) ? weather.maxTemp : null;
+  });
+
+  const label = temperatures.some(temp => temp !== null)
+    ? temperatures.map(temp => temp === null ? 'Geen data' : `${temp.toLocaleString('nl-NL', { maximumFractionDigits: 1 })}°C`).join(' · ')
+    : 'Geen weerdata beschikbaar';
+
+  return (
+    <div className="mt-1 flex h-2.5 w-full overflow-hidden" title={`Max. temperatuur per dag (ma-za): ${label}`} aria-label={`Temperaturen ma-za: ${label}`}>
+      {temperatures.map((temp, index) => {
+        const color = temp === null ? 'hsl(var(--muted))' : getTemperatureColor(temp);
+        return <span key={DAYS[index]} className="min-w-0 flex-1" style={{ backgroundColor: color }} />;
+      })}
+    </div>
+  );
+}
 
 export default function VerkoopGroep() {
   const now = new Date();
@@ -53,8 +77,8 @@ export default function VerkoopGroep() {
       const weekArtData = getArticleWeekData(year, w);
       if (!weekArtData) continue;
 
-      const groups: Record<string, { omzet: number, stuks: number, gewicht: number }> = {};
-      const tagGroups: Record<string, { omzet: number, stuks: number, gewicht: number }> = {};
+      const groups: Record<string, { omzet: number, stuks: number, gewicht: number, articleIds: Set<string> }> = {};
+      const tagGroups: Record<string, { omzet: number, stuks: number, gewicht: number, articleIds: Set<string> }> = {};
       let weekTotal = { omzet: 0, stuks: 0, gewicht: 0 };
 
       // Filter artikelen eerst
@@ -74,7 +98,8 @@ export default function VerkoopGroep() {
 
         // Bestelgroep aggregatie
         const group = m?.bestelgroep || 'Onbekend';
-        if (!groups[group]) groups[group] = { omzet: 0, stuks: 0, gewicht: 0 };
+          if (!groups[group]) groups[group] = { omzet: 0, stuks: 0, gewicht: 0, articleIds: new Set() };
+        groups[group].articleIds.add(art.artikelNr);
         groups[group].omzet += rev;
         if (art.isWeighed) groups[group].gewicht += val;
         else groups[group].stuks += val;
@@ -82,7 +107,8 @@ export default function VerkoopGroep() {
         // Tag aggregatie (artikel kan meerdere tags hebben)
         const tags = m?.tags && m.tags.length > 0 ? m.tags : ['(geen tag)'];
         for (const t of tags) {
-          if (!tagGroups[t]) tagGroups[t] = { omzet: 0, stuks: 0, gewicht: 0 };
+          if (!tagGroups[t]) tagGroups[t] = { omzet: 0, stuks: 0, gewicht: 0, articleIds: new Set() };
+          tagGroups[t].articleIds.add(art.artikelNr);
           tagGroups[t].omzet += rev;
           if (art.isWeighed) tagGroups[t].gewicht += val;
           else tagGroups[t].stuks += val;
@@ -121,7 +147,7 @@ export default function VerkoopGroep() {
       const entry: any = { week, weekTotal };
       groupNames.forEach(g => {
         const src = mode === 'bestelgroep' ? groups : tagGroups;
-        const v = src[g] || { omzet: 0, stuks: 0, gewicht: 0 };
+        const v = src[g] || { omzet: 0, stuks: 0, gewicht: 0, articleIds: new Set<string>() };
         const val = v[metric];
         const tot = weekTotal[metric];
         
@@ -133,20 +159,64 @@ export default function VerkoopGroep() {
     });
   }, [weeklyDataRaw, mode, metric, groupNames]);
 
+  const articleWeeklyData = useMemo(() => {
+    if (!tagFilter) return [];
+
+    const articles = new Map<string, { artikelNr: string; omschrijving: string; isWeighed: boolean; weeks: Record<number, number>; total: number }>();
+    weeklyDataRaw.forEach(({ week }) => {
+      const weekArtData = getArticleWeekData(year, week);
+      weekArtData?.articles
+        .filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bestelgroepFilter, tagFilter))
+        .forEach(a => {
+          const existing = articles.get(a.artikelNr) ?? {
+            artikelNr: a.artikelNr,
+            omschrijving: a.omschrijving || '',
+            isWeighed: a.isWeighed,
+            weeks: {},
+            total: 0,
+          };
+          const value = metric === 'omzet'
+            ? a.totaalOmzet
+            : a.isWeighed === (metric === 'gewicht') ? a.totaalAantal : 0;
+          existing.weeks[week] = value;
+          existing.total += value;
+          articles.set(a.artikelNr, existing);
+        });
+    });
+
+    return Array.from(articles.values()).sort((a, b) => a.artikelNr.localeCompare(b.artikelNr));
+  }, [mode, tagFilter, year, weeklyDataRaw, metaFile, bestelgroepFilter, metric]);
+
   const yearTotals = useMemo(() => {
     const res: Record<string, number> = {};
+    const articleCounts: Record<string, number> = {};
     let globalTotal = 0;
-    groupNames.forEach(g => { res[g] = 0; });
+    groupNames.forEach(g => { res[g] = 0; articleCounts[g] = 0; });
+
+    const articleIdsByGroup: Record<string, Set<string>> = {};
+    groupNames.forEach(g => { articleIdsByGroup[g] = new Set(); });
 
     yearlyData.forEach(w => {
       groupNames.forEach(g => {
         res[g] += w[`${g}_val`];
+        const source = mode === 'bestelgroep' ? weeklyDataRaw.find(raw => raw.week === w.week)?.groups : weeklyDataRaw.find(raw => raw.week === w.week)?.tagGroups;
+        source?.[g]?.articleIds.forEach(id => articleIdsByGroup[g].add(id));
       });
       globalTotal += w.weekTotal[metric];
     });
 
-    return { groups: res, globalTotal };
-  }, [yearlyData, groupNames, metric]);
+    groupNames.forEach(g => { articleCounts[g] = articleIdsByGroup[g].size; });
+    return { groups: res, articleCounts, globalTotal };
+  }, [yearlyData, weeklyDataRaw, groupNames, metric, mode]);
+
+  const percentageAxisMax = useMemo(() => {
+    const maxPercentage = yearlyData.reduce((max, week) => {
+      return Math.max(max, ...groupNames.map(g => week[`${g}_pct`] || 0));
+    }, 0);
+
+    if (maxPercentage === 0) return 100;
+    return Math.min(100, Math.max(10, Math.ceil(maxPercentage / 10) * 10));
+  }, [yearlyData, groupNames]);
 
   useEffect(() => {
     setIsLoading(true);
@@ -158,6 +228,17 @@ export default function VerkoopGroep() {
     if (metric === 'omzet') return `€${v.toLocaleString('nl-NL', { maximumFractionDigits: 0 })}`;
     if (metric === 'gewicht') return `${v.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} kg`;
     return `${v.toLocaleString('nl-NL')} st`;
+  };
+
+  const formatAxisVal = (v: number) => {
+    if (metric === 'omzet') return `€${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`;
+    return `${v.toLocaleString('nl-NL', { maximumFractionDigits: metric === 'gewicht' ? 1 : 0 })} ${metric === 'gewicht' ? 'kg' : 'st'}`;
+  };
+
+  const formatTableValue = (v: number) => {
+    if (metric === 'omzet') return `€${v.toLocaleString('nl-NL', { maximumFractionDigits: 0 })}`;
+    if (metric === 'gewicht') return v.toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    return Math.round(v).toLocaleString('nl-NL');
   };
 
   const pieData = useMemo(() => {
@@ -205,7 +286,8 @@ export default function VerkoopGroep() {
             <h1 className="text-lg font-bold">Verkoop per Groep</h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <Card className="w-full border-border/70 bg-card/80 shadow-sm lg:w-auto">
+            <CardContent className="flex flex-wrap items-center gap-2 p-2">
             <div className="flex bg-muted p-0.5 rounded-md">
               <Button variant={mode === 'bestelgroep' ? 'default' : 'ghost'} size="sm"
                 className={cn('h-7 px-3 text-xs', mode === 'bestelgroep' && 'bg-primary text-primary-foreground shadow-sm')}
@@ -259,7 +341,8 @@ export default function VerkoopGroep() {
               <SelectTrigger className="w-24 h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>{[year - 1, year, year + 1].map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
             </Select>
-          </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* KPI Summary */}
@@ -274,6 +357,7 @@ export default function VerkoopGroep() {
                 <CardContent className="p-3">
                   <p className="text-[10px] font-bold text-muted-foreground uppercase truncate mb-1">{g}</p>
                   <p className="text-lg font-bold">{formatVal(val)}</p>
+                  <p className="text-[10px] text-muted-foreground">{yearTotals.articleCounts[g]} artikelen</p>
                   <div className="flex items-center gap-1.5 mt-1">
                     <div className="flex-1 h-1 bg-muted rounded-full overflow-hidden">
                       <div className="h-full" style={{ width: `${pct}%`, backgroundColor: colorFor(g) }} />
@@ -309,7 +393,7 @@ export default function VerkoopGroep() {
                   <BarChart data={yearlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                     <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
-                    <YAxis fontSize={10} tickFormatter={v => `€${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`} />
+                    <YAxis fontSize={10} tickFormatter={formatAxisVal} />
                     <Tooltip formatter={(v: number) => formatVal(v)} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />
                     <Legend onClick={handleLegendClick} formatter={legendFormatter} wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
                     {groupNames.map(g => (
@@ -320,7 +404,7 @@ export default function VerkoopGroep() {
                   <LineChart data={yearlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                     <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
-                    <YAxis fontSize={10} unit="%" domain={[0, 100]} />
+                    <YAxis fontSize={10} unit="%" domain={[0, percentageAxisMax]} />
                     <Tooltip formatter={(v: number) => [`${v.toFixed(1)}%`, 'Aandeel']} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />
                     <Legend onClick={handleLegendClick} formatter={legendFormatter} wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
                     {groupNames.map(g => (
@@ -379,52 +463,51 @@ export default function VerkoopGroep() {
               <table className="w-full text-[10px] border-collapse">
                 <thead>
                   <tr className="bg-muted/50 sticky top-0 z-10 border-b">
-                    <th className="px-2 py-2 text-left border-r font-bold">Week</th>
-                    {groupNames.map(g => (
-                      <th key={g} className="px-2 py-2 text-right border-r" style={{ borderBottom: `2px solid ${colorFor(g)}` }}>
-                        <div className="leading-tight">{g}</div>
-                        <div className="text-[8px] font-normal text-muted-foreground">waarde | %</div>
+                    <th className="px-2 py-2 text-left border-r font-bold">{mode === 'bestelgroep' ? 'Groep' : 'Tag'}</th>
+                    {yearlyData.map(w => (
+                      <th key={w.week} className="px-2 py-2 text-center border-r font-bold">
+                        <div>Week {w.week}</div>
+                        <WeatherBarcode year={year} week={w.week} />
                       </th>
                     ))}
-                    <th className="px-2 py-2 text-right font-bold bg-muted/30">Totaal</th>
+                    <th className="px-2 py-2 text-center font-bold bg-muted/30">Totaal</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {yearlyData.map(w => (
-                    <tr key={w.week} className="border-b hover:bg-muted/30 transition-colors">
-                      <td className="px-2 py-1.5 border-r font-bold bg-muted/10">{year.toString().slice(-2)}-{String(w.week).padStart(2, '0')}</td>
-                      {groupNames.map(g => {
+                  {groupNames.map(g => (
+                    <tr key={g} className="border-b hover:bg-muted/30 transition-colors">
+                      <td className="px-2 py-1.5 border-r font-bold bg-muted/10" style={{ borderLeft: `2px solid ${colorFor(g)}` }}>
+                        <div className="leading-tight">{g}</div>
+                        <div className="text-[8px] font-normal text-muted-foreground">{yearTotals.articleCounts[g]} artikelen</div>
+                        <div className="text-[8px] font-normal text-muted-foreground">waarde | %</div>
+                      </td>
+                      {yearlyData.map(w => {
                         const val = w[`${g}_val`] || 0;
                         const pct = w[`${g}_pct`] || 0;
                         return (
-                          <td key={g} className={cn("px-2 py-1.5 text-right border-r tabular-nums", val === 0 && "opacity-20")}>
-                            <div className="font-medium">{val > 0 ? (metric === 'omzet' ? Math.round(val) : val.toFixed(1)) : '-'}</div>
+                          <td key={w.week} className={cn("px-2 py-1.5 text-center border-r tabular-nums", val === 0 && "opacity-20")}>
+                            <div className="font-medium">{val > 0 ? formatTableValue(val) : '-'}</div>
                             <div className={cn("text-[9px]", pct > 20 ? "text-primary font-bold" : "text-muted-foreground")}>
                               {pct > 0 ? `${pct.toFixed(1)}%` : ''}
                             </div>
                           </td>
                         );
                       })}
-                      <td className="px-2 py-1.5 text-right font-bold bg-muted/5 tabular-nums">
-                        {formatVal(w.weekTotal[metric])}
+                      <td className="px-2 py-1.5 text-center font-bold bg-muted/5 tabular-nums">
+                        {formatVal(yearTotals.groups[g])}
                       </td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot className="sticky bottom-0 bg-muted/90 backdrop-blur-sm border-t-2 font-bold">
-                   <tr>
+                  <tr>
                     <td className="px-2 py-2 border-r">Totaal</td>
-                    {groupNames.map(g => {
-                      const val = yearTotals.groups[g];
-                      const pct = yearTotals.globalTotal > 0 ? (val / yearTotals.globalTotal * 100) : 0;
-                      return (
-                        <td key={g} className="px-2 py-2 text-right border-r">
-                           <div>{metric === 'omzet' ? Math.round(val) : val.toFixed(1)}</div>
-                           <div className="text-[9px] text-primary">{pct.toFixed(1)}%</div>
-                        </td>
-                      );
-                    })}
-                    <td className="px-2 py-2 text-right">
+                    {yearlyData.map(w => (
+                      <td key={w.week} className="px-2 py-2 text-center border-r tabular-nums">
+                        {formatVal(w.weekTotal[metric])}
+                      </td>
+                    ))}
+                    <td className="px-2 py-2 text-center">
                       {formatVal(yearTotals.globalTotal)}
                     </td>
                   </tr>
@@ -433,6 +516,53 @@ export default function VerkoopGroep() {
             </div>
           </CardContent>
         </Card>
+
+        {tagFilter && (
+          <Card>
+            <CardHeader className="py-2 px-4 border-b">
+              <CardTitle className="text-sm font-semibold">Wekelijkse Verkoop per Artikel in tag &quot;{tagFilter}&quot;</CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="overflow-auto max-h-[500px]">
+                <table className="w-full text-[10px] border-collapse">
+                  <thead>
+                    <tr className="bg-muted/50 sticky top-0 z-10 border-b">
+                      <th className="sticky left-0 z-20 px-2 py-2 text-left border-r font-bold bg-muted">Artikel</th>
+                      {yearlyData.map(w => (
+                        <th key={w.week} className="px-2 py-2 text-center border-r font-bold">
+                          <div>{w.week}</div>
+                          <WeatherBarcode year={year} week={w.week} />
+                        </th>
+                      ))}
+                      <th className="px-2 py-2 text-center font-bold bg-muted/30">Totaal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {articleWeeklyData.map(article => (
+                      <tr key={article.artikelNr} className="border-b hover:bg-muted/30 transition-colors">
+                        <td className="sticky left-0 z-10 px-2 py-1.5 border-r bg-background">
+                          <div className="font-bold">{article.artikelNr}</div>
+                          {article.omschrijving && <div className="text-[8px] text-muted-foreground max-w-48 truncate">{article.omschrijving}</div>}
+                        </td>
+                        {yearlyData.map(w => {
+                          const value = article.weeks[w.week] || 0;
+                          return (
+                            <td key={w.week} className={cn("px-2 py-1.5 text-center border-r tabular-nums", value === 0 && "opacity-20")}>
+                              {value > 0 ? formatTableValue(value) : '-'}
+                            </td>
+                          );
+                        })}
+                        <td className="px-2 py-1.5 text-center font-bold bg-muted/5 tabular-nums">
+                          {formatTableValue(article.total)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </main>
     </div>
   );
