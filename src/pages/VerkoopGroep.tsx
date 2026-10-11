@@ -286,7 +286,8 @@ export default function VerkoopGroep() {
             <h1 className="text-lg font-bold">Verkoop per Groep</h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <Card className="w-full border-border/70 bg-card/80 shadow-sm lg:w-auto">
+            <CardContent className="flex flex-wrap items-center gap-2 p-2">
             <div className="flex bg-muted p-0.5 rounded-md">
               <Button variant={mode === 'bestelgroep' ? 'default' : 'ghost'} size="sm"
                 className={cn('h-7 px-3 text-xs', mode === 'bestelgroep' && 'bg-primary text-primary-foreground shadow-sm')}
@@ -340,7 +341,8 @@ export default function VerkoopGroep() {
               <SelectTrigger className="w-24 h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>{[year - 1, year, year + 1].map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
             </Select>
-          </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* KPI Summary */}

@@ -56,15 +56,15 @@ export function ArticleFilterBar({ bestelgroep, tag, onChange }: Props) {
   const active = !!bestelgroep || !!tag;
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <Filter className="h-3 w-3 text-muted-foreground" />
+    <div className="flex flex-wrap items-center gap-2">
+      <Filter className="h-3.5 w-3.5 text-muted-foreground" />
       
       {/* Bestelgroep Selectie */}
       <Select 
         value={bestelgroep || '__all__'} 
         onValueChange={v => onChange({ bestelgroep: v === '__all__' ? '' : v })}
       >
-        <SelectTrigger className="w-40 h-7 text-xs">
+        <SelectTrigger className="h-8 w-40 rounded-md border-input bg-background text-xs shadow-none">
           <SelectValue placeholder="Bestelgroep" />
         </SelectTrigger>
         <SelectContent>
@@ -81,7 +81,7 @@ export function ArticleFilterBar({ bestelgroep, tag, onChange }: Props) {
         value={tag || '__all__'} 
         onValueChange={v => onChange({ tag: v === '__all__' ? '' : v })}
       >
-        <SelectTrigger className="w-36 h-7 text-xs">
+        <SelectTrigger className="h-8 w-36 rounded-md border-input bg-background text-xs shadow-none">
           <SelectValue placeholder="Tag" />
         </SelectTrigger>
         <SelectContent>
@@ -97,7 +97,7 @@ export function ArticleFilterBar({ bestelgroep, tag, onChange }: Props) {
         <Button 
           variant="ghost" 
           size="sm" 
-          className="h-7 px-2 text-xs" 
+          className="h-8 px-2 text-xs" 
           onClick={() => onChange({ bestelgroep: '', tag: '' })}
         >
           <X className="h-3 w-3 mr-1" /> Reset
