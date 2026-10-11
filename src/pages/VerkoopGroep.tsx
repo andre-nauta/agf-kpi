@@ -5,8 +5,11 @@ import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { getWeeksInYear } from '@/lib/kpi-types';
+import { DAYS, getWeeksInYear } from '@/lib/kpi-types';
 import { getArticleWeekData } from '@/lib/article-storage';
+import { getDateFromWeekAndDay } from '@/lib/weather-service';
+import { getWeatherForDate } from '@/lib/weather-storage';
+import { getTemperatureColor } from '@/lib/weather-colors-storage';
 import { BESTELGROEPEN } from '@/lib/article-meta-types';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
@@ -26,6 +29,27 @@ const GROUP_COLORS: Record<string, string> = {
 };
 
 type Mode = 'bestelgroep' | 'tag';
+
+function WeatherBarcode({ year, week }: { year: number; week: number }) {
+  const temperatures = DAYS.map(day => {
+    const date = getDateFromWeekAndDay(year, week, day);
+    const weather = getWeatherForDate(date);
+    return weather && !Number.isNaN(weather.maxTemp) ? weather.maxTemp : null;
+  });
+
+  const label = temperatures.some(temp => temp !== null)
+    ? temperatures.map(temp => temp === null ? 'Geen data' : `${temp.toLocaleString('nl-NL', { maximumFractionDigits: 1 })}°C`).join(' · ')
+    : 'Geen weerdata beschikbaar';
+
+  return (
+    <div className="mt-1 flex h-2.5 w-full overflow-hidden rounded-sm" title={`Max. temperatuur per dag (ma-za): ${label}`} aria-label={`Temperaturen ma-za: ${label}`}>
+      {temperatures.map((temp, index) => {
+        const color = temp === null ? 'hsl(var(--muted))' : getTemperatureColor(temp);
+        return <span key={DAYS[index]} className="min-w-0 flex-1" style={{ backgroundColor: color }} />;
+      })}
+    </div>
+  );
+}
 
 export default function VerkoopGroep() {
   const now = new Date();
@@ -440,7 +464,8 @@ export default function VerkoopGroep() {
                     <th className="px-2 py-2 text-left border-r font-bold">{mode === 'bestelgroep' ? 'Groep' : 'Tag'}</th>
                     {yearlyData.map(w => (
                       <th key={w.week} className="px-2 py-2 text-center border-r font-bold">
-                        {year.toString().slice(-2)}-{String(w.week).padStart(2, '0')}
+                        <div>{year.toString().slice(-2)}-{String(w.week).padStart(2, '0')}</div>
+                        <WeatherBarcode year={year} week={w.week} />
                       </th>
                     ))}
                     <th className="px-2 py-2 text-center font-bold bg-muted/30">Totaal</th>
@@ -503,7 +528,8 @@ export default function VerkoopGroep() {
                       <th className="sticky left-0 z-20 px-2 py-2 text-left border-r font-bold bg-muted">Artikel</th>
                       {yearlyData.map(w => (
                         <th key={w.week} className="px-2 py-2 text-center border-r font-bold">
-                          {year.toString().slice(-2)}-{String(w.week).padStart(2, '0')}
+                          <div>{year.toString().slice(-2)}-{String(w.week).padStart(2, '0')}</div>
+                          <WeatherBarcode year={year} week={w.week} />
                         </th>
                       ))}
                       <th className="px-2 py-2 text-center font-bold bg-muted/30">Totaal</th>
