@@ -15,8 +15,8 @@ import { BESTELGROEPEN } from '@/lib/article-meta-types';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { LoadingScreen } from '@/components/LoadingScreen';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Legend, PieChart, Pie, Cell, BarChart, Bar, LineChart, Line } from 'recharts';
-import { LayoutList, TrendingUp, Euro, Package, Weight, Target, Info, Percent, Tag } from 'lucide-react';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Legend, PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, ReferenceLine } from 'recharts';
+import { LayoutList, TrendingUp, Euro, Package, Weight, Target, Info, Percent, Tag, BarChart3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import React from 'react';
 
@@ -266,6 +266,39 @@ export default function VerkoopGroep() {
     })).filter(d => d.value > 0);
   }, [yearTotals, groupNames]);
 
+  // Index (jaar vs vorig jaar, 100 = gelijk): waarde in de grafiek is index - 100,
+  // zodat de nul-lijn op 100 ligt en staven omhoog (groen) of omlaag (rood) wijzen.
+  const indexData = useMemo(() => {
+    if (!compareLY) return [];
+    return yearlyData.map(w => {
+      const row: Record<string, number | string | null> = { week: w.week };
+      for (const g of groupNames) {
+        const ly = w[`${g}_ly`] || 0;
+        const cur = w[`${g}_val`] || 0;
+        const idx = ly > 0 ? (cur / ly) * 100 : null;
+        row[`${g}_idx`] = idx;
+        row[`${g}_dev`] = idx === null ? 0 : idx - 100;
+      }
+      return row;
+    });
+  }, [compareLY, yearlyData, groupNames]);
+
+  const indexDomain = useMemo(() => {
+    let min = 0, max = 0, any = false;
+    for (const r of indexData) {
+      for (const g of groupNames) {
+        if (r[`${g}_idx`] === null) continue;
+        const dev = r[`${g}_dev`] as number;
+        any = true;
+        min = Math.min(min, dev);
+        max = Math.max(max, dev);
+      }
+    }
+    if (!any) return [-10, 10];
+    const m = Math.max(Math.abs(min), Math.abs(max));
+    return [-(m + 12), m + 12];
+  }, [indexData, groupNames]);
+
   const handleLegendClick = (props: any) => {
     const { dataKey } = props;
     if (typeof dataKey === 'string') {
@@ -480,6 +513,56 @@ export default function VerkoopGroep() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Indexgrafiek t.o.v. vorig jaar */}
+        <Card>
+          <CardHeader className="py-2 px-4 border-b flex-row items-center justify-between space-y-0">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <BarChart3 className="h-4 w-4 text-primary" />
+              Index t.o.v. {year - 1} (100 = gelijk)
+            </CardTitle>
+            <span className="text-[10px] text-muted-foreground hidden sm:block">
+              <span className="text-green-600 font-semibold">Groen</span> = hoger dan vorig jaar · <span className="text-destructive font-semibold">rood</span> = lager
+            </span>
+          </CardHeader>
+          <CardContent className="h-72 px-2 pb-4">
+            {compareLY ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={indexData} stackOffset="sign" margin={{ top: 10, right: 10, left: -16, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                  <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
+                  <YAxis
+                    fontSize={10}
+                    domain={indexDomain as [number, number]}
+                    tickFormatter={(v: number) => `${Math.round(v + 100)}`}
+                  />
+                  <ReferenceLine y={0} stroke="hsl(var(--foreground))" strokeOpacity={0.5} strokeDasharray="4 3" />
+                  <Tooltip
+                    cursor={{ fill: 'hsl(var(--muted))', fillOpacity: 0.4 }}
+                    formatter={(v: number, name: string) => [(100 + v).toFixed(1), name]}
+                    labelFormatter={w => `Week ${w}`}
+                    contentStyle={{ fontSize: '11px', borderRadius: '8px' }}
+                  />
+                  <Legend onClick={handleLegendClick} formatter={legendFormatter} wrapperStyle={{ fontSize: '10px', paddingTop: '6px' }} />
+                  {groupNames.map(g => (
+                    <Bar key={g} dataKey={`${g}_dev`} stackId="idx" name={g} fill={colorFor(g)} hide={hiddenGroups.has(g)} isAnimationActive={false}>
+                      {indexData.map((d, i) => {
+                        const idx = d[`${g}_idx`];
+                        const hasIdx = idx !== null && idx !== undefined;
+                        const color = !hasIdx ? 'transparent' : (idx as number) >= 100 ? '#16a34a' : 'hsl(var(--destructive))';
+                        return <Cell key={i} fill={color} fillOpacity={hasIdx ? 0.9 : 0} />;
+                      })}
+                    </Bar>
+                  ))}
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center text-xs text-muted-foreground">
+                Zet &quot;Vergelijk met {year - 1}&quot; aan om de indexgrafiek te zien.
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Detail Tabel */}
         <Card>
