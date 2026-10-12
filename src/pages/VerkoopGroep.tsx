@@ -294,9 +294,10 @@ export default function VerkoopGroep() {
         max = Math.max(max, dev);
       }
     }
-    if (!any) return [-10, 10];
+    if (!any) return [-25, 25];
     const m = Math.max(Math.abs(min), Math.abs(max));
-    return [-(m + 12), m + 12];
+    const nice = Math.max(25, Math.ceil(m / 25) * 25);
+    return [-nice, nice];
   }, [indexData, groupNames]);
 
   const handleLegendClick = (props: any) => {
@@ -550,7 +551,7 @@ export default function VerkoopGroep() {
                         const idx = d[`${g}_idx`];
                         const hasIdx = idx !== null && idx !== undefined;
                         const color = !hasIdx ? 'transparent' : (idx as number) >= 100 ? '#16a34a' : 'hsl(var(--destructive))';
-                        return <Cell key={i} fill={color} fillOpacity={hasIdx ? 0.9 : 0} />;
+                        return <Cell key={i} fill={color} />;
                       })}
                     </Bar>
                   ))}
