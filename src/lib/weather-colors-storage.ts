@@ -54,7 +54,7 @@ export async function initWeatherColorsStorage(): Promise<void> {
   try {
     await ensureStore();
     await migrateLegacyLocalStorage();
-    const fromIdb = await idbGet<Record<number, string>>(COLOR_STORAGE_KEY, STORE_NAME);
+    const fromIdb = await idbGet<Record<number, string>>(COLOR_STORAGE_KEY, temperatureColorsStore);
     if (fromIdb) {
       _cache = fromIdb;
     } else {
@@ -78,7 +78,7 @@ async function migrateLegacyLocalStorage(): Promise<void> {
     Object.entries(parsed).forEach(([key, val]) => {
       colors[Number(key)] = String(val);
     });
-    await idbSet(COLOR_STORAGE_KEY, colors, STORE_NAME);
+    await idbSet(COLOR_STORAGE_KEY, colors, temperatureColorsStore);
     localStorage.removeItem(COLOR_STORAGE_KEY);
     console.log('Migratie temperature-colors naar IndexedDB voltooid');
   } catch (e) {
