@@ -7,9 +7,6 @@ const COLOR_STORAGE_KEY = 'kpi-temperature-colors';
 const DB_NAME = 'kpi-main-db';
 const STORE_NAME = 'temperature-colors';
 
-// Maak een custom store voor idb-keyval v6+
-const temperatureColorsStore = createStore(DB_NAME, STORE_NAME);
-
 export const DEFAULT_TEMPERATURE_COLORS: Record<number, string> = {
   "-10": "#4a2d8c", "-9": "#3d3795", "-8": "#3242a0", "-7": "#2d52b0", "-6": "#2e62c0", "-5": "#336ecc",
   "-4": "#3879d7", "-3": "#3a80de", "-2": "#3a84e1", "-1": "#3d86e1", "0": "#408ae1",

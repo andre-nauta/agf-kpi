@@ -135,7 +135,7 @@ export function importAllData(json: string): number {
   const existing = getAllData();
   const merged = { ...existing, ...parsed };
   _cache = merged;
-  idbSet(STORAGE_KEY, merged, kpiDataStore).catch(e => console.error('IDB import kpi-data mislukt', e));
+  idbSet(STORAGE_KEY, merged, STORE_NAME).catch(e => console.error('IDB import kpi-data mislukt', e));
   invalidate();
   return Object.keys(parsed).length;
 }
@@ -144,7 +144,7 @@ export function importAllData(json: string): number {
 export async function clearAllWeekData(): Promise<void> {
   _cache = {};
   try {
-    await idbDel(STORAGE_KEY, kpiDataStore);
+    await idbDel(STORAGE_KEY, STORE_NAME);
   } catch (e) {
     console.error('Clear kpi-data IDB mislukt', e);
   }
