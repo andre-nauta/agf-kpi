@@ -522,8 +522,8 @@ export default function VerkoopGroep() {
               <BarChart3 className="h-4 w-4 text-primary" />
               Index t.o.v. {year - 1} (100 = gelijk)
             </CardTitle>
-            <span className="text-[10px] text-muted-foreground hidden sm:block">
-              <span className="text-green-600 font-semibold">Groen</span> = hoger dan vorig jaar · <span className="text-destructive font-semibold">rood</span> = lager
+            <span className="text-[10px] text-muted-foreground hidden sm:block text-right">
+              As = verschil in indexpunten per groep · <span className="text-green-600 font-semibold">groen</span> = hoger dan vorig jaar · <span className="text-destructive font-semibold">rood</span> = lager
             </span>
           </CardHeader>
           <CardContent className="h-72 px-2 pb-4">
@@ -534,10 +534,9 @@ export default function VerkoopGroep() {
                   <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
                   <YAxis
                     fontSize={10}
-                    domain={indexDomain as [number, number]}
-                    tickFormatter={(v: number) => `${Math.round(v + 100)}`}
+                    tickFormatter={(v: number) => `${v > 0 ? '+' : ''}${Math.round(v)}`}
                   />
-                  <ReferenceLine y={0} stroke="hsl(var(--foreground))" strokeOpacity={0.5} strokeDasharray="4 3" />
+                  <ReferenceLine y={0} stroke="hsl(var(--foreground))" strokeOpacity={0.6} strokeDasharray="4 3" label={{ value: '100', position: 'left', fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} />
                   <Tooltip
                     cursor={{ fill: 'hsl(var(--muted))', fillOpacity: 0.4 }}
                     formatter={(v: number, name: string) => [(100 + v).toFixed(1), name]}
@@ -551,7 +550,7 @@ export default function VerkoopGroep() {
                         const idx = d[`${g}_idx`];
                         const hasIdx = idx !== null && idx !== undefined;
                         const color = !hasIdx ? 'transparent' : (idx as number) >= 100 ? '#16a34a' : 'hsl(var(--destructive))';
-                        return <Cell key={i} fill={color} />;
+                        return <Cell key={i} fill={color} stroke={color} strokeWidth={1} />;
                       })}
                     </Bar>
                   ))}
