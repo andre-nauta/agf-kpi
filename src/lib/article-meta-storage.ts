@@ -6,6 +6,9 @@ const STORAGE_KEY = 'kpi-article-meta';
 const DB_NAME = 'kpi-main-db';
 const STORE_NAME = 'article-meta';
 
+// Maak een custom store voor idb-keyval v6+
+const articleMetaStore = createStore(DB_NAME, STORE_NAME);
+
 let _cache: ArticleMetaFile | null = null;
 let _initialized = false;
 function invalidate() { _cache = null; }
@@ -37,7 +40,7 @@ export async function initArticleMetaStorage(): Promise<void> {
   try {
     await ensureStore();
     await migrateLegacyLocalStorage();
-    const fromIdb = await idbGet<ArticleMetaFile>(STORAGE_KEY, STORE_NAME);
+    const fromIdb = await idbGet<ArticleMetaFile>(STORAGE_KEY, articleMetaStore);
     if (fromIdb) {
       _cache = fromIdb;
     } else {
@@ -58,7 +61,7 @@ async function migrateLegacyLocalStorage(): Promise<void> {
     const parsed = JSON.parse(raw) as ArticleMetaFile;
     if (!parsed.meta) parsed.meta = {};
     if (!parsed.tags || parsed.tags.length === 0) parsed.tags = [...DEFAULT_TAGS];
-    await idbSet(STORAGE_KEY, parsed, STORE_NAME);
+    await idbSet(STORAGE_KEY, parsed, articleMetaStore);
     localStorage.removeItem(STORAGE_KEY);
     console.log('Migratie article-meta naar IndexedDB voltooid');
   } catch (e) {
@@ -80,7 +83,7 @@ function writeFile(file: ArticleMetaFile) {
   };
   // Notify listeners (other tabs/components)
   window.dispatchEvent(new CustomEvent('article-meta-changed'));
-  idbSet(STORAGE_KEY, _cache, STORE_NAME).catch(e => console.error('IDB save article-meta mislukt', e));
+  idbSet(STORAGE_KEY, _cache, articleMetaStore).catch(e => console.error('IDB save article-meta mislukt', e));
 }
 
 export function getArticleMetaFile(): ArticleMetaFile {
@@ -233,7 +236,7 @@ export function importArticleMeta(json: string) {
 export async function clearAllArticleMeta(): Promise<void> {
   _cache = { meta: {}, tags: [...DEFAULT_TAGS] };
   try {
-    await idbDel(STORAGE_KEY, STORE_NAME);
+    await idbDel(STORAGE_KEY, articleMetaStore);
   } catch (e) {
     console.error('Clear article-meta IDB mislukt', e);
   }

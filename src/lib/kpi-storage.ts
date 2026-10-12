@@ -6,6 +6,9 @@ const STORAGE_KEY = 'kpi-data';
 const DB_NAME = 'kpi-main-db';
 const STORE_NAME = 'kpi-data';
 
+// Maak een custom store voor idb-keyval v6+
+const kpiDataStore = createStore(DB_NAME, STORE_NAME);
+
 let _cache: Record<string, WeekData> | null = null;
 let _initialized = false;
 function invalidate() { _cache = null; }
@@ -40,7 +43,7 @@ export async function initKpiStorage(): Promise<void> {
   try {
     await ensureStore();
     await migrateLegacyLocalStorage();
-    const fromIdb = await idbGet<Record<string, WeekData>>(STORAGE_KEY, STORE_NAME);
+    const fromIdb = await idbGet<Record<string, WeekData>>(STORAGE_KEY, kpiDataStore);
     if (fromIdb) {
       _cache = fromIdb;
     } else {
@@ -59,7 +62,7 @@ async function migrateLegacyLocalStorage(): Promise<void> {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
     const parsed = JSON.parse(raw) as Record<string, WeekData>;
-    await idbSet(STORAGE_KEY, parsed, STORE_NAME);
+    await idbSet(STORAGE_KEY, parsed, kpiDataStore);
     localStorage.removeItem(STORAGE_KEY);
     console.log('Migratie kpi-data naar IndexedDB voltooid');
   } catch (e) {
@@ -81,7 +84,7 @@ export function getAllKpiData(): Record<string, WeekData> {
 /** Vervang alle weekdata in cache + IndexedDB (bijv. bij week-label repair). */
 export function replaceAllWeekData(data: Record<string, WeekData>): void {
   _cache = data;
-  idbSet(STORAGE_KEY, data, STORE_NAME).catch(e => console.error('IDB save week-label repair mislukt', e));
+  idbSet(STORAGE_KEY, data, kpiDataStore).catch(e => console.error('IDB save week-label repair mislukt', e));
   invalidate();
 }
 
@@ -100,7 +103,7 @@ export async function saveWeekDataAsync(data: WeekData): Promise<void> {
   const key = makeKey(data.year, data.week);
   all[key] = data;
   _cache = all;
-  await idbSet(STORAGE_KEY, _cache, STORE_NAME);
+  await idbSet(STORAGE_KEY, _cache, kpiDataStore);
 }
 
 export function saveWeekData(data: WeekData): void {
@@ -108,7 +111,7 @@ export function saveWeekData(data: WeekData): void {
   const key = makeKey(data.year, data.week);
   all[key] = data;
   _cache = all;
-  idbSet(STORAGE_KEY, _cache, STORE_NAME).catch(e => console.error('IDB save kpi-data mislukt', e));
+  idbSet(STORAGE_KEY, _cache, kpiDataStore).catch(e => console.error('IDB save kpi-data mislukt', e));
   invalidate();
 }
 
