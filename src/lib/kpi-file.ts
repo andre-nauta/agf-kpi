@@ -1,6 +1,6 @@
 import { WeekData } from './kpi-types';
 import { getAllKpiData } from './kpi-storage';
-import { get as idbGet, set as idbSet } from 'idb-keyval';
+import { get as idbGet, set as idbSet, createStore } from 'idb-keyval';
 import { saveArticleWeekDataAsync, clearAllArticleData, getAllArticleData } from './article-storage';
 import { WeekArticleData } from './article-types';
 import { DERV_DAYS } from './derving-types';
@@ -175,6 +175,9 @@ let _filename: string | null = null;
 let _initialized = false;
 function invalidate() { _cache = null; }
 
+// Maak een custom store voor de settings (idb-keyval v6+ vereist dit)
+const settingsStore = createStore(DB_NAME, SETTINGS_STORE_NAME);
+
 /** Open de database met versie 2: zorgt ervoor dat de settings-store 'settings' bestaat. */
 async function ensureSettingsStore(): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -202,10 +205,10 @@ export async function initFileSettingsStorage(): Promise<void> {
     // Migratie: haal filename uit localStorage als deze bestaat
     const legacy = localStorage.getItem(SETTINGS_FILENAME_KEY);
     if (legacy) {
-      await idbSet(SETTINGS_FILENAME_KEY, legacy, SETTINGS_STORE_NAME);
+      await idbSet(SETTINGS_FILENAME_KEY, legacy, settingsStore);
       localStorage.removeItem(SETTINGS_FILENAME_KEY);
     }
-    const fromIdb = await idbGet<string>(SETTINGS_FILENAME_KEY, SETTINGS_STORE_NAME);
+    const fromIdb = await idbGet<string>(SETTINGS_FILENAME_KEY, settingsStore);
     if (fromIdb) {
       _filename = fromIdb;
     } else {
@@ -227,7 +230,7 @@ export function getLoadedFilename(): string | null {
 async function setLoadedFilename(filename: string): Promise<void> {
   _filename = filename;
   try {
-    await idbSet(SETTINGS_FILENAME_KEY, filename, SETTINGS_STORE_NAME);
+    await idbSet(SETTINGS_FILENAME_KEY, filename, settingsStore);
   } catch (e) {
     console.error('IDB save filename mislukt', e);
   }
