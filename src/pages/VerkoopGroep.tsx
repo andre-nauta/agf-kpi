@@ -283,23 +283,6 @@ export default function VerkoopGroep() {
     });
   }, [compareLY, yearlyData, groupNames]);
 
-  const indexDomain = useMemo(() => {
-    let min = 0, max = 0, any = false;
-    for (const r of indexData) {
-      for (const g of groupNames) {
-        if (r[`${g}_idx`] === null) continue;
-        const dev = r[`${g}_dev`] as number;
-        any = true;
-        min = Math.min(min, dev);
-        max = Math.max(max, dev);
-      }
-    }
-    if (!any) return [-25, 25];
-    const m = Math.max(Math.abs(min), Math.abs(max));
-    const nice = Math.max(25, Math.ceil(m / 25) * 25);
-    return [-nice, nice];
-  }, [indexData, groupNames]);
-
   const handleLegendClick = (props: any) => {
     const { dataKey } = props;
     if (typeof dataKey === 'string') {
