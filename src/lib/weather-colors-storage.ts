@@ -97,7 +97,7 @@ export function getTemperatureColors(): Record<number, string> {
 
 export function saveTemperatureColors(colors: Record<number, string>): void {
   _cache = colors;
-  idbSet(COLOR_STORAGE_KEY, colors, temperatureColorsStore).catch(e => console.error('IDB save temperature-colors mislukt', e));
+  idbSet(COLOR_STORAGE_KEY, colors, STORE_NAME).catch(e => console.error('IDB save temperature-colors mislukt', e));
 }
 
 export function getTemperatureColor(temp: number): string {
@@ -123,7 +123,7 @@ export function getContrastColor(hex: string): string {
 export async function clearAllTemperatureColors(): Promise<void> {
   _cache = { ...DEFAULT_TEMPERATURE_COLORS };
   try {
-    await idbDel(COLOR_STORAGE_KEY, temperatureColorsStore);
+    await idbDel(COLOR_STORAGE_KEY, STORE_NAME);
   } catch (e) {
     console.error('Clear temperature-colors IDB mislukt', e);
   }

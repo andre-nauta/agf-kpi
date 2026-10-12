@@ -6,9 +6,6 @@ const STORAGE_KEY = 'kpi-weather';
 const DB_NAME = 'kpi-main-db';
 const STORE_NAME = 'weather';
 
-// Maak een custom store voor idb-keyval v6+
-const weatherStore = createStore(DB_NAME, STORE_NAME);
-
 let _cache: WeatherMap | null = null;
 let _initialized = false;
 function invalidate() { _cache = null; }
@@ -40,7 +37,7 @@ export async function initWeatherStorage(): Promise<void> {
   try {
     await ensureStore();
     await migrateLegacyLocalStorage();
-    const fromIdb = await idbGet<WeatherMap>(STORAGE_KEY, weatherStore);
+    const fromIdb = await idbGet<WeatherMap>(STORAGE_KEY, STORE_NAME);
     if (fromIdb) {
       _cache = fromIdb;
     } else {
@@ -59,7 +56,7 @@ async function migrateLegacyLocalStorage(): Promise<void> {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
     const parsed = JSON.parse(raw) as WeatherMap;
-    await idbSet(STORAGE_KEY, parsed, weatherStore);
+    await idbSet(STORAGE_KEY, parsed, STORE_NAME);
     localStorage.removeItem(STORAGE_KEY);
     console.log('Migratie weather naar IndexedDB voltooid');
   } catch (e) {
@@ -74,7 +71,7 @@ function read(): WeatherMap {
 
 function write(map: WeatherMap) {
   _cache = map;
-  idbSet(STORAGE_KEY, map, weatherStore).catch(e => console.error('IDB save weather mislukt', e));
+  idbSet(STORAGE_KEY, map, STORE_NAME).catch(e => console.error('IDB save weather mislukt', e));
 }
 
 export function getAllWeather(): WeatherMap {
@@ -103,7 +100,7 @@ export function mergeWeather(days: WeatherDay[] | WeatherMap): number {
 
 export function clearAllWeather(): void {
   _cache = {};
-  idbDel(STORAGE_KEY, weatherStore).catch(e => console.error('Clear weather IDB mislukt', e));
+  idbDel(STORAGE_KEY, STORE_NAME).catch(e => console.error('Clear weather IDB mislukt', e));
 }
 
 /**

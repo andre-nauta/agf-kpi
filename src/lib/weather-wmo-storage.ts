@@ -19,9 +19,6 @@ const WMO_STORAGE_KEY = 'kpi-wmo-customizations';
 const DB_NAME = 'kpi-main-db';
 const STORE_NAME = 'wmo-customizations';
 
-// Maak een custom store voor idb-keyval v6+
-const wmoStore = createStore(DB_NAME, STORE_NAME);
-
 export const AVAILABLE_WEATHER_ICONS = {
   Sun: Sun,
   CloudSun: CloudSun,
@@ -104,7 +101,7 @@ export async function initWeatherWmoStorage(): Promise<void> {
   try {
     await ensureStore();
     await migrateLegacyLocalStorage();
-    const fromIdb = await idbGet<Record<number, { description: string; icon: WeatherIconName }>>(WMO_STORAGE_KEY, wmoStore);
+    const fromIdb = await idbGet<Record<number, { description: string; icon: WeatherIconName }>>(WMO_STORAGE_KEY, STORE_NAME);
     if (fromIdb) {
       _cache = fromIdb;
     } else {
@@ -123,7 +120,7 @@ async function migrateLegacyLocalStorage(): Promise<void> {
     const raw = localStorage.getItem(WMO_STORAGE_KEY);
     if (!raw) return;
     const parsed = JSON.parse(raw) as Record<number, { description: string; icon: WeatherIconName }>;
-    await idbSet(WMO_STORAGE_KEY, parsed, wmoStore);
+    await idbSet(WMO_STORAGE_KEY, parsed, STORE_NAME);
     localStorage.removeItem(WMO_STORAGE_KEY);
     console.log('Migratie wmo-customizations naar IndexedDB voltooid');
   } catch (e) {
