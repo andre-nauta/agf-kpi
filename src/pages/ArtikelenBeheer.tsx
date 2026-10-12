@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Settings2, Tags, Plus, Trash2, AlertTriangle, Search, X, Save, Pencil, List, Download } from 'lucide-react';
+import { Settings2, Tags, Plus, Trash2, AlertTriangle, Search, X, Save, Pencil, List } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { getAvailableArticleWeeks, getArticleWeekData } from '@/lib/article-storage';
@@ -23,7 +23,6 @@ import {
   getAllMeta, getAllTags, addTag, deleteTag, renameTag,
   setBestelgroep, setTags, setNaamOverride,
   bulkSetBestelgroep, bulkAddTag, bulkRemoveTag,
-  exportArticleMeta, importArticleMeta,
 } from '@/lib/article-meta-storage';
 import { useArticleMetaFile } from '@/lib/use-article-meta';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
@@ -113,10 +112,6 @@ export default function ArtikelenBeheer() {
 
   // Tabs state
   const [activeTab, setActiveTab] = useState('articles');
-
-  // States for article-meta import/export
-  const [metaImportExportOpen, setMetaImportExportOpen] = useState(false);
-  const [metaJson, setMetaJson] = useState('');
 
   useEffect(() => {
     setArticles(gatherAllArticles());
@@ -222,23 +217,6 @@ export default function ArtikelenBeheer() {
   // Stats
   const zonderBg = articles.filter(a => !metaFile.meta[a.artikelNr]?.bestelgroep).length;
 
-  const exportMetaJson = () => {
-    const json = exportArticleMeta();
-    setMetaJson(json);
-    toast.success('Artikel-meta geëxporteerd');
-  };
-
-  const importMetaJson = () => {
-    try {
-      importArticleMeta(metaJson);
-      setMetaImportExportOpen(false);
-      setMetaJson('');
-      toast.success('Artikel-meta geïmporteerd');
-    } catch (e) {
-      toast.error('Fout bij importeren van artikel-meta');
-    }
-  };
-
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -255,69 +233,9 @@ export default function ArtikelenBeheer() {
                 <AlertTriangle className="h-3 w-3" /> {zonderBg} zonder bestelgroep
               </Badge>
             )}
-            <Button
-              variant="outline"
-              size="icon"
-              title="Artikel-meta importeren/exporteren"
-              onClick={() => {
-                setMetaImportExportOpen(true);
-                exportMetaJson();
-              }}
-            >
-              <Download className="h-3.5 w-3.5" />
-            </Button>
           </div>
         </div>
-        {metaImportExportOpen && (
-          <Popover open={metaImportExportOpen} onOpenChange={setMetaImportExportOpen}>
-            <PopoverTrigger asChild>
-                <Button size="default" className="mt-2">
-                  {metaImportExportOpen ? 'Sluiten' : 'Openen'}
-                </Button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-full max-w-md p-4">
-              <div className="space-y-3">
-                <div>
-                  <div className="text-xs text-muted-foreground mb-1">
-                    Exporteer of importeer artikel-meta (bestelgroepen en tags) als JSON
-                  </div>
-                  <textarea
-                    id="meta-json"
-                    rows={8}
-                    className="w-full rounded border p-2 text-xs min-h-[120px] resize-y"
-                    onChange={e => setMetaJson(e.target.value)}
-                  >
-                    {metaJson}
-                  </textarea>
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    variant="destructive"
-                    onClick={() => {
-                      setMetaJson('');
-                      setMetaImportExportOpen(false);
-                      toast.success('Geannuleerd');
-                    }}
-                  >
-                    Annuleren
-                  </Button>
-                  <Button
-                    onClick={importMetaJson}
-                    className="bg-primary text-primary-foreground"
-                  >
-                    Importeren
-                  </Button>
-                  <Button
-                    onClick={exportMetaJson}
-                    className="bg-secondary text-secondary-foreground"
-                  >
-                    Exporteren
-                  </Button>
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
-        )}
+
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid grid-cols-2 w-full max-w-md h-9 p-1">
             <TabsTrigger value="articles" className="text-xs font-bold gap-2">
@@ -327,6 +245,7 @@ export default function ArtikelenBeheer() {
               <Tags className="h-3.5 w-3.5" /> Tags beheren
             </TabsTrigger>
           </TabsList>
+
           <TabsContent value="articles" className="space-y-3 animate-in fade-in duration-200">
             {/* Filterbar + zoek */}
             <div className="flex flex-wrap items-center gap-2">
@@ -346,6 +265,7 @@ export default function ArtikelenBeheer() {
                   if (c.tag !== undefined) setTagFilter(c.tag);
                 }} />
             </div>
+
             {/* Bulk actiebalk */}
             {selectedCount > 0 && (
               <Card className="bg-primary/5 border-primary/30">
@@ -464,6 +384,7 @@ export default function ArtikelenBeheer() {
                 </CardContent>
               </Card>
             )}
+
             {/* Tabel */}
             <Card>
               <CardContent className="p-0">
@@ -581,6 +502,9 @@ export default function ArtikelenBeheer() {
                                       </div>
                                       <ScrollArea className="h-48">
                                         <div className="space-y-0.5 pr-2">
+                                          {allTags.length === 0 && (
+                                            <div className="text-[10px] text-muted-foreground px-1 py-1">Nog geen tags</div>
+                                          )}
                                           {allTags
                                             .filter(t => t.toLowerCase().includes(tagSearch.toLowerCase()))
                                             .map(t => (
@@ -596,8 +520,9 @@ export default function ArtikelenBeheer() {
                                                 <span className="truncate">{t}</span>
                                               </label>
                                             ))}
-                                          {allTags.length === 0 && (
-                                            <div className="text-[10px] text-muted-foreground px-1 py-1">Nog geen tags</div>
+                                          {allTags.length > 0 &&
+                                            !allTags.some(t => t.toLowerCase().includes(tagSearch.toLowerCase())) && (
+                                              <div className="text-[10px] text-muted-foreground px-1 py-1">Geen tags gevonden</div>
                                           )}
                                         </div>
                                       </ScrollArea>
@@ -621,6 +546,7 @@ export default function ArtikelenBeheer() {
                 </div>
               </CardContent>
             </Card>
+
             {/* Pagination Controls */}
             {totalPages > 1 && (
               <div className="flex items-center justify-between px-3 py-2 bg-card border rounded-md text-xs shadow-sm">
@@ -653,6 +579,7 @@ export default function ArtikelenBeheer() {
               </div>
             )}
           </TabsContent>
+
           <TabsContent value="tags" className="space-y-3 animate-in fade-in duration-200">
             {/* Tag beheer */}
             <Card>
