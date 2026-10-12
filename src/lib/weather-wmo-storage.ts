@@ -142,7 +142,7 @@ export function getWmoCustomizations(): Record<number, { description: string; ic
 
 export function saveWmoCustomizations(data: Record<number, { description: string; icon: WeatherIconName }>) {
   _cache = data;
-  idbSet(WMO_STORAGE_KEY, data, STORE_NAME).catch(e => console.error('IDB save wmo-customizations mislukt', e));
+  idbSet(WMO_STORAGE_KEY, data, wmoStore).catch(e => console.error('IDB save wmo-customizations mislukt', e));
 }
 
 export function updateWmoCode(code: number, description: string, icon: WeatherIconName) {
@@ -160,7 +160,7 @@ export function getWmoDetails(code: number): { description: string; icon: Weathe
 export async function clearAllWmoCustomizations(): Promise<void> {
   _cache = { ...DEFAULT_WMO_DATA };
   try {
-    await idbDel(WMO_STORAGE_KEY, STORE_NAME);
+    await idbDel(WMO_STORAGE_KEY, wmoStore);
   } catch (e) {
     console.error('Clear wmo-customizations IDB mislukt', e);
   }
