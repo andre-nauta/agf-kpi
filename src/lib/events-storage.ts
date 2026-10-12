@@ -1,76 +1,23 @@
 import { EventItem, EventScope } from './events-types';
 import { getDateFromWeekAndDay, getIsoYearWeek } from './weather-service';
-import { get as idbGet, set as idbSet, del as idbDel, createStore } from 'idb-keyval';
 
 const STORAGE_KEY = 'kpi-events';
 
-const DB_NAME = 'kpi-main-db';
-const STORE_NAME = 'events';
-
 let cache: EventItem[] | null = null;
-let _initialized = false;
 
 function load(): EventItem[] {
   if (cache) return cache;
-  return [];
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    cache = raw ? (JSON.parse(raw) as EventItem[]) : [];
+  } catch {
+    cache = [];
+  }
+  return cache!;
 }
 
 function persist() {
-  try {
-    idbSet(STORAGE_KEY, cache || [], STORE_NAME).catch(e => console.error('IDB save events mislukt', e));
-  } catch {}
-}
-
-/** Async init: laadt events uit IndexedDB in geheugen, met eenmalige migratie. */
-export async function initEventsStorage(): Promise<void> {
-  if (_initialized) return;
-  try {
-    await ensureStore();
-    await migrateLegacyLocalStorage();
-    const fromIdb = await idbGet<EventItem[]>(STORAGE_KEY, STORE_NAME);
-    if (fromIdb) {
-      cache = fromIdb;
-    } else {
-      cache = [];
-    }
-  } catch (e) {
-    console.error('Events IDB init mislukt', e);
-    cache = [];
-  }
-  _initialized = true;
-}
-
-/** Open de database met versie 2: zorgt ervoor dat de store 'events' bestaat. */
-async function ensureStore(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 2);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME);
-      }
-    };
-    request.onsuccess = () => {
-      request.result.close();
-      resolve();
-    };
-    request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error('De database wordt nog gebruikt door een oudere verbinding.'));
-  });
-}
-
-/** Eenzame migratie: haal events van localStorage naar IndexedDB en verwijder de localStorage-key. */
-async function migrateLegacyLocalStorage(): Promise<void> {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
-    const parsed = JSON.parse(raw) as EventItem[];
-    await idbSet(STORAGE_KEY, parsed, STORE_NAME);
-    localStorage.removeItem(STORAGE_KEY);
-    console.log('Migratie events naar IndexedDB voltooid');
-  } catch (e) {
-    console.error('Migratie events naar IDB mislukt', e);
-  }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cache || [])); } catch {}
 }
 
 export function getAllEvents(): EventItem[] {
@@ -173,14 +120,4 @@ function dedupeYearly(items: EventItem[]): EventItem[] {
     out.push(e);
   }
   return out;
-}
-
-/** Wis alle events uit cache + IndexedDB. */
-export async function clearAllEvents(): Promise<void> {
-  cache = [];
-  try {
-    await idbDel(STORAGE_KEY, STORE_NAME);
-  } catch (e) {
-    console.error('Clear events IDB mislukt', e);
-  }
 }

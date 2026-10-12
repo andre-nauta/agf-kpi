@@ -14,7 +14,7 @@ import {
 import { Cloud, RefreshCw, Settings2, RotateCcw, AlertCircle, FileText, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import { DAYS, DAY_LABELS, Day } from '@/lib/kpi-types';
-import { getWeekData, getAllKpiData } from '@/lib/kpi-storage';
+import { getWeekData } from '@/lib/kpi-storage';
 import {
   fetchWeatherForDates,
   getDateFromWeekAndDay,
@@ -53,10 +53,13 @@ interface RowInfo {
 }
 
 function collectDaysWithOmzet(): RowInfo[] {
-  const allData = getAllKpiData();
+  const raw = localStorage.getItem('kpi-data');
+  if (!raw) return [];
+  let parsed: Record<string, any> = {};
+  try { parsed = JSON.parse(raw); } catch { return []; }
   const rows: RowInfo[] = [];
-  for (const key of Object.keys(allData)) {
-    const wk = allData[key];
+  for (const key of Object.keys(parsed)) {
+    const wk = parsed[key];
     if (!wk || typeof wk.year !== 'number' || typeof wk.week !== 'number') continue;
     const wd = getWeekData(wk.year, wk.week);
     for (const day of DAYS) {

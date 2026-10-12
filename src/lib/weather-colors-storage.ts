@@ -1,11 +1,6 @@
 "use client";
 
-import { get as idbGet, set as idbSet, del as idbDel, createStore } from 'idb-keyval';
-
 const COLOR_STORAGE_KEY = 'kpi-temperature-colors';
-
-const DB_NAME = 'kpi-main-db';
-const STORE_NAME = 'temperature-colors';
 
 export const DEFAULT_TEMPERATURE_COLORS: Record<number, string> = {
   "-10": "#4a2d8c", "-9": "#3d3795", "-8": "#3242a0", "-7": "#2d52b0", "-6": "#2e62c0", "-5": "#336ecc",
@@ -21,89 +16,36 @@ export const DEFAULT_TEMPERATURE_COLORS: Record<number, string> = {
 
 export const EXTRAPOLATED_TEMPS = new Set([34, 35]);
 
-let _cache: Record<number, string> | null = null;
-let _initialized = false;
-
-/**
- * Open de database met versie 2: zorgt ervoor dat de store 'temperature-colors' bestaat.
- */
-async function ensureStore(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 2);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME);
-      }
-    };
-    request.onsuccess = () => {
-      request.result.close();
-      resolve();
-    };
-    request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error('De database wordt nog gebruikt door een oudere verbinding.'));
-  });
-}
-
-/** Async init: laadt temperature-colors uit IndexedDB in geheugen, met eenmalige migratie. */
-export async function initWeatherColorsStorage(): Promise<void> {
-  if (_initialized) return;
+export function getTemperatureColors(): Record<number, string> {
+  if (typeof window === 'undefined') return DEFAULT_TEMPERATURE_COLORS;
   try {
-    await ensureStore();
-    await migrateLegacyLocalStorage();
-    const fromIdb = await idbGet<Record<number, string>>(COLOR_STORAGE_KEY, STORE_NAME);
-    if (fromIdb) {
-      _cache = fromIdb;
-    } else {
-      _cache = { ...DEFAULT_TEMPERATURE_COLORS };
-    }
-  } catch (e) {
-    console.error('Temperature colors IDB init mislukt', e);
-    _cache = { ...DEFAULT_TEMPERATURE_COLORS };
-  }
-  _initialized = true;
-}
-
-/** Eenzame migratie: haal temperature-colors van localStorage naar IndexedDB en verwijder de localStorage-key. */
-async function migrateLegacyLocalStorage(): Promise<void> {
-  try {
-    const raw = localStorage.getItem(COLOR_STORAGE_KEY);
-    if (!raw) return;
-    const parsed = JSON.parse(raw);
-    // Ensure keys are numeric
+    const stored = localStorage.getItem(COLOR_STORAGE_KEY);
+    if (!stored) return DEFAULT_TEMPERATURE_COLORS;
+    
+    // Parse and ensure keys are numeric
+    const parsed = JSON.parse(stored);
     const colors: Record<number, string> = {};
     Object.entries(parsed).forEach(([key, val]) => {
       colors[Number(key)] = String(val);
     });
-    await idbSet(COLOR_STORAGE_KEY, colors, STORE_NAME);
-    localStorage.removeItem(COLOR_STORAGE_KEY);
-    console.log('Migratie temperature-colors naar IndexedDB voltooid');
-  } catch (e) {
-    console.error('Migratie temperature-colors naar IDB mislukt', e);
+    return colors;
+  } catch {
+    return DEFAULT_TEMPERATURE_COLORS;
   }
 }
 
-function getColors(): Record<number, string> {
-  if (_cache) return _cache;
-  return { ...DEFAULT_TEMPERATURE_COLORS };
-}
-
-export function getTemperatureColors(): Record<number, string> {
-  return { ...getColors() };
-}
-
 export function saveTemperatureColors(colors: Record<number, string>): void {
-  _cache = colors;
-  idbSet(COLOR_STORAGE_KEY, colors, STORE_NAME).catch(e => console.error('IDB save temperature-colors mislukt', e));
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(COLOR_STORAGE_KEY, JSON.stringify(colors));
 }
 
 export function getTemperatureColor(temp: number): string {
   const rounded = Math.round(temp);
   const colors = getTemperatureColors();
-
+  
   if (rounded <= -10) return colors[-10] || DEFAULT_TEMPERATURE_COLORS[-10];
   if (rounded >= 35) return colors[35] || DEFAULT_TEMPERATURE_COLORS[35];
-
+  
   return colors[rounded] || DEFAULT_TEMPERATURE_COLORS[rounded] || "#94a3b8";
 }
 
@@ -114,14 +56,4 @@ export function getContrastColor(hex: string): string {
   const b = parseInt(hex.slice(5, 7), 16);
   const yiq = (r * 299 + g * 587 + b * 114) / 1000;
   return yiq >= 128 ? '#1a1a1a' : '#ffffff';
-}
-
-/** Wis alle temperature-colors uit cache + IndexedDB. */
-export async function clearAllTemperatureColors(): Promise<void> {
-  _cache = { ...DEFAULT_TEMPERATURE_COLORS };
-  try {
-    await idbDel(COLOR_STORAGE_KEY, STORE_NAME);
-  } catch (e) {
-    console.error('Clear temperature-colors IDB mislukt', e);
-  }
 }

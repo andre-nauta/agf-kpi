@@ -1,5 +1,6 @@
 import { getIsoYearWeek, getDateFromWeekAndDay } from './weather-service';
-import { getAllKpiData, replaceAllWeekData } from './kpi-storage';
+
+const STORAGE_KEY = 'kpi-data';
 
 export interface RepairReport {
   renamed: number;
@@ -18,7 +19,10 @@ export interface RepairReport {
  */
 export function repairWeekLabels(): RepairReport {
   const report: RepairReport = { renamed: 0, droppedDuplicate: 0, inspected: 0, details: [] };
-  const all: Record<string, any> = getAllKpiData();
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return report;
+  let all: Record<string, any>;
+  try { all = JSON.parse(raw); } catch { return report; }
 
   for (const key of Object.keys(all)) {
     const wk = all[key];
@@ -40,7 +44,7 @@ export function repairWeekLabels(): RepairReport {
       report.details.push({ from: key, to: canonicalKey, action: 'dropped-duplicate' });
     } else {
       // Hernoem: zet year/week in payload bij en plaats onder nieuwe sleutel.
-      const updated: any = { ...wk, year: iso.year, week: iso.week };
+      const updated = { ...wk, year: iso.year, week: iso.week };
       delete all[key];
       all[canonicalKey] = updated;
       report.renamed++;
@@ -49,14 +53,17 @@ export function repairWeekLabels(): RepairReport {
   }
 
   if (report.renamed || report.droppedDuplicate) {
-    replaceAllWeekData(all as Record<string, any>);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
   }
   return report;
 }
 
 /** Preview zonder schrijven: hoeveel entries zijn verkeerd gelabeld? */
 export function countMislabeledWeeks(): number {
-  const all: Record<string, any> = getAllKpiData();
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return 0;
+  let all: Record<string, any>;
+  try { all = JSON.parse(raw); } catch { return 0; }
   let n = 0;
   for (const key of Object.keys(all)) {
     const wk = all[key];

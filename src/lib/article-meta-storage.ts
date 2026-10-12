@@ -1,78 +1,29 @@
 import { ArticleMeta, ArticleMetaFile, Bestelgroep, DEFAULT_TAGS } from './article-meta-types';
-import { get as idbGet, set as idbSet, del as idbDel, createStore } from 'idb-keyval';
 
 const STORAGE_KEY = 'kpi-article-meta';
 
-const DB_NAME = 'kpi-main-db';
-const STORE_NAME = 'article-meta';
-
 let _cache: ArticleMetaFile | null = null;
-let _initialized = false;
 function invalidate() { _cache = null; }
-
-/**
- * Open de database met versie 2: zorgt ervoor dat de store 'article-meta' bestaat.
- */
-async function ensureStore(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 2);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME);
-      }
-    };
-    request.onsuccess = () => {
-      request.result.close();
-      resolve();
-    };
-    request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error('De database wordt nog gebruikt door een oudere verbinding.'));
-  });
-}
-
-/** Async init: laadt article-meta uit IndexedDB in geheugen, met eenmalige migratie. */
-export async function initArticleMetaStorage(): Promise<void> {
-  if (_initialized) return;
-  try {
-    await ensureStore();
-    await migrateLegacyLocalStorage();
-    const fromIdb = await idbGet<ArticleMetaFile>(STORAGE_KEY, STORE_NAME);
-    if (fromIdb) {
-      _cache = fromIdb;
-    } else {
-      _cache = { meta: {}, tags: [...DEFAULT_TAGS] };
-    }
-  } catch (e) {
-    console.error('Article-meta IDB init mislukt', e);
-    _cache = { meta: {}, tags: [...DEFAULT_TAGS] };
-  }
-  _initialized = true;
-}
-
-/** Eenzame migratie: haal article-meta van localStorage naar IndexedDB en verwijder de localStorage-key. */
-async function migrateLegacyLocalStorage(): Promise<void> {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
-    const parsed = JSON.parse(raw) as ArticleMetaFile;
-    if (!parsed.meta) parsed.meta = {};
-    if (!parsed.tags || parsed.tags.length === 0) parsed.tags = [...DEFAULT_TAGS];
-    await idbSet(STORAGE_KEY, parsed, STORE_NAME);
-    localStorage.removeItem(STORAGE_KEY);
-    console.log('Migratie article-meta naar IndexedDB voltooid');
-  } catch (e) {
-    console.error('Migratie article-meta naar IDB mislukt', e);
-  }
-}
 
 function readFile(): ArticleMetaFile {
   if (_cache) return _cache;
-  return { meta: {}, tags: [...DEFAULT_TAGS] };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) { _cache = { meta: {}, tags: [...DEFAULT_TAGS] }; return _cache; }
+    const parsed = JSON.parse(raw) as ArticleMetaFile;
+    if (!parsed.meta) parsed.meta = {};
+    if (!parsed.tags || parsed.tags.length === 0) parsed.tags = [...DEFAULT_TAGS];
+    _cache = parsed;
+    return _cache;
+  } catch {
+    _cache = { meta: {}, tags: [...DEFAULT_TAGS] };
+    return _cache;
+  }
 }
 
 function writeFile(file: ArticleMetaFile) {
-  // Create a shallow copy of both the object and its key records so that React detects
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(file));
+  // Create a shallow copy of both the object and its key records so that React detects 
   // reference changes and triggers immediate live updates across subscribers
   _cache = {
     meta: { ...file.meta },
@@ -80,16 +31,10 @@ function writeFile(file: ArticleMetaFile) {
   };
   // Notify listeners (other tabs/components)
   window.dispatchEvent(new CustomEvent('article-meta-changed'));
-  idbSet(STORAGE_KEY, _cache, STORE_NAME).catch(e => console.error('IDB save article-meta mislukt', e));
 }
 
 export function getArticleMetaFile(): ArticleMetaFile {
   return readFile();
-}
-
-/** Vervang de volledige article-meta file (bijv. bij openen van nieuw bestand). */
-export function replaceArticleMetaFile(file: ArticleMetaFile) {
-  writeFile(file);
 }
 
 export function getAllMeta(): Record<string, ArticleMeta> {
@@ -212,7 +157,7 @@ export function displayName(artikelNr: string, fallback: string): string {
 }
 
 export function exportArticleMeta(): string {
-  return JSON.stringify(readFile());
+  return localStorage.getItem(STORAGE_KEY) || JSON.stringify({ meta: {}, tags: [...DEFAULT_TAGS] });
 }
 
 export function importArticleMeta(json: string) {
@@ -226,15 +171,5 @@ export function importArticleMeta(json: string) {
     }
   } catch {
     // ignore
-  }
-}
-
-/** Wis alle article-meta uit cache + IndexedDB. */
-export async function clearAllArticleMeta(): Promise<void> {
-  _cache = { meta: {}, tags: [...DEFAULT_TAGS] };
-  try {
-    await idbDel(STORAGE_KEY, STORE_NAME);
-  } catch (e) {
-    console.error('Clear article-meta IDB mislukt', e);
   }
 }

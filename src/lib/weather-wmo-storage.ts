@@ -1,23 +1,19 @@
 "use client";
 
-import {
-  Sun,
-  CloudSun,
-  Cloud,
-  CloudFog,
-  CloudDrizzle,
+import { 
+  Sun, 
+  CloudSun, 
+  Cloud, 
+  CloudFog, 
+  CloudDrizzle, 
   CloudSunRain,
-  CloudRain,
-  CloudLightning,
-  CloudSnow,
+  CloudRain, 
+  CloudLightning, 
+  CloudSnow, 
   Snowflake
 } from 'lucide-react';
-import { get as idbGet, set as idbSet, del as idbDel, createStore } from 'idb-keyval';
 
 const WMO_STORAGE_KEY = 'kpi-wmo-customizations';
-
-const DB_NAME = 'kpi-main-db';
-const STORE_NAME = 'wmo-customizations';
 
 export const AVAILABLE_WEATHER_ICONS = {
   Sun: Sun,
@@ -71,75 +67,20 @@ export const DEFAULT_WMO_DATA: Record<number, { description: string; icon: Weath
   99: { description: 'Zwaar onweer met hagel', icon: 'Snowflake' },
 };
 
-let _cache: Record<number, { description: string; icon: WeatherIconName }> | null = null;
-let _initialized = false;
-
-/**
- * Open de database met versie 2: zorgt ervoor dat de store 'wmo-customizations' bestaat.
- */
-async function ensureStore(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 2);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME);
-      }
-    };
-    request.onsuccess = () => {
-      request.result.close();
-      resolve();
-    };
-    request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error('De database wordt nog gebruikt door een oudere verbinding.'));
-  });
-}
-
-/** Async init: laadt wmo-customizations uit IndexedDB in geheugen, met eenmalige migratie. */
-export async function initWeatherWmoStorage(): Promise<void> {
-  if (_initialized) return;
-  try {
-    await ensureStore();
-    await migrateLegacyLocalStorage();
-    const fromIdb = await idbGet<Record<number, { description: string; icon: WeatherIconName }>>(WMO_STORAGE_KEY, STORE_NAME);
-    if (fromIdb) {
-      _cache = fromIdb;
-    } else {
-      _cache = { ...DEFAULT_WMO_DATA };
-    }
-  } catch (e) {
-    console.error('Wmo customizations IDB init mislukt', e);
-    _cache = { ...DEFAULT_WMO_DATA };
-  }
-  _initialized = true;
-}
-
-/** Eenzame migratie: haal wmo-customizations van localStorage naar IndexedDB en verwijder de localStorage-key. */
-async function migrateLegacyLocalStorage(): Promise<void> {
-  try {
-    const raw = localStorage.getItem(WMO_STORAGE_KEY);
-    if (!raw) return;
-    const parsed = JSON.parse(raw) as Record<number, { description: string; icon: WeatherIconName }>;
-    await idbSet(WMO_STORAGE_KEY, parsed, STORE_NAME);
-    localStorage.removeItem(WMO_STORAGE_KEY);
-    console.log('Migratie wmo-customizations naar IndexedDB voltooid');
-  } catch (e) {
-    console.error('Migratie wmo-customizations naar IDB mislukt', e);
-  }
-}
-
-function getCustomizations(): Record<number, { description: string; icon: WeatherIconName }> {
-  if (_cache) return _cache;
-  return { ...DEFAULT_WMO_DATA };
-}
-
 export function getWmoCustomizations(): Record<number, { description: string; icon: WeatherIconName }> {
-  return { ...getCustomizations() };
+  if (typeof window === 'undefined') return DEFAULT_WMO_DATA;
+  try {
+    const stored = localStorage.getItem(WMO_STORAGE_KEY);
+    if (!stored) return DEFAULT_WMO_DATA;
+    return JSON.parse(stored);
+  } catch {
+    return DEFAULT_WMO_DATA;
+  }
 }
 
 export function saveWmoCustomizations(data: Record<number, { description: string; icon: WeatherIconName }>) {
-  _cache = data;
-  idbSet(WMO_STORAGE_KEY, data, STORE_NAME).catch(e => console.error('IDB save wmo-customizations mislukt', e));
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(WMO_STORAGE_KEY, JSON.stringify(data));
 }
 
 export function updateWmoCode(code: number, description: string, icon: WeatherIconName) {
@@ -151,14 +92,4 @@ export function updateWmoCode(code: number, description: string, icon: WeatherIc
 export function getWmoDetails(code: number): { description: string; icon: WeatherIconName } {
   const current = getWmoCustomizations();
   return current[code] || { description: `Onbekend (${code})`, icon: 'Cloud' };
-}
-
-/** Wis alle wmo-customizations uit cache + IndexedDB. */
-export async function clearAllWmoCustomizations(): Promise<void> {
-  _cache = { ...DEFAULT_WMO_DATA };
-  try {
-    await idbDel(WMO_STORAGE_KEY, STORE_NAME);
-  } catch (e) {
-    console.error('Clear wmo-customizations IDB mislukt', e);
-  }
 }
