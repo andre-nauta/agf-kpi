@@ -11,7 +11,7 @@ import { replaceAllWeather, exportWeatherCompact, getAllWeather, decodeWeather, 
 import { getAllEvents, replaceAllEvents } from './events-storage';
 import { EventItem } from './events-types';
 import { getAllArticleActies, clearAllArticleActies, saveArtikelActieOverrideAsync } from './article-actie-storage';
-import { getArticleMetaFile, replaceArticleMetaFile, exportArticleMeta, importArticleMeta, initArticleMetaStorage } from './article-meta-storage';
+import { getArticleMetaFile, replaceArticleMetaFile, exportArticleMeta, importArticleMeta } from './article-meta-storage';
 import { getTemperatureColors, saveTemperatureColors, getTemperatureColor, getContrastColor, DEFAULT_TEMPERATURE_COLORS, EXTRAPOLATED_TEMPS } from './weather-colors-storage';
 import { clearAllArticleMeta } from './article-meta-storage';
 import { DEFAULT_TAGS } from './article-meta-types';
@@ -294,8 +294,6 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
             } else {
               clearAllWeather();
             }
-            // Artikel-meta initieren voordat we het laden
-            await initArticleMetaStorage();
             if (parsed.articleMeta) {
               replaceArticleMetaFile({
                 meta: parsed.articleMeta.meta || parsed.articleMeta,
