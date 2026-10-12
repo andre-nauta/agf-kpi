@@ -7,9 +7,6 @@ const STORAGE_KEY = 'kpi-events';
 const DB_NAME = 'kpi-main-db';
 const STORE_NAME = 'events';
 
-// Maak een custom store voor idb-keyval v6+
-const eventsStore = createStore(DB_NAME, STORE_NAME);
-
 let cache: EventItem[] | null = null;
 let _initialized = false;
 
@@ -20,7 +17,7 @@ function load(): EventItem[] {
 
 function persist() {
   try {
-    idbSet(STORAGE_KEY, cache || [], eventsStore).catch(e => console.error('IDB save events mislukt', e));
+    idbSet(STORAGE_KEY, cache || [], STORE_NAME).catch(e => console.error('IDB save events mislukt', e));
   } catch {}
 }
 
@@ -30,7 +27,7 @@ export async function initEventsStorage(): Promise<void> {
   try {
     await ensureStore();
     await migrateLegacyLocalStorage();
-    const fromIdb = await idbGet<EventItem[]>(STORAGE_KEY, eventsStore);
+    const fromIdb = await idbGet<EventItem[]>(STORAGE_KEY, STORE_NAME);
     if (fromIdb) {
       cache = fromIdb;
     } else {
@@ -68,7 +65,7 @@ async function migrateLegacyLocalStorage(): Promise<void> {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
     const parsed = JSON.parse(raw) as EventItem[];
-    await idbSet(STORAGE_KEY, parsed, eventsStore);
+    await idbSet(STORAGE_KEY, parsed, STORE_NAME);
     localStorage.removeItem(STORAGE_KEY);
     console.log('Migratie events naar IndexedDB voltooid');
   } catch (e) {
@@ -182,7 +179,7 @@ function dedupeYearly(items: EventItem[]): EventItem[] {
 export async function clearAllEvents(): Promise<void> {
   cache = [];
   try {
-    await idbDel(STORAGE_KEY, eventsStore);
+    await idbDel(STORAGE_KEY, STORE_NAME);
   } catch (e) {
     console.error('Clear events IDB mislukt', e);
   }
