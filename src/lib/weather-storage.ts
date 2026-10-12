@@ -1,23 +1,77 @@
 import { WeatherDay, WeatherMap } from './weather-types';
+import { get as idbGet, set as idbSet, del as idbDel, createStore } from 'idb-keyval';
 
 const STORAGE_KEY = 'kpi-weather';
 
+const DB_NAME = 'kpi-main-db';
+const STORE_NAME = 'weather';
+
 let _cache: WeatherMap | null = null;
+let _initialized = false;
+function invalidate() { _cache = null; }
+
+/**
+ * Open de database met versie 2: zorgt ervoor dat de store 'weather' bestaat.
+ */
+async function ensureStore(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 2);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME);
+      }
+    };
+    request.onsuccess = () => {
+      request.result.close();
+      resolve();
+    };
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error('De database wordt nog gebruikt door een oudere verbinding.'));
+  });
+}
+
+/** Async init: laadt weather-data uit IndexedDB in geheugen, met eenmalige migratie. */
+export async function initWeatherStorage(): Promise<void> {
+  if (_initialized) return;
+  try {
+    await ensureStore();
+    await migrateLegacyLocalStorage();
+    const fromIdb = await idbGet<WeatherMap>(STORAGE_KEY, STORE_NAME);
+    if (fromIdb) {
+      _cache = fromIdb;
+    } else {
+      _cache = {};
+    }
+  } catch (e) {
+    console.error('Weather IDB init mislukt', e);
+    _cache = {};
+  }
+  _initialized = true;
+}
+
+/** Eenzame migratie: haal weather-data van localStorage naar IndexedDB en verwijder de localStorage-key. */
+async function migrateLegacyLocalStorage(): Promise<void> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as WeatherMap;
+    await idbSet(STORAGE_KEY, parsed, STORE_NAME);
+    localStorage.removeItem(STORAGE_KEY);
+    console.log('Migratie weather naar IndexedDB voltooid');
+  } catch (e) {
+    console.error('Migratie weather naar IDB mislukt', e);
+  }
+}
 
 function read(): WeatherMap {
   if (_cache) return _cache;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    _cache = raw ? (JSON.parse(raw) as WeatherMap) : {};
-  } catch {
-    _cache = {};
-  }
-  return _cache!;
+  return {};
 }
 
 function write(map: WeatherMap) {
   _cache = map;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+  idbSet(STORAGE_KEY, map, STORE_NAME).catch(e => console.error('IDB save weather mislukt', e));
 }
 
 export function getAllWeather(): WeatherMap {
@@ -46,7 +100,7 @@ export function mergeWeather(days: WeatherDay[] | WeatherMap): number {
 
 export function clearAllWeather(): void {
   _cache = {};
-  localStorage.removeItem(STORAGE_KEY);
+  idbDel(STORAGE_KEY, STORE_NAME).catch(e => console.error('Clear weather IDB mislukt', e));
 }
 
 /**
@@ -77,6 +131,7 @@ export function exportWeatherCompact(): Record<string, [number, number, number]>
   return encodeWeather(read());
 }
 
+/** Vervang alle weerdata (bv. bij openen van bestand). */
 export function replaceAllWeather(map: WeatherMap): void {
   write({ ...map });
 }

@@ -1,30 +1,20 @@
 import { WeekData } from './kpi-types';
-import {
-  saveArticleWeekDataAsync,
-  clearAllArticleData,
-  getAllArticleData,
-} from './article-storage';
+import { getAllKpiData } from './kpi-storage';
+import { get as idbGet, set as idbSet } from 'idb-keyval';
+import { saveArticleWeekDataAsync, clearAllArticleData, getAllArticleData } from './article-storage';
 import { WeekArticleData } from './article-types';
 import { DERV_DAYS } from './derving-types';
 import { DAYS } from './kpi-types';
 import { replaceAllDervingData, exportDervingData } from './derving-storage';
-import {
-  clearAllWeather,
-  decodeWeather,
-  encodeWeather,
-  exportWeatherCompact,
-  getAllWeather,
-  replaceAllWeather,
-} from './weather-storage';
+import { WeekArticleData as WeekArticleDataType } from './article-types';
+import { replaceAllWeather, exportWeatherCompact, getAllWeather, decodeWeather, clearAllWeather } from './weather-storage';
 import { getAllEvents, replaceAllEvents } from './events-storage';
 import { EventItem } from './events-types';
 import { getAllArticleActies, clearAllArticleActies, saveArtikelActieOverrideAsync } from './article-actie-storage';
-
-const STORAGE_KEY = 'kpi-data';
-const ARTICLE_META_KEY = 'kpi-article-meta';
-const FILENAME_KEY = 'kpi-filename';
-
-const FILE_VERSION = 8;
+import { getArticleMetaFile, replaceArticleMetaFile, exportArticleMeta, importArticleMeta } from './article-meta-storage';
+import { getTemperatureColors, saveTemperatureColors, getTemperatureColor, getContrastColor, DEFAULT_TEMPERATURE_COLORS, EXTRAPOLATED_TEMPS } from './weather-colors-storage';
+import { clearAllArticleMeta } from './article-meta-storage';
+import { DEFAULT_TAGS } from './article-meta-types';
 
 // ============ COMPACT ENCODING ============
 // Reduces file size by replacing repeated keys (omzet/klanten/maandag/...) with arrays.
@@ -143,8 +133,7 @@ function decodeDervingData(enc: Record<string, any>): Record<string, any> {
           dervingPercentage: a[4] || 0, totaalDervingExclBtw: a[5] || 0,
         };
       });
-      out[k] = {
-        year, week, dateRange, articles,
+      out[k] = { year, week, dateRange, articles,
         totaalDervingEuro: totEuro || 0,
         totaalOmzetStuks: totOmzS || 0,
         totaalDervingStuks: totDervS || 0,
@@ -177,17 +166,79 @@ function migrateDervingData(dervingData: any): any {
   return dervingData;
 }
 
-/** Get the currently loaded filename */
+const DB_NAME = 'kpi-main-db';
+const SETTINGS_STORE_NAME = 'settings';
+const SETTINGS_FILENAME_KEY = 'filename';
+
+let _cache: Record<string, WeekData> | null = null;
+let _filename: string | null = null;
+let _initialized = false;
+function invalidate() { _cache = null; }
+
+/** Open de database met versie 2: zorgt ervoor dat de settings-store 'settings' bestaat. */
+async function ensureSettingsStore(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 2);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(SETTINGS_STORE_NAME)) {
+        db.createObjectStore(SETTINGS_STORE_NAME);
+      }
+    };
+    request.onsuccess = () => {
+      request.result.close();
+      resolve();
+    };
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error('De database wordt nog gebruikt door een oudere verbinding.'));
+  });
+}
+
+/** Async init: laadt filename uit IndexedDB in geheugen, met eenmalige migratie. */
+export async function initFileSettingsStorage(): Promise<void> {
+  if (_initialized) return;
+  try {
+    await ensureSettingsStore();
+    // Migratie: haal filename uit localStorage als deze bestaat
+    const legacy = localStorage.getItem(SETTINGS_FILENAME_KEY);
+    if (legacy) {
+      await idbSet(SETTINGS_FILENAME_KEY, legacy, SETTINGS_STORE_NAME);
+      localStorage.removeItem(SETTINGS_FILENAME_KEY);
+    }
+    const fromIdb = await idbGet<string>(SETTINGS_FILENAME_KEY, SETTINGS_STORE_NAME);
+    if (fromIdb) {
+      _filename = fromIdb;
+    } else {
+      _filename = null;
+    }
+  } catch (e) {
+    console.error('File settings IDB init mislukt', e);
+    _filename = null;
+  }
+  _initialized = true;
+}
+
+/** Haal de huidige bestandsnaam op (uit cache of IndexedDB). */
 export function getLoadedFilename(): string | null {
-  return localStorage.getItem(FILENAME_KEY);
+  return _filename;
 }
 
-/** Check if a data file is currently loaded */
+/** Sla de huidige bestandsnaam op in IndexedDB. */
+async function setLoadedFilename(filename: string): Promise<void> {
+  _filename = filename;
+  try {
+    await idbSet(SETTINGS_FILENAME_KEY, filename, SETTINGS_STORE_NAME);
+  } catch (e) {
+    console.error('IDB save filename mislukt', e);
+  }
+}
+
+/** Check of een bestand is geladen. */
 export function hasLoadedFile(): boolean {
-  return !!localStorage.getItem(FILENAME_KEY);
+  return !!_filename;
 }
 
-/** Open a JSON file from disk and load into localStorage */
+/** Open een JSON-bestand van disk en laad in IndexedDB. */
 export function openFile(): Promise<{ filename: string; weekCount: number }> {
   return new Promise((resolve, reject) => {
     const input = document.createElement('input');
@@ -218,16 +269,13 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
             const dervingData = parsed.dervingData
               ? (isCompact ? decodeDervingData(parsed.dervingData) : parsed.dervingData)
               : null;
-            // weekData blijft klein → localStorage prima
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(weekData));
-
-            // Wis bestaande artikeldata (IDB) om stale data te voorkomen.
-            await clearAllArticleData();
-
+            // weekData blijft in geheugen/cache (via _cache), niet meer in localStorage
+            // Reset en vul cache met nieuwe weekData
+            _cache = weekData || {};
             // Sla artikeldata per week op in IndexedDB (geen 5MB quota).
             if (articleData) {
               for (const key of Object.keys(articleData)) {
-                const wk = articleData[key] as WeekArticleData;
+                const wk = articleData[key] as WeekArticleDataType;
                 if (wk && typeof wk.year === 'number' && typeof wk.week === 'number') {
                   await saveArticleWeekDataAsync(wk);
                 }
@@ -244,7 +292,12 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
               clearAllWeather();
             }
             if (parsed.articleMeta) {
-              localStorage.setItem(ARTICLE_META_KEY, JSON.stringify(parsed.articleMeta));
+              replaceArticleMetaFile({
+                meta: parsed.articleMeta,
+                tags: [], // tags worden elders beheerd
+              });
+            } else {
+              clearAllArticleMeta();
             }
             // Events (v7+). Ontbreekt in oudere bestanden ⇒ leeg.
             if (Array.isArray(parsed.events)) {
@@ -253,27 +306,29 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
               replaceAllEvents([]);
             }
             // Actie-overrides (v8+). Ontbreekt in oudere bestanden ⇒ leeg.
-                        if (parsed.actieData && typeof parsed.actieData === 'object') {
-                          const actiePromises: Promise<void>[] = [];
-                          for (const [key, value] of Object.entries(parsed.actieData)) {
-                            if (typeof value === 'string' && ['none', 'week', 'weekend', 'weekend-nieuwsbrief', 'eigen-actie'].includes(value)) {
-                              const [yearStr, weekStr, artikelNr] = key.split('-');
-                              if (yearStr && weekStr && artikelNr) {
-                                actiePromises.push(saveArtikelActieOverrideAsync(artikelNr, parseInt(yearStr), parseInt(weekStr), value as any));
-                              }
-                            }
-                          }
-                          await Promise.all(actiePromises);
-                        } else {
-                          await clearAllArticleActies();
-                        }
-            localStorage.setItem(FILENAME_KEY, file.name);
-            const weekCount = Object.keys(weekData).length;
+            if (parsed.actieData && typeof parsed.actieData === 'object') {
+              const actiePromises: Promise<void>[] = [];
+              for (const [key, value] of Object.entries(parsed.actieData)) {
+                if (typeof value === 'string' && ['none', 'week', 'weekend', 'weekend-nieuwsbrief', 'eigen-actie'].includes(value)) {
+                  const [yearStr, weekStr, artikelNr] = key.split('-');
+                  if (yearStr && weekStr && artikelNr) {
+                    actiePromises.push(saveArtikelActieOverrideAsync(artikelNr, parseInt(yearStr), parseInt(weekStr), value as any));
+                  }
+                }
+              }
+              await Promise.all(actiePromises);
+            } else {
+              await clearAllArticleActies();
+            }
+            // Actieven de filename opslaan in IndexedDB settings-store
+            await setLoadedFilename(file.name);
+            const weekCount = Object.keys(weekData || {}).length;
             resolve({ filename: file.name, weekCount });
           } else if (typeof parsed === 'object' && !Array.isArray(parsed)) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-            localStorage.setItem(FILENAME_KEY, file.name);
-            resolve({ filename: file.name, weekCount: Object.keys(parsed).length });
+            // Legacy formaat: alleen weekData of andere simpele data
+            _cache = parsed || {};
+            await setLoadedFilename(file.name);
+            resolve({ filename: file.name, weekCount: Object.keys(parsed || {}).length });
           } else {
             reject(new Error('Ongeldig formaat'));
           }
@@ -299,10 +354,10 @@ function getDefaultName() {
   return `agf-data-${dateStr}-${hours}${minutes}.json`;
 }
 
-/** Save current data to a downloadable JSON file */
+/** Sla huidige data op als downloadbaar JSON-bestand. */
 export function saveFile(filename?: string): void {
-  const weekData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-  const articleMeta = JSON.parse(localStorage.getItem(ARTICLE_META_KEY) || 'null');
+  const weekData = getAllKpiData();
+  const articleMeta = getArticleMetaFile();
 
   // Artikel- en dervingsdata staan nu in IndexedDB / in-memory cache.
   const allArticleData = getAllArticleData();
@@ -313,7 +368,7 @@ export function saveFile(filename?: string): void {
   const allActies = getAllArticleActies();
 
   const combined: any = {
-    v: FILE_VERSION,
+    v: 8,
     weekData: encodeWeekData(weekData),
     articleData: encodeArticleData(allArticleData),
     dervingData: encodeDervingData(dervingData),
@@ -323,7 +378,7 @@ export function saveFile(filename?: string): void {
   if (articleMeta) combined.articleMeta = articleMeta;
   const events = getAllEvents();
   if (events.length > 0) combined.events = events;
-  const name = filename || localStorage.getItem(FILENAME_KEY) || getDefaultName();
+  const name = filename || getLoadedFilename() || getDefaultName();
   const blob = new Blob([JSON.stringify(combined)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -333,34 +388,37 @@ export function saveFile(filename?: string): void {
   URL.revokeObjectURL(url);
 }
 
-
-
-/** Save as new file (prompts different name) */
+/** Save as new file (prompts different name). */
 export function saveFileAs(): void {
   saveFile(getDefaultName());
 }
 
-/** Close the current file (clear data) */
+/** Close the current file (clear data). */
 export function closeFile(): void {
-  localStorage.removeItem(STORAGE_KEY);
-  localStorage.removeItem(ARTICLE_META_KEY);
-  localStorage.removeItem(FILENAME_KEY);
-  // Wis IDB data
+  _filename = null;
+  // Wis alle data uit cache + IndexedDB
   clearAllArticleData();
   clearAllArticleActies();
   replaceAllDervingData({});
   clearAllWeather();
   replaceAllEvents([]);
+  replaceArticleMetaFile({ meta: {}, tags: [...DEFAULT_TAGS] });
 }
 
-/** Create a new empty data file */
+/** Create a new empty data file. */
 export function newFile(): void {
-  localStorage.setItem(STORAGE_KEY, '{}');
-  localStorage.removeItem(ARTICLE_META_KEY);
-  localStorage.setItem(FILENAME_KEY, getDefaultName());
+  _cache = {};
+  _filename = getDefaultName();
+  // Wis alle IndexedDB data
   clearAllArticleData();
   clearAllArticleActies();
   replaceAllDervingData({});
   clearAllWeather();
   replaceAllEvents([]);
+  replaceArticleMetaFile({ meta: {}, tags: [...DEFAULT_TAGS] });
+}
+
+/** Haal de huidige bestandsnaam op (alias voor getLoadedFilename). */
+export function getFilename(): string | null {
+  return getLoadedFilename();
 }

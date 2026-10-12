@@ -9,7 +9,7 @@ import {
   BarChart, Bar, LabelList, Cell,
 } from 'recharts';
 import { DAYS, DAY_LABELS, Day } from '@/lib/kpi-types';
-import { getWeekData } from '@/lib/kpi-storage';
+import { getWeekData, getAllKpiData } from '@/lib/kpi-storage';
 import { getAllWeather } from '@/lib/weather-storage';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWmoDetails } from '@/lib/weather-wmo-storage';
@@ -56,13 +56,10 @@ function fmtVal(v: number, m: Metric): string {
 
 function collectDayPoints(): DayPoint[] {
   const weather = getAllWeather();
-  const raw = localStorage.getItem('kpi-data');
-  if (!raw) return [];
-  let parsed: Record<string, any> = {};
-  try { parsed = JSON.parse(raw); } catch { return []; }
+  const allData = getAllKpiData();
   const rows: DayPoint[] = [];
-  for (const key of Object.keys(parsed)) {
-    const wk = parsed[key];
+  for (const key of Object.keys(allData)) {
+    const wk = allData[key];
     if (!wk || typeof wk.year !== 'number' || typeof wk.week !== 'number') continue;
     const wd = getWeekData(wk.year, wk.week);
     for (const day of DAYS) {
