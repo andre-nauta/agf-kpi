@@ -296,8 +296,8 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
             }
             if (parsed.articleMeta) {
               replaceArticleMetaFile({
-                meta: parsed.articleMeta.meta || parsed.articleMeta,
-                tags: parsed.articleMeta.tags || [],
+                meta: parsed.articleMeta,
+                tags: [], // tags worden elders beheerd
               });
             } else {
               clearAllArticleMeta();
