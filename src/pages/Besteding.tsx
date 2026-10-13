@@ -171,6 +171,9 @@ const Besteding = () => {
                   {currentYearData.map(row => {
                     const prevRow = prevYearData.find(p => p.week === row.week);
                     const weekEvents = getEventsForWeek(year, row.week).filter(e => e.scope.kind === 'week');
+                    const prevWeekEvents = showCompare
+                      ? getEventsForWeek(year - 1, row.week).filter(e => e.scope.kind === 'week')
+                      : [];
                     
                     const dayWeathers = DAYS.map(day => {
                       const date = getDateFromWeekAndDay(year, row.week, day);
@@ -200,6 +203,11 @@ const Besteding = () => {
                           {weekEvents.length > 0 && (
                             <span className="absolute top-0 right-0 z-10 pointer-events-auto">
                               <EventBadges events={weekEvents} size="xs" />
+                            </span>
+                          )}
+                          {showCompare && prevWeekEvents.length > 0 && (
+                            <span className="absolute top-[24px] right-0 z-10 pointer-events-auto">
+                              <EventBadges events={prevWeekEvents} size="xs" />
                             </span>
                           )}
                         </td>
@@ -244,6 +252,10 @@ const Besteding = () => {
                           const diff = val - prevVal;
                           const dayIso = getDateFromWeekAndDay(year, row.week, day);
                           const dayEvents = getEventsForDay(dayIso).filter(e => e.scope.kind === 'day');
+                          const prevDayIso = getDateFromWeekAndDay(year - 1, row.week, day);
+                          const prevDayEvents = showCompare
+                            ? getEventsForDay(prevDayIso).filter(e => e.scope.kind === 'day')
+                            : [];
 
                           return (
                             <td 
@@ -253,6 +265,11 @@ const Besteding = () => {
                               {dayEvents.length > 0 && (
                                 <span className="absolute top-0 right-0 z-10 pointer-events-auto">
                                   <EventBadges events={dayEvents} size="xs" />
+                                </span>
+                              )}
+                              {showCompare && prevDayEvents.length > 0 && (
+                                <span className="absolute top-[12px] right-0 z-10 pointer-events-auto">
+                                  <EventBadges events={prevDayEvents} size="xs" />
                                 </span>
                               )}
                               <div className="flex flex-col leading-none">
@@ -441,14 +458,8 @@ const Besteding = () => {
                             const val = row[day] as number;
                             const pct = maxPerKey[day] > 0 && val > 0 ? Math.round((val / maxPerKey[day]) * 100) : 0;
                             const dayIso = getDateFromWeekAndDay(year, row.week, day);
-                            const dayEvents = getEventsForDay(dayIso).filter(e => e.scope.kind === 'day');
                             return (
-                              <td key={day} className="relative px-1 py-0 text-center font-sans leading-[12px]" style={{ backgroundColor: pct > 0 ? getPctColor(pct, day) : '' }}>
-                                {dayEvents.length > 0 && (
-                                  <span className="absolute top-0 right-0 z-10 pointer-events-auto">
-                                    <EventBadges events={dayEvents} size="xs" />
-                                  </span>
-                                )}
+                              <td key={day} className="px-1 py-0 text-center font-sans leading-[12px]" style={{ backgroundColor: pct > 0 ? getPctColor(pct, day) : '' }}>
                                 {pct > 0 ? pct : '-'}
                               </td>
                             );
