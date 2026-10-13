@@ -165,6 +165,9 @@ const Klanten = () => {
                   {currentYearData.map(row => {
                     const prevRow = prevYearData.find(p => p.week === row.week);
                     const weekEvents = getEventsForWeek(year, row.week).filter(e => e.scope.kind === 'week');
+                    const prevWeekEvents = showCompare
+                      ? getEventsForWeek(year - 1, row.week).filter(e => e.scope.kind === 'week')
+                      : [];
                     
                     const dayWeathers = DAYS.map(day => {
                       const date = getDateFromWeekAndDay(year, row.week, day);
@@ -194,6 +197,11 @@ const Klanten = () => {
                           {weekEvents.length > 0 && (
                             <span className="absolute top-0 right-0 z-10 pointer-events-auto">
                               <EventBadges events={weekEvents} size="xs" />
+                            </span>
+                          )}
+                          {prevWeekEvents.length > 0 && (
+                            <span className="absolute top-[12px] right-0 z-10 pointer-events-auto">
+                              <EventBadges events={prevWeekEvents} size="xs" />
                             </span>
                           )}
                         </td>
@@ -238,6 +246,10 @@ const Klanten = () => {
                           const diff = val - prevVal;
                           const dayIso = getDateFromWeekAndDay(year, row.week, day);
                           const dayEvents = getEventsForDay(dayIso).filter(e => e.scope.kind === 'day');
+                          const prevDayIso = getDateFromWeekAndDay(year - 1, row.week, day);
+                          const prevDayEvents = showCompare
+                            ? getEventsForDay(prevDayIso).filter(e => e.scope.kind === 'day')
+                            : [];
 
                           return (
                             <td 
@@ -247,6 +259,11 @@ const Klanten = () => {
                               {dayEvents.length > 0 && (
                                 <span className="absolute top-0 right-0 z-10 pointer-events-auto">
                                   <EventBadges events={dayEvents} size="xs" />
+                                </span>
+                              )}
+                              {prevDayEvents.length > 0 && (
+                                <span className="absolute top-[12px] right-0 z-10 pointer-events-auto">
+                                  <EventBadges events={prevDayEvents} size="xs" />
                                 </span>
                               )}
                               <div className="flex flex-col leading-none">
@@ -401,6 +418,9 @@ const Klanten = () => {
                     return currentYearData.map(row => {
                       const totalPct = maxPerKey['total'] > 0 && row.total > 0 ? Math.round((row.total / maxPerKey['total']) * 100) : 0;
                       const weekEvents = getEventsForWeek(year, row.week).filter(e => e.scope.kind === 'week');
+                      const prevWeekEvents = showCompare
+                        ? getEventsForWeek(year - 1, row.week).filter(e => e.scope.kind === 'week')
+                        : [];
                       
                       const dayWeathers = DAYS.map(day => {
                         const date = getDateFromWeekAndDay(year, row.week, day);
@@ -414,9 +434,15 @@ const Klanten = () => {
                         <tr key={row.week} className="border-b h-[12px]">
                           <td className="relative px-1 py-0 text-center font-bold w-8 min-w-[32px] max-w-[32px] border-r tabular-nums leading-[12px]">
                             {row.week}
+                            {showCompare && <div className="h-[12px]"></div>}
                             {weekEvents.length > 0 && (
                               <span className="absolute top-0 right-0 z-10 pointer-events-auto">
                                 <EventBadges events={weekEvents} size="xs" />
+                              </span>
+                            )}
+                            {prevWeekEvents.length > 0 && (
+                              <span className="absolute top-[12px] right-0 z-10 pointer-events-auto">
+                                <EventBadges events={prevWeekEvents} size="xs" />
                               </span>
                             )}
                           </td>
@@ -436,11 +462,21 @@ const Klanten = () => {
                             const pct = maxPerKey[day] > 0 && val > 0 ? Math.round((val / maxPerKey[day]) * 100) : 0;
                             const dayIso = getDateFromWeekAndDay(year, row.week, day);
                             const dayEvents = getEventsForDay(dayIso).filter(e => e.scope.kind === 'day');
+                            const prevDayIso = getDateFromWeekAndDay(year - 1, row.week, day);
+                            const prevDayEvents = showCompare
+                              ? getEventsForDay(prevDayIso).filter(e => e.scope.kind === 'day')
+                              : [];
                             return (
                               <td key={day} className="relative px-1 py-0 text-center font-sans leading-[12px]" style={{ backgroundColor: pct > 0 ? getPctColor(pct, day) : '' }}>
+                                {showCompare && <div className="h-[12px]"></div>}
                                 {dayEvents.length > 0 && (
                                   <span className="absolute top-0 right-0 z-10 pointer-events-auto">
                                     <EventBadges events={dayEvents} size="xs" />
+                                  </span>
+                                )}
+                                {prevDayEvents.length > 0 && (
+                                  <span className="absolute top-[12px] right-0 z-10 pointer-events-auto">
+                                    <EventBadges events={prevDayEvents} size="xs" />
                                   </span>
                                 )}
                                 {pct > 0 ? pct : '-'}
