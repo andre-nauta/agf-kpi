@@ -27,6 +27,7 @@ import ArtikelActies from "./pages/ArtikelActies";
 import Weer from "./pages/Weer";
 import WeerAnalyse from "./pages/WeerAnalyse";
 import Events from "./pages/Events";
+import DatabaseBeheer from "./pages/DatabaseBeheer";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -62,6 +63,7 @@ const App = () => (
           <Route path="/weer" element={<Weer />} />
           <Route path="/weer-analyse" element={<WeerAnalyse />} />
           <Route path="/events" element={<Events />} />
+          <Route path="/database" element={<DatabaseBeheer />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
