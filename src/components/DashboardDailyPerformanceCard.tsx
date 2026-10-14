@@ -8,6 +8,7 @@ import { AVAILABLE_WEATHER_ICONS } from '@/lib/weather-wmo-storage';
 import { MiniSparkline } from './MiniSparkline';
 import { EventBadges } from './EventBadges';
 import { EventItem } from '@/lib/events-types';
+import { formatDailyPercentageChange } from '@/lib/daily-percentage-change';
 
 interface DailyMetrics {
   omzet: number;
@@ -154,13 +155,14 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                     {/* Omzet Kolom */}
                     <td className="px-2 py-1.5 align-middle border-l border-slate-50">
                       <div className="flex flex-col h-full relative">
-                        <div className="flex items-start justify-between mb-1.5">
+                        <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-0.5 mb-1.5">
                           <div className="flex flex-col leading-tight">
                             <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
                               {formatEuro(row.current.omzet)}
                             </span>
                             <span className={cn("text-[8px] sm:text-[8.5px] tabular-nums font-bold", getTrendColor(row.current.omzet, row.previous.omzet))}>
-                              {getDiffLabel(row.current.omzet, row.previous.omzet, true)}
+                              {getDiffLabel(row.current.omzet, row.previous.omzet, true)}{' '}
+                              <span className="whitespace-nowrap">({formatDailyPercentageChange(row.current.omzet, row.previous.omzet)})</span>
                             </span>
                           </div>
                           <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px] text-right">
@@ -176,13 +178,14 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                     {/* Klanten Kolom */}
                     <td className="px-2 py-1.5 align-middle border-l border-slate-50">
                       <div className="flex flex-col h-full relative">
-                        <div className="flex items-start justify-between mb-1.5">
+                        <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-0.5 mb-1.5">
                           <div className="flex flex-col leading-tight">
                             <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
                               {formatKlanten(row.current.klanten)}
                             </span>
                             <span className={cn("text-[8px] sm:text-[8.5px] tabular-nums font-bold", getTrendColor(row.current.klanten, row.previous.klanten))}>
-                              {getDiffLabel(row.current.klanten, row.previous.klanten)}
+                              {getDiffLabel(row.current.klanten, row.previous.klanten)}{' '}
+                              <span className="whitespace-nowrap">({formatDailyPercentageChange(row.current.klanten, row.previous.klanten)})</span>
                             </span>
                           </div>
                           <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px] text-right">
@@ -198,13 +201,14 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                     {/* Besteding Kolom */}
                     <td className="pl-1 pr-2 py-1.5 align-middle border-l border-slate-50">
                       <div className="flex flex-col h-full relative">
-                        <div className="flex items-start justify-between mb-1.5">
+                        <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-0.5 mb-1.5">
                           <div className="flex flex-col leading-tight">
                             <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
                               {formatEuroDec(row.current.besteding)}
                             </span>
                             <span className={cn("text-[8px] sm:text-[8.5px] tabular-nums font-bold", getTrendColor(row.current.besteding, row.previous.besteding))}>
-                              {getDiffLabel(row.current.besteding, row.previous.besteding, false, true)}
+                              {getDiffLabel(row.current.besteding, row.previous.besteding, false, true)}{' '}
+                              <span className="whitespace-nowrap">({formatDailyPercentageChange(row.current.besteding, row.previous.besteding)})</span>
                             </span>
                           </div>
                           <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px] text-right">
