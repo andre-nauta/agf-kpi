@@ -17,9 +17,12 @@ import { EventItem, EVENT_ICONS, EventIconName, newEventId } from '@/lib/events-
 import { EventBadges } from '@/components/EventBadges';
 import {
   ColorPicker,
+  ColorPickerArea,
   ColorPickerContent,
+  ColorPickerFields,
   ColorPickerPanel,
   ColorPickerTrigger,
+  ColorPickerWheel,
 } from '@/components/reui/color-picker';
 
 const ICON_NAMES = Object.keys(EVENT_ICONS) as EventIconName[];
@@ -329,7 +332,12 @@ function ColorField({
           aria-label={`${label} kiezen`}
         />
         <ColorPickerContent className="w-[min(92vw,320px)]">
-          <ColorPickerPanel />
+          <ColorPickerPanel>
+            <ColorPickerWheel className="mx-auto size-52">
+              <ColorPickerArea className="size-full" />
+            </ColorPickerWheel>
+            <ColorPickerFields formats={["hex", "rgb", "hsl"]} />
+          </ColorPickerPanel>
         </ColorPickerContent>
       </ColorPicker>
     </div>
