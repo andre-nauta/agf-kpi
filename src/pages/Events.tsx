@@ -15,6 +15,12 @@ import {
 } from '@/lib/events-storage';
 import { EventItem, EVENT_ICONS, EventIconName, newEventId } from '@/lib/events-types';
 import { EventBadges } from '@/components/EventBadges';
+import {
+  ColorPicker,
+  ColorPickerContent,
+  ColorPickerPanel,
+  ColorPickerTrigger,
+} from '@/components/reui/color-picker';
 
 const ICON_NAMES = Object.keys(EVENT_ICONS) as EventIconName[];
 
@@ -227,14 +233,16 @@ function EditorForm({
           <IconPicker value={value.icon} onChange={(icon) => onChange({ ...value, icon })} />
         </div>
         <div className="flex gap-2">
-          <div className="flex-1">
-            <Label className="text-[10px]">Achtergrond</Label>
-            <Input type="color" className="h-8 p-1" value={value.bgColor} onChange={e => onChange({ ...value, bgColor: e.target.value })} />
-          </div>
-          <div className="flex-1">
-            <Label className="text-[10px]">Tekst</Label>
-            <Input type="color" className="h-8 p-1" value={value.textColor} onChange={e => onChange({ ...value, textColor: e.target.value })} />
-          </div>
+          <ColorField
+            label="Achtergrond"
+            value={value.bgColor}
+            onChange={(bgColor) => onChange({ ...value, bgColor })}
+          />
+          <ColorField
+            label="Tekst"
+            value={value.textColor}
+            onChange={(textColor) => onChange({ ...value, textColor })}
+          />
         </div>
         <div>
           <Label className="text-[10px]">Type</Label>
@@ -301,6 +309,31 @@ function EditorForm({
       </div>
     </div>
   );
+}
+
+function ColorField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="min-w-0 flex-1">
+      <Label className="text-[10px]">{label}</Label>
+      <ColorPicker value={value} onValueChange={(next) => next && onChange(next)}>
+        <ColorPickerTrigger
+          className="h-8 w-full justify-start gap-2 px-2 text-xs"
+          aria-label={`${label} kiezen`}
+        />
+        <ColorPickerContent className="w-[min(92vw,320px)]">
+          <ColorPickerPanel />
+        </ColorPickerContent>
+      </ColorPicker>
+    </div>
+  )
 }
 
 function IconPicker({ value, onChange }: { value: EventIconName; onChange: (icon: EventIconName) => void }) {
