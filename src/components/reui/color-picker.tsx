@@ -1842,7 +1842,7 @@ const EDGE_CLASS =
   "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring after:inset-ring-foreground/10"
 
 const CONTROL_CLASS =
-  "group/color-picker-control relative outline-none [--color-picker-thumb-size:calc(var(--spacing)*4)] select-none aria-disabled:pointer-events-none aria-disabled:opacity-50 data-dragging:cursor-grabbing"
+  "group/color-picker-control relative outline-none [--color-picker-thumb-size:1rem] select-none aria-disabled:pointer-events-none aria-disabled:opacity-50 data-dragging:cursor-grabbing"
 
 /* Where the pointer sits, 0 to 1 each way, over a travel `inset` pixels
    shorter than the element: a slider thumb stays inside its track. */
