@@ -15,15 +15,7 @@ import {
 } from '@/lib/events-storage';
 import { EventItem, EVENT_ICONS, EventIconName, newEventId } from '@/lib/events-types';
 import { EventBadges } from '@/components/EventBadges';
-import {
-  ColorPicker,
-  ColorPickerArea,
-  ColorPickerContent,
-  ColorPickerFields,
-  ColorPickerPanel,
-  ColorPickerTrigger,
-  ColorPickerWheel,
-} from '@/components/reui/color-picker';
+import { ColorPicker } from '@/components/reui/color-picker';
 
 const ICON_NAMES = Object.keys(EVENT_ICONS) as EventIconName[];
 
@@ -323,26 +315,18 @@ function ColorField({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const id = `event-${label.toLowerCase()}`;
+
   return (
     <div className="min-w-0 flex-1">
-      <Label className="text-[10px]">{label}</Label>
-      <ColorPicker value={value} onValueChange={(next) => next && onChange(next)}>
-        <ColorPickerTrigger
-          className="h-8 w-full justify-start gap-2 px-2 text-xs"
-          aria-label={`${label} kiezen`}
-        />
-      <ColorPickerContent className="w-[min(92vw,320px)]">
-        <ColorPickerPanel>
-          <ColorPickerWheel>
-            <ColorPickerArea />
-          </ColorPickerWheel>
-          <ColorPickerFields
-            formats={["hex", "rgb", "hsl"]}
-            className="w-56"
-          />
-        </ColorPickerPanel>
-      </ColorPickerContent>
-      </ColorPicker>
+      <Label id={`${id}-label`} htmlFor={id} className="text-[10px]">{label}</Label>
+      <ColorPicker
+        id={id}
+        value={value}
+        onValueChange={(next) => next && onChange(next)}
+        aria-labelledby={`${id}-label`}
+        className="h-8 w-full justify-start gap-2 px-2 text-xs"
+      />
     </div>
   )
 }
