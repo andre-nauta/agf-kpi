@@ -1834,7 +1834,7 @@ function useEscapeRevert(
    squircle in mira, square in lyra and sera) and its keyboard ring, drawn on
    the thumb while its control has focus. */
 const THUMB_CLASS =
-  "pointer-events-none absolute size-(--color-picker-thumb-size) -translate-x-1/2 -translate-y-1/2 border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.12),0_1px_3px_rgb(0_0_0/0.3)] transition-[box-shadow] rounded-full ring-ring/50 group-focus-visible/color-picker-control:ring-3 forced-colors:outline-2 forced-colors:outline-solid"
+  "pointer-events-none absolute size-8 -translate-x-1/2 -translate-y-1/2 border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.12),0_1px_3px_rgb(0_0_0/0.3)] transition-[box-shadow] rounded-full ring-ring/50 group-focus-visible/color-picker-control:ring-3 forced-colors:outline-2 forced-colors:outline-solid"
 
 /* A hairline inside the edge, so the white corner of the area and the light
    end of a track stay visible on a white surface. */
@@ -1842,7 +1842,7 @@ const EDGE_CLASS =
   "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring after:inset-ring-foreground/10"
 
 const CONTROL_CLASS =
-  "group/color-picker-control relative outline-none [--color-picker-thumb-size:1rem] select-none aria-disabled:pointer-events-none aria-disabled:opacity-50 data-dragging:cursor-grabbing"
+  "group/color-picker-control relative outline-none [--color-picker-thumb-size:2rem] select-none aria-disabled:pointer-events-none aria-disabled:opacity-50 data-dragging:cursor-grabbing"
 
 /* Where the pointer sits, 0 to 1 each way, over a travel `inset` pixels
    shorter than the element: a slider thumb stays inside its track. */
