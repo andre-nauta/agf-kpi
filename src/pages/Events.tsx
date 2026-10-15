@@ -331,14 +331,17 @@ function ColorField({
           className="h-8 w-full justify-start gap-2 px-2 text-xs"
           aria-label={`${label} kiezen`}
         />
-        <ColorPickerContent className="w-[min(92vw,320px)]">
-          <ColorPickerPanel>
-            <ColorPickerWheel className="mx-auto size-52">
-              <ColorPickerArea className="size-full" />
-            </ColorPickerWheel>
-            <ColorPickerFields formats={["hex", "rgb", "hsl"]} />
-          </ColorPickerPanel>
-        </ColorPickerContent>
+      <ColorPickerContent className="w-[min(92vw,320px)]">
+        <ColorPickerPanel>
+          <ColorPickerWheel>
+            <ColorPickerArea />
+          </ColorPickerWheel>
+          <ColorPickerFields
+            formats={["hex", "rgb", "hsl"]}
+            className="w-56"
+          />
+        </ColorPickerPanel>
+      </ColorPickerContent>
       </ColorPicker>
     </div>
   )
