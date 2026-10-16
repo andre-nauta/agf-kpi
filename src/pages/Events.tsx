@@ -319,13 +319,13 @@ function ColorField({
 
   return (
     <div className="min-w-0 flex-1">
-      <Label id={`${id}-label`} htmlFor={id} className="text-[10px]">{label}</Label>
+      <Label id={`${id}-label`} htmlFor={id} className="text-[10px] font-medium">{label}</Label>
       <ColorPicker
         id={id}
         value={value}
         onValueChange={(next) => next && onChange(next)}
         aria-labelledby={`${id}-label`}
-        className="h-8 w-full justify-start gap-2 px-2 text-xs"
+        className="h-9 w-full justify-start gap-2 rounded-md border border-input bg-background px-3 text-xs font-medium shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground"
       />
     </div>
   )
