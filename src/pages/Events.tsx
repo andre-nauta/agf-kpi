@@ -15,7 +15,12 @@ import {
 } from '@/lib/events-storage';
 import { EventItem, EVENT_ICONS, EventIconName, newEventId } from '@/lib/events-types';
 import { EventBadges } from '@/components/EventBadges';
-import { ColorPicker } from '@/components/reui/color-picker';
+import {
+  ColorPicker,
+  ColorPickerContent,
+  ColorPickerSwatch,
+  ColorPickerTrigger,
+} from '@/components/reui/color-picker';
 
 const ICON_NAMES = Object.keys(EVENT_ICONS) as EventIconName[];
 
@@ -319,14 +324,25 @@ function ColorField({
 
   return (
     <div className="min-w-0 flex-1">
-      <Label id={`${id}-label`} htmlFor={id} className="text-[10px] font-medium">{label}</Label>
+      <Label id={`${id}-label`} className="sr-only">{label}</Label>
       <ColorPicker
         id={id}
         value={value}
         onValueChange={(next) => next && onChange(next)}
         aria-labelledby={`${id}-label`}
-        className="h-9 w-full justify-start gap-2 rounded-md border border-input bg-background px-3 text-xs font-medium shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground"
-      />
+      >
+        <ColorPickerTrigger
+          variant="outline"
+          className="h-9 w-full justify-between gap-2 px-3 text-xs font-medium shadow-xs"
+        >
+          <span className="truncate">{label}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <ColorPickerSwatch color={value} className="size-5 rounded-[4px]" />
+            <span className="font-mono text-xs tabular-nums">{value.toUpperCase()}</span>
+          </span>
+        </ColorPickerTrigger>
+        <ColorPickerContent />
+      </ColorPicker>
     </div>
   )
 }
