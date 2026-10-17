@@ -156,19 +156,19 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                     <td className="px-2 py-1.5 align-middle border-l border-slate-50">
                       <div className="flex flex-col h-full relative">
                         <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-0.5 mb-1.5">
-                          <div className="flex flex-col leading-tight">
-                            <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
-                              {formatEuro(row.current.omzet)}
-                            </span>
-                            <span className={cn("text-[8px] sm:text-[8.5px] tabular-nums font-bold", getTrendColor(row.current.omzet, row.previous.omzet))}>
-                              {getDiffLabel(row.current.omzet, row.previous.omzet, true)}{' '}
-                              <span className="whitespace-nowrap">({formatDailyPercentageChange(row.current.omzet, row.previous.omzet)})</span>
-                            </span>
-                          </div>
-                          <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px] text-right">
-                            {formatEuro(avgOmzet)}
-                          </span>
-                        </div>
+                                                  <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
+                                                    {formatEuro(avgOmzet)}
+                                                  </span>
+                                                  <div className="flex flex-col leading-tight">
+                                                    <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
+                                                      {formatEuro(row.current.omzet)}
+                                                    </span>
+                                                    <span className={cn("text-[8px] sm:text-[8.5px] tabular-nums font-bold", getTrendColor(row.current.omzet, row.previous.omzet))}>
+                                                      {getDiffLabel(row.current.omzet, row.previous.omzet, true)}{' '}
+                                                      <span className="whitespace-nowrap">({formatDailyPercentageChange(row.current.omzet, row.previous.omzet)})</span>
+                                                    </span>
+                                                  </div>
+                                                </div>
                         <div className="w-full h-5 sm:h-7">
                           <MiniSparkline data={row.sparkData.map(d => d.omzet)} />
                         </div>
@@ -179,19 +179,19 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                     <td className="px-2 py-1.5 align-middle border-l border-slate-50">
                       <div className="flex flex-col h-full relative">
                         <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-0.5 mb-1.5">
-                          <div className="flex flex-col leading-tight">
-                            <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
-                              {formatKlanten(row.current.klanten)}
-                            </span>
-                            <span className={cn("text-[8px] sm:text-[8.5px] tabular-nums font-bold", getTrendColor(row.current.klanten, row.previous.klanten))}>
-                              {getDiffLabel(row.current.klanten, row.previous.klanten)}{' '}
-                              <span className="whitespace-nowrap">({formatDailyPercentageChange(row.current.klanten, row.previous.klanten)})</span>
-                            </span>
-                          </div>
-                          <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px] text-right">
-                            {formatKlanten(avgKlanten)}
-                          </span>
-                        </div>
+                                                  <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
+                                                    {formatKlanten(avgKlanten)}
+                                                  </span>
+                                                  <div className="flex flex-col leading-tight">
+                                                    <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
+                                                      {formatKlanten(row.current.klanten)}
+                                                    </span>
+                                                    <span className={cn("text-[8px] sm:text-[8.5px] tabular-nums font-bold", getTrendColor(row.current.klanten, row.previous.klanten))}>
+                                                      {getDiffLabel(row.current.klanten, row.previous.klanten)}{' '}
+                                                      <span className="whitespace-nowrap">({formatDailyPercentageChange(row.current.klanten, row.previous.klanten)})</span>
+                                                    </span>
+                                                  </div>
+                                                </div>
                         <div className="w-full h-5 sm:h-7">
                           <MiniSparkline data={row.sparkData.map(d => d.klanten)} />
                         </div>
