@@ -60,7 +60,7 @@ const DashboardKpiCard = ({
     gray: "bg-white border-slate-100",
   };
 
-  const strokeColor = "#94a3b8";
+  const strokeColor = "#64748b";
   const gradientId = `color-gray-${title.replace(/\s+/g, '-').toLowerCase()}`;
 
   const indexVal = parseFloat(index.replace(',', '.'));
@@ -119,7 +119,7 @@ const DashboardKpiCard = ({
             <AreaChart data={sparkData}>
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={strokeColor} stopOpacity={0.2}/>
+                  <stop offset="5%" stopColor={strokeColor} stopOpacity={0.3}/>
                   <stop offset="95%" stopColor="#ffffff" stopOpacity={0}/>
                 </linearGradient>
               </defs>
