@@ -93,8 +93,8 @@ const DashboardKpiCard = ({
     <Card className={cn("overflow-hidden shadow-sm border h-full", variantStyles[variant])}>
       <CardContent className="px-2 py-3 flex flex-col h-full">
         {/* Header */}
-                <div className="flex items-center justify-between mb-1">
-                  <div className="flex items-center gap-1.5 text-muted-foreground overflow-hidden">
+                <div className="flex items-start justify-between mb-1">
+                                  <div className="flex items-center gap-1.5 text-muted-foreground overflow-hidden">
                     <Icon className="h-3.5 w-3.5 shrink-0" />
                     <p className="text-[10px] font-bold uppercase tracking-wider truncate">{title}</p>
                   </div>
