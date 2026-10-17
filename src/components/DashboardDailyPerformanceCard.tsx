@@ -99,7 +99,7 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                                   <div className="flex flex-col items-start gap-0.5">
                                     <div className="flex items-center gap-1.5 justify-center w-full">
                                       <ShoppingCart className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
-                                      <span>Best.</span>
+                                      <span>Besteding</span>
                                     </div>
                                     <span className="text-[8px] font-bold text-muted-foreground/70 normal-case tracking-normal">8w gem</span>
                                   </div>
@@ -156,7 +156,7 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                     <td className="px-2 py-1.5 align-middle border-l border-slate-50">
                       <div className="flex flex-col h-full relative">
                         <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-0.5 mb-1.5">
-                                                  <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
+                                                  <span className="font-extrabold text-foreground tabular-nums text-[8px]">
                                                     {formatEuro(avgOmzet)}
                                                   </span>
                                                   <div className="flex flex-col leading-tight">
@@ -179,7 +179,7 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                     <td className="px-2 py-1.5 align-middle border-l border-slate-50">
                       <div className="flex flex-col h-full relative">
                         <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-0.5 mb-1.5">
-                                                  <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
+                                                  <span className="font-extrabold text-foreground tabular-nums text-[8px]">
                                                     {formatKlanten(avgKlanten)}
                                                   </span>
                                                   <div className="flex flex-col leading-tight">
@@ -202,7 +202,7 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                     <td className="pl-1 pr-2 py-1.5 align-middle border-l border-slate-50">
                       <div className="flex flex-col h-full relative">
                         <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-0.5 mb-1.5">
-                                                  <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
+                                                  <span className="font-extrabold text-foreground tabular-nums text-[8px]">
                                                     {formatEuroDec(avgBesteding)}
                                                   </span>
                                                   <div className="flex flex-col leading-tight">
