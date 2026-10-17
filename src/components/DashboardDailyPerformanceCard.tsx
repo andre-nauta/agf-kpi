@@ -78,32 +78,32 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
               <tr className="bg-slate-50/50 border-b border-slate-100 text-[9px] sm:text-[10px] uppercase font-bold text-muted-foreground tracking-tighter sm:tracking-normal h-10">
                 <th className="px-2 py-1 w-14 sm:w-20 text-center">Dag</th>
                 <th className="px-2 py-1 border-l border-slate-100">
-                  <div className="flex items-center justify-between gap-1.5">
-                    <div className="flex items-center gap-1.5">
-                      <Euro className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
-                      <span>Omzet</span>
-                    </div>
-                    <span className="text-[8px] font-bold text-muted-foreground/70 normal-case tracking-normal">8w gem</span>
-                  </div>
-                </th>
+                                  <div className="flex flex-col items-start gap-0.5">
+                                    <div className="flex items-center gap-1.5 justify-center w-full">
+                                      <Euro className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+                                      <span>Omzet</span>
+                                    </div>
+                                    <span className="text-[8px] font-bold text-muted-foreground/70 normal-case tracking-normal">8w gem</span>
+                                  </div>
+                                </th>
                 <th className="px-2 py-1 border-l border-slate-100">
-                  <div className="flex items-center justify-between gap-1.5">
-                    <div className="flex items-center gap-1.5">
-                      <Users className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
-                      <span>Klanten</span>
-                    </div>
-                    <span className="text-[8px] font-bold text-muted-foreground/70 normal-case tracking-normal">8w gem</span>
-                  </div>
-                </th>
+                                  <div className="flex flex-col items-start gap-0.5">
+                                    <div className="flex items-center gap-1.5 justify-center w-full">
+                                      <Users className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+                                      <span>Klanten</span>
+                                    </div>
+                                    <span className="text-[8px] font-bold text-muted-foreground/70 normal-case tracking-normal">8w gem</span>
+                                  </div>
+                                </th>
                 <th className="pl-1 pr-2 py-1 border-l border-slate-100">
-                  <div className="flex items-center justify-between gap-1.5">
-                    <div className="flex items-center gap-1.5">
-                      <ShoppingCart className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
-                      <span>Best.</span>
-                    </div>
-                    <span className="text-[8px] font-bold text-muted-foreground/70 normal-case tracking-normal">8w gem</span>
-                  </div>
-                </th>
+                                  <div className="flex flex-col items-start gap-0.5">
+                                    <div className="flex items-center gap-1.5 justify-center w-full">
+                                      <ShoppingCart className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+                                      <span>Best.</span>
+                                    </div>
+                                    <span className="text-[8px] font-bold text-muted-foreground/70 normal-case tracking-normal">8w gem</span>
+                                  </div>
+                                </th>
               </tr>
             </thead>
             <tbody>
@@ -202,19 +202,19 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                     <td className="pl-1 pr-2 py-1.5 align-middle border-l border-slate-50">
                       <div className="flex flex-col h-full relative">
                         <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-0.5 mb-1.5">
-                          <div className="flex flex-col leading-tight">
-                            <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
-                              {formatEuroDec(row.current.besteding)}
-                            </span>
-                            <span className={cn("text-[8px] sm:text-[8.5px] tabular-nums font-bold", getTrendColor(row.current.besteding, row.previous.besteding))}>
-                              {getDiffLabel(row.current.besteding, row.previous.besteding, false, true)}{' '}
-                              <span className="whitespace-nowrap">({formatDailyPercentageChange(row.current.besteding, row.previous.besteding)})</span>
-                            </span>
-                          </div>
-                          <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px] text-right">
-                            {formatEuroDec(avgBesteding)}
-                          </span>
-                        </div>
+                                                  <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
+                                                    {formatEuroDec(avgBesteding)}
+                                                  </span>
+                                                  <div className="flex flex-col leading-tight">
+                                                    <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
+                                                      {formatEuroDec(row.current.besteding)}
+                                                    </span>
+                                                    <span className={cn("text-[8px] sm:text-[8.5px] tabular-nums font-bold", getTrendColor(row.current.besteding, row.previous.besteding))}>
+                                                      {getDiffLabel(row.current.besteding, row.previous.besteding, false, true)}{' '}
+                                                      <span className="whitespace-nowrap">({formatDailyPercentageChange(row.current.besteding, row.previous.besteding)})</span>
+                                                    </span>
+                                                  </div>
+                                                </div>
                         <div className="w-full h-5 sm:h-7">
                           <MiniSparkline data={row.sparkData.map(d => d.besteding)} />
                         </div>
