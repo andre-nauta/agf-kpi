@@ -159,7 +159,7 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                                                   <span className="font-extrabold text-foreground tabular-nums text-[8px]">
                                                     {formatEuro(avgOmzet)}
                                                   </span>
-                                                  <div className="flex flex-col leading-tight">
+                                                  <div className="flex flex-col leading-tight text-right">
                                                     <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
                                                       {formatEuro(row.current.omzet)}
                                                     </span>
@@ -182,10 +182,10 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                                                   <span className="font-extrabold text-foreground tabular-nums text-[8px]">
                                                     {formatKlanten(avgKlanten)}
                                                   </span>
-                                                  <div className="flex flex-col leading-tight">
-                                                    <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
-                                                      {formatKlanten(row.current.klanten)}
-                                                    </span>
+                                                  <div className="flex flex-col leading-tight text-right">
+                                                                                                      <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
+                                                                                                        {formatKlanten(row.current.klanten)}
+                                                                                                      </span>
                                                     <span className={cn("text-[8px] sm:text-[8.5px] tabular-nums font-bold", getTrendColor(row.current.klanten, row.previous.klanten))}>
                                                       {getDiffLabel(row.current.klanten, row.previous.klanten)}{' '}
                                                       <span className="whitespace-nowrap">({formatDailyPercentageChange(row.current.klanten, row.previous.klanten)})</span>
@@ -205,10 +205,10 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
                                                   <span className="font-extrabold text-foreground tabular-nums text-[8px]">
                                                     {formatEuroDec(avgBesteding)}
                                                   </span>
-                                                  <div className="flex flex-col leading-tight">
-                                                    <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
-                                                      {formatEuroDec(row.current.besteding)}
-                                                    </span>
+                                                  <div className="flex flex-col leading-tight text-right">
+                                                                                                      <span className="font-extrabold text-foreground tabular-nums text-[10px] sm:text-[11px]">
+                                                                                                        {formatEuroDec(row.current.besteding)}
+                                                                                                      </span>
                                                     <span className={cn("text-[8px] sm:text-[8.5px] tabular-nums font-bold", getTrendColor(row.current.besteding, row.previous.besteding))}>
                                                       {getDiffLabel(row.current.besteding, row.previous.besteding, false, true)}{' '}
                                                       <span className="whitespace-nowrap">({formatDailyPercentageChange(row.current.besteding, row.previous.besteding)})</span>
