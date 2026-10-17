@@ -93,23 +93,25 @@ const DashboardKpiCard = ({
     <Card className={cn("overflow-hidden shadow-sm border h-full", variantStyles[variant])}>
       <CardContent className="px-2 py-3 flex flex-col h-full">
         {/* Header */}
-        <div className="flex items-center justify-between mb-1">
-          <div className="flex items-center gap-1.5 text-muted-foreground overflow-hidden">
-            <Icon className="h-3.5 w-3.5 shrink-0" />
-            <p className="text-[10px] font-bold uppercase tracking-wider truncate">{title}</p>
-          </div>
-          <TrendIcon className={cn("h-3.5 w-3.5", trendColor)} />
-        </div>
-
-        {/* Value + WoW Change */}
-        <div className="flex items-baseline gap-2 mb-1">
-          <h3 className={cn("text-[1.05rem] font-extrabold tracking-tight whitespace-nowrap overflow-hidden text-ellipsis", mainValueColorClass)}>
-            {value}
-          </h3>
-          <span className={cn("text-[10px] font-bold", trendColor)}>
-            {wowPercentage >= 0 ? '+' : ''}{wowPercentage.toFixed(1)}%
-          </span>
-        </div>
+                <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center gap-1.5 text-muted-foreground overflow-hidden">
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <p className="text-[10px] font-bold uppercase tracking-wider truncate">{title}</p>
+                  </div>
+                  <div className="flex flex-col items-end">
+                    <TrendIcon className={cn("h-3.5 w-3.5", trendColor)} />
+                    <span className={cn("text-[10px] font-bold", trendColor)}>
+                      {wowPercentage >= 0 ? '+' : ''}{wowPercentage.toFixed(1)}%
+                    </span>
+                  </div>
+                </div>
+        
+                {/* Value */}
+                <div className="mb-1">
+                  <h3 className={cn("text-[1.05rem] font-extrabold tracking-tight whitespace-nowrap overflow-hidden text-ellipsis", mainValueColorClass)}>
+                    {value}
+                  </h3>
+                </div>
 
         {/* Sparkline with dots and straight lines */}
         <div className="h-12 -mx-3 mb-2 mt-auto relative">
