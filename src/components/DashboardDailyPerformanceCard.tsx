@@ -77,20 +77,20 @@ export const DashboardDailyPerformanceCard = ({ daysData }: DashboardDailyPerfor
             <thead>
               <tr className="bg-slate-50/50 border-b border-slate-100 text-[9px] sm:text-[10px] uppercase font-bold text-muted-foreground tracking-tighter sm:tracking-normal h-10">
                 <th className="px-2 py-1 w-14 sm:w-20 text-center">Dag</th>
-                <th className="px-2 py-1 border-l border-slate-100">
-                                  <div className="flex flex-col items-start gap-0.5">
-                                    <div className="flex items-center gap-1.5 justify-center w-full">
-                                      <Euro className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
-                                      <span>Omzet</span>
+                <th className="px-3 py-1 border-l border-slate-100">
+                                                  <div className="flex flex-col items-start gap-0.5">
+                                                    <div className="flex items-center gap-1.5 justify-center w-full">
+                                                      <Euro className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+                                                      <span>Omzet</span>
                                     </div>
                                     <span className="text-[8px] font-bold text-muted-foreground/70 normal-case tracking-normal">8w gem</span>
                                   </div>
                                 </th>
-                <th className="px-2 py-1 border-l border-slate-100">
-                                  <div className="flex flex-col items-start gap-0.5">
-                                    <div className="flex items-center gap-1.5 justify-center w-full">
-                                      <Users className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
-                                      <span>Klanten</span>
+                <th className="px-3 py-1 border-l border-slate-100">
+                                                  <div className="flex flex-col items-start gap-0.5">
+                                                    <div className="flex items-center gap-1.5 justify-center w-full">
+                                                      <Users className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+                                                      <span>Klanten</span>
                                     </div>
                                     <span className="text-[8px] font-bold text-muted-foreground/70 normal-case tracking-normal">8w gem</span>
                                   </div>

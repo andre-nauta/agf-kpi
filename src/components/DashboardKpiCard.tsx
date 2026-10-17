@@ -162,7 +162,7 @@ const DashboardKpiCard = ({
         </div>
 
         {/* Comparison Stats */}
-        <div className="flex flex-col gap-0.5 mb-2 px-1">
+                <div className="flex flex-col gap-0.5 mb-2 px-2">
           {prevWeekVal && (
             <>
               <div className="flex justify-between items-center text-[9px]">
