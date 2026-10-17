@@ -335,7 +335,7 @@ function ColorField({
           variant="outline"
           className="h-9 w-full justify-between gap-2 px-3 text-[10px] font-medium shadow-xs"
         >
-          <span className="truncate">{label}</span>
+          <span className="truncate !text-[10px] leading-none">{label}</span>
           <span className="flex min-w-0 items-center gap-2">
             <ColorPickerSwatch color={value} className="size-5 rounded-[4px]" />
             <span className="font-mono text-xs tabular-nums">{value.toUpperCase()}</span>
