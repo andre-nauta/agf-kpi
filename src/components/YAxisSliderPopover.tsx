@@ -140,7 +140,7 @@ export function YAxisSliderPopover({
                               }}
                               className="rounded border border-border bg-background px-2 py-0.5"
                             />
-                            Nice ticks
+                            Mooie schaal verdeling
                           </label>
               <Slider
                 min={min}
