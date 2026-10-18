@@ -101,18 +101,19 @@ export function YAxisSliderPopover({
               <span>{formatValue(domain[1])}</span>
             </div>
             <div className="flex items-center gap-2">
-              <label className="flex items-center gap-1 text-xs text-muted-foreground">
-                <input
-                  type="checkbox"
-                  checked={niceTicksState}
-                  onChange={(e) => {
-                    setNiceTicksState((prev) => !prev);
-                    onNiceTicksChange?.(niceTicksState ? niceTicks(domain[0], domain[1]) : undefined);
-                  }}
-                  className="rounded border border-border bg-background px-2 py-0.5"
-                />
-                Nice ticks
-              </label>
+                          <label className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <input
+                              type="checkbox"
+                              checked={niceTicksState}
+                              onChange={(e) => {
+                                const newValue = e.target.checked;
+                                setNiceTicksState(newValue);
+                                onNiceTicksChange?.(newValue ? niceTicks(domain[0], domain[1]) : undefined);
+                              }}
+                              className="rounded border border-border bg-background px-2 py-0.5"
+                            />
+                            Nice ticks
+                          </label>
               <Slider
                 min={min}
                 max={max}

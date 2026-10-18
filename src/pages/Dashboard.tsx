@@ -477,14 +477,14 @@ const Dashboard = () => {
                                           <YAxisSliderPopover
                                             domain={omzetYearDomain}
                                             onDomainChange={setOmzetYearDomain}
-                                            onNiceTicksChange={(nice) => setOmzetYearTicks(nice ? undefined : undefined)}
+                                            onNiceTicksChange={(ticks) => setOmzetYearTicks(ticks)}
                                             min={0}
                                             max={100000}
                                             step={1000}
                                             formatValue={(v) => `€${Math.round(v/1000)}k`}
                                             autoDomain={calcDomain(trendData, 'currOmzet')}
                                           />
-                                        </CardHeader>
+                                       </CardHeader>
                            <CardContent className="h-64 pt-0 pb-0 px-0">
                              <ResponsiveContainer width="100%" height="100%">
                                <LineChart data={trendData.filter(d => d.currOmzet !== null)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
@@ -499,54 +499,56 @@ const Dashboard = () => {
                          </Card>
 
             <Card>
-                          <CardHeader className="py-2 px-3 border-b flex flex-row items-center justify-between">
-                            <CardTitle className="text-xs font-bold">Klanten per week — {year}</CardTitle>
-                            <YAxisSliderPopover
-                              domain={klantenYearDomain}
-                              onDomainChange={setKlantenYearDomain}
-                              min={0}
-                              max={15000}
-                              step={100}
-                              formatValue={(v) => v.toString()}
-                              autoDomain={calcDomain(trendData, 'currKlanten')}
-                            />
-                          </CardHeader>
-              <CardContent className="h-64 pt-0 pb-0 px-0">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={trendData.filter(d => d.currKlanten !== null)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
-                    <XAxis dataKey="week" fontSize={9} interval={3} />
-                    <YAxis fontSize={9} domain={klantenYearDomain} allowDataOverflow={true} />
-                    <Tooltip /><Line type="linear" dataKey="currKlanten" stroke="#10b981" strokeWidth={2} dot={{r:3}}  isAnimationActive={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
+                                      <CardHeader className="py-2 px-3 border-b flex flex-row items-center justify-between">
+                                        <CardTitle className="text-xs font-bold">Klanten per week — {year}</CardTitle>
+                                        <YAxisSliderPopover
+                                          domain={klantenYearDomain}
+                                          onDomainChange={setKlantenYearDomain}
+                                          onNiceTicksChange={(ticks) => setKlantenYearTicks(ticks)}
+                                          min={0}
+                                          max={15000}
+                                          step={100}
+                                          formatValue={(v) => v.toString()}
+                                          autoDomain={calcDomain(trendData, 'currKlanten')}
+                                        />
+                                      </CardHeader>
+                          <CardContent className="h-64 pt-0 pb-0 px-0">
+                            <ResponsiveContainer width="100%" height="100%">
+                              <LineChart data={trendData.filter(d => d.currKlanten !== null)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
+                                <XAxis dataKey="week" fontSize={9} interval={3} />
+                                <YAxis fontSize={9} domain={klantenYearDomain} allowDataOverflow={true} ticks={klantenYearTicks} />
+                                <Tooltip /><Line type="linear" dataKey="currKlanten" stroke="#10b981" strokeWidth={2} dot={{r:3}}  isAnimationActive={false} />
+                              </LineChart>
+                            </ResponsiveContainer>
+                          </CardContent>
+                        </Card>
 
             <Card>
-                          <CardHeader className="py-2 px-3 border-b flex flex-row items-center justify-between">
-                            <CardTitle className="text-xs font-bold">Gem. Besteding per week — {year}</CardTitle>
-                            <YAxisSliderPopover
-                              domain={bestedingYearDomain}
-                              onDomainChange={setBestedingYearDomain}
-                              min={0}
-                              max={20}
-                              step={0.1}
-                              formatValue={(v) => `€${v.toFixed(2)}`}
-                              autoDomain={calcDomain(trendData, 'currBesteding')}
-                            />
-                          </CardHeader>
-              <CardContent className="h-64 pt-0 pb-0 px-0">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={trendData.filter(d => d.currBesteding! > 0)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
-                    <XAxis dataKey="week" fontSize={9} interval={3} />
-                    <YAxis fontSize={9} domain={bestedingYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€${v.toFixed(2)}`} />
-                    <Tooltip formatter={(v: any) => formatEuroDec(v)} /><Line type="linear" dataKey="currBesteding" stroke="#f59e0b" strokeWidth={2} dot={{r:3}}  isAnimationActive={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
+                                      <CardHeader className="py-2 px-3 border-b flex flex-row items-center justify-between">
+                                        <CardTitle className="text-xs font-bold">Gem. Besteding per week — {year}</CardTitle>
+                                        <YAxisSliderPopover
+                                          domain={bestedingYearDomain}
+                                          onDomainChange={setBestedingYearDomain}
+                                          onNiceTicksChange={(ticks) => setBestedingYearTicks(ticks)}
+                                          min={0}
+                                          max={20}
+                                          step={0.1}
+                                          formatValue={(v) => `€${v.toFixed(2)}`}
+                                          autoDomain={calcDomain(trendData, 'currBesteding')}
+                                        />
+                                      </CardHeader>
+                          <CardContent className="h-64 pt-0 pb-0 px-0">
+                            <ResponsiveContainer width="100%" height="100%">
+                              <LineChart data={trendData.filter(d => d.currBesteding! > 0)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
+                                <XAxis dataKey="week" fontSize={9} interval={3} />
+                                <YAxis fontSize={9} domain={bestedingYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€${v.toFixed(2)}`} ticks={bestedingYearTicks} />
+                                <Tooltip formatter={(v: any) => formatEuroDec(v)} /><Line type="linear" dataKey="currBesteding" stroke="#f59e0b" strokeWidth={2} dot={{r:3}}  isAnimationActive={false} />
+                              </LineChart>
+                            </ResponsiveContainer>
+                          </CardContent>
+                        </Card>
 
             <Card>
               <CardHeader className="py-2 px-3 border-b flex flex-row items-center justify-between">
