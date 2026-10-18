@@ -37,7 +37,7 @@ export function YAxisSliderPopover({
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>
-            <PopoverTrigger asChild>
+            <PopoverTrigger asChild className="ml-auto">
               <Button
                 variant="ghost"
                 size="icon"
