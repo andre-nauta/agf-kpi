@@ -20,6 +20,7 @@ import { DashboardWeekShareChart } from '@/components/DashboardWeekShareChart';
 import DervingTop5Card from '@/components/DervingTop5Card';
 import DervingSharePieChart from '@/components/DervingSharePieChart';
 import { getDervingWeek } from '@/lib/derving-storage';
+import { YAxisSliderPopover } from '@/components/YAxisSliderPopover';
 
 // Weather utilities
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
@@ -111,7 +112,7 @@ const Dashboard = () => {
   };
 
   const formatEuro = (n: number) => `€ ${Math.round(n).toLocaleString('nl-NL')}`;
-  const formatEuroDec = (n: number) => `€ ${n.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;  
+  const formatEuroDec = (n: number) => `€ ${n.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; 
   
   const fmtDiff = (n: number, prefix: string = "", isDec: boolean = false) => {
     const val = isDec ? n.toFixed(2).replace('.', ',') : Math.round(n).toLocaleString('nl-NL');
@@ -411,7 +412,7 @@ const Dashboard = () => {
 
         {/* Dervingsaandeel per bestelgroep (pie chart) */}
                 <DervingSharePieChart year={year} week={selectedWeek} />
-        
+       
                 {/* Derving top 5 per groep (incl. Extern en geen bestelgroep) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   <DervingTop5Card bestelgroep="AGF DC" year={year} week={selectedWeek} color="hsl(220 70% 45%)" totalDervingAllGroups={totalDervingAllGroups} />
@@ -465,7 +466,18 @@ const Dashboard = () => {
 
           <TabsContent value="grafiek" className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in">
              <Card>
-              <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold">Omzet per week — {year}</CardTitle></CardHeader>
+              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
+                <CardTitle className="text-xs font-bold">Omzet per week — {year}</CardTitle>
+                <YAxisSliderPopover
+                  domain={omzetYearDomain}
+                  onDomainChange={setOmzetYearDomain}
+                  min={0}
+                  max={100000}
+                  step={1000}
+                  formatValue={(v) => `€${Math.round(v/1000)}k`}
+                  autoDomain={calcDomain(trendData, 'currOmzet')}
+                />
+              </CardHeader>
               <CardContent className="h-64 pt-4 px-0">
                 <ResponsiveContainer width="100%" height={180}>
                   <LineChart data={trendData.filter(d => d.currOmzet !== null)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
@@ -476,15 +488,22 @@ const Dashboard = () => {
                     <Line type="linear" dataKey="currOmzet" stroke="#3b82f6" strokeWidth={2} dot={{r:3}}  isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
-                <div className="px-4 mt-2 space-y-1">
-                  <div className="flex justify-between text-[8px] font-bold text-muted-foreground uppercase"><span>{formatEuro(omzetYearDomain[0])}</span><span>Y-as schaal</span><span>{formatEuro(omzetYearDomain[1])}</span></div>
-                  <Slider min={0} max={100000} step={1000} value={[omzetYearDomain[0], omzetYearDomain[1]]} onValueChange={(val: any) => setOmzetYearDomain([val[0], val[1]])} />
-                </div>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold">Klanten per week — {year}</CardTitle></CardHeader>
+              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
+                <CardTitle className="text-xs font-bold">Klanten per week — {year}</CardTitle>
+                <YAxisSliderPopover
+                  domain={klantenYearDomain}
+                  onDomainChange={setKlantenYearDomain}
+                  min={0}
+                  max={15000}
+                  step={100}
+                  formatValue={(v) => v.toString()}
+                  autoDomain={calcDomain(trendData, 'currKlanten')}
+                />
+              </CardHeader>
               <CardContent className="h-64 pt-4 px-0">
                 <ResponsiveContainer width="100%" height={180}>
                   <LineChart data={trendData.filter(d => d.currKlanten !== null)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
@@ -494,15 +513,22 @@ const Dashboard = () => {
                     <Tooltip /><Line type="linear" dataKey="currKlanten" stroke="#10b981" strokeWidth={2} dot={{r:3}}  isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
-                <div className="px-4 mt-2 space-y-1">
-                  <div className="flex justify-between text-[8px] font-bold text-muted-foreground uppercase"><span>{klantenYearDomain[0]}</span><span>Y-as schaal</span><span>{klantenYearDomain[1]}</span></div>
-                  <Slider min={0} max={15000} step={100} value={[klantenYearDomain[0], klantenYearDomain[1]]} onValueChange={(val: any) => setKlantenYearDomain([val[0], val[1]])} />
-                </div>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold">Gem. Besteding per week — {year}</CardTitle></CardHeader>
+              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
+                <CardTitle className="text-xs font-bold">Gem. Besteding per week — {year}</CardTitle>
+                <YAxisSliderPopover
+                  domain={bestedingYearDomain}
+                  onDomainChange={setBestedingYearDomain}
+                  min={0}
+                  max={20}
+                  step={0.1}
+                  formatValue={(v) => `€${v.toFixed(2)}`}
+                  autoDomain={calcDomain(trendData, 'currBesteding')}
+                />
+              </CardHeader>
               <CardContent className="h-64 pt-4 px-0">
                 <ResponsiveContainer width="100%" height={180}>
                   <LineChart data={trendData.filter(d => d.currBesteding! > 0)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
@@ -512,15 +538,22 @@ const Dashboard = () => {
                     <Tooltip formatter={(v: any) => formatEuroDec(v)} /><Line type="linear" dataKey="currBesteding" stroke="#f59e0b" strokeWidth={2} dot={{r:3}}  isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
-                <div className="px-4 mt-2 space-y-1">
-                  <div className="flex justify-between text-[8px] font-bold text-muted-foreground uppercase"><span>€{bestedingYearDomain[0].toFixed(2)}</span><span>Y-as schaal</span><span>€{bestedingYearDomain[1].toFixed(2)}</span></div>
-                  <Slider min={0} max={20} step={0.1} value={[bestedingYearDomain[0], bestedingYearDomain[1]]} onValueChange={(val: any) => setBestedingYearDomain([val[0], val[1]])} />
-                </div>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold">Derving € per week — {year}</CardTitle></CardHeader>
+              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
+                <CardTitle className="text-xs font-bold">Derving € per week — {year}</CardTitle>
+                <YAxisSliderPopover
+                  domain={dervingEuroYearDomain}
+                  onDomainChange={setDervingEuroYearDomain}
+                  min={0}
+                  max={5000}
+                  step={100}
+                  formatValue={(v) => formatEuro(v)}
+                  autoDomain={calcDomain(trendData, 'currDervingEuro')}
+                />
+              </CardHeader>
               <CardContent className="h-64 pt-4 px-0">
                 <ResponsiveContainer width="100%" height={180}>
                   <LineChart data={trendData.filter(d => d.currDervingEuro! > 0)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
@@ -531,15 +564,22 @@ const Dashboard = () => {
                     <Line type="linear" dataKey="currDervingEuro" stroke="#ef4444" strokeWidth={2} dot={{r:3}}  isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
-                <div className="px-4 mt-2 space-y-1">
-                  <div className="flex justify-between text-[8px] font-bold text-muted-foreground uppercase"><span>{formatEuro(dervingEuroYearDomain[0])}</span><span>Y-as schaal</span><span>{formatEuro(dervingEuroYearDomain[1])}</span></div>
-                  <Slider min={0} max={5000} step={100} value={[dervingEuroYearDomain[0], dervingEuroYearDomain[1]]} onValueChange={(val: any) => setDervingEuroYearDomain([val[0], val[1]])} />
-                </div>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold">Derving % per week — {year}</CardTitle></CardHeader>
+              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
+                <CardTitle className="text-xs font-bold">Derving % per week — {year}</CardTitle>
+                <YAxisSliderPopover
+                  domain={dervingPctYearDomain}
+                  onDomainChange={setDervingPctYearDomain}
+                  min={0}
+                  max={10}
+                  step={0.1}
+                  formatValue={(v) => `${v.toFixed(1)}%`}
+                  autoDomain={calcDomain(trendData, 'currDervingPct')}
+                />
+              </CardHeader>
               <CardContent className="h-64 pt-4 px-0">
                 <ResponsiveContainer width="100%" height={180}>
                   <LineChart data={trendData.filter(d => d.currDervingPct! > 0)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
@@ -551,17 +591,24 @@ const Dashboard = () => {
                     <Line type="linear" dataKey="currDervingPct" stroke="#ea580c" strokeWidth={2} dot={{r:3}}  isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
-                <div className="px-4 mt-2 space-y-1">
-                  <div className="flex justify-between text-[8px] font-bold text-muted-foreground uppercase"><span>{dervingPctYearDomain[0].toFixed(1)}%</span><span>Y-as schaal</span><span>{dervingPctYearDomain[1].toFixed(1)}%</span></div>
-                  <Slider min={0} max={10} step={0.1} value={[dervingPctYearDomain[0], dervingPctYearDomain[1]]} onValueChange={(val: any) => setDervingPctYearDomain([val[0], val[1]])} />
-                </div>
               </CardContent>
             </Card>
           </TabsContent>
 
           <TabsContent value="jaar" className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in">
             <Card>
-              <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold">Omzet: {year} vs {year-1}</CardTitle></CardHeader>
+              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
+                <CardTitle className="text-xs font-bold">Omzet: {year} vs {year-1}</CardTitle>
+                <YAxisSliderPopover
+                  domain={omzetYearDomain}
+                  onDomainChange={setOmzetYearDomain}
+                  min={0}
+                  max={100000}
+                  step={1000}
+                  formatValue={(v) => `€ ${Math.round(v/1000)}k`}
+                  autoDomain={calcDomain(trendData, 'currOmzet')}
+                />
+              </CardHeader>
               <CardContent className="h-64 pt-4 px-0">
                  <ResponsiveContainer width="100%" height={180}>
                     <LineChart data={trendData} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
@@ -573,15 +620,22 @@ const Dashboard = () => {
                        <Line type="linear" dataKey="currOmzet" name={String(year)} stroke="#2563eb" strokeWidth={2} dot={{r:2}}  isAnimationActive={false} />
                     </LineChart>
                  </ResponsiveContainer>
-                 <div className="px-4 mt-2 space-y-1">
-                    <div className="flex justify-between text-[8px] font-bold text-muted-foreground uppercase tracking-widest"><span>€ {Math.round(omzetYearDomain[0]).toLocaleString()}</span><span>Y-as schaal</span><span>€ {Math.round(omzetYearDomain[1]).toLocaleString()}</span></div>
-                    <Slider min={0} max={100000} step={1000} value={[omzetYearDomain[0], omzetYearDomain[1]]} onValueChange={(val: any) => setOmzetYearDomain([val[0], val[1]])} />
-                 </div>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold">Klanten: {year} vs {year-1}</CardTitle></CardHeader>
+              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
+                <CardTitle className="text-xs font-bold">Klanten: {year} vs {year-1}</CardTitle>
+                <YAxisSliderPopover
+                  domain={klantenYearDomain}
+                  onDomainChange={setKlantenYearDomain}
+                  min={0}
+                  max={15000}
+                  step={100}
+                  formatValue={(v) => v.toString()}
+                  autoDomain={calcDomain(trendData, 'currKlanten')}
+                />
+              </CardHeader>
               <CardContent className="h-64 pt-4 px-0">
                  <ResponsiveContainer width="100%" height={180}>
                     <LineChart data={trendData} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
@@ -593,15 +647,22 @@ const Dashboard = () => {
                        <Line type="linear" dataKey="currKlanten" name={String(year)} stroke="#059669" strokeWidth={2} dot={{r:2}}  isAnimationActive={false} />
                     </LineChart>
                  </ResponsiveContainer>
-                 <div className="px-4 mt-2 space-y-1">
-                    <div className="flex justify-between text-[8px] font-bold text-muted-foreground uppercase tracking-widest"><span>{klantenYearDomain[0].toLocaleString()}</span><span>Y-as schaal</span><span>{klantenYearDomain[1].toLocaleString()}</span></div>
-                    <Slider min={0} max={15000} step={100} value={[klantenYearDomain[0], klantenYearDomain[1]]} onValueChange={(val: any) => setKlantenYearDomain([val[0], val[1]])} />
-                 </div>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold">Besteding: {year} vs {year-1}</CardTitle></CardHeader>
+              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
+                <CardTitle className="text-xs font-bold">Besteding: {year} vs {year-1}</CardTitle>
+                <YAxisSliderPopover
+                  domain={bestedingYearDomain}
+                  onDomainChange={setBestedingYearDomain}
+                  min={0}
+                  max={20}
+                  step={0.1}
+                  formatValue={(v) => `€${v.toFixed(2)}`}
+                  autoDomain={calcDomain(trendData, 'currBesteding')}
+                />
+              </CardHeader>
               <CardContent className="h-64 pt-4 px-0">
                  <ResponsiveContainer width="100%" height={180}>
                     <LineChart data={trendData} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
@@ -613,15 +674,22 @@ const Dashboard = () => {
                        <Line type="linear" dataKey="currBesteding" name={String(year)} stroke="#f59e0b" strokeWidth={2} dot={{r:2}}  isAnimationActive={false} />
                     </LineChart>
                  </ResponsiveContainer>
-                 <div className="px-4 mt-2 space-y-1">
-                    <div className="flex justify-between text-[8px] font-bold text-muted-foreground uppercase tracking-widest"><span>€ {bestedingYearDomain[0].toFixed(2)}</span><span>Y-as schaal</span><span>€ {bestedingYearDomain[1].toFixed(2)}</span></div>
-                    <Slider min={0} max={20} step={0.1} value={[bestedingYearDomain[0], bestedingYearDomain[1]]} onValueChange={(val: any) => setBestedingYearDomain([val[0], val[1]])} />
-                 </div>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold">Derving €: {year} vs {year-1}</CardTitle></CardHeader>
+              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
+                <CardTitle className="text-xs font-bold">Derving €: {year} vs {year-1}</CardTitle>
+                <YAxisSliderPopover
+                  domain={dervingEuroYearDomain}
+                  onDomainChange={setDervingEuroYearDomain}
+                  min={0}
+                  max={5000}
+                  step={100}
+                  formatValue={(v) => `€ ${Math.round(v)}`}
+                  autoDomain={calcDomain(trendData, 'currDervingEuro')}
+                />
+              </CardHeader>
               <CardContent className="h-64 pt-4 px-0">
                  <ResponsiveContainer width="100%" height={180}>
                     <LineChart data={trendData} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
@@ -633,15 +701,22 @@ const Dashboard = () => {
                        <Line type="linear" dataKey="currDervingEuro" name={String(year)} stroke="#ef4444" strokeWidth={2} dot={{r:2}}  isAnimationActive={false} />
                     </LineChart>
                  </ResponsiveContainer>
-                 <div className="px-4 mt-2 space-y-1">
-                    <div className="flex justify-between text-[8px] font-bold text-muted-foreground uppercase tracking-widest"><span>€ {dervingEuroYearDomain[0]}</span><span>Y-as schaal</span><span>€ {dervingEuroYearDomain[1]}</span></div>
-                    <Slider min={0} max={5000} step={100} value={[dervingEuroYearDomain[0], dervingEuroYearDomain[1]]} onValueChange={(val: any) => setDervingEuroYearDomain([val[0], val[1]])} />
-                 </div>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold">Derving %: {year} vs {year-1}</CardTitle></CardHeader>
+              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
+                <CardTitle className="text-xs font-bold">Derving %: {year} vs {year-1}</CardTitle>
+                <YAxisSliderPopover
+                  domain={dervingPctYearDomain}
+                  onDomainChange={setDervingPctYearDomain}
+                  min={0}
+                  max={10}
+                  step={0.1}
+                  formatValue={(v) => `${v.toFixed(1)}%`}
+                  autoDomain={calcDomain(trendData, 'currDervingPct')}
+                />
+              </CardHeader>
               <CardContent className="h-64 pt-4 px-0">
                  <ResponsiveContainer width="100%" height={180}>
                     <LineChart data={trendData} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
@@ -654,10 +729,6 @@ const Dashboard = () => {
                        <Line type="linear" dataKey="currDervingPct" name={String(year)} stroke="#ea580c" strokeWidth={2} dot={{r:2}}  isAnimationActive={false} />
                     </LineChart>
                  </ResponsiveContainer>
-                 <div className="px-4 mt-2 space-y-1">
-                    <div className="flex justify-between text-[8px] font-bold text-muted-foreground uppercase tracking-widest"><span>{dervingPctYearDomain[0].toFixed(1)}%</span><span>Y-as schaal</span><span>{dervingPctYearDomain[1].toFixed(1)}%</span></div>
-                    <Slider min={0} max={10} step={0.1} value={[dervingPctYearDomain[0], dervingPctYearDomain[1]]} onValueChange={(val: any) => setDervingPctYearDomain([val[0], val[1]])} />
-                 </div>
               </CardContent>
             </Card>
           </TabsContent>
