@@ -16,12 +16,18 @@ interface YAxisSliderPopoverProps {
   formatValue: (v: number) => string;
   label?: string;
   autoDomain?: [number, number];
-  onNiceTicksChange?: (ticks: number[] | undefined) => void;
+  onNiceTicksChange?: (ticks: number[] | undefined, niceDomain?: [number, number]) => void;
 }
 
-function niceTicks(min: number, max: number): number[] {
+interface NiceTicksResult {
+  ticks: number[];
+  domain: [number, number];
+  step: number;
+}
+
+function niceTicks(min: number, max: number): NiceTicksResult {
   const range = max - min;
-  if (range <= 0) return [min];
+  if (range <= 0) return { ticks: [min], domain: [min, max], step: 1 };
   const rawStep = range / 5;
   const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
   // Include decimal steps for small ranges (0.05, 0.1, 0.25, 0.5) and integer steps for larger ranges
@@ -38,11 +44,16 @@ function niceTicks(min: number, max: number): number[] {
     }
   }
   const niceMin = Math.floor(min / bestStep) * bestStep;
+  const niceMax = Math.ceil(max / bestStep) * bestStep;
   const ticks: number[] = [];
-  for (let v = niceMin; v <= max + bestStep * 0.5; v += bestStep) {
+  for (let v = niceMin; v <= niceMax + bestStep * 0.5; v += bestStep) {
     ticks.push(parseFloat(v.toFixed(10)));
   }
-  return ticks.length > 1 ? ticks : [min, max];
+  return {
+    ticks: ticks.length > 1 ? ticks : [min, max],
+    domain: [niceMin, niceMax],
+    step: bestStep
+  };
 }
 
 export { niceTicks };
@@ -62,11 +73,15 @@ export function YAxisSliderPopover({
   const [niceTicksState, setNiceTicksState] = useState(true);
 
   const hasReset = autoDomain && (autoDomain[0] !== domain[0] || autoDomain[1] !== domain[1]);
-  const computedTicks = niceTicksState ? niceTicks(domain[0], domain[1]) : undefined;
-
-  useEffect(() => {
-    onNiceTicksChange?.(computedTicks);
-  }, [domain, niceTicksState, onNiceTicksChange]);
+    const computedResult = niceTicksState ? niceTicks(domain[0], domain[1]) : undefined;
+  
+    useEffect(() => {
+      if (computedResult) {
+        onNiceTicksChange?.(computedResult.ticks, computedResult.domain);
+      } else {
+        onNiceTicksChange?.(undefined, undefined);
+      }
+    }, [domain, niceTicksState, onNiceTicksChange]);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
