@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
@@ -52,6 +52,10 @@ export function YAxisSliderPopover({
 
   const hasReset = autoDomain && (autoDomain[0] !== domain[0] || autoDomain[1] !== domain[1]);
   const computedTicks = niceTicksState ? niceTicks(domain[0], domain[1]) : undefined;
+
+  useEffect(() => {
+    onNiceTicksChange?.(computedTicks);
+  }, [domain, niceTicksState, onNiceTicksChange]);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -106,9 +110,7 @@ export function YAxisSliderPopover({
                               type="checkbox"
                               checked={niceTicksState}
                               onChange={(e) => {
-                                const newValue = e.target.checked;
-                                setNiceTicksState(newValue);
-                                onNiceTicksChange?.(newValue ? niceTicks(domain[0], domain[1]) : undefined);
+                                setNiceTicksState(e.target.checked);
                               }}
                               className="rounded border border-border bg-background px-2 py-0.5"
                             />
