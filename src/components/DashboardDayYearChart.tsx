@@ -61,9 +61,11 @@ export function DashboardDayYearChart({ year }: DashboardDayYearChartProps) {
                 variant="ghost"
                 size="sm"
                 className={cn(
-                  'h-7 min-w-8 px-2 text-[10px] font-bold',
-                  selectedDay === day && 'bg-card text-foreground shadow-sm hover:bg-card',
-                )}
+                                  'h-7 min-w-8 px-2 text-[10px] font-bold',
+                                  selectedDay === day
+                                    ? 'bg-blue-600 text-white shadow-sm hover:bg-blue-700'
+                                    : 'text-muted-foreground hover:bg-blue-50 hover:text-blue-600',
+                                )}
                 aria-pressed={selectedDay === day}
                 onClick={() => setSelectedDay(day)}
               >
