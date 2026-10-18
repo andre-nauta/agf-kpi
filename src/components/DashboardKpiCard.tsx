@@ -47,18 +47,16 @@ const DashboardKpiCard = ({
   const isDown = wowPercentage < -0.01;
   
   let trendColor = "text-slate-400";
-  if (isUp) trendColor = inverseColors ? "text-red-500" : "text-emerald-500";
-  if (isDown) trendColor = inverseColors ? "text-emerald-500" : "text-red-500";
 
   const TrendIcon = isUp ? TrendingUp : isDown ? TrendingDown : Minus;
   
   const variantStyles = {
-    green: "bg-white border-emerald-100",
-    blue: "bg-white border-blue-100",
-    orange: "bg-white border-orange-100",
-    red: "bg-white border-red-100",
-    gray: "bg-white border-slate-100",
-  };
+      green: "bg-white border-slate-100",
+      blue: "bg-white border-slate-100",
+      orange: "bg-white border-slate-100",
+      red: "bg-white border-slate-100",
+      gray: "bg-white border-slate-100",
+    };
 
   const strokeColor = "#94a3b8";
   const gradientId = `color-gray-${title.replace(/\s+/g, '-').toLowerCase()}`;
@@ -66,9 +64,7 @@ const DashboardKpiCard = ({
   const indexVal = parseFloat(index.replace(',', '.'));
   const isIndexGood = inverseColors ? indexVal < 100 : indexVal >= 100;
 
-  const diffColorClass = isDiffPositive === undefined ? "" : 
-    (inverseColors ? (isDiffPositive ? "text-red-500" : "text-emerald-500") : 
-    (isDiffPositive ? "text-emerald-500" : "text-red-500"));
+  const diffColorClass = "text-slate-400";
 
   // Target performance logic
   const parsedMainValue = parseFloat(value.replace('%', '').replace(',', '.'));
@@ -77,17 +73,11 @@ const DashboardKpiCard = ({
   const isMainMeetingTarget = targetValue !== undefined ? parsedMainValue <= targetValue : true;
   const isAvgMeetingTarget = targetValue !== undefined ? parsedAvgValue <= targetValue : true;
 
-  const mainValueColorClass = targetValue !== undefined 
-    ? (isMainMeetingTarget ? "text-emerald-600" : "text-red-600") 
-    : "text-foreground";
+  const mainValueColorClass = "text-foreground";
 
-  const avgValueColorClass = targetValue !== undefined
-    ? (isAvgMeetingTarget ? "text-emerald-600 font-bold" : "text-red-600 font-bold")
-    : "font-semibold";
+  const avgValueColorClass = "font-semibold text-muted-foreground/70";
 
-  const targetBadgeClass = targetValue !== undefined
-    ? (isAvgMeetingTarget ? "bg-emerald-100 text-emerald-700 border-emerald-200" : "bg-red-100 text-red-700 border-red-200")
-    : "";
+  const targetBadgeClass = "bg-slate-100 text-slate-700 border-slate-200";
 
   return (
     <Card className={cn("overflow-hidden shadow-sm border h-full", variantStyles[variant])}>
@@ -201,9 +191,9 @@ const DashboardKpiCard = ({
           <div className="flex justify-between items-center text-[10px] pt-0.5">
             <span className="font-bold">Index</span>
             <span className={cn(
-              "px-1.5 py-0.5 rounded-sm text-[9px] font-bold min-w-[32px] text-center",
-              isIndexGood ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
-            )}>
+                          "px-1.5 py-0.5 rounded-sm text-[9px] font-bold min-w-[32px] text-center",
+                          "bg-slate-100 text-slate-700"
+                        )}>
               {index}
             </span>
           </div>
