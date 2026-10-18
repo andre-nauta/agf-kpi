@@ -478,8 +478,8 @@ const Dashboard = () => {
                                autoDomain={calcDomain(trendData, 'currOmzet')}
                              />
                            </CardHeader>
-              <CardContent className="h-64 pt-4 px-0">
-                <ResponsiveContainer width="100%" height={180}>
+              <CardContent className="h-64 pt-0 pb-0 px-0">
+                <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={trendData.filter(d => d.currOmzet !== null)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
                     <XAxis dataKey="week" fontSize={9} interval={3} />
@@ -504,8 +504,8 @@ const Dashboard = () => {
                               autoDomain={calcDomain(trendData, 'currKlanten')}
                             />
                           </CardHeader>
-              <CardContent className="h-64 pt-4 px-0">
-                <ResponsiveContainer width="100%" height={180}>
+              <CardContent className="h-64 pt-0 pb-0 px-0">
+                <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={trendData.filter(d => d.currKlanten !== null)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
                     <XAxis dataKey="week" fontSize={9} interval={3} />
@@ -529,8 +529,8 @@ const Dashboard = () => {
                               autoDomain={calcDomain(trendData, 'currBesteding')}
                             />
                           </CardHeader>
-              <CardContent className="h-64 pt-4 px-0">
-                <ResponsiveContainer width="100%" height={180}>
+              <CardContent className="h-64 pt-0 pb-0 px-0">
+                <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={trendData.filter(d => d.currBesteding! > 0)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
                     <XAxis dataKey="week" fontSize={9} interval={3} />
@@ -554,8 +554,8 @@ const Dashboard = () => {
                   autoDomain={calcDomain(trendData, 'currDervingEuro')}
                 />
               </CardHeader>
-              <CardContent className="h-64 pt-4 px-0">
-                <ResponsiveContainer width="100%" height={180}>
+              <CardContent className="h-64 pt-0 pb-0 px-0">
+                <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={trendData.filter(d => d.currDervingEuro! > 0)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
                     <XAxis dataKey="week" fontSize={9} interval={3} />
@@ -580,8 +580,8 @@ const Dashboard = () => {
                   autoDomain={calcDomain(trendData, 'currDervingPct')}
                 />
               </CardHeader>
-              <CardContent className="h-64 pt-4 px-0">
-                <ResponsiveContainer width="100%" height={180}>
+              <CardContent className="h-64 pt-0 pb-0 px-0">
+                <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={trendData.filter(d => d.currDervingPct! > 0)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
                     <XAxis dataKey="week" fontSize={9} interval={3} />
@@ -609,8 +609,8 @@ const Dashboard = () => {
                   autoDomain={calcDomain(trendData, 'currOmzet')}
                 />
               </CardHeader>
-              <CardContent className="h-64 pt-4 px-0">
-                 <ResponsiveContainer width="100%" height={180}>
+              <CardContent className="h-64 pt-0 pb-0 px-0">
+                 <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={trendData} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                        <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
@@ -636,8 +636,8 @@ const Dashboard = () => {
                   autoDomain={calcDomain(trendData, 'currKlanten')}
                 />
               </CardHeader>
-              <CardContent className="h-64 pt-4 px-0">
-                 <ResponsiveContainer width="100%" height={180}>
+              <CardContent className="h-64 pt-0 pb-0 px-0">
+                 <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={trendData} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                        <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
@@ -663,8 +663,8 @@ const Dashboard = () => {
                   autoDomain={calcDomain(trendData, 'currBesteding')}
                 />
               </CardHeader>
-              <CardContent className="h-64 pt-4 px-0">
-                 <ResponsiveContainer width="100%" height={180}>
+              <CardContent className="h-64 pt-0 pb-0 px-0">
+                 <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={trendData} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                        <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
@@ -690,8 +690,8 @@ const Dashboard = () => {
                   autoDomain={calcDomain(trendData, 'currDervingEuro')}
                 />
               </CardHeader>
-              <CardContent className="h-64 pt-4 px-0">
-                 <ResponsiveContainer width="100%" height={180}>
+              <CardContent className="h-64 pt-0 pb-0 px-0">
+                 <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={trendData} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                        <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
@@ -717,8 +717,8 @@ const Dashboard = () => {
                   autoDomain={calcDomain(trendData, 'currDervingPct')}
                 />
               </CardHeader>
-              <CardContent className="h-64 pt-4 px-0">
-                 <ResponsiveContainer width="100%" height={180}>
+              <CardContent className="h-64 pt-0 pb-0 px-0">
+                 <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={trendData} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                        <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
