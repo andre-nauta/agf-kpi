@@ -466,8 +466,8 @@ const Dashboard = () => {
 
           <TabsContent value="grafiek" className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in">
              <Card>
-                           <CardHeader className="py-2 px-3 border-b flex items-start justify-between">
-                             <CardTitle className="text-xs font-bold">Omzet per week — {year}</CardTitle>
+                          <CardHeader className="py-2 px-3 border-b flex flex-row items-center justify-between">
+                            <CardTitle className="text-xs font-bold">Omzet per week — {year}</CardTitle>
                              <YAxisSliderPopover
                                domain={omzetYearDomain}
                                onDomainChange={setOmzetYearDomain}
@@ -492,7 +492,7 @@ const Dashboard = () => {
             </Card>
 
             <Card>
-                          <CardHeader className="py-2 px-3 border-b flex items-start justify-between">
+                          <CardHeader className="py-2 px-3 border-b flex flex-row items-center justify-between">
                             <CardTitle className="text-xs font-bold">Klanten per week — {year}</CardTitle>
                             <YAxisSliderPopover
                               domain={klantenYearDomain}
@@ -517,7 +517,7 @@ const Dashboard = () => {
             </Card>
 
             <Card>
-                          <CardHeader className="py-2 px-3 border-b flex items-start justify-between">
+                          <CardHeader className="py-2 px-3 border-b flex flex-row items-center justify-between">
                             <CardTitle className="text-xs font-bold">Gem. Besteding per week — {year}</CardTitle>
                             <YAxisSliderPopover
                               domain={bestedingYearDomain}
@@ -542,7 +542,7 @@ const Dashboard = () => {
             </Card>
 
             <Card>
-              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
+              <CardHeader className="py-2 px-3 border-b flex flex-row items-center justify-between">
                 <CardTitle className="text-xs font-bold">Derving € per week — {year}</CardTitle>
                 <YAxisSliderPopover
                   domain={dervingEuroYearDomain}
@@ -568,7 +568,7 @@ const Dashboard = () => {
             </Card>
 
             <Card>
-              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
+              <CardHeader className="py-2 px-3 border-b flex flex-row items-center justify-between">
                 <CardTitle className="text-xs font-bold">Derving % per week — {year}</CardTitle>
                 <YAxisSliderPopover
                   domain={dervingPctYearDomain}
@@ -597,7 +597,7 @@ const Dashboard = () => {
 
           <TabsContent value="jaar" className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in">
             <Card>
-              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
+              <CardHeader className="py-2 px-3 border-b flex flex-row items-center justify-between">
                 <CardTitle className="text-xs font-bold">Omzet: {year} vs {year-1}</CardTitle>
                 <YAxisSliderPopover
                   domain={omzetYearDomain}
@@ -624,7 +624,7 @@ const Dashboard = () => {
             </Card>
 
             <Card>
-              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
+              <CardHeader className="py-2 px-3 border-b flex flex-row items-center justify-between">
                 <CardTitle className="text-xs font-bold">Klanten: {year} vs {year-1}</CardTitle>
                 <YAxisSliderPopover
                   domain={klantenYearDomain}
@@ -651,7 +651,7 @@ const Dashboard = () => {
             </Card>
 
             <Card>
-              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
+              <CardHeader className="py-2 px-3 border-b flex flex-row items-center justify-between">
                 <CardTitle className="text-xs font-bold">Besteding: {year} vs {year-1}</CardTitle>
                 <YAxisSliderPopover
                   domain={bestedingYearDomain}
@@ -678,7 +678,7 @@ const Dashboard = () => {
             </Card>
 
             <Card>
-              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
+              <CardHeader className="py-2 px-3 border-b flex flex-row items-center justify-between">
                 <CardTitle className="text-xs font-bold">Derving €: {year} vs {year-1}</CardTitle>
                 <YAxisSliderPopover
                   domain={dervingEuroYearDomain}
@@ -705,7 +705,7 @@ const Dashboard = () => {
             </Card>
 
             <Card>
-              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
+              <CardHeader className="py-2 px-3 border-b flex flex-row items-center justify-between">
                 <CardTitle className="text-xs font-bold">Derving %: {year} vs {year-1}</CardTitle>
                 <YAxisSliderPopover
                   domain={dervingPctYearDomain}
