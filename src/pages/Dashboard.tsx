@@ -466,18 +466,18 @@ const Dashboard = () => {
 
           <TabsContent value="grafiek" className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in">
              <Card>
-              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
-                <CardTitle className="text-xs font-bold">Omzet per week — {year}</CardTitle>
-                <YAxisSliderPopover
-                  domain={omzetYearDomain}
-                  onDomainChange={setOmzetYearDomain}
-                  min={0}
-                  max={100000}
-                  step={1000}
-                  formatValue={(v) => `€${Math.round(v/1000)}k`}
-                  autoDomain={calcDomain(trendData, 'currOmzet')}
-                />
-              </CardHeader>
+                           <CardHeader className="py-2 px-3 border-b flex items-start justify-between">
+                             <CardTitle className="text-xs font-bold">Omzet per week — {year}</CardTitle>
+                             <YAxisSliderPopover
+                               domain={omzetYearDomain}
+                               onDomainChange={setOmzetYearDomain}
+                               min={0}
+                               max={100000}
+                               step={1000}
+                               formatValue={(v) => `€${Math.round(v/1000)}k`}
+                               autoDomain={calcDomain(trendData, 'currOmzet')}
+                             />
+                           </CardHeader>
               <CardContent className="h-64 pt-4 px-0">
                 <ResponsiveContainer width="100%" height={180}>
                   <LineChart data={trendData.filter(d => d.currOmzet !== null)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
@@ -492,18 +492,18 @@ const Dashboard = () => {
             </Card>
 
             <Card>
-              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
-                <CardTitle className="text-xs font-bold">Klanten per week — {year}</CardTitle>
-                <YAxisSliderPopover
-                  domain={klantenYearDomain}
-                  onDomainChange={setKlantenYearDomain}
-                  min={0}
-                  max={15000}
-                  step={100}
-                  formatValue={(v) => v.toString()}
-                  autoDomain={calcDomain(trendData, 'currKlanten')}
-                />
-              </CardHeader>
+                          <CardHeader className="py-2 px-3 border-b flex items-start justify-between">
+                            <CardTitle className="text-xs font-bold">Klanten per week — {year}</CardTitle>
+                            <YAxisSliderPopover
+                              domain={klantenYearDomain}
+                              onDomainChange={setKlantenYearDomain}
+                              min={0}
+                              max={15000}
+                              step={100}
+                              formatValue={(v) => v.toString()}
+                              autoDomain={calcDomain(trendData, 'currKlanten')}
+                            />
+                          </CardHeader>
               <CardContent className="h-64 pt-4 px-0">
                 <ResponsiveContainer width="100%" height={180}>
                   <LineChart data={trendData.filter(d => d.currKlanten !== null)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
@@ -517,18 +517,18 @@ const Dashboard = () => {
             </Card>
 
             <Card>
-              <CardHeader className="py-2 px-3 border-b flex items-center justify-between">
-                <CardTitle className="text-xs font-bold">Gem. Besteding per week — {year}</CardTitle>
-                <YAxisSliderPopover
-                  domain={bestedingYearDomain}
-                  onDomainChange={setBestedingYearDomain}
-                  min={0}
-                  max={20}
-                  step={0.1}
-                  formatValue={(v) => `€${v.toFixed(2)}`}
-                  autoDomain={calcDomain(trendData, 'currBesteding')}
-                />
-              </CardHeader>
+                          <CardHeader className="py-2 px-3 border-b flex items-start justify-between">
+                            <CardTitle className="text-xs font-bold">Gem. Besteding per week — {year}</CardTitle>
+                            <YAxisSliderPopover
+                              domain={bestedingYearDomain}
+                              onDomainChange={setBestedingYearDomain}
+                              min={0}
+                              max={20}
+                              step={0.1}
+                              formatValue={(v) => `€${v.toFixed(2)}`}
+                              autoDomain={calcDomain(trendData, 'currBesteding')}
+                            />
+                          </CardHeader>
               <CardContent className="h-64 pt-4 px-0">
                 <ResponsiveContainer width="100%" height={180}>
                   <LineChart data={trendData.filter(d => d.currBesteding! > 0)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
