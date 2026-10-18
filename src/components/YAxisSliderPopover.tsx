@@ -41,9 +41,9 @@ export function YAxisSliderPopover({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-6 w-6 text-muted-foreground hover:text-foreground"
+                className="h-5 w-5 text-muted-foreground hover:text-foreground"
               >
-                <SlidersHorizontal className="h-4 w-4" />
+                <SlidersHorizontal className="h-2.5 w-2.5" />
                 <span className="sr-only">Y-as schaal aanpassen</span>
               </Button>
             </PopoverTrigger>
