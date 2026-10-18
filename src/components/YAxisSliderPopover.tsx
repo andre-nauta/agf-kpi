@@ -24,11 +24,22 @@ function niceTicks(min: number, max: number): number[] {
   if (range <= 0) return [min];
   const rawStep = range / 5;
   const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
-  const niceSteps = [1, 2, 2.5, 5, 10];
-  const niceStep = niceSteps.find(s => s * magnitude >= rawStep)! * magnitude;
-  const niceMin = Math.floor(min / niceStep) * niceStep;
+  // Include decimal steps for small ranges (0.05, 0.1, 0.25, 0.5) and integer steps for larger ranges
+  const niceSteps = [0.05, 0.1, 0.25, 0.5, 1, 2, 2.5, 5, 10];
+  // Pick the step that gives a reasonable number of ticks (4-10)
+  let bestStep = niceSteps[niceSteps.length - 1] * magnitude;
+  let bestCount = Infinity;
+  for (const s of niceSteps) {
+    const step = s * magnitude;
+    const count = Math.round((max - min) / step);
+    if (count >= 4 && count <= 10 && count < bestCount) {
+      bestStep = step;
+      bestCount = count;
+    }
+  }
+  const niceMin = Math.floor(min / bestStep) * bestStep;
   const ticks: number[] = [];
-  for (let v = niceMin; v <= max + niceStep * 0.5; v += niceStep) {
+  for (let v = niceMin; v <= max + bestStep * 0.5; v += bestStep) {
     ticks.push(parseFloat(v.toFixed(10)));
   }
   return ticks.length > 1 ? ticks : [min, max];
