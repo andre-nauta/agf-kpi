@@ -118,26 +118,26 @@ export function DashboardDayYearChart({ year }: DashboardDayYearChartProps) {
             />
             <Legend wrapperStyle={{ fontSize: 10 }} iconSize={8} />
             <Bar
-                          yAxisId="omzet"
-                          dataKey="omzet"
-                          name="Omzet"
-                          fill="hsl(var(--muted))"
-                          radius={[3, 3, 0, 0]}
-                          maxBarSize={18}
-                          isAnimationActive={false}
-                        />
-                        <Line
-                          yAxisId="klanten"
-                          type="linear"
-                          dataKey="klanten"
-                          name="Klanten"
-                          stroke="hsl(var(--muted-foreground))"
-                          strokeWidth={2}
-                          dot={false}
-                          activeDot={{ r: 3 }}
-                          connectNulls={false}
-                          isAnimationActive={false}
-                        />
+              yAxisId="omzet"
+              dataKey="omzet"
+              name="Omzet"
+              fill="hsl(var(--chart-revenue))"
+              radius={[3, 3, 0, 0]}
+              maxBarSize={18}
+              isAnimationActive={false}
+            />
+            <Line
+              yAxisId="klanten"
+              type="linear"
+              dataKey="klanten"
+              name="Klanten"
+              stroke="hsl(var(--chart-customers))"
+              strokeWidth={2}
+              dot={false}
+              activeDot={{ r: 3 }}
+              connectNulls={false}
+              isAnimationActive={false}
+            />
           </ComposedChart>
         </ResponsiveContainer>
       </CardContent>
