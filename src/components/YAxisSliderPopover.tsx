@@ -19,8 +19,6 @@ interface YAxisSliderPopoverProps {
   onNiceTicksChange?: (ticks: number[] | undefined) => void;
 }
 
-export { niceTicks };
-
 function niceTicks(min: number, max: number): number[] {
   const range = max - min;
   if (range <= 0) return [min];
@@ -35,6 +33,8 @@ function niceTicks(min: number, max: number): number[] {
   }
   return ticks.length > 1 ? ticks : [min, max];
 }
+
+export { niceTicks };
 
 export function YAxisSliderPopover({
   domain,
@@ -93,7 +93,7 @@ export function YAxisSliderPopover({
               >
                 Reset naar auto
               </Button>
-            )
+            )}
           </div>
           <div className="space-y-2">
             <div className="flex justify-between text-xs">
@@ -107,7 +107,7 @@ export function YAxisSliderPopover({
                   checked={niceTicksState}
                   onChange={(e) => {
                     setNiceTicksState((prev) => !prev);
-                    onNiceTicksChange?.(!niceTicksState);
+                    onNiceTicksChange?.(niceTicksState ? niceTicks(domain[0], domain[1]) : undefined);
                   }}
                   className="rounded border border-border bg-background px-2 py-0.5"
                 />
