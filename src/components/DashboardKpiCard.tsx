@@ -53,11 +53,11 @@ const DashboardKpiCard = ({
   const TrendIcon = isUp ? TrendingUp : isDown ? TrendingDown : Minus;
   
   const variantStyles = {
-    green: "bg-white border-emerald-100",
-    blue: "bg-white border-blue-100",
-    orange: "bg-white border-orange-100",
-    red: "bg-white border-red-100",
-    gray: "bg-white border-slate-100",
+    green: "bg-white border-slate-200",
+    blue: "bg-white border-slate-200",
+    orange: "bg-white border-slate-200",
+    red: "bg-white border-slate-200",
+    gray: "bg-white border-slate-200",
   };
 
   const strokeColor = "#94a3b8";
