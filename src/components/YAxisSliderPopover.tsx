@@ -16,6 +16,24 @@ interface YAxisSliderPopoverProps {
   formatValue: (v: number) => string;
   label?: string;
   autoDomain?: [number, number];
+  onNiceTicksChange?: (ticks: number[] | undefined) => void;
+}
+
+export { niceTicks };
+
+function niceTicks(min: number, max: number): number[] {
+  const range = max - min;
+  if (range <= 0) return [min];
+  const rawStep = range / 5;
+  const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const niceSteps = [1, 2, 2.5, 5, 10];
+  const niceStep = niceSteps.find(s => s * magnitude >= rawStep)! * magnitude;
+  const niceMin = Math.floor(min / niceStep) * niceStep;
+  const ticks: number[] = [];
+  for (let v = niceMin; v <= max + niceStep * 0.5; v += niceStep) {
+    ticks.push(parseFloat(v.toFixed(10)));
+  }
+  return ticks.length > 1 ? ticks : [min, max];
 }
 
 export function YAxisSliderPopover({
@@ -27,10 +45,13 @@ export function YAxisSliderPopover({
   formatValue,
   label = "Y-as schaal",
   autoDomain,
+  onNiceTicksChange,
 }: YAxisSliderPopoverProps) {
   const [open, setOpen] = useState(false);
+  const [niceTicksState, setNiceTicksState] = useState(true);
 
   const hasReset = autoDomain && (autoDomain[0] !== domain[0] || autoDomain[1] !== domain[1]);
+  const computedTicks = niceTicksState ? niceTicks(domain[0], domain[1]) : undefined;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -72,21 +93,35 @@ export function YAxisSliderPopover({
               >
                 Reset naar auto
               </Button>
-            )}
+            )
           </div>
           <div className="space-y-2">
             <div className="flex justify-between text-xs">
               <span>{formatValue(domain[0])}</span>
               <span>{formatValue(domain[1])}</span>
             </div>
-            <Slider
-              min={min}
-              max={max}
-              step={step}
-              value={[domain[0], domain[1]]}
-              onValueChange={(val: number[]) => onDomainChange([val[0], val[1]])}
-              className="w-full"
-            />
+            <div className="flex items-center gap-2">
+              <label className="flex items-center gap-1 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={niceTicksState}
+                  onChange={(e) => {
+                    setNiceTicksState((prev) => !prev);
+                    onNiceTicksChange?.(!niceTicksState);
+                  }}
+                  className="rounded border border-border bg-background px-2 py-0.5"
+                />
+                Nice ticks
+              </label>
+              <Slider
+                min={min}
+                max={max}
+                step={step}
+                value={[domain[0], domain[1]]}
+                onValueChange={(val: number[]) => onDomainChange([val[0], val[1]])}
+                className="w-full"
+              />
+            </div>
           </div>
         </div>
       </PopoverContent>

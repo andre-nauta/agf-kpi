@@ -46,10 +46,16 @@ const Dashboard = () => {
   const [selectedWeek, setSelectedWeek] = useState(getISOWeek(now));
   
   const [omzetYearDomain, setOmzetYearDomain] = useState<[number, number]>([0, 1]);
-  const [klantenYearDomain, setKlantenYearDomain] = useState<[number, number]>([0, 1]);
-  const [bestedingYearDomain, setBestedingYearDomain] = useState<[number, number]>([0, 1]);
-  const [dervingEuroYearDomain, setDervingEuroYearDomain] = useState<[number, number]>([0, 1]);
-  const [dervingPctYearDomain, setDervingPctYearDomain] = useState<[number, number]>([1.2, 5]);
+    const [klantenYearDomain, setKlantenYearDomain] = useState<[number, number]>([0, 1]);
+    const [bestedingYearDomain, setBestedingYearDomain] = useState<[number, number]>([0, 1]);
+    const [dervingEuroYearDomain, setDervingEuroYearDomain] = useState<[number, number]>([0, 1]);
+    const [dervingPctYearDomain, setDervingPctYearDomain] = useState<[number, number]>([1.2, 5]);
+  
+    const [omzetYearTicks, setOmzetYearTicks] = useState<number[] | undefined>(undefined);
+    const [klantenYearTicks, setKlantenYearTicks] = useState<number[] | undefined>(undefined);
+    const [bestedingYearTicks, setBestedingYearTicks] = useState<number[] | undefined>(undefined);
+    const [dervingEuroYearTicks, setDervingEuroYearTicks] = useState<number[] | undefined>(undefined);
+    const [dervingPctYearTicks, setDervingPctYearTicks] = useState<number[] | undefined>(undefined);
 
   // Determine the correct "previous week" handling year boundaries
   const prevWeekInfo = useMemo(() => {
@@ -466,30 +472,31 @@ const Dashboard = () => {
 
           <TabsContent value="grafiek" className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in">
              <Card>
-                          <CardHeader className="py-2 px-3 border-b flex flex-row items-center justify-between">
-                            <CardTitle className="text-xs font-bold">Omzet per week — {year}</CardTitle>
-                             <YAxisSliderPopover
-                               domain={omzetYearDomain}
-                               onDomainChange={setOmzetYearDomain}
-                               min={0}
-                               max={100000}
-                               step={1000}
-                               formatValue={(v) => `€${Math.round(v/1000)}k`}
-                               autoDomain={calcDomain(trendData, 'currOmzet')}
-                             />
-                           </CardHeader>
-              <CardContent className="h-64 pt-0 pb-0 px-0">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={trendData.filter(d => d.currOmzet !== null)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
-                    <XAxis dataKey="week" fontSize={9} interval={3} />
-                    <YAxis fontSize={9} domain={omzetYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€${Math.round(v/1000)}k`} />
-                    <Tooltip formatter={(v: any) => formatEuro(v)} />
-                    <Line type="linear" dataKey="currOmzet" stroke="#3b82f6" strokeWidth={2} dot={{r:3}}  isAnimationActive={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
+                                       <CardHeader className="py-2 px-3 border-b flex flex-row items-center justify-between">
+                                         <CardTitle className="text-xs font-bold">Omzet per week — {year}</CardTitle>
+                                          <YAxisSliderPopover
+                                            domain={omzetYearDomain}
+                                            onDomainChange={setOmzetYearDomain}
+                                            onNiceTicksChange={(nice) => setOmzetYearTicks(nice ? undefined : undefined)}
+                                            min={0}
+                                            max={100000}
+                                            step={1000}
+                                            formatValue={(v) => `€${Math.round(v/1000)}k`}
+                                            autoDomain={calcDomain(trendData, 'currOmzet')}
+                                          />
+                                        </CardHeader>
+                           <CardContent className="h-64 pt-0 pb-0 px-0">
+                             <ResponsiveContainer width="100%" height="100%">
+                               <LineChart data={trendData.filter(d => d.currOmzet !== null)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
+                                 <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
+                                 <XAxis dataKey="week" fontSize={9} interval={3} />
+                                 <YAxis fontSize={9} domain={omzetYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€${Math.round(v/1000)}k`} ticks={omzetYearTicks} />
+                                 <Tooltip formatter={(v: any) => formatEuro(v)} />
+                                 <Line type="linear" dataKey="currOmzet" stroke="#3b82f6" strokeWidth={2} dot={{r:3}}  isAnimationActive={false} />
+                               </LineChart>
+                             </ResponsiveContainer>
+                           </CardContent>
+                         </Card>
 
             <Card>
                           <CardHeader className="py-2 px-3 border-b flex flex-row items-center justify-between">
