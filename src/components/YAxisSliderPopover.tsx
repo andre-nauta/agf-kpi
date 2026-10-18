@@ -5,7 +5,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { SlidersHorizontal } from 'lucide-react';
+import { Settings2 } from 'lucide-react';
 
 interface YAxisSliderPopoverProps {
   domain: [number, number];
@@ -43,7 +43,7 @@ export function YAxisSliderPopover({
                 size="icon"
                 className="h-5 w-5 text-muted-foreground hover:text-foreground"
               >
-                <SlidersHorizontal className="h-2.5 w-2.5" />
+                <Settings2 className="h-2 w-2" />
                 <span className="sr-only">Y-as schaal aanpassen</span>
               </Button>
             </PopoverTrigger>
