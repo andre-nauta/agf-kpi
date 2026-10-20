@@ -5,6 +5,7 @@
 import {
   createContext,
   Fragment,
+  forwardRef,
   useContext,
   useEffect,
   useId,
@@ -16,6 +17,8 @@ import {
 import type {
   ComponentProps,
   KeyboardEvent as ReactKeyboardEvent,
+  LegacyRef,
+  MutableRefObject,
   ReactNode,
   PointerEvent as ReactPointerEvent,
   Ref,
@@ -1101,10 +1104,41 @@ export function useColorPicker(): ColorPickerApi {
   }
 }
 
-function assignRef<T>(ref: Ref<T> | undefined, node: T | null) {
+function assignRef<T>(ref: LegacyRef<T> | undefined, node: T | null) {
   if (typeof ref === "function") ref(node)
-  else if (ref) ref.current = node
+  else if (ref && typeof ref !== "string") {
+    ;(ref as MutableRefObject<T | null>).current = node
+  }
 }
+
+/* `InputGroupButton` is a plain function, so Radix's `asChild` cannot pass
+   its ref through to the button. This forwards one, applying the same
+   input-group sizing and shape. */
+const InputGroupTrigger = forwardRef<
+  HTMLButtonElement,
+  ComponentProps<typeof InputGroupButton>
+>(function InputGroupTrigger({ className, variant = "ghost", size = "xs", ...props }, ref) {
+  return (
+    <Button
+      ref={ref}
+      type="button"
+      variant={variant}
+      data-size={size}
+      className={cn(
+        "flex items-center gap-2 text-sm shadow-none",
+        size === "icon-xs"
+          ? "size-6 rounded-[calc(var(--radius)-5px)] p-0 has-[>svg]:p-0"
+          : size === "icon-sm"
+            ? "size-8 p-0 has-[>svg]:p-0"
+            : size === "sm"
+              ? "h-8 gap-1.5 rounded-md px-2.5 has-[>svg]:px-2.5"
+              : "h-6 gap-1 rounded-[calc(var(--radius)-5px)] px-2 has-[>svg]:px-2 [&>svg:not([class*='size-'])]:size-3.5",
+        className
+      )}
+      {...props}
+    />
+  )
+})
 
 /* -------------------------------------------------------------------------- */
 /*                                    Root                                    */
@@ -1543,9 +1577,11 @@ export function ColorPickerTrigger({
     )
 
   return (
-    <PopoverTrigger id={context.id} render={<Button {...buttonProps} />}>
-      {content}
-    </PopoverTrigger>
+    <PopoverTrigger id={context.id} asChild>
+          <Button {...buttonProps}>
+            {content}
+          </Button>
+        </PopoverTrigger>
   )
 }
 
@@ -1599,8 +1635,10 @@ export function ColorPickerInput({
       className={className}
     >
       <InputGroupAddon align="inline-start">
-        <PopoverTrigger render={<InputGroupButton {...swatchProps} />}>
-          <ColorPickerSwatch />
+        <PopoverTrigger asChild>
+          <InputGroupTrigger {...swatchProps}>
+            <ColorPickerSwatch />
+          </InputGroupTrigger>
         </PopoverTrigger>
       </InputGroupAddon>
       <InputGroupInput
@@ -2265,7 +2303,7 @@ export type ColorPickerActionProps = ComponentProps<typeof Button>
  */
 export function ColorPickerEyeDropper({
   variant = "ghost",
-  size = "icon-sm",
+  size = "icon",
   onClick,
   children,
   ...props
@@ -2323,7 +2361,7 @@ export type ColorPickerCopyProps = ColorPickerActionProps & {
 export function ColorPickerCopy({
   format,
   variant = "ghost",
-  size = "icon-sm",
+  size = "icon",
   onClick,
   children,
   ...props
@@ -2678,10 +2716,12 @@ export function ColorPickerFields({
       {menu && (
         <InputGroupAddon align="inline-start" className={FORMAT_ADDON_CLASS}>
           <DropdownMenu>
-            <DropdownMenuTrigger render={<InputGroupButton {...menuProps} />}>
-              {FORMAT_LABELS[shown]}
-              {CHEVRON_ICON}
-            </DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild>
+                          <InputGroupTrigger {...menuProps}>
+                            {FORMAT_LABELS[shown]}
+                            {CHEVRON_ICON}
+                          </InputGroupTrigger>
+                        </DropdownMenuTrigger>
             {/* A pick's click bubbles through the portal to InputGroupAddon,
                 whose own handler would move focus into a field. */}
             <DropdownMenuContent
@@ -2694,7 +2734,7 @@ export function ColorPickerFields({
                 onValueChange={(next) => setFormat(next as ColorPickerFormat)}
               >
                 {formats.map((item) => (
-                  <DropdownMenuRadioItem key={item} value={item} closeOnClick>
+                  <DropdownMenuRadioItem key={item} value={item}>
                     <span className="w-12 shrink-0 font-medium">
                       {FORMAT_LABELS[item]}
                     </span>
