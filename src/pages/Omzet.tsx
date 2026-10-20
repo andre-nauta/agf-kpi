@@ -99,7 +99,11 @@ const Omzet = () => {
   const formatCurrency = (v: number) => (v / 1000).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   
   const formatOmzet = (v: number) => {
-    if (v >= 1000) return `€ ${(v / 1000).toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}k`;
+    if (v >= 1000) {
+      const val = v / 1000;
+      const str = val.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+      return `€ ${str}k`;
+    }
     return `€ ${v.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
   };
 
@@ -107,9 +111,9 @@ const Omzet = () => {
     const range = max - min;
     if (range <= 0) return [min];
     const rawStep = range / (count - 1);
-    const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
-    const niceSteps = [1, 2, 2.5, 5, 10];
-    const niceStep = niceSteps.find(s => s * magnitude >= rawStep)! * magnitude;
+    // Stappen op 500-basis zodat 0,5k-schaal zichtbaar blijft (bv. 12,5k)
+    const niceSteps = [500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
+    const niceStep = niceSteps.find(s => s >= rawStep) ?? Math.ceil(rawStep / 50000) * 50000;
     const niceMin = Math.floor(min / niceStep) * niceStep;
     const ticks: number[] = [];
     for (let v = niceMin; v <= max + niceStep * 0.5; v += niceStep) {
@@ -512,9 +516,9 @@ const Omzet = () => {
                               <YAxisSliderPopover
                                 domain={effectiveDomain}
                                 onDomainChange={(d) => setYDomains(prev => ({ ...prev, [day]: d }))}
-                                min={Math.max(0, defaultMin - 3000)}
-                                max={defaultMax + 3000}
-                                step={1000}
+                                min={Math.max(0, Math.floor((defaultMin - 3000) / 500) * 500)}
+                                max={Math.ceil((defaultMax + 3000) / 500) * 500}
+                                step={500}
                                 formatValue={formatOmzet}
                                 autoDomain={[defaultMin, defaultMax]}
                               />

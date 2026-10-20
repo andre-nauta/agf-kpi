@@ -38,7 +38,7 @@ function niceTicks(min: number, max: number): NiceTicksResult {
   for (const s of niceSteps) {
     const step = s * magnitude;
     const count = Math.round((max - min) / step);
-    if (count >= 4 && count <= 10 && count < bestCount) {
+    if (count >= 4 && count <= 20 && count < bestCount) {
       bestStep = step;
       bestCount = count;
     }
