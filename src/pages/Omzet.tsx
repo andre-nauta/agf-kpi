@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { TrendingUp, Calendar } from 'lucide-react';
-import { Slider } from '@/components/ui/slider';
+import { YAxisSliderPopover } from '@/components/YAxisSliderPopover';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -499,44 +499,38 @@ const Omzet = () => {
             const ticks = niceTicks(effectiveDomain[0], effectiveDomain[1]);
 
             return (
-              <Card key={day}>
-                <CardHeader className="py-3">
-                  <CardTitle className="text-sm font-semibold">{DAY_FULL_LABELS[day]}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="h-72 w-full">
-                    <ChartContainer config={chartConfig} className="h-full w-full">
-                      <ScatterChart margin={{ top: 10, right: 10, bottom: 20, left: 10 }}>
-                        <CartesianGrid horizontal={true} vertical={true} strokeDasharray="3 3" />
-                        <XAxis dataKey="week" type="number" domain={[1, 53]}
-                          ticks={[1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53]}
-                          tick={{ fontSize: 10 }}
-                          label={{ value: 'Week', position: 'bottom', fontSize: 10, offset: 0 }} />
-                        <YAxis dataKey="value" type="number" domain={effectiveDomain}
-                          ticks={ticks} tick={{ fontSize: 10 }} width={50} allowDataOverflow={true} />
-                        <ChartTooltip content={<ChartTooltipContent />} />
-                        <Scatter name={String(year - 1)} data={prevData} fill="hsl(var(--muted-foreground))" opacity={0.5} />
-                        <Scatter name={String(year)} data={currentData} fill="hsl(var(--primary))" />
-                      </ScatterChart>
-                    </ChartContainer>
-                  </div>
-                  <div className="mt-2 px-2 space-y-1">
-                    <div className="flex justify-between text-[10px] text-muted-foreground">
-                      <span>€{formatCurrency(effectiveDomain[0])}</span>
-                      <span>Y-as bereik</span>
-                      <span>€{formatCurrency(effectiveDomain[1])}</span>
-                    </div>
-                    <Slider
-                      min={Math.max(0, defaultMin - 3000)}
-                      max={defaultMax + 3000}
-                      step={1000}
-                      value={[effectiveDomain[0], effectiveDomain[1]]}
-                      onValueChange={(val) => setYDomains(prev => ({ ...prev, [day]: [val[0], val[1]] }))}
-                      minStepsBetweenThumbs={1}
-                    />
-                  </div>
-                </CardContent>
-              </Card>
+                          <Card key={day}>
+                            <CardHeader className="py-3 flex flex-row items-center justify-between">
+                              <CardTitle className="text-sm font-semibold">{DAY_FULL_LABELS[day]}</CardTitle>
+                              <YAxisSliderPopover
+                                domain={effectiveDomain}
+                                onDomainChange={(d) => setYDomains(prev => ({ ...prev, [day]: d }))}
+                                min={Math.max(0, defaultMin - 3000)}
+                                max={defaultMax + 3000}
+                                step={1000}
+                                formatValue={(v) => `€${formatCurrency(v)}`}
+                                autoDomain={[defaultMin, defaultMax]}
+                              />
+                            </CardHeader>
+                            <CardContent>
+                              <div className="h-72 w-full">
+                                <ChartContainer config={chartConfig} className="h-full w-full">
+                                  <ScatterChart margin={{ top: 10, right: 10, bottom: 20, left: 10 }}>
+                                    <CartesianGrid horizontal={true} vertical={true} strokeDasharray="3 3" />
+                                    <XAxis dataKey="week" type="number" domain={[1, 53]}
+                                      ticks={[1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53]}
+                                      tick={{ fontSize: 10 }}
+                                      label={{ value: 'Week', position: 'bottom', fontSize: 10, offset: 0 }} />
+                                    <YAxis dataKey="value" type="number" domain={effectiveDomain}
+                                      ticks={ticks} tick={{ fontSize: 10 }} width={50} allowDataOverflow={true} />
+                                    <ChartTooltip content={<ChartTooltipContent />} />
+                                    <Scatter name={String(year - 1)} data={prevData} fill="hsl(var(--muted-foreground))" opacity={0.5} />
+                                    <Scatter name={String(year)} data={currentData} fill="hsl(var(--primary))" />
+                                  </ScatterChart>
+                                </ChartContainer>
+                              </div>
+                            </CardContent>
+                          </Card>
             );
           })}
         </div>
