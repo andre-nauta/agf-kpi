@@ -29,6 +29,7 @@ const Omzet = () => {
   const currentWeek = getISOWeek(now);
   const [year, setYear] = useState(now.getFullYear());
   const [showCompare, setShowCompare] = useState(false);
+    const [showChartCompare, setShowChartCompare] = useState(true);
   const weeksInYear = getWeeksInYear(year);
   const [yDomains, setYDomains] = useState<Record<string, [number, number]>>({});
 
@@ -52,6 +53,7 @@ const Omzet = () => {
 
   const currentYearData = getYearWeeklyData(year, year === now.getFullYear() && !showCompare ? currentWeek : undefined);
     const prevYearData = showCompare ? getYearWeeklyData(year - 1) : [];
+    const chartPrevYearData = showChartCompare ? getYearWeeklyData(year - 1) : [];
 
   const dayStats = useMemo(() => {
     const stats: Record<string, { min: number; max: number; avg: number }> = {};
@@ -491,10 +493,10 @@ const Omzet = () => {
         </Card>
 
         {/* Interactieve grafieken per dag */}
-        <div className="grid grid-cols-1 gap-4">
-          {DAYS.map(day => {
-            const currentData = currentYearData.filter(d => d[day] > 0).map(d => ({ week: d.week, value: d[day] }));
-            const prevData = prevYearData.filter(d => d[day] > 0).map(d => ({ week: d.week, value: d[day] }));
+                <div className="grid grid-cols-1 gap-4">
+                  {DAYS.map(day => {
+                    const currentData = currentYearData.filter(d => d[day] > 0).map(d => ({ week: d.week, value: d[day] }));
+                    const prevData = chartPrevYearData.filter(d => d[day] > 0).map(d => ({ week: d.week, value: d[day] }));
 
             const allValues = [...currentData, ...prevData].map(d => d.value);
             const rawMin = allValues.length > 0 ? Math.min(...allValues) : 0;
@@ -511,10 +513,20 @@ const Omzet = () => {
                         const yTicks = ticks.length > 0 ? ticks : effectiveDomain;
 
             return (
-                          <Card key={day}>
-                            <CardHeader className="py-3 flex flex-row items-center justify-between">
-                              <CardTitle className="text-sm font-semibold">{DAY_FULL_LABELS[day]}</CardTitle>
-                              <YAxisSliderPopover
+                                      <Card key={day}>
+                                        <CardHeader className="py-3 flex flex-row items-center justify-between">
+                                          <CardTitle className="text-sm font-semibold">{DAY_FULL_LABELS[day]}</CardTitle>
+                                          {day === 'maandag' && (
+                                            <div className="flex items-center space-x-2 bg-white px-3 py-1.5 rounded-md border shadow-sm">
+                                              <Checkbox
+                                                id="chart-compare"
+                                                checked={showChartCompare}
+                                                onCheckedChange={(checked) => setShowChartCompare(!!checked)}
+                                              />
+                                              <Label htmlFor="chart-compare" className="text-xs font-bold cursor-pointer select-none">Vergelijk vorig jaar (grafieken)</Label>
+                                            </div>
+                                          )}
+                                          <YAxisSliderPopover
                                 domain={effectiveDomain}
                                 onDomainChange={(d) => setYDomains(prev => ({ ...prev, [day]: d }))}
                                 min={Math.max(0, Math.floor((defaultMin - 3000) / 500) * 500)}
