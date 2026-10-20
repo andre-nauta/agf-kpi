@@ -350,21 +350,20 @@ export default function VerkoopStatistieken() {
               diffFormat={(v) => (v >= 0 ? '+' : '') + Math.round(v).toLocaleString('nl-NL')}
             />
             <YearTrendChart
-                          title="Stuks per week"
-                          year={year}
-                          data={stuksTrendData}
-                          color="#2563eb"
-                          format={(v) => Math.round(v).toLocaleString('nl-NL')}
-                          domain={stuksDomain}
-                          onDomainChange={setStuksDomain}
-                          sliderMax={50000}
-                          sliderStep={500}
-                          ticks={stuksTicks}
-                          onNiceTicksChange={(ticks, niceDomain) => {
-                            setStuksTicks(ticks);
-                            if (niceDomain) setStuksDomain(niceDomain);
-                          }}
-                        />
+                                      title="Stuks per week"
+                                      year={year}
+                                      data={stuksTrendData}
+                                      color="#2563eb"
+                                      format={(v) => Math.round(v).toLocaleString('nl-NL')}
+                                      domain={stuksDomain}
+                                      onDomainChange={setStuksDomain}
+                                      sliderStep={500}
+                                      ticks={stuksTicks}
+                                      onNiceTicksChange={(ticks, niceDomain) => {
+                                        setStuksTicks(ticks);
+                                        if (niceDomain) setStuksDomain(niceDomain);
+                                      }}
+                                    />
             <HeatTable
               title="Gewicht per week"
               icon={Weight}
@@ -379,22 +378,21 @@ export default function VerkoopStatistieken() {
               diffFormat={(v) => (v >= 0 ? '+' : '') + v.toFixed(1)}
             />
             <YearTrendChart
-                                      title="Gewicht per week"
-                                      year={year}
-                                      data={gewichtTrendData}
-                                      color="#059669"
-                                      format={(v) => v.toLocaleString('nl-NL', { maximumFractionDigits: 1 })}
-                                      domain={gewichtDomain}
-                                      onDomainChange={setGewichtDomain}
-                                      sliderMax={3000}
-                                      sliderStep={50}
-                                      unitSuffix=" kg"
-                                      ticks={gewichtTicks}
-                                      onNiceTicksChange={(ticks, niceDomain) => {
-                                        setGewichtTicks(ticks);
-                                        if (niceDomain) setGewichtDomain(niceDomain);
-                                      }}
-                                    />
+                                                  title="Gewicht per week"
+                                                  year={year}
+                                                  data={gewichtTrendData}
+                                                  color="#059669"
+                                                  format={(v) => v.toLocaleString('nl-NL', { maximumFractionDigits: 1 })}
+                                                  domain={gewichtDomain}
+                                                  onDomainChange={setGewichtDomain}
+                                                  sliderStep={50}
+                                                  unitSuffix=" kg"
+                                                  ticks={gewichtTicks}
+                                                  onNiceTicksChange={(ticks, niceDomain) => {
+                                                    setGewichtTicks(ticks);
+                                                    if (niceDomain) setGewichtDomain(niceDomain);
+                                                  }}
+                                                />
             <HeatTable
               title="Gemiddelde aankoop stuks per klant"
               icon={Users}
@@ -413,22 +411,21 @@ export default function VerkoopStatistieken() {
               diffFormat={(v) => (v >= 0 ? '+' : '') + v.toFixed(2)}
             />
             <YearTrendChart
-                                      title="Gemiddelde aankoop stuks per klant"
-                                      year={year}
-                                      data={gemStuksTrendData}
-                                      color="#f59e0b"
-                                      format={(v) => v.toFixed(2)}
-                                      domain={gemStuksDomain}
-                                      onDomainChange={setGemStuksDomain}
-                                      sliderMax={15}
-                                      sliderStep={0.1}
-                                      tickFormatter={(v) => v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                      ticks={gemStuksTicks}
-                                      onNiceTicksChange={(ticks, niceDomain) => {
-                                        setGemStuksTicks(ticks);
-                                        if (niceDomain) setGemStuksDomain(niceDomain);
-                                      }}
-                                    />
+                                                  title="Gemiddelde aankoop stuks per klant"
+                                                  year={year}
+                                                  data={gemStuksTrendData}
+                                                  color="#f59e0b"
+                                                  format={(v) => v.toFixed(2)}
+                                                  domain={gemStuksDomain}
+                                                  onDomainChange={setGemStuksDomain}
+                                                  sliderStep={0.1}
+                                                  tickFormatter={(v) => v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                  ticks={gemStuksTicks}
+                                                  onNiceTicksChange={(ticks, niceDomain) => {
+                                                    setGemStuksTicks(ticks);
+                                                    if (niceDomain) setGemStuksDomain(niceDomain);
+                                                  }}
+                                                />
             <HeatTable
               title="Gemiddelde aankoop gewicht per klant"
               icon={Users}
@@ -447,18 +444,17 @@ export default function VerkoopStatistieken() {
               diffFormat={(v) => (v >= 0 ? '+' : '') + v.toFixed(2)}
             />
             <YearTrendChart
-                          title="Gemiddelde aankoop gewicht per klant"
-                          year={year}
-                          data={gemGewichtTrendData}
-                          color="#7c3aed"
-                          format={(v) => v.toFixed(2)}
-                          domain={gemGewichtDomain}
-                          onDomainChange={setGemGewichtDomain}
-                          sliderMax={8}
-                          sliderStep={0.1}
-                          unitSuffix=" kg"
-                          tickFormatter={(v) => v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kg'}
-                        />
+                                      title="Gemiddelde aankoop gewicht per klant"
+                                      year={year}
+                                      data={gemGewichtTrendData}
+                                      color="#7c3aed"
+                                      format={(v) => v.toFixed(2)}
+                                      domain={gemGewichtDomain}
+                                      onDomainChange={setGemGewichtDomain}
+                                      sliderStep={0.1}
+                                      unitSuffix=" kg"
+                                      tickFormatter={(v) => v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kg'}
+                                    />
           </>
         )}
 
@@ -691,7 +687,6 @@ interface YearTrendChartProps {
   format: (v: number) => string;
   domain: [number, number];
   onDomainChange: (d: [number, number]) => void;
-  sliderMax: number;
   sliderStep: number;
   unitSuffix?: string;
   tickFormatter?: (v: number) => string;
@@ -707,7 +702,6 @@ function YearTrendChart({
   format,
   domain,
   onDomainChange,
-  sliderMax,
   sliderStep,
   unitSuffix = '',
   tickFormatter,
@@ -716,6 +710,11 @@ function YearTrendChart({
 }: YearTrendChartProps) {
   const defaultTickFormatter = (v: number) =>
     `${v.toLocaleString('nl-NL', { maximumFractionDigits: 0, minimumFractionDigits: 0 })}${unitSuffix}`;
+
+  // Slider max volgt de data met 20% ruimte, afgerond op de stapgrootte
+  const allValues = data.flatMap(d => [d.curr, d.prev].filter((v): v is number => v !== null && v !== undefined && v > 0));
+  const maxDataValue = allValues.length > 0 ? Math.max(...allValues) : 10;
+  const sliderMax = Math.max(Math.ceil(maxDataValue * 1.2 / sliderStep) * sliderStep, sliderStep);
   return (
     <Card className="border shadow-sm">
       <CardHeader className="py-2 px-3 bg-muted/5 border-b flex flex-row items-center justify-between">
