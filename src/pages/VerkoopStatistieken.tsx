@@ -738,7 +738,7 @@ function YearTrendChart({
       <CardContent className="h-64 pt-0 pb-0 px-0">
               <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ left: -20, right: 10, top: 5, bottom: 0, ...margin }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
                       <XAxis dataKey="week" fontSize={9} interval={3} />
                       <YAxis
                         fontSize={9}
