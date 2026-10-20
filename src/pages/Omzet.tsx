@@ -107,20 +107,21 @@ const Omzet = () => {
     return `€ ${v.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
   };
 
-  const niceTicks = (min: number, max: number, count = 6): number[] => {
-    const range = max - min;
-    if (range <= 0) return [min];
-    const rawStep = range / (count - 1);
-    // Stappen op 500-basis zodat 0,5k-schaal zichtbaar blijft (bv. 12,5k)
-    const niceSteps = [500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
-    const niceStep = niceSteps.find(s => s >= rawStep) ?? Math.ceil(rawStep / 50000) * 50000;
-    const niceMin = Math.floor(min / niceStep) * niceStep;
-    const ticks: number[] = [];
-    for (let v = niceMin; v <= max + niceStep * 0.5; v += niceStep) {
-      ticks.push(parseFloat(v.toFixed(10)));
-    }
-    return ticks.length > 1 ? ticks : [min, max];
-  };
+  const niceTicks = (min: number, max: number): number[] => {
+      const range = max - min;
+      if (range <= 0) return [min];
+      // Kies de kleinste stap waarmee het bereik in 4-10 gelijke stukken verdeeld wordt
+      const stepCandidates = [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
+      const step = stepCandidates.find(s => {
+        const intervals = range / s;
+        return intervals >= 4 && intervals <= 10 && Number.isInteger(intervals);
+      }) ?? Math.max(500, Math.round(range / 6 / 500) * 500);
+      const ticks: number[] = [];
+      for (let v = min; v <= max + step * 0.5; v += step) {
+        ticks.push(parseFloat(v.toFixed(10)));
+      }
+      return ticks;
+    };
 
   return (
     <div className="min-h-screen bg-background">
