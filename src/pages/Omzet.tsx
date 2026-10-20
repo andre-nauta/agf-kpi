@@ -97,6 +97,11 @@ const Omzet = () => {
   };
 
   const formatCurrency = (v: number) => (v / 1000).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  
+  const formatOmzet = (v: number) => {
+    if (v >= 1000) return `€ ${(v / 1000).toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}k`;
+    return `€ ${v.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+  };
 
   const niceTicks = (min: number, max: number, count = 6): number[] => {
     const range = max - min;
@@ -508,7 +513,7 @@ const Omzet = () => {
                                 min={Math.max(0, defaultMin - 3000)}
                                 max={defaultMax + 3000}
                                 step={1000}
-                                formatValue={(v) => `€${formatCurrency(v)}`}
+                                formatValue={formatOmzet}
                                 autoDomain={[defaultMin, defaultMax]}
                               />
                             </CardHeader>
