@@ -392,6 +392,7 @@ export default function VerkoopStatistieken() {
                                                     setGewichtTicks(ticks);
                                                     if (niceDomain) setGewichtDomain(niceDomain);
                                                   }}
+                                                  margin={{ left: 20 }}
                                                 />
             <HeatTable
               title="Gemiddelde aankoop stuks per klant"
@@ -692,6 +693,7 @@ interface YearTrendChartProps {
   tickFormatter?: (v: number) => string;
   ticks?: number[];
   onNiceTicksChange?: (ticks: number[] | undefined, niceDomain?: [number, number]) => void;
+  margin?: { left?: number; right?: number; top?: number; bottom?: number };
 }
 
 function YearTrendChart({
@@ -707,6 +709,7 @@ function YearTrendChart({
   tickFormatter,
   ticks,
   onNiceTicksChange,
+  margin,
 }: YearTrendChartProps) {
   const defaultTickFormatter = (v: number) =>
     `${v.toLocaleString('nl-NL', { maximumFractionDigits: 0, minimumFractionDigits: 0 })}${unitSuffix}`;
@@ -734,7 +737,7 @@ function YearTrendChart({
       </CardHeader>
       <CardContent className="h-64 pt-0 pb-0 px-0">
               <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
+          <LineChart data={data} margin={{ left: -20, right: 10, top: 5, bottom: 0, ...margin }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
                       <XAxis dataKey="week" fontSize={9} interval={3} />
                       <YAxis
