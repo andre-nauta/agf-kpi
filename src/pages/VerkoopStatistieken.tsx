@@ -6,7 +6,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { BarChart3, Package, Weight, TrendingUp, Users } from 'lucide-react';
+import { BarChart3, Package, Weight, TrendingUp, Users, Settings2 } from 'lucide-react';
+import { YAxisSliderPopover } from '@/components/YAxisSliderPopover';
 import { getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
 import { getWeekData } from '@/lib/kpi-storage';
 import { ArticleRow, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
@@ -72,6 +73,10 @@ export default function VerkoopStatistieken() {
   const [gewichtDomain, setGewichtDomain] = useState<[number, number]>([0, 500]);
   const [gemStuksDomain, setGemStuksDomain] = useState<[number, number]>([0, 10]);
   const [gemGewichtDomain, setGemGewichtDomain] = useState<[number, number]>([0, 5]);
+  const [stuksTicks, setStuksTicks] = useState<number[] | undefined>(undefined);
+  const [gewichtTicks, setGewichtTicks] = useState<number[] | undefined>(undefined);
+  const [gemStuksTicks, setGemStuksTicks] = useState<number[] | undefined>(undefined);
+  const [gemGewichtTicks, setGemGewickTicks] = useState<number[] | undefined>(undefined);
 
   // Als er al op bestelgroep gefilterd is, splitsen we de analyses uit naar tags binnen die groep.
   const groupMode = bestelgroepFilter && bestelgroepFilter !== '__none__' ? 'tag' as const : 'bestelgroep' as const;
@@ -354,6 +359,11 @@ export default function VerkoopStatistieken() {
                           onDomainChange={setStuksDomain}
                           sliderMax={50000}
                           sliderStep={500}
+                          ticks={stuksTicks}
+                          onNiceTicksChange={(ticks, niceDomain) => {
+                            setStuksTicks(ticks);
+                            if (niceDomain) setStuksDomain(niceDomain);
+                          }}
                         />
             <HeatTable
               title="Gewicht per week"
@@ -369,17 +379,22 @@ export default function VerkoopStatistieken() {
               diffFormat={(v) => (v >= 0 ? '+' : '') + v.toFixed(1)}
             />
             <YearTrendChart
-                          title="Gewicht per week"
-                          year={year}
-                          data={gewichtTrendData}
-                          color="#059669"
-                          format={(v) => v.toLocaleString('nl-NL', { maximumFractionDigits: 1 })}
-                          domain={gewichtDomain}
-                          onDomainChange={setGewichtDomain}
-                          sliderMax={3000}
-                          sliderStep={50}
-                          unitSuffix=" kg"
-                        />
+                                      title="Gewicht per week"
+                                      year={year}
+                                      data={gewichtTrendData}
+                                      color="#059669"
+                                      format={(v) => v.toLocaleString('nl-NL', { maximumFractionDigits: 1 })}
+                                      domain={gewichtDomain}
+                                      onDomainChange={setGewichtDomain}
+                                      sliderMax={3000}
+                                      sliderStep={50}
+                                      unitSuffix=" kg"
+                                      ticks={gewichtTicks}
+                                      onNiceTicksChange={(ticks, niceDomain) => {
+                                        setGewichtTicks(ticks);
+                                        if (niceDomain) setGewichtDomain(niceDomain);
+                                      }}
+                                    />
             <HeatTable
               title="Gemiddelde aankoop stuks per klant"
               icon={Users}
@@ -398,17 +413,22 @@ export default function VerkoopStatistieken() {
               diffFormat={(v) => (v >= 0 ? '+' : '') + v.toFixed(2)}
             />
             <YearTrendChart
-                          title="Gemiddelde aankoop stuks per klant"
-                          year={year}
-                          data={gemStuksTrendData}
-                          color="#f59e0b"
-                          format={(v) => v.toFixed(2)}
-                          domain={gemStuksDomain}
-                          onDomainChange={setGemStuksDomain}
-                          sliderMax={15}
-                          sliderStep={0.1}
-                          tickFormatter={(v) => v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        />
+                                      title="Gemiddelde aankoop stuks per klant"
+                                      year={year}
+                                      data={gemStuksTrendData}
+                                      color="#f59e0b"
+                                      format={(v) => v.toFixed(2)}
+                                      domain={gemStuksDomain}
+                                      onDomainChange={setGemStuksDomain}
+                                      sliderMax={15}
+                                      sliderStep={0.1}
+                                      tickFormatter={(v) => v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                      ticks={gemStuksTicks}
+                                      onNiceTicksChange={(ticks, niceDomain) => {
+                                        setGemStuksTicks(ticks);
+                                        if (niceDomain) setGemStuksDomain(niceDomain);
+                                      }}
+                                    />
             <HeatTable
               title="Gemiddelde aankoop gewicht per klant"
               icon={Users}
@@ -675,6 +695,8 @@ interface YearTrendChartProps {
   sliderStep: number;
   unitSuffix?: string;
   tickFormatter?: (v: number) => string;
+  ticks?: number[];
+  onNiceTicksChange?: (ticks: number[] | undefined, niceDomain?: [number, number]) => void;
 }
 
 function YearTrendChart({
@@ -689,26 +711,41 @@ function YearTrendChart({
   sliderStep,
   unitSuffix = '',
   tickFormatter,
+  ticks,
+  onNiceTicksChange,
 }: YearTrendChartProps) {
   const defaultTickFormatter = (v: number) =>
     `${v.toLocaleString('nl-NL', { maximumFractionDigits: 0, minimumFractionDigits: 0 })}${unitSuffix}`;
   return (
     <Card className="border shadow-sm">
-      <CardHeader className="py-2 px-3 bg-muted/5 border-b">
+      <CardHeader className="py-2 px-3 bg-muted/5 border-b flex flex-row items-center justify-between">
         <CardTitle className="text-xs font-bold flex items-center gap-1.5">
           {title}: {year} vs {year - 1}
         </CardTitle>
+        <YAxisSliderPopover
+          domain={domain}
+          onDomainChange={onDomainChange}
+          onNiceTicksChange={onNiceTicksChange}
+          min={0}
+          max={sliderMax}
+          step={sliderStep}
+          formatValue={tickFormatter ?? defaultTickFormatter}
+          autoDomain={domain}
+        />
       </CardHeader>
-      <CardContent className="h-64 pt-4 px-0">
+      <CardContent className="h-64 pt-0 pb-0 px-0">
         <ResponsiveContainer width="100%" height={180}>
           <LineChart data={data} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
-                      <XAxis dataKey="week" fontSize={9} interval={3} />
+                      <XAxis dataKey="week" fontSize={9} interval={3} tickLine={false} axisLine={false} />
                       <YAxis
                         fontSize={9}
                         domain={domain}
                         allowDataOverflow={true}
                         tickFormatter={tickFormatter ?? defaultTickFormatter}
+                        ticks={ticks}
+                        tickLine={false}
+                        axisLine={false}
                       />
                       <Tooltip formatter={(v: any) => format(v)} />
                       {/* Always show previous year line */}
@@ -734,20 +771,6 @@ function YearTrendChart({
                       />
                     </LineChart>
         </ResponsiveContainer>
-        <div className="px-4 mt-2 space-y-1">
-          <div className="flex justify-between text-[8px] font-bold text-muted-foreground uppercase tracking-widest">
-            <span>{(tickFormatter ?? defaultTickFormatter)(domain[0])}</span>
-            <span>Y-as schaal</span>
-            <span>{(tickFormatter ?? defaultTickFormatter)(domain[1])}</span>
-          </div>
-          <Slider
-            min={0}
-            max={sliderMax}
-            step={sliderStep}
-            value={[domain[0], domain[1]]}
-            onValueChange={(val: any) => onDomainChange([val[0], val[1]])}
-          />
-        </div>
       </CardContent>
     </Card>
   );
