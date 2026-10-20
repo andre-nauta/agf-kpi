@@ -527,7 +527,8 @@ const Omzet = () => {
                                       tick={{ fontSize: 10 }}
                                       label={{ value: 'Week', position: 'bottom', fontSize: 10, offset: 0 }} />
                                     <YAxis dataKey="value" type="number" domain={effectiveDomain}
-                                      ticks={ticks} tick={{ fontSize: 10 }} width={50} allowDataOverflow={true} />
+                                      ticks={ticks} tick={{ fontSize: 10 }} width={50} allowDataOverflow={true}
+                                      tickFormatter={formatOmzet} />
                                     <ChartTooltip content={<ChartTooltipContent />} />
                                     <Scatter name={String(year - 1)} data={prevData} fill="hsl(var(--muted-foreground))" opacity={0.5} />
                                     <Scatter name={String(year)} data={currentData} fill="hsl(var(--primary))" />
