@@ -392,7 +392,7 @@ export default function VerkoopStatistieken() {
                                                     setGewichtTicks(ticks);
                                                     if (niceDomain) setGewichtDomain(niceDomain);
                                                   }}
-                                                  margin={{ left: 20 }}
+                                                  margin={{ left: -5 }}
                                                 />
             <HeatTable
               title="Gemiddelde aankoop stuks per klant"
