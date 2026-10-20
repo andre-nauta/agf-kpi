@@ -501,7 +501,9 @@ const Omzet = () => {
             const defaultMax = Math.ceil(rawMax / step) * step;
 
             const effectiveDomain = yDomains[day] ?? [defaultMin, defaultMax];
-            const ticks = niceTicks(effectiveDomain[0], effectiveDomain[1]);
+                        const rawTicks = niceTicks(effectiveDomain[0], effectiveDomain[1]);
+                        const ticks = rawTicks.filter(t => t >= effectiveDomain[0] && t <= effectiveDomain[1]);
+                        const yTicks = ticks.length > 0 ? ticks : effectiveDomain;
 
             return (
                           <Card key={day}>
@@ -527,8 +529,8 @@ const Omzet = () => {
                                       tick={{ fontSize: 10 }}
                                       label={{ value: 'Week', position: 'bottom', fontSize: 10, offset: 0 }} />
                                     <YAxis dataKey="value" type="number" domain={effectiveDomain}
-                                      ticks={ticks} tick={{ fontSize: 10 }} width={50} allowDataOverflow={true}
-                                      tickFormatter={formatOmzet} />
+                                                                          ticks={yTicks} tick={{ fontSize: 10 }} width={50} allowDataOverflow={true}
+                                                                          tickFormatter={formatOmzet} />
                                     <ChartTooltip content={<ChartTooltipContent />} />
                                     <Scatter name={String(year - 1)} data={prevData} fill="hsl(var(--muted-foreground))" opacity={0.5} />
                                     <Scatter name={String(year)} data={currentData} fill="hsl(var(--primary))" />
