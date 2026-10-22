@@ -6,10 +6,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid } from 'recharts';
-import { TrendingUp, Calendar } from 'lucide-react';
+import { TrendingUp, Calendar, CalendarSync } from 'lucide-react';
 import { YAxisSliderPopover } from '@/components/YAxisSliderPopover';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 // Weer-imports voor de barcode
@@ -517,15 +518,18 @@ const Omzet = () => {
                                         <CardHeader className="py-3 flex flex-row items-center justify-between">
                                           <CardTitle className="text-sm font-semibold">{DAY_FULL_LABELS[day]}</CardTitle>
                                           {day === 'maandag' && (
-                                            <div className="flex items-center space-x-2 bg-white px-3 py-1.5 rounded-md border shadow-sm">
-                                              <Checkbox
-                                                id="chart-compare"
-                                                checked={showChartCompare}
-                                                onCheckedChange={(checked) => setShowChartCompare(!!checked)}
-                                              />
-                                              <Label htmlFor="chart-compare" className="text-xs font-bold cursor-pointer select-none">Vergelijk vorig jaar (grafieken)</Label>
-                                            </div>
-                                          )}
+                                                                          <Button
+                                                                            variant={showChartCompare ? 'default' : 'outline'}
+                                                                            size="sm"
+                                                                            className="h-7 px-2"
+                                                                            onClick={() => setShowChartCompare(!showChartCompare)}
+                                                                          >
+                                                                            <CalendarSync className={cn(
+                                                                              "h-4 w-4",
+                                                                              showChartCompare ? "text-primary-foreground" : "text-muted-foreground"
+                                                                            )} />
+                                                                          </Button>
+                                                                        )}
                                           <YAxisSliderPopover
                                 domain={effectiveDomain}
                                 onDomainChange={(d) => setYDomains(prev => ({ ...prev, [day]: d }))}
