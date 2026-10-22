@@ -116,34 +116,34 @@ function ComparisonTable({ title, subtitle, rows, col1Label, col2Label }: {
               {rows.map(r => (
                 <tr key={r.day} className="border-b">
                   <td className="px-1 py-0.5 font-medium">{DAY_SHORT[r.day]}</td>
-                  <td className="px-1 py-0.5 text-center font-mono border-l">{fmt(r.omzet1)}</td>
-                  <td className="px-1 py-0.5 text-center font-mono">{fmt(r.omzet2)}</td>
-                  <td className="px-1 py-0.5 text-center font-mono">{diff(r.omzet2, r.omzet1)}</td>
-                  <td className={`px-1 py-0.5 text-center font-mono ${indexColor(r.omzet2, r.omzet1)}`}>{index(r.omzet2, r.omzet1)}</td>
-                  <td className="px-1 py-0.5 text-center font-mono border-l">{fmt(r.klanten1)}</td>
-                  <td className="px-1 py-0.5 text-center font-mono">{fmt(r.klanten2)}</td>
-                  <td className="px-1 py-0.5 text-center font-mono">{diff(r.klanten2, r.klanten1)}</td>
-                  <td className={`px-1 py-0.5 text-center font-mono ${indexColor(r.klanten2, r.klanten1)}`}>{index(r.klanten2, r.klanten1)}</td>
-                  <td className="px-1 py-0.5 text-center font-mono border-l">{fmtDec(r.besteding1)}</td>
-                  <td className="px-1 py-0.5 text-center font-mono">{fmtDec(r.besteding2)}</td>
-                  <td className="px-1 py-0.5 text-center font-mono">{diffDec(r.besteding2, r.besteding1)}</td>
-                  <td className={`px-1 py-0.5 text-center font-mono ${indexColor(r.besteding2, r.besteding1)}`}>{index(r.besteding2, r.besteding1)}</td>
+                  <td className="px-1 py-0.5 text-center border-l">{fmt(r.omzet1)}</td>
+                                    <td className="px-1 py-0.5 text-center">{fmt(r.omzet2)}</td>
+                                    <td className="px-1 py-0.5 text-center">{diff(r.omzet2, r.omzet1)}</td>
+                                    <td className={`px-1 py-0.5 text-center ${indexColor(r.omzet2, r.omzet1)}`}>{index(r.omzet2, r.omzet1)}</td>
+                                    <td className="px-1 py-0.5 text-center border-l">{fmt(r.klanten1)}</td>
+                                    <td className="px-1 py-0.5 text-center">{fmt(r.klanten2)}</td>
+                                    <td className="px-1 py-0.5 text-center">{diff(r.klanten2, r.klanten1)}</td>
+                                    <td className={`px-1 py-0.5 text-center ${indexColor(r.klanten2, r.klanten1)}`}>{index(r.klanten2, r.klanten1)}</td>
+                                    <td className="px-1 py-0.5 text-center border-l">{fmtDec(r.besteding1)}</td>
+                                    <td className="px-1 py-0.5 text-center">{fmtDec(r.besteding2)}</td>
+                                    <td className="px-1 py-0.5 text-center">{diffDec(r.besteding2, r.besteding1)}</td>
+                                    <td className={`px-1 py-0.5 text-center ${indexColor(r.besteding2, r.besteding1)}`}>{index(r.besteding2, r.besteding1)}</td>
                 </tr>
               ))}
               <tr className="border-t-2 bg-muted/50 font-bold">
                 <td className="px-1 py-1 font-bold">Tot.</td>
-                <td className="px-1 py-1 text-center font-mono border-l">{fmt(totals.omzet1)}</td>
-                <td className="px-1 py-1 text-center font-mono">{fmt(totals.omzet2)}</td>
-                <td className="px-1 py-1 text-center font-mono">{diff(totals.omzet2, totals.omzet1)}</td>
-                <td className={`px-1 py-1 text-center font-mono ${indexColor(totals.omzet2, totals.omzet1)}`}>{index(totals.omzet2, totals.omzet1)}</td>
-                <td className="px-1 py-1 text-center font-mono border-l">{fmt(totals.klanten1)}</td>
-                <td className="px-1 py-1 text-center font-mono">{fmt(totals.klanten2)}</td>
-                <td className="px-1 py-1 text-center font-mono">{diff(totals.klanten2, totals.klanten1)}</td>
-                <td className={`px-1 py-1 text-center font-mono ${indexColor(totals.klanten2, totals.klanten1)}`}>{index(totals.klanten2, totals.klanten1)}</td>
-                <td className="px-1 py-1 text-center font-mono border-l">{fmtDec(totBest1)}</td>
-                <td className="px-1 py-1 text-center font-mono">{fmtDec(totBest2)}</td>
-                <td className="px-1 py-1 text-center font-mono">{diffDec(totBest2, totBest1)}</td>
-                <td className={`px-1 py-1 text-center font-mono ${indexColor(totBest2, totBest1)}`}>{index(totBest2, totBest1)}</td>
+                <td className="px-1 py-1 text-center border-l">{fmt(totals.omzet1)}</td>
+                                <td className="px-1 py-1 text-center">{fmt(totals.omzet2)}</td>
+                                <td className="px-1 py-1 text-center">{diff(totals.omzet2, totals.omzet1)}</td>
+                                <td className={`px-1 py-1 text-center ${indexColor(totals.omzet2, totals.omzet1)}`}>{index(totals.omzet2, totals.omzet1)}</td>
+                                <td className="px-1 py-1 text-center border-l">{fmt(totals.klanten1)}</td>
+                                <td className="px-1 py-1 text-center">{fmt(totals.klanten2)}</td>
+                                <td className="px-1 py-1 text-center">{diff(totals.klanten2, totals.klanten1)}</td>
+                                <td className={`px-1 py-1 text-center ${indexColor(totals.klanten2, totals.klanten1)}`}>{index(totals.klanten2, totals.klanten1)}</td>
+                                <td className="px-1 py-1 text-center border-l">{fmtDec(totBest1)}</td>
+                                <td className="px-1 py-1 text-center">{fmtDec(totBest2)}</td>
+                                <td className="px-1 py-1 text-center">{diffDec(totBest2, totBest1)}</td>
+                                <td className={`px-1 py-1 text-center ${indexColor(totBest2, totBest1)}`}>{index(totBest2, totBest1)}</td>
               </tr>
             </tbody>
           </table>
