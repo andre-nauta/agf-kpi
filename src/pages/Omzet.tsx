@@ -5,7 +5,7 @@ import { getWeekData } from '@/lib/kpi-storage';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { ComposedChart, Scatter, Line, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { TrendingUp, Calendar, CalendarSync } from 'lucide-react';
 import { YAxisSliderPopover } from '@/components/YAxisSliderPopover';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -545,7 +545,7 @@ const Omzet = () => {
                             <CardContent>
                               <div className="h-72 w-full">
                                 <ChartContainer config={chartConfig} className="h-full w-full">
-                                  <ScatterChart margin={{ top: 10, right: 10, bottom: 20, left: 10 }}>
+                                  <ComposedChart margin={{ top: 10, right: 10, bottom: 20, left: 10 }}>
                                     <CartesianGrid horizontal={true} vertical={true} strokeDasharray="3 3" />
                                     <XAxis dataKey="week" type="number" domain={[1, 53]}
                                       ticks={[1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53]}
@@ -555,9 +555,10 @@ const Omzet = () => {
                                                                           ticks={yTicks} tick={{ fontSize: 10 }} width={50} allowDataOverflow={true}
                                                                           tickFormatter={formatOmzet} />
                                     <ChartTooltip content={<ChartTooltipContent />} />
-                                    <Scatter name={String(year - 1)} data={prevData} fill="hsl(var(--muted-foreground))" opacity={0.5} />
+                                    <Line name={String(year - 1)} data={prevData} type="linear" dataKey="value"
+                                      stroke="hsl(var(--muted-foreground))" strokeWidth={2} opacity={0.7} dot={false} />
                                     <Scatter name={String(year)} data={currentData} fill="hsl(var(--primary))" />
-                                  </ScatterChart>
+                                  </ComposedChart>
                                 </ChartContainer>
                               </div>
                             </CardContent>
