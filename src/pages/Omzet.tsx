@@ -514,31 +514,33 @@ const Omzet = () => {
                         const yTicks = ticks.length > 0 ? ticks : effectiveDomain;
 
             return (
-                                      <Card key={day}>
-                                        <CardHeader className="py-3 flex flex-row items-center justify-between">
-                                          <CardTitle className="text-sm font-semibold">{DAY_FULL_LABELS[day]}</CardTitle>
-                                          {day === 'maandag' && (
-                                                                          <Button
-                                                                            variant={showChartCompare ? 'default' : 'outline'}
-                                                                            size="sm"
-                                                                            className="h-7 px-2"
-                                                                            onClick={() => setShowChartCompare(!showChartCompare)}
-                                                                          >
-                                                                            <CalendarSync className={cn(
-                                                                              "h-4 w-4",
-                                                                              showChartCompare ? "text-primary-foreground" : "text-muted-foreground"
-                                                                            )} />
-                                                                          </Button>
-                                                                        )}
-                                          <YAxisSliderPopover
-                                domain={effectiveDomain}
-                                onDomainChange={(d) => setYDomains(prev => ({ ...prev, [day]: d }))}
-                                min={Math.max(0, Math.floor((defaultMin - 3000) / 500) * 500)}
-                                max={Math.ceil((defaultMax + 3000) / 500) * 500}
-                                step={500}
-                                formatValue={formatOmzet}
-                                autoDomain={[defaultMin, defaultMax]}
-                              />
+                          <Card key={day}>
+                            <CardHeader className="py-3 flex flex-row items-center justify-between">
+                              <CardTitle className="text-sm font-semibold">{DAY_FULL_LABELS[day]}</CardTitle>
+                              <div className="flex items-center gap-2">
+                                {day === 'maandag' && (
+                                  <Button
+                                    variant={showChartCompare ? 'default' : 'outline'}
+                                    size="sm"
+                                    className="h-7 px-2"
+                                    onClick={() => setShowChartCompare(!showChartCompare)}
+                                  >
+                                    <CalendarSync className={cn(
+                                      "h-4 w-4",
+                                      showChartCompare ? "text-primary-foreground" : "text-muted-foreground"
+                                    )} />
+                                  </Button>
+                                )}
+                                <YAxisSliderPopover
+                                  domain={effectiveDomain}
+                                  onDomainChange={(d) => setYDomains(prev => ({ ...prev, [day]: d }))}
+                                  min={Math.max(0, Math.floor((defaultMin - 3000) / 500) * 500)}
+                                  max={Math.ceil((defaultMax + 3000) / 500) * 500}
+                                  step={500}
+                                  formatValue={formatOmzet}
+                                  autoDomain={[defaultMin, defaultMax]}
+                                />
+                              </div>
                             </CardHeader>
                             <CardContent>
                               <div className="h-72 w-full">
