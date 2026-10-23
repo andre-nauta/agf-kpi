@@ -47,22 +47,18 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
     });
   }, [currentData, prevData]);
 
-  const hasCurrentData = chartData.some(d => d.current > 0);
-
-  if (!hasCurrentData) {
+  if (chartData.length === 0) {
     return (
       <Card className="h-48">
         <CardContent className="flex items-center justify-center h-full text-muted-foreground text-sm">
-          Geen omzetdata voor dit jaar
+          Geen vergelijkbare data
         </CardContent>
       </Card>
     );
   }
 
-  const positiveData = chartData.filter(d => d.diff > 0);
-  const negativeData = chartData.filter(d => d.diff < 0);
-  const minDiff = positiveData.length > 0 ? Math.min(...positiveData.map(d => d.diff)) : 0;
-  const maxDiff = positiveData.length > 0 ? Math.max(...positiveData.map(d => d.diff)) : 0;
+  const minDiff = Math.min(...chartData.map(d => d.diff));
+  const maxDiff = Math.max(...chartData.map(d => d.diff));
   const range = maxDiff - minDiff;
   const effectiveDomain = range > 0 ? [minDiff, maxDiff] : [0, 100];
 
@@ -77,11 +73,11 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
         <div className="text-xs font-medium mb-2 text-muted-foreground truncate" title={day}>Vergelijking {day}</div>
         <ResponsiveContainer width="100%" height={160}>
           <BarChart
-          data={positiveData}
-          margin={{ top: 2, right: 4, bottom: 4, left: 0 }}
-          layout="horizontal"
-          barSize={24}
-        >
+            data={chartData}
+            margin={{ top: 2, right: 4, bottom: 4, left: 0 }}
+            layout="horizontal"
+            barSize={24}
+          >
             <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
             <XAxis
               dataKey="week"
@@ -112,12 +108,24 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
             />
             <Legend wrapperStyle={{ fontSize: 9 }} iconSize={7} />
             <Bar
-                                      dataKey="diff"
-                                      name="Verschil"
-                                      fill="hsl(var(--chart-revenue))"
-                                      radius={[0, 2, 2, 0]}
-                                      isAnimationActive={false}
-                                    />
+                          dataKey="diff"
+                          name="Verschil"
+                          radius={[0, 2, 2, 0]}
+                          isAnimationActive={false}
+                        >
+                          {chartData.map((entry, index) => (
+                            <Cell
+                              key={`cell-${index}`}
+                              fill={
+                                entry.diff > 0
+                                  ? 'hsl(var(--chart-revenue))'
+                                  : entry.diff < 0
+                                    ? 'hsl(var(--destructive))'
+                                    : 'hsl(var(--muted-foreground))'
+                              }
+                            />
+                          ))}
+                        </Bar>
           </BarChart>
         </ResponsiveContainer>
       </CardContent>
