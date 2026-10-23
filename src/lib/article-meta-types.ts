@@ -18,6 +18,14 @@ export const DEFAULT_TAGS = [
 
 export interface ArticleMeta {
   artikelNr: string;
+
+  // Nieuw: vaste gegevens uit de verkoop-PDF
+  merk?: string;
+  omschrijving?: string;
+  inhoud?: string;
+  isWeighed?: boolean;
+
+  // Bestond al
   bestelgroep?: Bestelgroep | null;
   tags?: string[];
   /** Custom productnaam, overschrijft de PDF-omschrijving in tabellen */

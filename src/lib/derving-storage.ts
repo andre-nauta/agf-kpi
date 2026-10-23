@@ -1,6 +1,9 @@
 import { WeekDervingData, DervingArticleRow, DervDay } from './derving-types';
 import { getArticleWeekData, getAvailableArticleWeeks } from './article-storage';
+import { getAllMeta } from './article-meta-storage';
 import { get as idbGet, set as idbSet, createStore } from 'idb-keyval';
+import { calcArticleTotals } from './article-enrichment';
+import { SALE_DAYS } from './article-types';
 
 const dervStore = createStore('kpi-derving-db', 'derving');
 const DERV_IDB_KEY = 'all';
@@ -15,14 +18,25 @@ export interface EnrichedDervingArticle extends DervingArticleRow {
 
 /**
  * Verrijkt de afgeslankte dervingsregels met merk/omschrijving/inhoud/prijs/omzet
- * uit de verkoop-PDF door te joinen op artikelNr.
+ * uit centrale ArticleMeta en / of de verkoopweken.
+ *
+ * Prioriteit master data:
+ *   1. ArticleMeta (merk, omschrijving, inhoud)
+ *   2. Verkoopweken (voor oude, nog niet gemigreerde data)
+ *
+ * Prijs, omzetEuro en dagcijfers komen uit de verkoopweek van dezelfde week
+ * (fallback naar andere weken wanneer deze week geen verkoopdata heeft).
  */
 export function enrichDervingArticles(
   year: number,
   week: number,
   articles: DervingArticleRow[]
 ): EnrichedDervingArticle[] {
-  // Primaire bron: dezelfde week
+  // Centrale stamdata (in-memory)
+  const meta = getAllMeta();
+  const metaMap = new Map(Object.entries(meta));
+
+  // Primary source voor weekgebonden verkoopdata: dezelfde week
   const artData = getArticleWeekData(year, week);
   const artMap = new Map<string, any>(
     artData ? artData.articles.map(a => [a.artikelNr, a]) : []
@@ -53,15 +67,32 @@ export function enrichDervingArticles(
   }
 
   return articles.map(d => {
-    const m = artMap.get(d.artikelNr);
+    const metaEntry = metaMap.get(d.artikelNr);
+    const salesRow = artMap.get(d.artikelNr);
+    const isSameWeek = artData?.articles.some(a => a.artikelNr === d.artikelNr) ?? false;
+
+    // Master data: meta first, dan fallback naar oude weekregel
+    const merk = metaEntry?.merk ?? salesRow?.merk ?? '';
+    const omschrijving =
+      metaEntry?.naamOverride ||
+      metaEntry?.omschrijving ||
+      salesRow?.omschrijving ||
+      `Artikel ${d.artikelNr}`;
+    const inhoud = metaEntry?.inhoud ?? salesRow?.inhoud ?? '';
+
+    // Omzet uit verkoop: altijd berekenen uit daily data (ma–za), oude opgeslagen waarde als fallback
+    let omzetEuro = 0;
+    if (isSameWeek && salesRow) {
+      omzetEuro = salesRow.totaalOmzet ?? calcArticleTotals(salesRow.dagen).totaalOmzet;
+    }
+
     return {
       ...d,
-      merk: m?.merk || '',
-      omschrijving: m?.omschrijving || `Artikel ${d.artikelNr}`,
-      inhoud: m?.inhoud || '',
-      prijs: m?.prijs || 0,
-      // Alleen de omzet van de HUIDIGE week gebruiken als de match uit de juiste week komt
-      omzetEuro: (m && artData?.articles.some(a => a.artikelNr === d.artikelNr)) ? m.totaalOmzet : 0,
+      merk,
+      omschrijving,
+      inhoud,
+      prijs: salesRow?.prijs || 0,
+      omzetEuro,
     };
   });
 }

@@ -1,4 +1,6 @@
 import { ArticleMeta, ArticleMetaFile, Bestelgroep, DEFAULT_TAGS } from './article-meta-types';
+import { ArticleRow } from './article-types';
+import { upsertMasterData } from './article-enrichment';
 import { get as idbGet, set as idbSet, del as idbDel, keys as idbKeys, createStore } from 'idb-keyval';
 
 const META_STORE = createStore('kpi-articles-db', 'meta');
@@ -211,6 +213,18 @@ export function renameTag(oldTag: string, newTag: string) {
 export function displayName(artikelNr: string, fallback: string): string {
   const m = readFile().meta[artikelNr];
   return m?.naamOverride || fallback;
+}
+
+/**
+ * Voeg master data (merk, omschrijving, inhoud, isWeighed) toe aan de centrale
+ * metadata. Bestaande waarden en bestelgroep/tags/naamOverride worden nooit
+ * overschreven. Persist ook direct naar IndexedDB + cache.
+ */
+export function upsertArticleMasterDataFromRows(articles: ArticleRow[]): boolean {
+  const file = readFile();
+  const changed = upsertMasterData(file, articles);
+  if (changed) writeFile(file);
+  return changed;
 }
 
 export function exportArticleMeta(): string {

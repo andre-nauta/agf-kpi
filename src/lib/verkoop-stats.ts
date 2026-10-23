@@ -5,6 +5,7 @@ import { matchesArticleFilter } from './use-article-meta';
 import { isActieArtikel } from './article-utils';
 import { getDateFromWeekAndDay } from './weather-service';
 import { getWeatherForDate } from './weather-storage';
+import { enrichArticleRows, buildMetaMap, EnrichedArticleRow } from './article-enrichment';
 
 export type StatUnit = 'omzet' | 'stuks' | 'gewicht';
 export type GroupMode = 'bestelgroep' | 'tag';
@@ -38,9 +39,9 @@ export interface GroupSeries {
 
 /** Waarde van een artikel voor de gekozen eenheid (hele week). */
 function articleValue(a: ArticleRow, unit: StatUnit): number {
-  if (unit === 'omzet') return a.totaalOmzet;
-  if (unit === 'stuks') return a.isWeighed ? 0 : a.totaalAantal;
-  return a.isWeighed ? a.totaalAantal : 0;
+  if (unit === 'omzet') return a.totaalOmzet ?? 0;
+  if (unit === 'stuks') return a.isWeighed ? 0 : (a.totaalAantal ?? 0);
+  return a.isWeighed ? (a.totaalAantal ?? 0) : 0;
 }
 
 /** Waarde van een artikel voor de gekozen eenheid op één dag. */
@@ -89,6 +90,7 @@ export function buildGroupSeries(
   filter: StatFilter,
 ): GroupSeries {
   const meta = getAllMeta();
+  const metaMap = buildMetaMap(meta);
   const metaVersion = Object.keys(meta).length;
   const key = [year, unit, mode, filter.bestelgroep, filter.tag, filter.actie, metaVersion].join('|');
   const hit = cache.get(key);
@@ -109,7 +111,8 @@ export function buildGroupSeries(
       groupDays: {},
     };
     if (art) {
-      for (const a of art.articles) {
+      const enriched = enrichArticleRows(art.articles, metaMap);
+      for (const a of enriched) {
         if (!matchesArticleFilter(a.artikelNr, meta, filter.bestelgroep, filter.tag)) continue;
         if (filter.actie === 'only' && !isActieArtikel(a, w.year, w.week)) continue;
         if (filter.actie === 'exclude' && isActieArtikel(a, w.year, w.week)) continue;

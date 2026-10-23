@@ -14,6 +14,7 @@ import { parseArticlePdf } from '@/lib/article-parser';
 import { saveArticleWeekData } from '@/lib/article-storage';
 import { parseDervingPdf } from '@/lib/derving-parser';
 import { saveDervingWeek } from '@/lib/derving-storage';
+import { upsertArticleMasterDataFromRows } from '@/lib/article-meta-storage';
 
 const DataEntry = () => {
   const now = new Date();
@@ -66,6 +67,8 @@ const DataEntry = () => {
       setLoading(true);
       try {
         const parsed = await parseArticlePdf(file);
+        // Master data centraliseren vóór opslaan
+        upsertArticleMasterDataFromRows(parsed.articles);
         saveArticleWeekData(parsed);
         setYear(parsed.year);
         setWeek(parsed.week);
