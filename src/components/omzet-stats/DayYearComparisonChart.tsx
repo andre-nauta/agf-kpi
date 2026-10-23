@@ -13,6 +13,7 @@ import {
   Cell,
 } from 'recharts';
 import { Card, CardContent } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 interface DayYearComparisonChartProps {
   day: string;
@@ -36,15 +37,12 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
     return combinedWeeks.map(week => {
       const current = currentData.find(d => d.week === week);
       const prev = prevData.find(d => d.week === week);
-      const curVal = current?.value || 0;
-      const prevVal = prev?.value || 0;
-      // Als er nog geen omzet bekend is van huidige jaar, geen balk weergeven
-      const diff = curVal === 0 ? null : curVal - prevVal;
+      const diff = (current?.value || 0) - (prev?.value || 0);
       return {
         week: `W${week}`,
         diff,
-        current: curVal,
-        prev: prevVal,
+        current: current?.value || 0,
+        prev: prev?.value || 0,
       };
     });
   }, [currentData, prevData]);
@@ -59,8 +57,8 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
     );
   }
 
-  const minDiff = Math.min(...chartData.filter(d => d.diff !== null).map(d => d.diff as number));
-  const maxDiff = Math.max(...chartData.filter(d => d.diff !== null).map(d => d.diff as number));
+  const minDiff = Math.min(...chartData.map(d => d.diff));
+  const maxDiff = Math.max(...chartData.map(d => d.diff));
   const range = maxDiff - minDiff;
   const effectiveDomain = range > 0 ? [minDiff, maxDiff] : [0, 100];
 
@@ -83,23 +81,20 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
             <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
             <XAxis
               dataKey="week"
-              type="number"
-              domain={[1, 53]}
-              ticks={[1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53]}
               fontSize={10}
-              tickLine={true}
-              axisLine={true}
-              stroke="hsl(var(--muted-foreground))"
+              tickLine={false}
+              axisLine={false}
+              interval={0}
               height={20}
             />
             <YAxis
               fontSize={10}
-              tickLine={true}
-              axisLine={true}
-              stroke="hsl(var(--muted-foreground))"
+              tickLine={false}
+              axisLine={false}
               width={40}
               tickFormatter={formatTicks}
               domain={[0, 'auto']}
+              scale={range > 0 ? 'linear' : 'band'}
             />
             <Tooltip
               cursor={{ fill: 'hsl(var(--muted))' }}
@@ -113,24 +108,24 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
             />
             <Legend wrapperStyle={{ fontSize: 9 }} iconSize={7} />
             <Bar
-              dataKey="diff"
-              name="Verschil"
-              radius={[0, 2, 2, 0]}
-              isAnimationActive={false}
-            >
-              {chartData.map((entry, index) => (
-                <Cell
-                  key={`cell-${index}`}
-                  fill={
-                    entry.diff !== null && entry.diff > 0
-                      ? 'hsl(var(--chart-revenue))'
-                      : entry.diff !== null && entry.diff < 0
-                        ? 'hsl(var(--destructive))'
-                        : 'hsl(var(--muted-foreground))'
-                  }
-                />
-              ))}
-            </Bar>
+                          dataKey="diff"
+                          name="Verschil"
+                          radius={[0, 2, 2, 0]}
+                          isAnimationActive={false}
+                        >
+                          {chartData.map((entry, index) => (
+                            <Cell
+                              key={`cell-${index}`}
+                              fill={
+                                entry.diff > 0
+                                  ? 'hsl(var(--chart-revenue))'
+                                  : entry.diff < 0
+                                    ? 'hsl(var(--destructive))'
+                                    : 'hsl(var(--muted-foreground))'
+                              }
+                            />
+                          ))}
+                        </Bar>
           </BarChart>
         </ResponsiveContainer>
       </CardContent>
