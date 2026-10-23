@@ -30,8 +30,6 @@ const formatEuro = (value: number) => {
   return `€ ${value.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
 };
 
-const WEEK_TICKS = [1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53];
-
 export function DayYearComparisonChart({ day, currentData, prevData }: DayYearComparisonChartProps) {
   const chartData = useMemo(() => {
     const combinedWeeks = Array.from(new Set([...currentData.map(d => d.week), ...prevData.map(d => d.week)])).sort((a, b) => a - b);
@@ -41,27 +39,43 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
       const curVal = current?.value || 0;
       const prevVal = prev?.value || 0;
 
+      // Bepaal de waarden voor de vergelijking
+      // Als er huidige jaar data is, toon het verschil ten opzichte van vorig jaar
+      // Als er alleen vorig jaar data is, toon de vorige waarde ten opzichte van 0
+      // Als er geen van beide data is, toon null (geen balk)
       let diff: number | null;
+      let displayValue: number;
+
       if (curVal > 0 && prevVal > 0) {
+        // Beide hebben data: toon verschil
         diff = curVal - prevVal;
+        displayValue = curVal;
       } else if (curVal > 0 && prevVal === 0) {
+        // Huidig jaar heeft data, vorig jaar niet
         diff = curVal;
+        displayValue = curVal;
       } else if (curVal === 0 && prevVal > 0) {
+        // Huidig jaar nog geen data, vorig jaar wel: toon vorige waarde ten opzichte van 0
+        // Gebruik negatieve waarde om "geen groei" aan te duiden, maar niet langdurig rood
         diff = -prevVal;
+        displayValue = prevVal;
       } else {
+        // Geen van beide heeft data
         diff = null;
+        displayValue = 0;
       }
 
       return {
         week: `W${week}`,
-        weekNum: week,
         diff,
         current: curVal,
         prev: prevVal,
+        displayValue, // Waarde die we weergeven
       };
     });
   }, [currentData, prevData]);
 
+  // Filter out entries with null diff for domain calculation, but keep them in data
   const validData = chartData.filter(d => d.diff !== null);
 
   if (validData.length === 0) {
@@ -76,6 +90,8 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
 
   const minDiff = Math.min(...validData.map(d => d.diff as number));
   const maxDiff = Math.max(...validData.map(d => d.diff as number));
+  const range = maxDiff - minDiff;
+  // Zorg ervoor dat de ondergrens altijd <= 0 is (voor de 0-lijn)
   const effectiveMin = Math.min(0, minDiff);
   const effectiveMax = Math.max(0, maxDiff);
   const effectiveDomain = [effectiveMin, effectiveMax];
@@ -93,24 +109,22 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
           <BarChart
             data={chartData}
             margin={{ top: 2, right: 4, bottom: 4, left: 0 }}
-            layout="vertical"
+            layout="horizontal"
             barSize={24}
           >
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
             <XAxis
               dataKey="week"
-              type="category"
+              type="number"
+              domain={[1, 53]}
+              ticks={[1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53]}
               fontSize={10}
               tickLine={true}
               axisLine={true}
               stroke="hsl(var(--muted-foreground))"
-              interval={0}
               height={20}
-              ticks={WEEK_TICKS}
-              tickFormatter={(value: any) => value}
             />
             <YAxis
-              type="number"
               fontSize={10}
               tickLine={true}
               axisLine={true}
@@ -133,7 +147,7 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
             <Bar
               dataKey="diff"
               name="Verschil"
-              radius={[2, 2, 0, 0]}
+              radius={[0, 2, 2, 0]}
               isAnimationActive={false}
             >
               {chartData.map((entry, index) => (
