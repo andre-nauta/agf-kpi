@@ -9,7 +9,7 @@ const INDEX_KEY = 'kpi-article-index';
 
 const artStore = createStore('kpi-articles-db', 'weeks');
 const ARTICLE_DB_NAME = 'kpi-articles-db';
-const ARTICLE_DB_VERSION = 4;
+const ARTICLE_DB_VERSION = 5;
 
 /**
  * Older versions created the shared database with only the acties store.
@@ -21,13 +21,14 @@ async function ensureArticleStores(): Promise<void> {
     const request = indexedDB.open(ARTICLE_DB_NAME, ARTICLE_DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
+      if (db.objectStoreNames.contains('meta')) {
+        db.deleteObjectStore('meta');
+      }
       if (!db.objectStoreNames.contains('weeks')) db.createObjectStore('weeks');
       if (!db.objectStoreNames.contains('acties')) {
         db.createObjectStore('acties', { keyPath: 'key' });
       }
-      if (!db.objectStoreNames.contains('meta')) {
-        db.createObjectStore('meta', { keyPath: 'key' });
-      }
+      db.createObjectStore('meta');
     };
     request.onsuccess = () => {
       request.result.close();

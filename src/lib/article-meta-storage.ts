@@ -3,7 +3,7 @@ import { get as idbGet, set as idbSet, del as idbDel, keys as idbKeys, createSto
 
 const META_STORE = createStore('kpi-articles-db', 'meta');
 const DB_NAME = 'kpi-articles-db';
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 
 let _cache: ArticleMetaFile | null = null;
 let _initialized = false;
@@ -22,9 +22,10 @@ async function ensureMetaStore(): Promise<void> {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
-      if (!db.objectStoreNames.contains('meta')) {
-        db.createObjectStore('meta', { keyPath: 'key' });
+      if (db.objectStoreNames.contains('meta')) {
+        db.deleteObjectStore('meta');
       }
+      db.createObjectStore('meta');
     };
     request.onsuccess = () => {
       request.result.close();
