@@ -9,7 +9,7 @@ const INDEX_KEY = 'kpi-article-index';
 
 const artStore = createStore('kpi-articles-db', 'weeks');
 const ARTICLE_DB_NAME = 'kpi-articles-db';
-const ARTICLE_DB_VERSION = 5;
+const ARTICLE_DB_VERSION = 6;
 
 /**
  * Older versions created the shared database with only the acties store.

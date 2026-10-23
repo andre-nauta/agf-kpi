@@ -3,7 +3,7 @@ import { get as idbGet, set as idbSet, del as idbDel, keys as idbKeys, createSto
 
 const META_STORE = createStore('kpi-articles-db', 'meta');
 const DB_NAME = 'kpi-articles-db';
-const DB_VERSION = 5;
+const DB_VERSION = 6;
 
 let _cache: ArticleMetaFile | null = null;
 let _initialized = false;
