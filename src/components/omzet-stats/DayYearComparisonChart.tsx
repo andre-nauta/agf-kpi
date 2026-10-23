@@ -9,7 +9,6 @@ import {
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
-  Legend,
   Cell,
 } from 'recharts';
 import { Card, CardContent } from '@/components/ui/card';
@@ -98,17 +97,16 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
                                       scale={range > 0 ? 'linear' : 'band'}
                                     />
             <Tooltip
-              cursor={{ fill: 'hsl(var(--muted))' }}
-              contentStyle={{ fontSize: 11, borderRadius: 8, borderColor: 'hsl(var(--border))', backgroundColor: 'hsl(var(--popover))' }}
-              formatter={(value: number, name: string) => {
-                if (name === 'Verschil') return [formatTicks(value), 'Verschil'];
-                if (name === 'Huidig') return [formatEuro(value), 'Huidig'];
-                if (name === 'Vorig jaar') return [formatEuro(value), 'Vorig jaar'];
-                return [value, name];
-              }}
-            />
-            <Legend wrapperStyle={{ fontSize: 9 }} iconSize={7} />
-            <Bar
+                          cursor={{ fill: 'hsl(var(--muted))' }}
+                          contentStyle={{ fontSize: 11, borderRadius: 8, borderColor: 'hsl(var(--border))', backgroundColor: 'hsl(var(--popover))' }}
+                          formatter={(value: number, name: string) => {
+                            if (name === 'Verschil') return [formatTicks(value), 'Verschil'];
+                            if (name === 'Huidig') return [formatEuro(value), 'Huidig'];
+                            if (name === 'Vorig jaar') return [formatEuro(value), 'Vorig jaar'];
+                            return [value, name];
+                          }}
+                        />
+                        <Bar
                           dataKey="diff"
                           name="Verschil"
                           radius={[0, 2, 2, 0]}
