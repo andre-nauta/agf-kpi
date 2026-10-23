@@ -38,47 +38,18 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
       const prev = prevData.find(d => d.week === week);
       const curVal = current?.value || 0;
       const prevVal = prev?.value || 0;
-
-      // Bepaal de waarden voor de vergelijking
-      // Als er huidige jaar data is, toon het verschil ten opzichte van vorig jaar
-      // Als er alleen vorig jaar data is, toon de vorige waarde ten opzichte van 0
-      // Als er geen van beide data is, toon null (geen balk)
-      let diff: number | null;
-      let displayValue: number;
-
-      if (curVal > 0 && prevVal > 0) {
-        // Beide hebben data: toon verschil
-        diff = curVal - prevVal;
-        displayValue = curVal;
-      } else if (curVal > 0 && prevVal === 0) {
-        // Huidig jaar heeft data, vorig jaar niet
-        diff = curVal;
-        displayValue = curVal;
-      } else if (curVal === 0 && prevVal > 0) {
-        // Huidig jaar nog geen data, vorig jaar wel: toon vorige waarde ten opzichte van 0
-        // Gebruik negatieve waarde om "geen groei" aan te duiden, maar niet langdurig rood
-        diff = -prevVal;
-        displayValue = prevVal;
-      } else {
-        // Geen van beide heeft data
-        diff = null;
-        displayValue = 0;
-      }
-
+      // Als er nog geen omzet bekend is van huidige jaar, geen balk weergeven
+      const diff = curVal === 0 ? null : curVal - prevVal;
       return {
         week: `W${week}`,
         diff,
         current: curVal,
         prev: prevVal,
-        displayValue, // Waarde die we weergeven
       };
     });
   }, [currentData, prevData]);
 
-  // Filter out entries with null diff for domain calculation, but keep them in data
-  const validData = chartData.filter(d => d.diff !== null);
-
-  if (validData.length === 0) {
+  if (chartData.length === 0) {
     return (
       <Card className="h-48">
         <CardContent className="flex items-center justify-center h-full text-muted-foreground text-sm">
@@ -88,13 +59,10 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
     );
   }
 
-  const minDiff = Math.min(...validData.map(d => d.diff as number));
-  const maxDiff = Math.max(...validData.map(d => d.diff as number));
+  const minDiff = Math.min(...chartData.filter(d => d.diff !== null).map(d => d.diff as number));
+  const maxDiff = Math.max(...chartData.filter(d => d.diff !== null).map(d => d.diff as number));
   const range = maxDiff - minDiff;
-  // Zorg ervoor dat de ondergrens altijd <= 0 is (voor de 0-lijn)
-  const effectiveMin = Math.min(0, minDiff);
-  const effectiveMax = Math.max(0, maxDiff);
-  const effectiveDomain = [effectiveMin, effectiveMax];
+  const effectiveDomain = range > 0 ? [minDiff, maxDiff] : [0, 100];
 
   const formatTicks = (value: number) => {
     if (value >= 0) return `+${formatEuro(value)}`;
@@ -131,7 +99,7 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
               stroke="hsl(var(--muted-foreground))"
               width={40}
               tickFormatter={formatTicks}
-              domain={effectiveDomain}
+              domain={[0, 'auto']}
             />
             <Tooltip
               cursor={{ fill: 'hsl(var(--muted))' }}
