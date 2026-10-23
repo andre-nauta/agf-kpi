@@ -2,7 +2,6 @@ import { ArticleRow } from './article-types';
 import { getArticleWeekData, getAvailableArticleWeeks } from './article-storage';
 import { getArtikelActieOverride } from './article-actie-storage';
 import type { ActieType } from './article-types';
-import { getArticleTotals } from './article-enrichment';
 
 /** Drempels voor actie-detectie op basis van historie */
 export const ACTIE_LOOKBACK_WEEKS = 4;      // aantal weken historie
@@ -10,10 +9,8 @@ export const ACTIE_MIN_WEEKS = 2;           // minimaal aantal historieweken met
 export const ACTIE_PRICE_DROP = 0.10;       // gem. prijs minimaal 10% lager
 export const ACTIE_VOLUME_LIFT = 0.30;      // volume minimaal 30% hoger
 
-const gemPrijsVan = (a: ArticleRow) => {
-  const t = getArticleTotals(a);
-  return t.totaalAantal > 0 ? t.totaalOmzet / t.totaalAantal : 0;
-};
+const gemPrijsVan = (a: ArticleRow) =>
+  a.totaalAantal > 0 ? a.totaalOmzet / a.totaalAantal : 0;
 
 /**
  * Fallback (oude) bepaling: basisprijs uit de PDF vergeleken met de
@@ -78,18 +75,16 @@ export function getActieSet(year: number, week: number): Set<string> {
   const hist = new Map<string, { prijzen: number[]; aantallen: number[] }>();
   for (const wk of prior) {
     for (const a of wk.articles) {
-      const t = getArticleTotals(a);
-      if (t.totaalAantal <= 0) continue;
+      if (a.totaalAantal <= 0) continue;
       let e = hist.get(a.artikelNr);
       if (!e) { e = { prijzen: [], aantallen: [] }; hist.set(a.artikelNr, e); }
       e.prijzen.push(gemPrijsVan(a));
-      e.aantallen.push(t.totaalAantal);
+      e.aantallen.push(a.totaalAantal);
     }
   }
 
   for (const a of current.articles) {
     const gem = gemPrijsVan(a);
-    const t = getArticleTotals(a);
     const e = hist.get(a.artikelNr);
 
     if (!e || e.prijzen.length < ACTIE_MIN_WEEKS) {
@@ -101,7 +96,7 @@ export function getActieSet(year: number, week: number): Set<string> {
     const basePrijs = avg(e.prijzen.filter(p => p > 0));
     const baseAantal = avg(e.aantallen);
 
-    if (!basePrijs || gem <= 0 || t.totaalAantal <= 0) continue;
+    if (!basePrijs || gem <= 0 || a.totaalAantal <= 0) continue;
 
     const goedkoper = gem <= basePrijs * (1 - ACTIE_PRICE_DROP);
     const meerVerkocht = a.totaalAantal >= baseAantal * (1 + ACTIE_VOLUME_LIFT);

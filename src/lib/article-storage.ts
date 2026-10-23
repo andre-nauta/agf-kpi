@@ -1,10 +1,15 @@
+import { clearActieCache } from './article-utils';
 "use client";
 
 import { WeekArticleData } from './article-types';
 import { get as idbGet, set as idbSet, del as idbDel, keys as idbKeys, createStore } from 'idb-keyval';
-import { clearActieCache } from './article-utils';
-import { upsertArticleMasterDataFromRows } from './article-meta-storage';
-import { stripWeekData } from './article-enrichment';
+
+const STORAGE_PREFIX = 'kpi-art-';
+const INDEX_KEY = 'kpi-article-index';
+
+const artStore = createStore('kpi-articles-db', 'weeks');
+const ARTICLE_DB_NAME = 'kpi-articles-db';
+const ARTICLE_DB_VERSION = 3;
 
 /**
  * Older versions created the shared database with only the acties store.
@@ -16,14 +21,10 @@ async function ensureArticleStores(): Promise<void> {
     const request = indexedDB.open(ARTICLE_DB_NAME, ARTICLE_DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
-      if (db.objectStoreNames.contains('meta')) {
-        db.deleteObjectStore('meta');
-      }
       if (!db.objectStoreNames.contains('weeks')) db.createObjectStore('weeks');
       if (!db.objectStoreNames.contains('acties')) {
         db.createObjectStore('acties', { keyPath: 'key' });
       }
-      db.createObjectStore('meta');
     };
     request.onsuccess = () => {
       request.result.close();
@@ -106,26 +107,21 @@ export function getArticleWeekData(year: number, week: number): WeekArticleData 
 
 /** Sync save: updates memory cache + index immediately. Persists to IDB
  *  in the background (fire-and-forget). Use {@link saveArticleWeekDataAsync}
- *  if you need to await the write. Master-data velden (merk/omschrijving/inhoud/
- *  isWeighed/totaalAantal/totaalOmzet) worden automatisch verwijderd voordat
- *  opgeslagen wordt; de aanroeper moet upsertArticleMasterDataFromRows() hebben
- *  opgeroepen voordat master data verloren gaat. */
+ *  if you need to await the write. */
 export function saveArticleWeekData(data: WeekArticleData): void {
   const key = makeKey(data.year, data.week);
   clearActieCache();
-  const stripped = stripWeekData(data);
-  _cache[key] = stripped;
+  _cache[key] = data;
   _index.add(key);
-  idbSet(key, stripped, artStore).catch(e => console.error('IDB save mislukt', e));
+  idbSet(key, data, artStore).catch(e => console.error('IDB save mislukt', e));
 }
 
 export async function saveArticleWeekDataAsync(data: WeekArticleData): Promise<void> {
   const key = makeKey(data.year, data.week);
   clearActieCache();
-  const stripped = stripWeekData(data);
-  _cache[key] = stripped;
+  _cache[key] = data;
   _index.add(key);
-  await idbSet(key, stripped, artStore);
+  await idbSet(key, data, artStore);
 }
 
 export function deleteArticleWeekData(year: number, week: number): void {
@@ -160,75 +156,4 @@ export function getAvailableArticleWeeks(): { year: number; week: number }[] {
 /** Geeft alle in-memory artikelweken terug (voor export naar JSON-bestand). */
 export function getAllArticleData(): Record<string, WeekArticleData> {
   return { ..._cache };
-}
-
-/** Migratieversie — zorgt dat de migratie maar één keer draait. */
-const MIGRATION_KEY = 'kpi-migrated-article-master-v1';
-
-/**
- * Eenmalige migratie: verplaats master data (merk/omschrijving/inhoud/isWeighed)
- * van bestaande weekrecords in IndexedDB naar de centrale article-meta.
- *
- * Vereisten:
- * - articleStorage is geïnitialiseerd (cache is gevuld)
- * - articleMetaStorage is geïnitialiseerd (meta is in cache)
- *
- * Regels:
- * - Bestaande bestelgroepen, tags, naamOverrides en reeds ingevulde stamdata blijven onaangeroerd.
- * - Alleen ontbrekende master velden worden toegevoegd.
- * - Na succesvolle migratie worden master velden + totaalAantal/totaalOmzet uit weeks verwijderd.
- * - Het geheel is idempotent: een onderbrochene of herhaalde start blijft veilig.
- */
-export function migrateArticleMasterDataFromWeeks(): void {
-  try {
-    if (localStorage.getItem(MIGRATION_KEY) === 'true') return;
-
-    const weeks = getAvailableArticleWeeks();
-    if (weeks.length === 0) {
-      localStorage.setItem(MIGRATION_KEY, 'true');
-      return;
-    }
-
-    let metaChanged = false;
-    let weeksChanged = 0;
-
-    for (const w of weeks) {
-      const data = _cache[makeKey(w.year, w.week)];
-      if (!data) continue;
-
-      const articlesWithMeta = data.articles.filter(a =>
-        a.merk || a.omschrijving || a.inhoud || a.isWeighed !== undefined
-      );
-
-      if (articlesWithMeta.length > 0) {
-        const before = JSON.stringify(data.articles);
-        if (upsertArticleMasterDataFromRows(data.articles)) {
-          metaChanged = true;
-        }
-        for (const art of data.articles) {
-          delete art.merk;
-          delete art.omschrijving;
-          delete art.inhoud;
-          delete art.isWeighed;
-          delete art.totaalAantal;
-          delete art.totaalOmzet;
-        }
-        const after = JSON.stringify(data.articles);
-        if (before !== after) {
-          weeksChanged++;
-          idbSet(makeKey(w.year, w.week), data, artStore).catch(e =>
-            console.error('IDB migratie save mislukt', e)
-          );
-        }
-      }
-    }
-
-    localStorage.setItem(MIGRATION_KEY, 'true');
-    if (metaChanged) {
-      window.dispatchEvent(new CustomEvent('article-meta-changed'));
-    }
-    console.log(`Migratie article-master voltooid: ${metaChanged ? 'meta bijgewerkt' : 'geen meta wijzigingen'}, ${weeksChanged} weken gecompakt`);
-  } catch (e) {
-    console.error('Migratie article-master mislukt', e?.message || e);
-  }
 }

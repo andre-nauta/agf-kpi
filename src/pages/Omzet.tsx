@@ -5,12 +5,11 @@ import { getWeekData } from '@/lib/kpi-storage';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { ComposedChart, Scatter, Line, XAxis, YAxis, CartesianGrid } from 'recharts';
-import { TrendingUp, Calendar, CalendarSync } from 'lucide-react';
+import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { TrendingUp, Calendar } from 'lucide-react';
 import { YAxisSliderPopover } from '@/components/YAxisSliderPopover';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 // Weer-imports voor de barcode
@@ -514,38 +513,33 @@ const Omzet = () => {
                         const yTicks = ticks.length > 0 ? ticks : effectiveDomain;
 
             return (
-                          <Card key={day}>
-                            <CardHeader className="py-3 flex flex-row items-center justify-between">
-                              <CardTitle className="text-sm font-semibold">{DAY_FULL_LABELS[day]}</CardTitle>
-                              <div className="flex items-center gap-2">
-                                {day === 'maandag' && (
-                                  <Button
-                                    variant={showChartCompare ? 'default' : 'outline'}
-                                    size="sm"
-                                    className="h-7 px-2"
-                                    onClick={() => setShowChartCompare(!showChartCompare)}
-                                  >
-                                    <CalendarSync className={cn(
-                                      "h-4 w-4",
-                                      showChartCompare ? "text-primary-foreground" : "text-muted-foreground"
-                                    )} />
-                                  </Button>
-                                )}
-                                <YAxisSliderPopover
-                                  domain={effectiveDomain}
-                                  onDomainChange={(d) => setYDomains(prev => ({ ...prev, [day]: d }))}
-                                  min={Math.max(0, Math.floor((defaultMin - 3000) / 500) * 500)}
-                                  max={Math.ceil((defaultMax + 3000) / 500) * 500}
-                                  step={500}
-                                  formatValue={formatOmzet}
-                                  autoDomain={[defaultMin, defaultMax]}
-                                />
-                              </div>
+                                      <Card key={day}>
+                                        <CardHeader className="py-3 flex flex-row items-center justify-between">
+                                          <CardTitle className="text-sm font-semibold">{DAY_FULL_LABELS[day]}</CardTitle>
+                                          {day === 'maandag' && (
+                                            <div className="flex items-center space-x-2 bg-white px-3 py-1.5 rounded-md border shadow-sm">
+                                              <Checkbox
+                                                id="chart-compare"
+                                                checked={showChartCompare}
+                                                onCheckedChange={(checked) => setShowChartCompare(!!checked)}
+                                              />
+                                              <Label htmlFor="chart-compare" className="text-xs font-bold cursor-pointer select-none">Vergelijk vorig jaar (grafieken)</Label>
+                                            </div>
+                                          )}
+                                          <YAxisSliderPopover
+                                domain={effectiveDomain}
+                                onDomainChange={(d) => setYDomains(prev => ({ ...prev, [day]: d }))}
+                                min={Math.max(0, Math.floor((defaultMin - 3000) / 500) * 500)}
+                                max={Math.ceil((defaultMax + 3000) / 500) * 500}
+                                step={500}
+                                formatValue={formatOmzet}
+                                autoDomain={[defaultMin, defaultMax]}
+                              />
                             </CardHeader>
                             <CardContent>
                               <div className="h-72 w-full">
                                 <ChartContainer config={chartConfig} className="h-full w-full">
-                                  <ComposedChart margin={{ top: 10, right: 10, bottom: 20, left: 10 }}>
+                                  <ScatterChart margin={{ top: 10, right: 10, bottom: 20, left: 10 }}>
                                     <CartesianGrid horizontal={true} vertical={true} strokeDasharray="3 3" />
                                     <XAxis dataKey="week" type="number" domain={[1, 53]}
                                       ticks={[1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53]}
@@ -555,10 +549,9 @@ const Omzet = () => {
                                                                           ticks={yTicks} tick={{ fontSize: 10 }} width={50} allowDataOverflow={true}
                                                                           tickFormatter={formatOmzet} />
                                     <ChartTooltip content={<ChartTooltipContent />} />
-                                    <Line name={String(year - 1)} data={prevData} type="linear" dataKey="value"
-                                      stroke="hsl(var(--muted-foreground))" strokeWidth={2} opacity={0.7} dot={false} />
+                                    <Scatter name={String(year - 1)} data={prevData} fill="hsl(var(--muted-foreground))" opacity={0.5} />
                                     <Scatter name={String(year)} data={currentData} fill="hsl(var(--primary))" />
-                                  </ComposedChart>
+                                  </ScatterChart>
                                 </ChartContainer>
                               </div>
                             </CardContent>

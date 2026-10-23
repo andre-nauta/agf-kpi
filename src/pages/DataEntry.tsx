@@ -14,7 +14,6 @@ import { parseArticlePdf } from '@/lib/article-parser';
 import { saveArticleWeekData } from '@/lib/article-storage';
 import { parseDervingPdf } from '@/lib/derving-parser';
 import { saveDervingWeek } from '@/lib/derving-storage';
-import { upsertArticleMasterDataFromRows } from '@/lib/article-meta-storage';
 
 const DataEntry = () => {
   const now = new Date();
@@ -67,8 +66,6 @@ const DataEntry = () => {
       setLoading(true);
       try {
         const parsed = await parseArticlePdf(file);
-        // Master data centraliseren vóór opslaan
-        upsertArticleMasterDataFromRows(parsed.articles);
         saveArticleWeekData(parsed);
         setYear(parsed.year);
         setWeek(parsed.week);
@@ -185,7 +182,7 @@ const DataEntry = () => {
                         type="number"
                         value={data.days[day].omzet || ''}
                         onChange={e => updateDay(day, 'omzet', e.target.value)}
-                        className="h-7 text-center text-[11px] p-0"
+                        className="h-7 text-center font-mono text-[11px] p-0"
                       />
                     </td>
                     <td className="px-1 py-1">
@@ -193,12 +190,12 @@ const DataEntry = () => {
                         type="number"
                         value={data.days[day].klanten || ''}
                         onChange={e => updateDay(day, 'klanten', e.target.value)}
-                        className="h-7 text-center text-[11px] p-0"
+                        className="h-7 text-center font-mono text-[11px] p-0"
                       />
                     </td>
-                    <td className="px-1 py-1 text-right pr-2 opacity-60">
-                                          {calcBesteding(data.days[day].omzet, data.days[day].klanten).toFixed(2)}
-                                        </td>
+                    <td className="px-1 py-1 text-right pr-2 font-mono opacity-60">
+                      {calcBesteding(data.days[day].omzet, data.days[day].klanten).toFixed(2)}
+                    </td>
                   </tr>
                 ))}
                 <tr className="bg-muted/30 font-bold">
@@ -209,11 +206,11 @@ const DataEntry = () => {
                       value={data.weekOmzet || ''}
                       onChange={e => setData(prev => ({ ...prev, weekOmzet: parseFloat(e.target.value) || 0 }))}
                       placeholder={Object.values(data.days).reduce((s, d) => s + d.omzet, 0).toString()}
-                      className="h-7 text-center text-[11px] font-bold border-primary/30"
+                      className="h-7 text-center font-mono text-[11px] font-bold border-primary/30"
                     />
                   </td>
-                  <td className="px-1 py-2 text-center">{totals.klanten}</td>
-                  <td className="px-1 py-2 text-right pr-2">€{totals.besteding.toFixed(2)}</td>
+                  <td className="px-1 py-2 text-center font-mono">{totals.klanten}</td>
+                  <td className="px-1 py-2 text-right pr-2 font-mono">€{totals.besteding.toFixed(2)}</td>
                 </tr>
               </tbody>
             </table>
@@ -233,7 +230,7 @@ const DataEntry = () => {
                 type="number"
                 value={data.dervingEuro || ''}
                 onChange={e => setData(prev => ({ ...prev, dervingEuro: parseInt(e.target.value, 10) || 0 }))}
-                className="h-8 text-center text-xs"
+                className="h-8 text-center font-mono text-xs"
               />
             </div>
             <div className="space-y-1">
@@ -243,7 +240,7 @@ const DataEntry = () => {
                 step="0.01"
                 value={data.dervingPercentage || ''}
                 onChange={e => setData(prev => ({ ...prev, dervingPercentage: parseFloat(e.target.value) || 0 }))}
-                className="h-8 text-center text-xs"
+                className="h-8 text-center font-mono text-xs"
               />
             </div>
           </CardContent>

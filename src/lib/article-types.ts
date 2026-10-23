@@ -13,18 +13,14 @@ export interface ArticleDaySales {
 
 export interface ArticleRow {
   artikelNr: string;
+  merk: string;
+  omschrijving: string;
+  inhoud: string;      // e.g. "1 St", "500 gr", "1,000 gr"
+  isWeighed: boolean;  // true if sold by weight (uses weight column instead of #)
   prijs: number;
   dagen: Record<SaleDay, ArticleDaySales>;
-
-  // Alleen tijdelijk toegestaan bij het lezen van oude data:
-  merk?: string;
-  omschrijving?: string;
-  inhoud?: string;
-  isWeighed?: boolean;
-
-  // Alleen tijdelijk toegestaan bij het lezen van oude data:
-  totaalAantal?: number;
-  totaalOmzet?: number;
+  totaalAantal: number;
+  totaalOmzet: number;
 }
 
 export interface WeekArticleData {

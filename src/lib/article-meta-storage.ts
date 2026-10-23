@@ -1,93 +1,34 @@
 import { ArticleMeta, ArticleMetaFile, Bestelgroep, DEFAULT_TAGS } from './article-meta-types';
-import { ArticleRow } from './article-types';
-import { upsertMasterData } from './article-enrichment';
-import { get as idbGet, set as idbSet, del as idbDel, keys as idbKeys, createStore } from 'idb-keyval';
 
-const META_STORE = createStore('kpi-articles-db', 'meta');
-const DB_NAME = 'kpi-articles-db';
-const DB_VERSION = 6;
+const STORAGE_KEY = 'kpi-article-meta';
 
 let _cache: ArticleMetaFile | null = null;
-let _initialized = false;
-
 function invalidate() { _cache = null; }
 
 function readFile(): ArticleMetaFile {
   if (_cache) return _cache;
-  _cache = { meta: {}, tags: [...DEFAULT_TAGS] };
-  return _cache;
-}
-
-/** Ensure the 'meta' object store exists in the shared database. */
-async function ensureMetaStore(): Promise<void> {
-  await new Promise<void>((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (db.objectStoreNames.contains('meta')) {
-        db.deleteObjectStore('meta');
-      }
-      db.createObjectStore('meta');
-    };
-    request.onsuccess = () => {
-      request.result.close();
-      resolve();
-    };
-    request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error('De database wordt nog gebruikt door een oudere verbinding.'));
-  });
-}
-
-/** One-time migration from localStorage 'kpi-article-meta' to IndexedDB. */
-async function migrateLegacyLocalStorage(): Promise<void> {
   try {
-    const raw = localStorage.getItem('kpi-article-meta');
-    if (!raw) return;
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) { _cache = { meta: {}, tags: [...DEFAULT_TAGS] }; return _cache; }
     const parsed = JSON.parse(raw) as ArticleMetaFile;
-    await idbSet('meta-file', {
-      meta: parsed.meta || {},
-      tags: parsed.tags && parsed.tags.length ? parsed.tags : [...DEFAULT_TAGS],
-    }, META_STORE);
-    localStorage.removeItem('kpi-article-meta');
-    console.log('Migratie article-meta naar IndexedDB voltooid');
-  } catch (e) {
-    console.error('Migratie article-meta naar IDB mislukt', e);
-  }
-}
-
-/** Async init: load article meta from IndexedDB into memory cache.
- *  Must be awaited before the app renders so sync getters work. */
-export async function initArticleMetaStorage(): Promise<void> {
-  if (_initialized) return;
-  try {
-    await ensureMetaStore();
-    await migrateLegacyLocalStorage();
-
-    const stored = await idbGet<ArticleMetaFile>('meta-file', META_STORE);
-    if (stored) {
-      _cache = {
-        meta: stored.meta || {},
-        tags: stored.tags && stored.tags.length ? stored.tags : [...DEFAULT_TAGS],
-      };
-    } else {
-      _cache = { meta: {}, tags: [...DEFAULT_TAGS] };
-    }
-  } catch (e) {
-    console.error('IDB init article-meta mislukt', e);
+    if (!parsed.meta) parsed.meta = {};
+    if (!parsed.tags || parsed.tags.length === 0) parsed.tags = [...DEFAULT_TAGS];
+    _cache = parsed;
+    return _cache;
+  } catch {
     _cache = { meta: {}, tags: [...DEFAULT_TAGS] };
+    return _cache;
   }
-  _initialized = true;
 }
 
 function writeFile(file: ArticleMetaFile) {
-  // Create a shallow copy of both the object and its key records so that React detects
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(file));
+  // Create a shallow copy of both the object and its key records so that React detects 
   // reference changes and triggers immediate live updates across subscribers
   _cache = {
     meta: { ...file.meta },
     tags: [...file.tags]
   };
-  // Persist to IDB in background (fire-and-forget)
-  idbSet('meta-file', _cache, META_STORE).catch(e => console.error('IDB save meta mislukt', e));
   // Notify listeners (other tabs/components)
   window.dispatchEvent(new CustomEvent('article-meta-changed'));
 }
@@ -215,20 +156,8 @@ export function displayName(artikelNr: string, fallback: string): string {
   return m?.naamOverride || fallback;
 }
 
-/**
- * Voeg master data (merk, omschrijving, inhoud, isWeighed) toe aan de centrale
- * metadata. Bestaande waarden en bestelgroep/tags/naamOverride worden nooit
- * overschreven. Persist ook direct naar IndexedDB + cache.
- */
-export function upsertArticleMasterDataFromRows(articles: ArticleRow[]): boolean {
-  const file = readFile();
-  const changed = upsertMasterData(file, articles);
-  if (changed) writeFile(file);
-  return changed;
-}
-
 export function exportArticleMeta(): string {
-  return JSON.stringify(readFile());
+  return localStorage.getItem(STORAGE_KEY) || JSON.stringify({ meta: {}, tags: [...DEFAULT_TAGS] });
 }
 
 export function importArticleMeta(json: string) {
@@ -243,11 +172,4 @@ export function importArticleMeta(json: string) {
   } catch {
     // ignore
   }
-}
-
-/** Wis alle article-meta data (cache + IDB). */
-export function clearArticleMeta(): void {
-  _cache = { meta: {}, tags: [...DEFAULT_TAGS] };
-  idbDel('meta-file', META_STORE).catch(e => console.error('IDB clear meta mislukt', e));
-  window.dispatchEvent(new CustomEvent('article-meta-changed'));
 }

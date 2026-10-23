@@ -4,29 +4,31 @@ import {
   clearAllArticleData,
   getAllArticleData,
 } from './article-storage';
-import { WeekArticleData, SALE_DAYS } from './article-types';
+import { WeekArticleData } from './article-types';
 import { DERV_DAYS } from './derving-types';
 import { DAYS } from './kpi-types';
 import { replaceAllDervingData, exportDervingData } from './derving-storage';
 import {
   clearAllWeather,
   decodeWeather,
-  encodeWeatherCompact,
+  encodeWeather,
+  exportWeatherCompact,
   getAllWeather,
   replaceAllWeather,
 } from './weather-storage';
 import { getAllEvents, replaceAllEvents } from './events-storage';
 import { EventItem } from './events-types';
 import { getAllArticleActies, clearAllArticleActies, saveArtikelActieOverrideAsync } from './article-actie-storage';
-import { getArticleMetaFile, importArticleMeta, clearArticleMeta, upsertArticleMasterDataFromRows } from './article-meta-storage';
-import { stripWeekData } from './article-enrichment';
 
 const STORAGE_KEY = 'kpi-data';
+const ARTICLE_META_KEY = 'kpi-article-meta';
 const FILENAME_KEY = 'kpi-filename';
 
-const FILE_VERSION = 9;
+const FILE_VERSION = 8;
 
 // ============ COMPACT ENCODING ============
+// Reduces file size by replacing repeated keys (omzet/klanten/maandag/...) with arrays.
+// Day order = DAYS (ma..za) and DERV_DAYS (ma..za).
 
 function encodeWeekData(weekData: Record<string, any>): Record<string, any[]> {
   const out: Record<string, any[]> = {};
@@ -63,46 +65,34 @@ function decodeWeekData(enc: Record<string, any>): Record<string, any> {
   return out;
 }
 
-/** Compact encode: [artikelNr, prijs, dagen] — geen master data, geen totals */
 function encodeArticleData(articleData: Record<string, any>): Record<string, any[]> {
   const out: Record<string, any[]> = {};
   for (const [k, wk] of Object.entries(articleData || {})) {
     if (!wk) continue;
     const arts = (wk.articles || []).map((a: any) => {
-      const dagen = SALE_DAYS.map(d => {
+      const dagen = DAYS.map(d => {
         const dd = a.dagen?.[d] || { aantal: 0, omzet: 0 };
         return [dd.aantal || 0, dd.omzet || 0];
       });
-      return [a.artikelNr, a.prijs || 0, dagen];
+      return [
+        a.artikelNr, a.merk || '', a.omschrijving || '', a.inhoud || '',
+        a.isWeighed ? 1 : 0, a.prijs || 0, dagen,
+        a.totaalAantal || 0, a.totaalOmzet || 0,
+      ];
     });
     out[k] = [wk.year, wk.week, wk.dateRange || '', arts];
   }
   return out;
 }
 
-/**
- * Compact decode: ondersteunt zowel v9 (3-element: [artikelNr, prijs, dagen])
- * als v8 (9-element: [artikelNr, merk, omschrijving, inhoud, isWeighed, prijs, dagen, totaalAantal, totaalOmzet]).
- * Oude velden blijven beschikbaar voor migratie/verrijkking.
- */
 function decodeArticleData(enc: Record<string, any>): Record<string, any> {
   const out: Record<string, any> = {};
   for (const [k, v] of Object.entries(enc || {})) {
     if (Array.isArray(v)) {
       const [year, week, dateRange, arts] = v as any[];
       const articles = (arts || []).map((a: any[]) => {
-        // v9: [artikelNr, prijs, dagen]
-        if (a.length === 3) {
-          const dagen: any = {};
-          SALE_DAYS.forEach((d, i) => {
-            const dd = a[2]?.[i] || [0, 0];
-            dagen[d] = { aantal: dd[0] || 0, omzet: dd[1] || 0 };
-          });
-          return { artikelNr: a[0], prijs: a[1] || 0, dagen };
-        }
-        // v8: [artikelNr, merk, omschrijving, inhoud, isWeighed, prijs, dagen, totaalAantal, totaalOmzet]
         const dagen: any = {};
-        SALE_DAYS.forEach((d, i) => {
+        DAYS.forEach((d, i) => {
           const dd = a[6]?.[i] || [0, 0];
           dagen[d] = { aantal: dd[0] || 0, omzet: dd[1] || 0 };
         });
@@ -166,6 +156,27 @@ function decodeDervingData(enc: Record<string, any>): Record<string, any> {
   return out;
 }
 
+const SLIM_DERVING_KEYS = [
+  'artikelNr', 'dagen', 'dervingStuks',
+  'omzetStuks', 'dervingPercentage', 'totaalDervingExclBtw',
+] as const;
+
+/** Strip legacy fields (merk, omschrijving, inhoud, prijzen, classificatie) from
+ *  derving articles. These are now joined on artikelNr from articleData at render time. */
+function migrateDervingData(dervingData: any): any {
+  if (!dervingData || typeof dervingData !== 'object') return dervingData;
+  for (const wkKey of Object.keys(dervingData)) {
+    const wk = dervingData[wkKey];
+    if (!wk || !Array.isArray(wk.articles)) continue;
+    wk.articles = wk.articles.map((a: any) => {
+      const slim: any = {};
+      for (const k of SLIM_DERVING_KEYS) if (k in a) slim[k] = a[k];
+      return slim;
+    });
+  }
+  return dervingData;
+}
+
 /** Get the currently loaded filename */
 export function getLoadedFilename(): string | null {
   return localStorage.getItem(FILENAME_KEY);
@@ -182,7 +193,7 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json';
-    input.onchange = async (e) => {
+    input.onchange = (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (!file) { reject(new Error('Geen bestand geselecteerd')); return; }
       const reader = new FileReader();
@@ -197,11 +208,9 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
         }
         try {
           // Support old (just weekData), v2 (with articles), v3 (with derving)
-          // New v9+ uses 'version' instead of 'v'
-          const isCompact = (parsed.v && parsed.v >= 5) || (parsed.version && parsed.version >= 9);
-          const version = parsed.v || parsed.version || 1;
-
           if (parsed.weekData && (parsed.articleData || parsed.dervingData)) {
+            // Auto-detect compact format (v>=5) and decode
+            const isCompact = (parsed.v || 0) >= 5;
             const weekData = isCompact ? decodeWeekData(parsed.weekData) : parsed.weekData;
             const articleData = parsed.articleData
               ? (isCompact ? decodeArticleData(parsed.articleData) : parsed.articleData)
@@ -215,21 +224,11 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
             // Wis bestaande artikeldata (IDB) om stale data te voorkomen.
             await clearAllArticleData();
 
-            // 1. Import articleMeta eerst (bevat nieuwe master data in v9)
-            if (parsed.articleMeta) {
-              importArticleMeta(JSON.stringify(parsed.articleMeta));
-            } else if (version < 6) {
-              clearArticleMeta();
-            }
-
-            // 2. Verwerk articleWeeks: upsert master data van oude rijen → meta,
-            //    vervolgens compacter opslaan (saveArticleWeekDataAsync stript automatisch)
+            // Sla artikeldata per week op in IndexedDB (geen 5MB quota).
             if (articleData) {
               for (const key of Object.keys(articleData)) {
                 const wk = articleData[key] as WeekArticleData;
                 if (wk && typeof wk.year === 'number' && typeof wk.week === 'number') {
-                  // Upsert master data uit eventuele oude weekrijen (vult alleen ontbrekende velden)
-                  upsertArticleMasterDataFromRows(wk.articles);
                   await saveArticleWeekDataAsync(wk);
                 }
               }
@@ -244,6 +243,9 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
             } else {
               clearAllWeather();
             }
+            if (parsed.articleMeta) {
+              localStorage.setItem(ARTICLE_META_KEY, JSON.stringify(parsed.articleMeta));
+            }
             // Events (v7+). Ontbreekt in oudere bestanden ⇒ leeg.
             if (Array.isArray(parsed.events)) {
               replaceAllEvents(parsed.events as EventItem[]);
@@ -251,20 +253,20 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
               replaceAllEvents([]);
             }
             // Actie-overrides (v8+). Ontbreekt in oudere bestanden ⇒ leeg.
-            if (parsed.actieData && typeof parsed.actieData === 'object') {
-              const actiePromises: Promise<void>[] = [];
-              for (const [key, value] of Object.entries(parsed.actieData)) {
-                if (typeof value === 'string' && ['none', 'week', 'weekend', 'weekend-nieuwsbrief', 'eigen-actie'].includes(value)) {
-                  const [yearStr, weekStr, artikelNr] = key.split('-');
-                  if (yearStr && weekStr && artikelNr) {
-                    actiePromises.push(saveArtikelActieOverrideAsync(artikelNr, parseInt(yearStr), parseInt(weekStr), value as any));
-                  }
-                }
-              }
-              await Promise.all(actiePromises);
-            } else {
-              await clearAllArticleActies();
-            }
+                        if (parsed.actieData && typeof parsed.actieData === 'object') {
+                          const actiePromises: Promise<void>[] = [];
+                          for (const [key, value] of Object.entries(parsed.actieData)) {
+                            if (typeof value === 'string' && ['none', 'week', 'weekend', 'weekend-nieuwsbrief', 'eigen-actie'].includes(value)) {
+                              const [yearStr, weekStr, artikelNr] = key.split('-');
+                              if (yearStr && weekStr && artikelNr) {
+                                actiePromises.push(saveArtikelActieOverrideAsync(artikelNr, parseInt(yearStr), parseInt(weekStr), value as any));
+                              }
+                            }
+                          }
+                          await Promise.all(actiePromises);
+                        } else {
+                          await clearAllArticleActies();
+                        }
             localStorage.setItem(FILENAME_KEY, file.name);
             const weekCount = Object.keys(weekData).length;
             resolve({ filename: file.name, weekCount });
@@ -294,19 +296,16 @@ function getDefaultName() {
   const dateStr = now.toISOString().slice(0, 10);
   const hours = String(now.getHours()).padStart(2, '0');
   const minutes = String(now.getMinutes()).padStart(2, '0');
-  return `agf-data-${dateStr}-${hours}${minutes}.json`
+  return `agf-data-${dateStr}-${hours}${minutes}.json`;
 }
 
 /** Save current data to a downloadable JSON file */
 export function saveFile(filename?: string): void {
   const weekData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-  const articleMeta = getArticleMetaFile();
+  const articleMeta = JSON.parse(localStorage.getItem(ARTICLE_META_KEY) || 'null');
 
   // Artikel- en dervingsdata staan nu in IndexedDB / in-memory cache.
-  // Strip zorgt dat zelfs niet-gemigreerde cache-data compact wordt geëxporteerd.
   const allArticleData = getAllArticleData();
-  const compactArticleData = stripWeekData(allArticleData);
-
   // Lees dervingdata uit de in-memory cache van derving-storage via export.
   let dervingData: Record<string, any> = {};
   try { dervingData = JSON.parse(exportDervingData()); } catch {}
@@ -315,18 +314,16 @@ export function saveFile(filename?: string): void {
 
   const combined: any = {
     v: FILE_VERSION,
-    version: FILE_VERSION,
     weekData: encodeWeekData(weekData),
-    articleData: encodeArticleData(compactArticleData),
+    articleData: encodeArticleData(allArticleData),
     dervingData: encodeDervingData(dervingData),
     weatherData: exportWeatherCompact(),
     actieData: Object.keys(allActies).length > 0 ? allActies : undefined,
   };
-  if (articleMeta.meta) combined.articleMeta = articleMeta;
+  if (articleMeta) combined.articleMeta = articleMeta;
   const events = getAllEvents();
   if (events.length > 0) combined.events = events;
   const name = filename || localStorage.getItem(FILENAME_KEY) || getDefaultName();
-  // Compact: één JSON-regel, geen pretty printing
   const blob = new Blob([JSON.stringify(combined)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -337,6 +334,7 @@ export function saveFile(filename?: string): void {
 }
 
 
+
 /** Save as new file (prompts different name) */
 export function saveFileAs(): void {
   saveFile(getDefaultName());
@@ -345,11 +343,11 @@ export function saveFileAs(): void {
 /** Close the current file (clear data) */
 export function closeFile(): void {
   localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(ARTICLE_META_KEY);
   localStorage.removeItem(FILENAME_KEY);
   // Wis IDB data
   clearAllArticleData();
   clearAllArticleActies();
-  clearArticleMeta();
   replaceAllDervingData({});
   clearAllWeather();
   replaceAllEvents([]);
@@ -358,8 +356,8 @@ export function closeFile(): void {
 /** Create a new empty data file */
 export function newFile(): void {
   localStorage.setItem(STORAGE_KEY, '{}');
-  localStorage.removeItem(FILENAME_KEY);
-  clearArticleMeta();
+  localStorage.removeItem(ARTICLE_META_KEY);
+  localStorage.setItem(FILENAME_KEY, getDefaultName());
   clearAllArticleData();
   clearAllArticleActies();
   replaceAllDervingData({});
