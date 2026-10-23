@@ -19,9 +19,9 @@ import {
 import { getAllEvents, replaceAllEvents } from './events-storage';
 import { EventItem } from './events-types';
 import { getAllArticleActies, clearAllArticleActies, saveArtikelActieOverrideAsync } from './article-actie-storage';
+import { getArticleMetaFile, importArticleMeta, clearArticleMeta } from './article-meta-storage';
 
 const STORAGE_KEY = 'kpi-data';
-const ARTICLE_META_KEY = 'kpi-article-meta';
 const FILENAME_KEY = 'kpi-filename';
 
 const FILE_VERSION = 8;
@@ -244,7 +244,7 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
               clearAllWeather();
             }
             if (parsed.articleMeta) {
-              localStorage.setItem(ARTICLE_META_KEY, JSON.stringify(parsed.articleMeta));
+              importArticleMeta(JSON.stringify(parsed.articleMeta));
             }
             // Events (v7+). Ontbreekt in oudere bestanden ⇒ leeg.
             if (Array.isArray(parsed.events)) {
@@ -302,7 +302,7 @@ function getDefaultName() {
 /** Save current data to a downloadable JSON file */
 export function saveFile(filename?: string): void {
   const weekData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-  const articleMeta = JSON.parse(localStorage.getItem(ARTICLE_META_KEY) || 'null');
+  const articleMeta = getArticleMetaFile();
 
   // Artikel- en dervingsdata staan nu in IndexedDB / in-memory cache.
   const allArticleData = getAllArticleData();
@@ -320,7 +320,7 @@ export function saveFile(filename?: string): void {
     weatherData: exportWeatherCompact(),
     actieData: Object.keys(allActies).length > 0 ? allActies : undefined,
   };
-  if (articleMeta) combined.articleMeta = articleMeta;
+  if (articleMeta.meta) combined.articleMeta = articleMeta;
   const events = getAllEvents();
   if (events.length > 0) combined.events = events;
   const name = filename || localStorage.getItem(FILENAME_KEY) || getDefaultName();
@@ -343,11 +343,11 @@ export function saveFileAs(): void {
 /** Close the current file (clear data) */
 export function closeFile(): void {
   localStorage.removeItem(STORAGE_KEY);
-  localStorage.removeItem(ARTICLE_META_KEY);
   localStorage.removeItem(FILENAME_KEY);
   // Wis IDB data
   clearAllArticleData();
   clearAllArticleActies();
+  clearArticleMeta();
   replaceAllDervingData({});
   clearAllWeather();
   replaceAllEvents([]);
@@ -356,8 +356,8 @@ export function closeFile(): void {
 /** Create a new empty data file */
 export function newFile(): void {
   localStorage.setItem(STORAGE_KEY, '{}');
-  localStorage.removeItem(ARTICLE_META_KEY);
-  localStorage.setItem(FILENAME_KEY, getDefaultName());
+  localStorage.removeItem(FILENAME_KEY);
+  clearArticleMeta();
   clearAllArticleData();
   clearAllArticleActies();
   replaceAllDervingData({});
