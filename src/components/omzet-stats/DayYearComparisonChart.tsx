@@ -37,7 +37,7 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
     return combinedWeeks.map(week => {
       const current = currentData.find(d => d.week === week);
       const prev = prevData.find(d => d.week === week);
-      const diff = (current?.value || 0) - (prev?.value || 0);
+      const diff = current ? current.value - (prev?.value || 0) : 0;
       return {
         week: `W${week}`,
         diff,
