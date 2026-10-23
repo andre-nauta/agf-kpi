@@ -10,6 +10,7 @@ import {
   ResponsiveContainer,
   Tooltip,
   Legend,
+  Cell,
 } from 'recharts';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -107,12 +108,24 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
             />
             <Legend wrapperStyle={{ fontSize: 9 }} iconSize={7} />
             <Bar
-              dataKey="diff"
-              name="Verschil"
-              fill={(entry: any) => entry.diff > 0 ? 'hsl(var(--chart-revenue))' : entry.diff < 0 ? 'hsl(var(--destructive))' : 'hsl(var(--muted-foreground))'}
-              radius={[0, 2, 2, 0]}
-              isAnimationActive={false}
-            />
+                          dataKey="diff"
+                          name="Verschil"
+                          radius={[0, 2, 2, 0]}
+                          isAnimationActive={false}
+                        >
+                          {chartData.map((entry, index) => (
+                            <Cell
+                              key={`cell-${index}`}
+                              fill={
+                                entry.diff > 0
+                                  ? 'hsl(var(--chart-revenue))'
+                                  : entry.diff < 0
+                                    ? 'hsl(var(--destructive))'
+                                    : 'hsl(var(--muted-foreground))'
+                              }
+                            />
+                          ))}
+                        </Bar>
           </BarChart>
         </ResponsiveContainer>
       </CardContent>

@@ -563,6 +563,15 @@ const Omzet = () => {
                                 </ChartContainer>
                               </div>
                             </CardContent>
+                            {showChartCompare && (
+                              <div className="mt-3">
+                                <DayYearComparisonChart
+                                  day={DAY_FULL_LABELS[day]}
+                                  currentData={currentData.map(d => ({ week: d.week, value: d.value }))}
+                                  prevData={prevData.map(d => ({ week: d.week, value: d.value }))}
+                                />
+                              </div>
+                            )}
                           </Card>
             );
           })}
