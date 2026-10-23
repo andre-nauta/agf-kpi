@@ -79,23 +79,24 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
             barSize={24}
           >
             <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
-            <XAxis
-              dataKey="week"
-              fontSize={10}
-              tickLine={false}
-              axisLine={false}
-              interval={0}
-              height={20}
-            />
-            <YAxis
-              fontSize={10}
-              tickLine={false}
-              axisLine={false}
-              width={40}
-              tickFormatter={formatTicks}
-              domain={[0, 'auto']}
-              scale={range > 0 ? 'linear' : 'band'}
-            />
+                        <XAxis
+                                      dataKey="week"
+                                      fontSize={10}
+                                      tickLine={true}
+                                      axisLine={true}
+                                      interval={0}
+                                      height={20}
+                                      ticks={[1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53]}
+                                    />
+                                    <YAxis
+                                      fontSize={10}
+                                      tickLine={true}
+                                      axisLine={true}
+                                      width={40}
+                                      tickFormatter={formatTicks}
+                                      domain={[0, 'auto']}
+                                      scale={range > 0 ? 'linear' : 'band'}
+                                    />
             <Tooltip
               cursor={{ fill: 'hsl(var(--muted))' }}
               contentStyle={{ fontSize: 11, borderRadius: 8, borderColor: 'hsl(var(--border))', backgroundColor: 'hsl(var(--popover))' }}
