@@ -54,13 +54,13 @@ function formatEuroDec(n: number) {
 function getActieStyling(actieType: ActieType): { rowBg: string; priceText: string; gemPrijsText: string; weekendOnly?: boolean } {
   switch (actieType) {
     case 'week':
-      return { rowBg: 'bg-red-50 dark:bg-red-950/30', priceText: 'text-red-600 font-bold', gemPrijsText: 'text-red-600 font-medium' };
+      return { rowBg: 'bg-red-50 dark:bg-red-950/30', priceText: 'text-red-600 font-normal', gemPrijsText: 'text-red-600 font-bold' };
     case 'weekend':
-      return { rowBg: 'bg-amber-50 dark:bg-amber-950/30', priceText: 'text-orange-600 font-bold', gemPrijsText: 'text-orange-600 font-medium', weekendOnly: true };
+      return { rowBg: 'bg-amber-50 dark:bg-amber-950/30', priceText: 'text-orange-600 font-normal', gemPrijsText: 'text-orange-600 font-bold', weekendOnly: true };
     case 'weekend-nieuwsbrief':
-      return { rowBg: 'bg-blue-50 dark:bg-blue-950/30', priceText: 'text-blue-600 font-bold', gemPrijsText: 'text-blue-600 font-medium', weekendOnly: true };
+      return { rowBg: 'bg-blue-50 dark:bg-blue-950/30', priceText: 'text-blue-600 font-normal', gemPrijsText: 'text-blue-600 font-bold', weekendOnly: true };
     case 'eigen-actie':
-      return { rowBg: 'bg-purple-50 dark:bg-purple-950/30', priceText: 'text-purple-600 font-bold', gemPrijsText: 'text-purple-600 font-medium' };
+      return { rowBg: 'bg-purple-50 dark:bg-purple-950/30', priceText: 'text-purple-600 font-normal', gemPrijsText: 'text-purple-600 font-bold' };
     default:
       return { rowBg: '', priceText: '', gemPrijsText: 'text-black' };
   }
