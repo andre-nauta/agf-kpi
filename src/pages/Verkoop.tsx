@@ -62,7 +62,7 @@ function getActieStyling(actieType: ActieType): { rowBg: string; priceText: stri
     case 'eigen-actie':
       return { rowBg: 'bg-purple-50 dark:bg-purple-950/30', priceText: 'text-purple-600 font-bold', gemPrijsText: 'text-purple-600 font-medium' };
     default:
-      return { rowBg: '', priceText: '', gemPrijsText: 'text-muted-foreground' };
+      return { rowBg: '', priceText: '', gemPrijsText: 'text-black' };
   }
 }
 
