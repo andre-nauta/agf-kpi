@@ -573,7 +573,7 @@ export default function Verkoop() {
                               })()}
                             </td>
                           )}
-                          <td className={`px-1 py-0.5 text-center tabular-nums border-l ${styling.gemPrijsText}`}>{gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}</td>
+                          <td className={`px-1 py-0.5 text-center tabular-nums border-l font-bold ${styling.gemPrijsText}`}>{gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}</td>
                           <td className={`px-1 py-0.5 text-center ${styling.priceText || 'text-muted-foreground'} border-l tabular-nums`}>{fmtEuro(article.prijs)}</td>
                           {SALE_DAYS.map(day => {
                                                       const curVal = article.dagen[day]?.aantal ?? 0;
