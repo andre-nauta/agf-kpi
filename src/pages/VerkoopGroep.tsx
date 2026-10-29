@@ -649,8 +649,8 @@ export default function VerkoopGroep() {
                     {articleWeeklyData.map(article => (
                       <tr key={article.artikelNr} className="border-b hover:bg-muted/30 transition-colors">
                         <td className="sticky left-0 z-10 px-2 py-1.5 border-r bg-background">
-                          <div className="font-bold">{article.artikelNr}</div>
-                          {article.omschrijving && <div className="text-[8px] text-muted-foreground max-w-48 truncate">{article.omschrijving}</div>}
+                          {article.omschrijving && <div className="text-[10px] font-normal max-w-48 truncate">{article.omschrijving}</div>}
+                          <div className="text-[8px] text-muted-foreground">{article.artikelNr}</div>
                         </td>
                         {yearlyData.map(w => {
                           const value = article.weeks[w.week] || 0;
