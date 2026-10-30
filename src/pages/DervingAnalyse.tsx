@@ -265,7 +265,7 @@ export default function DervingAnalyse() {
   const formatEuro = (v: number) => `€${v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const formatCompactEuro = (v: number) => `€${Math.round(v).toLocaleString('nl-NL')}`;
 
-  // Compact overzicht voor de advieskaarten: derving (incl. stuks), derving %, verkoop en weekverloop.
+  // Compact overzicht voor de advieskaarten: derving (incl. stuks), derving %, verkoop en trendgrafiek.
   const AdviceStats = ({ a }: { a: ArticleTrend }) => {
     const recent = a.history.slice(a.history.length - range);
     const salesQty = recent.reduce((s, h) => s + h.salesQty, 0);
@@ -297,21 +297,32 @@ export default function DervingAnalyse() {
             </p>
           </div>
         </div>
-        <div className="h-9 mt-2">
+        <div className="h-24 mt-2">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={recent}>
-              <Area 
-                type="monotone" 
-                dataKey="euro" 
-                stroke={a.trend === 'up' ? 'hsl(var(--destructive))' : (a.trend === 'down' ? '#10b981' : '#94a3b8')} 
-                fill={a.trend === 'up' ? 'hsl(var(--destructive)/0.1)' : (a.trend === 'down' ? '#10b98120' : '#94a3b810')} 
-                strokeWidth={1.5}
-                isAnimationActive={false}
+            <ComposedChart data={recent}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.2} />
+              <XAxis dataKey="week" fontSize={8} tickFormatter={v => `W${v}`} axisLine={false} tickLine={false} />
+              <YAxis yAxisId="euro" fontSize={8} axisLine={false} tickLine={false} width={28} />
+              <YAxis yAxisId="pct" orientation="right" fontSize={8} axisLine={false} tickLine={false} width={24} tickFormatter={v => `${v.toFixed(0)}%`} />
+              <Tooltip
+                contentStyle={{ fontSize: '9px', borderRadius: '8px', padding: '4px 8px' }}
+                formatter={(v: number, name: string) => {
+                  if (name === 'perc') return [`${v.toFixed(2)}%`, 'Derving %'];
+                  if (name === 'euro') return [formatEuro(v), 'Derving'];
+                  return [formatEuro(v), 'Omzet'];
+                }}
               />
-            </AreaChart>
+              <Bar yAxisId="euro" dataKey="euro" fill="hsl(var(--destructive))" opacity={0.3} radius={[2, 2, 0, 0]} />
+              <Line yAxisId="euro" type="monotone" dataKey="salesEuro" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} isAnimationActive={false} />
+              <Line yAxisId="pct" type="monotone" dataKey="perc" stroke="#f97316" strokeWidth={1.5} strokeDasharray="4 3" dot={false} isAnimationActive={false} />
+            </ComposedChart>
           </ResponsiveContainer>
         </div>
-        <p className="text-[9px] text-muted-foreground text-right">derving per week (laatste {range} wk)</p>
+        <div className="flex flex-wrap items-center gap-3 text-[9px] font-bold text-muted-foreground mt-1">
+          <div className="flex items-center gap-1"><div className="w-3 h-0.5 bg-primary" /> Omzet (€)</div>
+          <div className="flex items-center gap-1"><div className="w-2.5 h-2.5 bg-destructive/30 rounded-sm" /> Derving (€)</div>
+          <div className="flex items-center gap-1"><div className="w-3 h-0.5 bg-orange-500" /> Derving %</div>
+        </div>
       </div>
     );
   };
