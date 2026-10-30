@@ -222,6 +222,19 @@ export default function DervingAnalyse() {
   }
 
   const topOffenders = analyzedData?.articles.slice(0, 10) || [];
+  // Per week gestapelde data voor de Top 10 grafiek (laatste `range` weken per artikel).
+  const topOffendersWeekly = topOffenders.map(a => {
+    const recent = a.history.slice(a.history.length - range);
+    const row: Record<string, any> = {
+      omschrijving: a.omschrijving,
+      artikelNr: a.artikelNr,
+      trend: a.trend,
+      totalEuro: a.totalEuro,
+      weeks: recent.map(h => h.week),
+    };
+    recent.forEach((h, i) => { row[`w${i}`] = h.euro; });
+    return row;
+  });
   const urgentArticles = analyzedData?.articles.filter(a => a.trend === 'up' && a.totalEuro > range * 5).slice(0, 5) || [];
   const improvingArticles = analyzedData?.articles.filter(a => a.trend === 'down' && a.totalEuro > range * 2).slice(0, 5) || [];
 
@@ -528,10 +541,13 @@ export default function DervingAnalyse() {
             <Card className="lg:col-span-2">
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-bold">Top 10 Derving Posten (Totaal € over {range} wk)</CardTitle>
+                <CardDescription className="text-[11px]">
+                  Elke balk is per week opgebouwd — zo zie je of de derving uit één piekweek komt of verdeeld is over meerdere weken.
+                </CardDescription>
               </CardHeader>
               <CardContent className="h-80 pt-4">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={topOffenders} layout="vertical" margin={{ left: 8, right: 16 }}>
+                  <BarChart data={topOffendersWeekly} layout="vertical" margin={{ left: 8, right: 16 }}>
                     <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} />
                     <XAxis type="number" fontSize={10} axisLine={false} tickLine={false} tickFormatter={(v) => `€${v}`} />
                     <YAxis 
@@ -545,13 +561,33 @@ export default function DervingAnalyse() {
                     <Tooltip 
                       cursor={{fill: 'rgba(0,0,0,0.05)'}}
                       contentStyle={{ fontSize: '11px', borderRadius: '8px' }}
-                      formatter={(v: number) => [`€${v.toFixed(2)}`, 'Totaal Derving']}
+                      formatter={(v: number, name: string, item: any) => {
+                        const idx = Number(String(name).replace('w', ''));
+                        const week = item?.payload?.weeks?.[idx];
+                        return [`€${v.toFixed(2)}`, week ? `Derving week ${week}` : `Derving ${name}`];
+                      }}
                     />
-                    <Bar dataKey="totalEuro" radius={[0, 4, 4, 0]} barSize={20} onClick={(data) => setSelectedArticleNr(data.artikelNr)} className="cursor-pointer">
-                      {topOffenders.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.trend === 'up' ? 'hsl(var(--destructive))' : 'hsl(var(--primary))'} />
-                      ))}
-                    </Bar>
+                    {Array.from({ length: range }, (_, i) => (
+                      <Bar
+                        key={`week-seg-${i}`}
+                        dataKey={`w${i}`}
+                        stackId="derving-per-week"
+                        barSize={20}
+                        radius={i === range - 1 ? [0, 4, 4, 0] : undefined}
+                        className="cursor-pointer"
+                        onClick={(data: any) => setSelectedArticleNr(data?.artikelNr ?? data?.payload?.artikelNr)}
+                      >
+                        {topOffendersWeekly.map((entry, index) => (
+                          <Cell
+                            key={`cell-${i}-${index}`}
+                            fill={entry.trend === 'up' ? 'hsl(var(--destructive))' : 'hsl(var(--primary))'}
+                            fillOpacity={0.3 + 0.7 * ((i + 1) / range)}
+                            stroke="hsl(var(--background))"
+                            strokeWidth={0.5}
+                          />
+                        ))}
+                      </Bar>
+                    ))}
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>
