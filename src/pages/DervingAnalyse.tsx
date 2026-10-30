@@ -275,15 +275,15 @@ export default function DervingAnalyse() {
       {isLoading && <LoadingScreen message="Lange-termijn trends worden berekend..." />}
       <Header />
 
-      <main className="max-w-[1400px] mx-auto p-4 space-y-6">
+      <main className="max-w-[1400px] mx-auto p-3 md:p-4 space-y-4 md:space-y-6">
         {/* Header & Controls */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2">
-              <History className="h-6 w-6 text-primary" />
+            <h1 className="text-xl md:text-2xl font-bold flex items-center gap-2">
+              <History className="h-5 w-5 md:h-6 md:w-6 text-primary" />
               Derving Trend Analyse
             </h1>
-            <p className="text-muted-foreground text-sm">Structurele analyse over de afgelopen {range} weken.</p>
+            <p className="text-muted-foreground text-xs">Structurele analyse over de afgelopen {range} weken.</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -293,7 +293,7 @@ export default function DervingAnalyse() {
                   key={r}
                   variant={range === r ? "default" : "ghost"}
                   size="sm"
-                  className="h-8 text-xs px-4"
+                  className="h-8 text-xs px-3"
                   onClick={() => { setRange(r as Range); setSelectedArticleNr(null); }}
                 >
                   {r} wkn
@@ -321,7 +321,7 @@ export default function DervingAnalyse() {
                     <Package className="h-5 w-5" />
                   </div>
                   <div>
-                    <CardTitle className="text-lg font-bold">{selectedArticle.omschrijving}</CardTitle>
+                    <CardTitle className="text-base md:text-lg font-bold">{selectedArticle.omschrijving}</CardTitle>
                     <CardDescription className="text-xs">
                       Artikel: {selectedArticle.artikelNr} • {selectedArticle.inhoud} • Analyse laatste {range} weken vs {range} weken daarvoor
                     </CardDescription>
@@ -334,7 +334,7 @@ export default function DervingAnalyse() {
             </CardHeader>
             <CardContent className="p-0">
               <div className="grid grid-cols-1 lg:grid-cols-3">
-                <div className="p-6 border-r space-y-6">
+                <div className="p-4 md:p-6 border-r space-y-6">
                   <div className="space-y-4">
                     <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
                       <ShoppingCart className="h-3 w-3" /> Verkoop Prestaties
@@ -399,16 +399,12 @@ export default function DervingAnalyse() {
                   </div>
                 </div>
 
-                <div className="lg:col-span-2 p-6 bg-slate-50/50">
-                  <div className="flex items-center justify-between mb-6">
+                <div className="lg:col-span-2 p-4 md:p-6 bg-slate-50/50">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <h4 className="text-xs font-bold flex items-center gap-2">
                       <LineChartIcon className="h-4 w-4 text-primary" />
                       Trend Verloop (Laatste {range * 2} weken)
                     </h4>
-                    <div className="flex items-center gap-4 text-[10px] font-bold">
-                      <div className="flex items-center gap-1.5"><div className="w-3 h-0.5 bg-primary" /> Omzet (€)</div>
-                      <div className="flex items-center gap-1.5"><div className="w-3 h-3 bg-destructive/20 rounded-sm" /> Derving (€)</div>
-                    </div>
                   </div>
                   <div className="flex items-center gap-4 text-[10px] font-bold mb-2">
                     <div className="flex items-center gap-1.5"><div className="w-3 h-0.5 bg-primary" /> Omzet (€)</div>
@@ -443,31 +439,31 @@ export default function DervingAnalyse() {
         )}
 
         {/* Summary Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-3 gap-2 md:gap-4">
           <Card className="bg-primary/5 border-primary/20">
-            <CardContent className="p-4 flex items-center gap-4">
-              <div className="p-3 bg-primary/10 rounded-full"><Euro className="h-6 w-6 text-primary" /></div>
+            <CardContent className="p-3 flex items-center gap-3">
+              <div className="p-2 bg-primary/10 rounded-full"><Euro className="h-5 w-5 text-primary" /></div>
               <div>
-                <p className="text-xs font-bold text-muted-foreground uppercase">Totaal Verlies ({range} wk)</p>
-                <p className="text-2xl font-black">€{analyzedData?.totalWaste.toLocaleString('nl-NL', { maximumFractionDigits: 0 })}</p>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase">Totaal Verlies ({range} wk)</p>
+                <p className="text-lg md:text-2xl font-black">€{analyzedData?.totalWaste.toLocaleString('nl-NL', { maximumFractionDigits: 0 })}</p>
               </div>
             </CardContent>
           </Card>
           <Card className="bg-destructive/5 border-destructive/20">
-            <CardContent className="p-4 flex items-center gap-4">
-              <div className="p-3 bg-destructive/10 rounded-full"><TrendingUp className="h-6 w-6 text-destructive" /></div>
+            <CardContent className="p-3 flex items-center gap-3">
+              <div className="p-2 bg-destructive/10 rounded-full"><TrendingUp className="h-5 w-5 text-destructive" /></div>
               <div>
-                <p className="text-xs font-bold text-muted-foreground uppercase">Stijgende Trend</p>
-                <p className="text-2xl font-black text-destructive">{analyzedData?.risers} artikelen</p>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase">Stijgende Trend</p>
+                <p className="text-lg md:text-2xl font-black text-destructive">{analyzedData?.risers} artikelen</p>
               </div>
             </CardContent>
           </Card>
           <Card className="bg-emerald-50 border-emerald-200">
-            <CardContent className="p-4 flex items-center gap-4">
-              <div className="p-3 bg-emerald-100 rounded-full"><TrendingDown className="h-6 w-6 text-emerald-600" /></div>
+            <CardContent className="p-3 flex items-center gap-3">
+              <div className="p-2 bg-emerald-100 rounded-full"><TrendingDown className="h-5 w-5 text-emerald-600" /></div>
               <div>
-                <p className="text-xs font-bold text-muted-foreground uppercase">Dalende Trend</p>
-                <p className="text-2xl font-black text-emerald-600">{analyzedData?.fallers} artikelen</p>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase">Dalende Trend</p>
+                <p className="text-lg md:text-2xl font-black text-emerald-600">{analyzedData?.fallers} artikelen</p>
               </div>
             </CardContent>
           </Card>
@@ -535,14 +531,14 @@ export default function DervingAnalyse() {
               </CardHeader>
               <CardContent className="h-80 pt-4">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={topOffenders} layout="vertical" margin={{ left: 40, right: 30 }}>
+                  <BarChart data={topOffenders} layout="vertical" margin={{ left: 8, right: 16 }}>
                     <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} />
                     <XAxis type="number" fontSize={10} axisLine={false} tickLine={false} tickFormatter={(v) => `€${v}`} />
                     <YAxis 
                       dataKey="omschrijving" 
                       type="category" 
                       fontSize={9} 
-                      width={100} 
+                      width={80} 
                       axisLine={false} 
                       tickLine={false} 
                     />
@@ -576,24 +572,24 @@ export default function DervingAnalyse() {
           </CardHeader>
           <CardContent className="p-0 border-b">
             <div className="overflow-x-auto max-h-[500px]">
-              <table className="w-full text-[11px] border-collapse">
+              <table className="w-full text-[10px] md:text-[11px] border-collapse">
                 <thead className="sticky top-0 bg-muted/80 backdrop-blur z-10">
                   <tr className="border-b">
-                    <th className="px-3 py-2 text-left font-bold w-16">Art.nr</th>
-                    <th className="px-3 py-2 text-left font-bold">Artikel</th>
-                    <th className="px-3 py-2 text-right font-bold cursor-pointer select-none" onClick={() => toggleCompareSort('priorEuro')}>
-                      Vorige {range}wk €<SortIndicator f="priorEuro" />
+                    <th className="px-2 py-1.5 md:px-3 md:py-2 text-left font-bold w-16">Art.nr</th>
+                    <th className="px-2 py-1.5 md:px-3 md:py-2 text-left font-bold">Artikel</th>
+                    <th className="px-2 py-1.5 md:px-3 md:py-2 text-right font-bold cursor-pointer select-none" onClick={() => toggleCompareSort('priorEuro')}>
+                      Vorige €<SortIndicator f="priorEuro" />
                     </th>
-                    <th className="px-3 py-2 text-right font-bold cursor-pointer select-none" onClick={() => toggleCompareSort('currentEuro')}>
-                      Huidige {range}wk €<SortIndicator f="currentEuro" />
+                    <th className="px-2 py-1.5 md:px-3 md:py-2 text-right font-bold cursor-pointer select-none" onClick={() => toggleCompareSort('currentEuro')}>
+                      Huidig €<SortIndicator f="currentEuro" />
                     </th>
-                    <th className="px-3 py-2 text-right font-bold cursor-pointer select-none" onClick={() => toggleCompareSort('diffEuro')}>
+                    <th className="px-2 py-1.5 md:px-3 md:py-2 text-right font-bold cursor-pointer select-none" onClick={() => toggleCompareSort('diffEuro')}>
                       Verschil €<SortIndicator f="diffEuro" />
                     </th>
-                    <th className="px-3 py-2 text-right font-bold cursor-pointer select-none" onClick={() => toggleCompareSort('diffPct')}>
+                    <th className="hidden sm:table-cell px-2 py-1.5 md:px-3 md:py-2 text-right font-bold cursor-pointer select-none" onClick={() => toggleCompareSort('diffPct')}>
                       Verschil %<SortIndicator f="diffPct" />
                     </th>
-                    <th className="px-3 py-2 text-right font-bold">Derv % vorig → nu</th>
+                    <th className="hidden md:table-cell px-2 py-1.5 md:px-3 md:py-2 text-right font-bold">Derv % vorig → nu</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -609,28 +605,28 @@ export default function DervingAnalyse() {
                         )}
                         onClick={() => setSelectedArticleNr(a.artikelNr === selectedArticleNr ? null : a.artikelNr)}
                       >
-                        <td className="px-3 py-1.5 font-mono text-muted-foreground">{a.artikelNr}</td>
+                        <td className="px-2 py-1.5 md:px-3 font-mono text-muted-foreground">{a.artikelNr}</td>
                         <td className="px-3 py-1.5">
                           <div className="font-bold">{a.omschrijving}</div>
                           <div className="text-[9px] text-muted-foreground">{a.inhoud}</div>
                         </td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">€{a.priorEuro.toFixed(2)}</td>
-                        <td className="px-3 py-1.5 text-right tabular-nums font-medium">€{a.totalEuro.toFixed(2)}</td>
+                        <td className="px-2 py-1.5 md:px-3 text-right tabular-nums">€{a.priorEuro.toFixed(2)}</td>
+                        <td className="px-2 py-1.5 md:px-3 text-right tabular-nums font-medium">€{a.totalEuro.toFixed(2)}</td>
                         <td className={cn(
-                          "px-3 py-1.5 text-right tabular-nums font-bold",
+                          "px-2 py-1.5 md:px-3 text-right tabular-nums font-bold",
                           up && "text-destructive",
                           down && "text-emerald-600"
                         )}>
                           {up ? '+' : ''}€{a.diffEuro.toFixed(2)}
                         </td>
                         <td className={cn(
-                          "px-3 py-1.5 text-right tabular-nums font-bold",
+                          "hidden sm:table-cell px-2 py-1.5 md:px-3 text-right tabular-nums font-bold",
                           up && "text-destructive",
                           down && "text-emerald-600"
                         )}>
                           {a.priorEuro === 0 && a.totalEuro > 0 ? 'Nieuw' : `${a.diffPct > 0 ? '+' : ''}${a.diffPct.toFixed(0)}%`}
                         </td>
-                        <td className="px-3 py-1.5 text-right tabular-nums text-[10px] text-muted-foreground">
+                        <td className="hidden md:table-cell px-2 py-1.5 md:px-3 text-right tabular-nums text-[10px] text-muted-foreground">
                           {a.priorPerc.toFixed(1)}% → <span className={cn(
                             "font-bold",
                             a.diffPercPoints > 0 ? "text-destructive" : a.diffPercPoints < 0 ? "text-emerald-600" : ""
@@ -654,15 +650,15 @@ export default function DervingAnalyse() {
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <table className="w-full text-[11px] border-collapse">
+              <table className="w-full text-[10px] md:text-[11px] border-collapse">
                 <thead>
                   <tr className="bg-muted/50 border-b">
-                    <th className="px-4 py-2 text-left font-bold w-16">Art.nr</th>
-                    <th className="px-4 py-2 text-left font-bold">Artikelomschrijving</th>
-                    <th className="px-4 py-2 text-center font-bold">Trend</th>
-                    <th className="px-4 py-2 text-right font-bold w-28">Derving ({range} wk)</th>
-                    <th className="px-4 py-2 text-right font-bold">Derving %</th>
-                    <th className="px-4 py-2 text-center font-bold w-40">Verloop (€)</th>
+                    <th className="px-2 py-1.5 md:px-4 md:py-2 text-left font-bold w-16">Art.nr</th>
+                    <th className="px-2 py-1.5 md:px-4 md:py-2 text-left font-bold">Artikelomschrijving</th>
+                    <th className="px-2 py-1.5 md:px-4 md:py-2 text-center font-bold">Trend</th>
+                    <th className="px-2 py-1.5 md:px-4 md:py-2 text-right font-bold w-28">Derving ({range} wk)</th>
+                    <th className="px-2 py-1.5 md:px-4 md:py-2 text-right font-bold">Derving %</th>
+                    <th className="hidden md:table-cell px-2 py-1.5 md:px-4 md:py-2 text-center font-bold w-40">Verloop (€)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -675,26 +671,26 @@ export default function DervingAnalyse() {
                       )}
                       onClick={() => setSelectedArticleNr(a.artikelNr === selectedArticleNr ? null : a.artikelNr)}
                     >
-                      <td className="px-4 py-2 font-mono text-muted-foreground">{a.artikelNr}</td>
-                      <td className="px-4 py-2">
+                      <td className="px-2 py-1.5 md:px-4 md:py-2 font-mono text-muted-foreground">{a.artikelNr}</td>
+                      <td className="px-2 py-1.5 md:px-4 md:py-2">
                         <div className="font-bold">{a.omschrijving}</div>
                         <div className="text-[9px] text-muted-foreground">{a.inhoud}</div>
                       </td>
-                      <td className="px-4 py-2 text-center">
+                      <td className="px-2 py-1.5 md:px-4 md:py-2 text-center">
                         {a.trend === 'up' && <Badge variant="destructive" className="h-5 text-[9px] gap-1 px-1.5"><TrendingUp className="h-3 w-3" /> Stijgend</Badge>}
                         {a.trend === 'down' && <Badge variant="secondary" className="h-5 text-[9px] gap-1 px-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-100"><TrendingDown className="h-3 w-3" /> Dalend</Badge>}
                         {a.trend === 'stable' && <Badge variant="outline" className="h-5 text-[9px] gap-1 px-1.5 text-muted-foreground"><ArrowRight className="h-3 w-3" /> Stabiel</Badge>}
                       </td>
-                      <td className="px-4 py-2 text-right tabular-nums">
+                      <td className="px-2 py-1.5 md:px-4 md:py-2 text-right tabular-nums">
                         <div className="font-bold text-sm">€{a.totalEuro.toFixed(2)}</div>
                         <div className="text-[9px] text-muted-foreground">{Math.round(a.totalStuks)} stuks</div>
                       </td>
-                      <td className="px-4 py-2 text-right tabular-nums font-medium">
+                      <td className="px-2 py-1.5 md:px-4 md:py-2 text-right tabular-nums font-medium">
                         <span className={cn(a.avgPerc > 5 ? "text-destructive" : (a.avgPerc > 2 ? "text-orange-600" : "text-emerald-600"))}>
                           {a.avgPerc.toFixed(1)}%
                         </span>
                       </td>
-                      <td className="px-4 py-2">
+                      <td className="hidden md:table-cell px-2 py-1.5 md:px-4 md:py-2">
                         <div className="h-10 w-full">
                           <ResponsiveContainer width="100%" height="100%">
                             <AreaChart data={a.history.slice(a.history.length - range)}>
