@@ -265,6 +265,29 @@ export default function DervingAnalyse() {
   const formatEuro = (v: number) => `€${v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const formatCompactEuro = (v: number) => `€${Math.round(v).toLocaleString('nl-NL')}`;
 
+  // Compact overzicht voor de advieskaarten: derving €, derving % en verkoopomzet.
+  const AdviceStats = ({ a }: { a: ArticleTrend }) => (
+    <div className="grid grid-cols-3 gap-1.5 mt-2">
+      <div>
+        <p className="text-[9px] uppercase text-muted-foreground">Derving</p>
+        <p className="font-bold text-[11px] tabular-nums">€{a.totalEuro.toFixed(0)}</p>
+      </div>
+      <div>
+        <p className="text-[9px] uppercase text-muted-foreground">Derving %</p>
+        <p className={cn(
+          "font-bold text-[11px] tabular-nums",
+          a.avgPerc > 5 ? "text-destructive" : a.avgPerc > 2 ? "text-orange-600" : "text-emerald-600"
+        )}>
+          {a.avgPerc.toFixed(1)}%
+        </p>
+      </div>
+      <div>
+        <p className="text-[9px] uppercase text-muted-foreground">Omzet</p>
+        <p className="font-bold text-[11px] tabular-nums">{formatCompactEuro(a.avgOmzetEuro * range)}</p>
+      </div>
+    </div>
+  );
+
   const DiffBadge = ({ curr, prev, isPerc = false, invert = false }: { curr: number, prev: number, isPerc?: boolean, invert?: boolean }) => {
     if (prev === 0) return <Badge variant="outline" className="text-[10px]">Nieuw</Badge>;
     const diff = curr - prev;
@@ -508,8 +531,9 @@ export default function DervingAnalyse() {
                           <span>{a.omschrijving}</span>
                           <span className="text-destructive">+€{a.slope.toFixed(0)}/wk</span>
                         </div>
-                        <p className="text-muted-foreground leading-snug">
-                          Derving stijgt structureel. Klik voor volledige verkoopanalyse.
+                        <AdviceStats a={a} />
+                        <p className="text-[9px] text-muted-foreground mt-1.5 leading-snug">
+                          {a.priorEuro > 0 ? `Vs vorige ${range} wk: ${a.diffPct > 0 ? '+' : ''}${a.diffPct.toFixed(0)}% · klik voor volledige analyse` : 'Nieuw in beeld · klik voor volledige analyse'}
                         </p>
                       </div>
                     ))}
@@ -530,7 +554,10 @@ export default function DervingAnalyse() {
                           <span>{a.omschrijving}</span>
                           <span className="text-emerald-600">-€{Math.abs(a.slope).toFixed(0)}/wk</span>
                         </div>
-                        <p className="text-muted-foreground">De derving voor dit artikel daalt structureel.</p>
+                        <AdviceStats a={a} />
+                        <p className="text-[9px] text-muted-foreground mt-1.5 leading-snug">
+                          Derving daalt structureel · klik voor meer detail
+                        </p>
                       </div>
                     ))}
                   </div>
