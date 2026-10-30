@@ -265,49 +265,56 @@ export default function DervingAnalyse() {
   const formatEuro = (v: number) => `€${v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const formatCompactEuro = (v: number) => `€${Math.round(v).toLocaleString('nl-NL')}`;
 
-  // Compact overzicht voor de advieskaarten: derving €, derving %, omzet, stuks en weekverloop.
-  const AdviceStats = ({ a }: { a: ArticleTrend }) => (
-    <div className="mt-2">
-      <div className="grid grid-cols-4 gap-1.5">
-        <div>
-          <p className="text-[9px] uppercase text-muted-foreground">Derving</p>
-          <p className="font-bold text-[11px] tabular-nums">€{a.totalEuro.toFixed(0)}</p>
+  // Compact overzicht voor de advieskaarten: derving (incl. stuks), derving %, verkoop en weekverloop.
+  const AdviceStats = ({ a }: { a: ArticleTrend }) => {
+    const recent = a.history.slice(a.history.length - range);
+    const salesQty = recent.reduce((s, h) => s + h.salesQty, 0);
+    const qtyUnit = a.isWeighed ? 'kg' : 'st';
+    return (
+      <div className="mt-2">
+        <div className="grid grid-cols-3 gap-1.5">
+          <div>
+            <p className="text-[9px] uppercase text-muted-foreground">Derving</p>
+            <p className="font-bold text-[11px] tabular-nums">
+              €{a.totalEuro.toFixed(0)}
+              <span className="font-normal text-muted-foreground"> ({Math.round(a.totalStuks)} st)</span>
+            </p>
+          </div>
+          <div>
+            <p className="text-[9px] uppercase text-muted-foreground">Derving %</p>
+            <p className={cn(
+              "font-bold text-[11px] tabular-nums",
+              a.avgPerc > 5 ? "text-destructive" : a.avgPerc > 2 ? "text-orange-600" : "text-emerald-600"
+            )}>
+              {a.avgPerc.toFixed(1)}%
+            </p>
+          </div>
+          <div>
+            <p className="text-[9px] uppercase text-muted-foreground">Verkoop</p>
+            <p className="font-bold text-[11px] tabular-nums">
+              {formatCompactEuro(a.avgOmzetEuro * range)}
+              <span className="font-normal text-muted-foreground"> ({salesQty.toLocaleString('nl-NL', { maximumFractionDigits: 0 })} {qtyUnit})</span>
+            </p>
+          </div>
         </div>
-        <div>
-          <p className="text-[9px] uppercase text-muted-foreground">Derving %</p>
-          <p className={cn(
-            "font-bold text-[11px] tabular-nums",
-            a.avgPerc > 5 ? "text-destructive" : a.avgPerc > 2 ? "text-orange-600" : "text-emerald-600"
-          )}>
-            {a.avgPerc.toFixed(1)}%
-          </p>
+        <div className="h-9 mt-2">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={recent}>
+              <Area 
+                type="monotone" 
+                dataKey="euro" 
+                stroke={a.trend === 'up' ? 'hsl(var(--destructive))' : (a.trend === 'down' ? '#10b981' : '#94a3b8')} 
+                fill={a.trend === 'up' ? 'hsl(var(--destructive)/0.1)' : (a.trend === 'down' ? '#10b98120' : '#94a3b810')} 
+                strokeWidth={1.5}
+                isAnimationActive={false}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
         </div>
-        <div>
-          <p className="text-[9px] uppercase text-muted-foreground">Omzet</p>
-          <p className="font-bold text-[11px] tabular-nums">{formatCompactEuro(a.avgOmzetEuro * range)}</p>
-        </div>
-        <div>
-          <p className="text-[9px] uppercase text-muted-foreground">Stuks</p>
-          <p className="font-bold text-[11px] tabular-nums">{Math.round(a.totalStuks)}</p>
-        </div>
+        <p className="text-[9px] text-muted-foreground text-right">derving per week (laatste {range} wk)</p>
       </div>
-      <div className="h-9 mt-2">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={a.history.slice(a.history.length - range)}>
-            <Area 
-              type="monotone" 
-              dataKey="euro" 
-              stroke={a.trend === 'up' ? 'hsl(var(--destructive))' : (a.trend === 'down' ? '#10b981' : '#94a3b8')} 
-              fill={a.trend === 'up' ? 'hsl(var(--destructive)/0.1)' : (a.trend === 'down' ? '#10b98120' : '#94a3b810')} 
-              strokeWidth={1.5}
-              isAnimationActive={false}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-      <p className="text-[9px] text-muted-foreground text-right">derving per week (laatste {range} wk)</p>
-    </div>
-  );
+    );
+  };
 
   const DiffBadge = ({ curr, prev, isPerc = false, invert = false }: { curr: number, prev: number, isPerc?: boolean, invert?: boolean }) => {
     if (prev === 0) return <Badge variant="outline" className="text-[10px]">Nieuw</Badge>;
@@ -548,11 +555,15 @@ export default function DervingAnalyse() {
                         className="bg-destructive/5 p-2 rounded border border-destructive/10 text-xs cursor-pointer hover:bg-destructive/10 transition-colors"
                         onClick={() => setSelectedArticleNr(a.artikelNr)}
                       >
-                        <div className="flex justify-between font-bold mb-1">
-                          <span>{a.omschrijving}</span>
-                          <span className="text-destructive">+€{a.slope.toFixed(0)}/wk</span>
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-2 font-bold mb-1">
+                          <span className="min-w-0">
+                            {a.omschrijving}
+                            <span className="ml-1.5 font-normal text-[9px] text-muted-foreground" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+                              {a.artikelNr} · {a.inhoud}
+                            </span>
+                          </span>
+                          <span className="text-destructive whitespace-nowrap">+€{a.slope.toFixed(0)}/wk</span>
                         </div>
-                        <p className="text-[9px] text-muted-foreground font-mono">{a.artikelNr} · {a.inhoud}</p>
                         <AdviceStats a={a} />
                         <p className="text-[9px] text-muted-foreground mt-1.5 leading-snug">
                           {a.priorEuro > 0 ? `Vs vorige ${range} wk: ${a.diffPct > 0 ? '+' : ''}${a.diffPct.toFixed(0)}% · klik voor volledige analyse` : 'Nieuw in beeld · klik voor volledige analyse'}
@@ -572,11 +583,15 @@ export default function DervingAnalyse() {
                     <p className="text-[11px] font-bold uppercase text-emerald-600">Goed Bezig (Verbetering)</p>
                     {improvingArticles.map(a => (
                       <div key={a.artikelNr} className="bg-emerald-50 p-2 rounded border border-emerald-100 text-xs cursor-pointer hover:bg-emerald-100/60 transition-colors" onClick={() => setSelectedArticleNr(a.artikelNr)}>
-                        <div className="flex justify-between font-bold mb-1">
-                          <span>{a.omschrijving}</span>
-                          <span className="text-emerald-600">-€{Math.abs(a.slope).toFixed(0)}/wk</span>
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-2 font-bold mb-1">
+                          <span className="min-w-0">
+                            {a.omschrijving}
+                            <span className="ml-1.5 font-normal text-[9px] text-muted-foreground" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+                              {a.artikelNr} · {a.inhoud}
+                            </span>
+                          </span>
+                          <span className="text-emerald-600 whitespace-nowrap">-€{Math.abs(a.slope).toFixed(0)}/wk</span>
                         </div>
-                        <p className="text-[9px] text-muted-foreground font-mono">{a.artikelNr} · {a.inhoud}</p>
                         <AdviceStats a={a} />
                         <p className="text-[9px] text-muted-foreground mt-1.5 leading-snug">
                           Derving daalt structureel · klik voor meer detail
