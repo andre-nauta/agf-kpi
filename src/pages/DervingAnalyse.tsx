@@ -471,7 +471,7 @@ export default function DervingAnalyse() {
                     className="w-full accent-primary"
                   />
                   <p className="text-[9px] text-muted-foreground mt-0.5 leading-snug">
-                    Minimale derving per week voor "Directe Aandacht Nodig" (bij {range} wk: > €{(urgentDrempel * range).toFixed(0)} totaal).
+                    Minimale derving per week voor "Directe Aandacht Nodig" (bij {range} wk: €{(urgentDrempel * range).toFixed(0)} of meer totaal).
                   </p>
                 </div>
                 <div>
@@ -485,7 +485,7 @@ export default function DervingAnalyse() {
                     className="w-full accent-primary"
                   />
                   <p className="text-[9px] text-muted-foreground mt-0.5 leading-snug">
-                    Minimale derving per week voor "Goed Bezig" (bij {range} wk: > €{(verbeterDrempel * range).toFixed(0)} totaal).
+                    Minimale derving per week voor "Goed Bezig" (bij {range} wk: €{(verbeterDrempel * range).toFixed(0)} of meer totaal).
                   </p>
                 </div>
                 <div>
@@ -682,7 +682,7 @@ export default function DervingAnalyse() {
                       <AlertTriangle className="h-3 w-3" /> Directe Aandacht Nodig
                     </p>
                     <p className="text-[9px] text-muted-foreground">
-                      Stijgend (>{trendDrempel.toFixed(2)}/wk) én derving > €{(urgentDrempel * range).toFixed(0)} over {range} wk
+                      Stijgend (meer dan €{trendDrempel.toFixed(2)}/wk) én derving €{(urgentDrempel * range).toFixed(0)} of meer over {range} wk
                     </p>
                     {urgentArticles.map(a => (
                       <div 
@@ -717,7 +717,7 @@ export default function DervingAnalyse() {
                   <div className="pt-2 space-y-3 border-t">
                     <p className="text-[11px] font-bold uppercase text-emerald-600">Goed Bezig (Verbetering)</p>
                     <p className="text-[9px] text-muted-foreground">
-                      Dalend (>{trendDrempel.toFixed(2)}/wk) én derving > €{(verbeterDrempel * range).toFixed(0)} over {range} wk
+                      Dalend (meer dan €{trendDrempel.toFixed(2)}/wk) én derving €{(verbeterDrempel * range).toFixed(0)} of meer over {range} wk
                     </p>
                     {improvingArticles.map(a => (
                       <div key={a.artikelNr} className="bg-emerald-50 p-2 rounded border border-emerald-100 text-xs cursor-pointer hover:bg-emerald-100/60 transition-colors" onClick={() => setSelectedArticleNr(a.artikelNr)}>
