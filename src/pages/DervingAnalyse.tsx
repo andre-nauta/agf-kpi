@@ -272,6 +272,7 @@ export default function DervingAnalyse() {
     const salesQty = recent.reduce((s, h) => s + h.salesQty, 0);
     // Grafiekdata: eerdere periode + huidige periode als aparte reeksen, zodat de eerdere weken verlicht getoond worden.
     const chartData = a.history.map((h, i) => ({
+      idx: i,
       week: h.week,
       euro: h.euro,
       salesRecent: i >= splitIdx ? h.salesEuro : null,
@@ -315,29 +316,30 @@ export default function DervingAnalyse() {
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.2} />
-              <XAxis dataKey="week" fontSize={8} tickFormatter={v => `W${v}`} axisLine={false} tickLine={false} minTickGap={4} />
+              <XAxis dataKey="idx" type="number" domain={[-0.5, chartData.length - 0.5]} ticks={chartData.length > 10 ? chartData.filter((_, i) => i % 2 === 0).map(d => d.idx) : chartData.map(d => d.idx)} fontSize={8} tickFormatter={v => (chartData[Math.round(v)] ? `W${chartData[Math.round(v)].week}` : '')} axisLine={false} tickLine={false} />
               <YAxis yAxisId="euro" fontSize={8} axisLine={false} tickLine={false} width={28} />
               <YAxis yAxisId="pct" orientation="right" fontSize={8} axisLine={false} tickLine={false} width={24} tickFormatter={v => `${v.toFixed(0)}%`} />
               <Tooltip
                 contentStyle={{ fontSize: '9px', borderRadius: '8px', padding: '4px 8px' }}
+                labelFormatter={(v: any) => chartData[Math.round(Number(v))] ? `Week ${chartData[Math.round(Number(v))].week}` : ''}
                 formatter={(v: number, name: string) => {
                   if (name.startsWith('perc')) return [`${v.toFixed(2)}%`, 'Derving %'];
                   if (name === 'euro') return [formatEuro(v), 'Derving'];
                   return [formatEuro(v), 'Omzet'];
                 }}
               />
-              {recent.length > 0 && (
-                <ReferenceLine yAxisId="euro" x={recent[0].week} stroke="#000" strokeWidth={2} />
+              {splitIdx > 0 && (
+                <ReferenceLine yAxisId="euro" x={splitIdx - 0.5} stroke="#000" strokeWidth={2} />
               )}
-              <Bar yAxisId="euro" dataKey="euro" fill="hsl(var(--destructive))" radius={[2, 2, 0, 0]}>
+              <Bar yAxisId="euro" dataKey="euro" fill="hsl(var(--destructive))" radius={[2, 2, 0, 0]} barSize={10}>
                 {chartData.map((d, i) => (
                   <Cell key={`bar-${i}`} fill="hsl(var(--destructive))" fillOpacity={d.isRecent ? 0.3 : 0.12} />
                 ))}
               </Bar>
-              <Line yAxisId="euro" type="monotone" dataKey="salesPrior" stroke="hsl(var(--primary))" strokeOpacity={0.35} strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
-              <Line yAxisId="euro" type="monotone" dataKey="salesRecent" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
-              <Line yAxisId="pct" type="monotone" dataKey="percPrior" stroke="#f97316" strokeOpacity={0.35} strokeWidth={1.5} strokeDasharray="4 3" dot={false} connectNulls={false} isAnimationActive={false} />
-              <Line yAxisId="pct" type="monotone" dataKey="percRecent" stroke="#f97316" strokeWidth={1.5} strokeDasharray="4 3" dot={false} connectNulls={false} isAnimationActive={false} />
+              <Line yAxisId="euro" type="linear" dataKey="salesPrior" stroke="hsl(var(--primary))" strokeOpacity={0.35} strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
+              <Line yAxisId="euro" type="linear" dataKey="salesRecent" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
+              <Line yAxisId="pct" type="linear" dataKey="percPrior" stroke="#f97316" strokeOpacity={0.35} strokeWidth={1.5} strokeDasharray="4 3" dot={false} connectNulls={false} isAnimationActive={false} />
+              <Line yAxisId="pct" type="linear" dataKey="percRecent" stroke="#f97316" strokeWidth={1.5} strokeDasharray="4 3" dot={false} connectNulls={false} isAnimationActive={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
