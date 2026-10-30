@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
 import { getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, AreaChart, Area, ComposedChart, Line } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, AreaChart, Area, ComposedChart, Line, ReferenceLine } from 'recharts';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
@@ -267,8 +267,19 @@ export default function DervingAnalyse() {
 
   // Compact overzicht voor de advieskaarten: derving (incl. stuks), derving %, verkoop en trendgrafiek.
   const AdviceStats = ({ a }: { a: ArticleTrend }) => {
-    const recent = a.history.slice(a.history.length - range);
+    const splitIdx = Math.max(0, a.history.length - range);
+    const recent = a.history.slice(splitIdx);
     const salesQty = recent.reduce((s, h) => s + h.salesQty, 0);
+    // Grafiekdata: eerdere periode + huidige periode als aparte reeksen, zodat de eerdere weken verlicht getoond worden.
+    const chartData = a.history.map((h, i) => ({
+      week: h.week,
+      euro: h.euro,
+      salesRecent: i >= splitIdx ? h.salesEuro : null,
+      salesPrior: i <= splitIdx ? h.salesEuro : null,
+      percRecent: i >= splitIdx ? h.perc : null,
+      percPrior: i <= splitIdx ? h.perc : null,
+      isRecent: i >= splitIdx,
+    }));
     const qtyUnit = a.isWeighed ? 'kg' : 'st';
     return (
       <div className="mt-2">
@@ -297,24 +308,36 @@ export default function DervingAnalyse() {
             </p>
           </div>
         </div>
-        <div className="h-24 mt-2">
+        <p className="text-[9px] text-muted-foreground mt-1.5 leading-snug">
+          Cijfers hierboven: laatste {range} wk · grafiek: links eerdere {range} wk (verlicht), rechts laatste {range} wk
+        </p>
+        <div className="h-24 mt-1">
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={recent}>
+            <ComposedChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.2} />
-              <XAxis dataKey="week" fontSize={8} tickFormatter={v => `W${v}`} axisLine={false} tickLine={false} />
+              <XAxis dataKey="week" fontSize={8} tickFormatter={v => `W${v}`} axisLine={false} tickLine={false} minTickGap={4} />
               <YAxis yAxisId="euro" fontSize={8} axisLine={false} tickLine={false} width={28} />
               <YAxis yAxisId="pct" orientation="right" fontSize={8} axisLine={false} tickLine={false} width={24} tickFormatter={v => `${v.toFixed(0)}%`} />
               <Tooltip
                 contentStyle={{ fontSize: '9px', borderRadius: '8px', padding: '4px 8px' }}
                 formatter={(v: number, name: string) => {
-                  if (name === 'perc') return [`${v.toFixed(2)}%`, 'Derving %'];
+                  if (name.startsWith('perc')) return [`${v.toFixed(2)}%`, 'Derving %'];
                   if (name === 'euro') return [formatEuro(v), 'Derving'];
                   return [formatEuro(v), 'Omzet'];
                 }}
               />
-              <Bar yAxisId="euro" dataKey="euro" fill="hsl(var(--destructive))" opacity={0.3} radius={[2, 2, 0, 0]} />
-              <Line yAxisId="euro" type="monotone" dataKey="salesEuro" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} isAnimationActive={false} />
-              <Line yAxisId="pct" type="monotone" dataKey="perc" stroke="#f97316" strokeWidth={1.5} strokeDasharray="4 3" dot={false} isAnimationActive={false} />
+              {recent.length > 0 && (
+                <ReferenceLine yAxisId="euro" x={recent[0].week} stroke="#000" strokeWidth={2} />
+              )}
+              <Bar yAxisId="euro" dataKey="euro" fill="hsl(var(--destructive))" radius={[2, 2, 0, 0]}>
+                {chartData.map((d, i) => (
+                  <Cell key={`bar-${i}`} fill="hsl(var(--destructive))" fillOpacity={d.isRecent ? 0.3 : 0.12} />
+                ))}
+              </Bar>
+              <Line yAxisId="euro" type="monotone" dataKey="salesPrior" stroke="hsl(var(--primary))" strokeOpacity={0.35} strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
+              <Line yAxisId="euro" type="monotone" dataKey="salesRecent" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
+              <Line yAxisId="pct" type="monotone" dataKey="percPrior" stroke="#f97316" strokeOpacity={0.35} strokeWidth={1.5} strokeDasharray="4 3" dot={false} connectNulls={false} isAnimationActive={false} />
+              <Line yAxisId="pct" type="monotone" dataKey="percRecent" stroke="#f97316" strokeWidth={1.5} strokeDasharray="4 3" dot={false} connectNulls={false} isAnimationActive={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -322,6 +345,7 @@ export default function DervingAnalyse() {
           <div className="flex items-center gap-1"><div className="w-3 h-0.5 bg-primary" /> Omzet (€)</div>
           <div className="flex items-center gap-1"><div className="w-2.5 h-2.5 bg-destructive/30 rounded-sm" /> Derving (€)</div>
           <div className="flex items-center gap-1"><div className="w-3 h-0.5 bg-orange-500" /> Derving %</div>
+          <div className="flex items-center gap-1"><div className="w-0.5 h-3 bg-black" /> eerdere | laatste {range} wk</div>
         </div>
       </div>
     );
