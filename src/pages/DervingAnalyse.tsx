@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { 
   TrendingUp, TrendingDown, AlertTriangle, Info, ArrowRight, 
   Euro, Package, History, LayoutDashboard, CheckCircle2, 
-  X, ShoppingCart, ArrowUpRight, ArrowDownRight, Minus,
+  X, ShoppingCart, ArrowUpRight, ArrowDownRight, Minus, SlidersHorizontal,
   LineChart as LineChartIcon
 } from 'lucide-react';
 import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
@@ -55,6 +55,12 @@ export default function DervingAnalyse() {
   const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
   const [compareSort, setCompareSort] = useState<'diffEuro' | 'diffPct' | 'currentEuro' | 'priorEuro'>('diffEuro');
   const [compareDir, setCompareDir] = useState<'desc' | 'asc'>('desc');
+  // Instelbare adviesdrempels voor de Derving Advies & Actie kaartjes.
+  const [showInstellingen, setShowInstellingen] = useState(false);
+  const [trendDrempel, setTrendDrempel] = useState(0.5);
+  const [urgentDrempel, setUrgentDrempel] = useState(5);
+  const [verbeterDrempel, setVerbeterDrempel] = useState(2);
+  const [maxKaartjes, setMaxKaartjes] = useState(5);
   const metaFile = useArticleMetaFile();
 
   // Combineer derving- én verkoopweken — een week met alleen omzet (geen derving) telt óók mee.
@@ -162,8 +168,8 @@ export default function DervingAnalyse() {
         const priorAvg = priorRangeData.length > 0 ? priorRangeData.reduce((sum, h) => sum + h.euro, 0) / priorRangeData.length : currentAvg;
 
         a.slope = currentAvg - priorAvg;
-        if (a.slope > 0.5) a.trend = 'up';
-        else if (a.slope < -0.5) a.trend = 'down';
+        if (a.slope > trendDrempel) a.trend = 'up';
+        else if (a.slope < -trendDrempel) a.trend = 'down';
         else a.trend = 'stable';
 
         const priorEuroSum = priorRangeData.reduce((s, h) => s + h.euro, 0);
@@ -185,7 +191,7 @@ export default function DervingAnalyse() {
       fallers: result.filter(a => a.trend === 'down').length,
       weeks: weeksToAnalyze
     };
-  }, [range, availableWeeks, bgFilter, tagFilter, metaFile]);
+  }, [range, availableWeeks, bgFilter, tagFilter, metaFile, trendDrempel]);
 
   useEffect(() => {
     setIsLoading(true);
@@ -235,8 +241,8 @@ export default function DervingAnalyse() {
     recent.forEach((h, i) => { row[`w${i}`] = h.euro; });
     return row;
   });
-  const urgentArticles = analyzedData?.articles.filter(a => a.trend === 'up' && a.totalEuro > range * 5).slice(0, 5) || [];
-  const improvingArticles = analyzedData?.articles.filter(a => a.trend === 'down' && a.totalEuro > range * 2).slice(0, 5) || [];
+  const urgentArticles = analyzedData?.articles.filter(a => a.trend === 'up' && a.totalEuro > range * urgentDrempel).slice(0, maxKaartjes) || [];
+  const improvingArticles = analyzedData?.articles.filter(a => a.trend === 'down' && a.totalEuro > range * verbeterDrempel).slice(0, maxKaartjes) || [];
 
   const comparisonRows = useMemo(() => {
     if (!analyzedData) return [];
@@ -409,8 +415,97 @@ export default function DervingAnalyse() {
                 if (c.tag !== undefined) setTagFilter(c.tag);
               }} 
             />
+            <Button
+              variant={showInstellingen ? "default" : "outline"}
+              size="sm"
+              className="h-8 text-xs px-3 gap-1.5"
+              onClick={() => setShowInstellingen(v => !v)}
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              Instellingen
+            </Button>
           </div>
         </div>
+
+        {/* Advies-instellingen */}
+        {showInstellingen && (
+          <Card>
+            <CardContent className="p-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-bold">Advies-instellingen</p>
+                  <p className="text-[11px] text-muted-foreground">Bepalen welke artikelen op de advieskaartjes verschijnen. Wijzigingen zijn direct zichtbaar.</p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 text-xs"
+                  onClick={() => { setTrendDrempel(0.5); setUrgentDrempel(5); setVerbeterDrempel(2); setMaxKaartjes(5); }}
+                >
+                  Standaardwaarden
+                </Button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <div className="flex justify-between text-[11px] mb-1">
+                    <span className="font-medium">Trenddrempel</span>
+                    <span className="text-muted-foreground tabular-nums">€{trendDrempel.toFixed(2)}/wk</span>
+                  </div>
+                  <input
+                    type="range" min={0} max={5} step={0.25} value={trendDrempel}
+                    onChange={e => setTrendDrempel(Number(e.target.value))}
+                    className="w-full accent-primary"
+                  />
+                  <p className="text-[9px] text-muted-foreground mt-0.5 leading-snug">
+                    Derving moet per week meer dan dit bedrag stijgen (of dalen) t.o.v. de vorige periode om als trend te gelden.
+                  </p>
+                </div>
+                <div>
+                  <div className="flex justify-between text-[11px] mb-1">
+                    <span className="font-medium">Directe aandacht</span>
+                    <span className="text-muted-foreground tabular-nums">€{urgentDrempel.toFixed(0)}/wk</span>
+                  </div>
+                  <input
+                    type="range" min={1} max={25} step={1} value={urgentDrempel}
+                    onChange={e => setUrgentDrempel(Number(e.target.value))}
+                    className="w-full accent-primary"
+                  />
+                  <p className="text-[9px] text-muted-foreground mt-0.5 leading-snug">
+                    Minimale derving per week voor "Directe Aandacht Nodig" (bij {range} wk: > €{(urgentDrempel * range).toFixed(0)} totaal).
+                  </p>
+                </div>
+                <div>
+                  <div className="flex justify-between text-[11px] mb-1">
+                    <span className="font-medium">Verbetering</span>
+                    <span className="text-muted-foreground tabular-nums">€{verbeterDrempel.toFixed(1)}/wk</span>
+                  </div>
+                  <input
+                    type="range" min={0.5} max={10} step={0.5} value={verbeterDrempel}
+                    onChange={e => setVerbeterDrempel(Number(e.target.value))}
+                    className="w-full accent-primary"
+                  />
+                  <p className="text-[9px] text-muted-foreground mt-0.5 leading-snug">
+                    Minimale derving per week voor "Goed Bezig" (bij {range} wk: > €{(verbeterDrempel * range).toFixed(0)} totaal).
+                  </p>
+                </div>
+                <div>
+                  <div className="flex justify-between text-[11px] mb-1">
+                    <span className="font-medium">Aantal artikelen</span>
+                    <span className="text-muted-foreground tabular-nums">{maxKaartjes}</span>
+                  </div>
+                  <input
+                    type="range" min={1} max={10} step={1} value={maxKaartjes}
+                    onChange={e => setMaxKaartjes(Number(e.target.value))}
+                    className="w-full accent-primary"
+                  />
+                  <p className="text-[9px] text-muted-foreground mt-0.5 leading-snug">
+                    Maximaal aantal kaartjes per lijst.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Selected Article Detail Section */}
         {selectedArticle && comparisonStats && (
@@ -586,6 +681,9 @@ export default function DervingAnalyse() {
                     <p className="text-[11px] font-bold uppercase text-destructive flex items-center gap-1">
                       <AlertTriangle className="h-3 w-3" /> Directe Aandacht Nodig
                     </p>
+                    <p className="text-[9px] text-muted-foreground">
+                      Stijgend (>{trendDrempel.toFixed(2)}/wk) én derving > €{(urgentDrempel * range).toFixed(0)} over {range} wk
+                    </p>
                     {urgentArticles.map(a => (
                       <div 
                         key={a.artikelNr} 
@@ -618,6 +716,9 @@ export default function DervingAnalyse() {
                 {improvingArticles.length > 0 && (
                   <div className="pt-2 space-y-3 border-t">
                     <p className="text-[11px] font-bold uppercase text-emerald-600">Goed Bezig (Verbetering)</p>
+                    <p className="text-[9px] text-muted-foreground">
+                      Dalend (>{trendDrempel.toFixed(2)}/wk) én derving > €{(verbeterDrempel * range).toFixed(0)} over {range} wk
+                    </p>
                     {improvingArticles.map(a => (
                       <div key={a.artikelNr} className="bg-emerald-50 p-2 rounded border border-emerald-100 text-xs cursor-pointer hover:bg-emerald-100/60 transition-colors" onClick={() => setSelectedArticleNr(a.artikelNr)}>
                         <div className="flex flex-wrap items-baseline justify-between gap-x-2 font-bold mb-1">
