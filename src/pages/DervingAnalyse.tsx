@@ -528,8 +528,8 @@ export default function DervingAnalyse() {
                           }}
                         />
                         <Bar yAxisId="euro" dataKey="euro" fill="hsl(var(--destructive))" opacity={0.3} radius={[4, 4, 0, 0]} />
-                        <Line yAxisId="euro" type="monotone" dataKey="salesEuro" stroke="hsl(var(--primary))" strokeWidth={3} dot={{ r: 4, fill: 'hsl(var(--primary))' }} isAnimationActive={false} />
-                        <Line yAxisId="pct" type="monotone" dataKey="perc" stroke="#f97316" strokeWidth={2} strokeDasharray="4 3" dot={{ r: 3, fill: '#f97316' }} isAnimationActive={false} />
+                        <Line yAxisId="euro" type="linear" dataKey="salesEuro" stroke="hsl(var(--primary))" strokeWidth={3} dot={{ r: 4, fill: 'hsl(var(--primary))' }} isAnimationActive={false} />
+                        <Line yAxisId="pct" type="linear" dataKey="perc" stroke="#f97316" strokeWidth={2} strokeDasharray="4 3" dot={{ r: 3, fill: '#f97316' }} isAnimationActive={false} />
                       </ComposedChart>
                     </ResponsiveContainer>
                   </div>
