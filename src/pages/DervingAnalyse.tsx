@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
 import { getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, AreaChart, Area, ComposedChart, Line, ReferenceLine } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, AreaChart, Area, ComposedChart, Line, ReferenceLine, LabelList } from 'recharts';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
@@ -241,6 +241,37 @@ export default function DervingAnalyse() {
     recent.forEach((h, i) => { row[`w${i}`] = h.euro; });
     return row;
   });
+
+  // Witte totaalwaarde gecentreerd in elke gestapelde Top 10-balk —
+  // gepositionerd via het eerste weeksegment met een waarde (x = linkerrand van de balk).
+  const renderStackedTotalLabel = (weekIndex: number) => (props: any) => {
+    const { x, y, width, height, index } = props;
+    const entry = topOffendersWeekly[Number(index)];
+    if (!entry || !width || width <= 0) return null;
+    for (let j = 0; j < weekIndex; j++) {
+      if ((entry[`w${j}`] ?? 0) > 0) return null;
+    }
+    const segVal = entry[`w${weekIndex}`] ?? 0;
+    const total = Number(entry.totalEuro) || 0;
+    if (segVal <= 0 || total <= 0) return null;
+    const fullWidth = width * (total / segVal);
+    return (
+      <text
+        x={x + fullWidth / 2}
+        y={y + height / 2}
+        fill="#fff"
+        fontSize={8}
+        fontWeight={700}
+        textAnchor="middle"
+        dominantBaseline="central"
+        stroke="rgba(0,0,0,0.45)"
+        strokeWidth={1}
+        paintOrder="stroke"
+      >
+        €{Math.round(total)}
+      </text>
+    );
+  };
   const urgentArticles = analyzedData?.articles.filter(a => a.trend === 'up' && a.totalEuro > range * urgentDrempel).slice(0, maxKaartjes) || [];
   const improvingArticles = analyzedData?.articles.filter(a => a.trend === 'down' && a.totalEuro > range * verbeterDrempel).slice(0, maxKaartjes) || [];
 
@@ -751,8 +782,8 @@ export default function DervingAnalyse() {
               <CardContent className="h-80 pt-4">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={topOffendersWeekly} layout="vertical" margin={{ left: 8, right: 16 }}>
-                    <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} />
-                    <XAxis type="number" fontSize={10} axisLine={false} tickLine={false} tickFormatter={(v) => `€${v}`} />
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} vertical={true} />
+                    <XAxis type="number" fontSize={10} axisLine={{ stroke: 'hsl(var(--muted-foreground))', strokeOpacity: 0.4, strokeWidth: 1 }} tickLine={false} tickFormatter={(v) => `€${v}`} />
                     <YAxis 
                       dataKey="omschrijving" 
                       type="category" 
@@ -789,6 +820,7 @@ export default function DervingAnalyse() {
                             strokeWidth={0.5}
                           />
                         ))}
+                        <LabelList dataKey="totalEuro" content={renderStackedTotalLabel(i)} />
                       </Bar>
                     ))}
                   </BarChart>
