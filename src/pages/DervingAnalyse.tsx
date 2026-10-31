@@ -816,7 +816,7 @@ export default function DervingAnalyse() {
                             strokeWidth={0.5}
                           />
                         ))}
-                        <LabelList content={renderWeekValueLabel} />
+                        <LabelList dataKey={`w${i}`} content={renderWeekValueLabel} />
                       </Bar>
                     ))}
                   </BarChart>
