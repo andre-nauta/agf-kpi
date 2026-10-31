@@ -242,25 +242,21 @@ export default function DervingAnalyse() {
     return row;
   });
 
-  // Witte totaalwaarde gecentreerd in elke gestapelde Top 10-balk —
-  // gepositionerd via het eerste weeksegment met een waarde (x = linkerrand van de balk).
-  const renderStackedTotalLabel = (weekIndex: number) => (props: any) => {
-    const { x, y, width, height, index } = props;
-    const entry = topOffendersWeekly[Number(index)];
-    if (!entry || !width || width <= 0) return null;
-    for (let j = 0; j < weekIndex; j++) {
-      if ((entry[`w${j}`] ?? 0) > 0) return null;
-    }
-    const segVal = entry[`w${weekIndex}`] ?? 0;
-    const total = Number(entry.totalEuro) || 0;
-    if (segVal <= 0 || total <= 0) return null;
-    const fullWidth = width * (total / segVal);
+  // Weekbedrag klein en wit, gecentreerd in elk weeksegment van de Top 10-balken.
+  // Wordt ná de balk zelf getekend (binnen dezelfde Bar), dus altijd bovenop de balk.
+  // Alleen bij segments die breed genoeg zijn, zodat de tekst nooit onder een
+  // naburig segment verdwijnt; smalle segments tonen hun waarde via de tooltip.
+  const renderWeekValueLabel = (props: any) => {
+    const { x, y, width, height, value } = props;
+    const v = Number(value) || 0;
+    const rounded = Math.round(v);
+    if (rounded <= 0 || !width || width < 24 || !height || height <= 0) return null;
     return (
       <text
-        x={x + fullWidth / 2}
+        x={x + width / 2}
         y={y + height / 2}
         fill="#fff"
-        fontSize={8}
+        fontSize={7.5}
         fontWeight={700}
         textAnchor="middle"
         dominantBaseline="central"
@@ -268,7 +264,7 @@ export default function DervingAnalyse() {
         strokeWidth={1}
         paintOrder="stroke"
       >
-        €{Math.round(total)}
+        €{rounded}
       </text>
     );
   };
@@ -820,7 +816,7 @@ export default function DervingAnalyse() {
                             strokeWidth={0.5}
                           />
                         ))}
-                        <LabelList dataKey="totalEuro" content={renderStackedTotalLabel(i)} />
+                        <LabelList content={renderWeekValueLabel} />
                       </Bar>
                     ))}
                   </BarChart>
