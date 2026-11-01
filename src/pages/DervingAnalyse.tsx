@@ -365,6 +365,8 @@ export default function DervingAnalyse() {
       isRecent: i >= splitIdx,
     }));
     const qtyUnit = a.isWeighed ? 'kg' : 'st';
+    // Verschil in verkoop tussen huidige en eerdere periode (voor de vorige-periode-regel).
+    const salesDiff = a.avgOmzetEuro * range - a.priorSalesEuro;
     return (
       <div className="mt-2">
         <div className="grid grid-cols-3 gap-1.5">
@@ -392,9 +394,42 @@ export default function DervingAnalyse() {
             </p>
           </div>
         </div>
-        <p className="text-[9px] text-muted-foreground mt-1.5 leading-snug">
-          Cijfers hierboven: laatste {range} wk · grafiek: links eerdere {range} wk (verlicht), rechts laatste {range} wk
-        </p>
+        {splitIdx > 0 ? (
+          <div className="mt-1.5 pt-1.5 border-t">
+            <p className="text-[9px] uppercase font-bold text-muted-foreground">Vorige {range} wk (verschil)</p>
+            <div className="grid grid-cols-3 gap-1.5">
+              <div>
+                <p className="text-[9px] uppercase text-muted-foreground">Derving</p>
+                <p className="font-bold text-[11px] tabular-nums whitespace-nowrap">
+                  €{a.priorEuro.toFixed(0)}
+                  <span className={cn("ml-1 font-bold text-[9px] tabular-nums", a.diffEuro > 0 ? "text-destructive" : a.diffEuro < 0 ? "text-emerald-600" : "text-muted-foreground")}>
+                    {a.diffEuro === 0 ? '±' : a.diffEuro > 0 ? '+' : '-'}€{Math.abs(a.diffEuro).toFixed(0)}
+                  </span>
+                </p>
+              </div>
+              <div>
+                <p className="text-[9px] uppercase text-muted-foreground">Derving %</p>
+                <p className="font-bold text-[11px] tabular-nums whitespace-nowrap">
+                  {a.priorPerc.toFixed(1)}%
+                  <span className={cn("ml-1 font-bold text-[9px] tabular-nums", a.diffPercPoints > 0 ? "text-destructive" : a.diffPercPoints < 0 ? "text-emerald-600" : "text-muted-foreground")}>
+                    {a.diffPercPoints === 0 ? '±' : a.diffPercPoints > 0 ? '+' : '-'}{Math.abs(a.diffPercPoints).toFixed(1)}pp
+                  </span>
+                </p>
+              </div>
+              <div>
+                <p className="text-[9px] uppercase text-muted-foreground">Verkoop</p>
+                <p className="font-bold text-[11px] tabular-nums whitespace-nowrap">
+                  {formatCompactEuro(a.priorSalesEuro)}
+                  <span className={cn("ml-1 font-bold text-[9px] tabular-nums", salesDiff < 0 ? "text-destructive" : salesDiff > 0 ? "text-emerald-600" : "text-muted-foreground")}>
+                    {salesDiff === 0 ? '±' : salesDiff > 0 ? '+' : '-'}{formatCompactEuro(Math.abs(salesDiff))}
+                  </span>
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <p className="text-[9px] text-muted-foreground mt-1.5 leading-snug">Geen eerdere periode in beeld</p>
+        )}
         <div className="h-24 mt-1">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={chartData}>
