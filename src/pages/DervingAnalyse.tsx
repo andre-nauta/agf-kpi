@@ -620,22 +620,24 @@ export default function DervingAnalyse() {
               </div>
               <div className="grid grid-cols-4 gap-2">
                 {analyzedData.overview.weeks.map(w => (
-                  <div key={'ovw-' + w.week} className="p-2.5 rounded-lg text-center bg-muted/50">
-                    <p className="text-[10px] font-bold uppercase text-muted-foreground">W{w.week}</p>
-                    <p className="text-[11px] md:text-sm font-black tabular-nums whitespace-nowrap">
+                  <div key={'ovw-' + w.week} className="p-2.5 rounded-lg bg-muted/50">
+                    <div className="flex items-center justify-between gap-1">
+                      <p className="text-[10px] font-bold uppercase text-muted-foreground">W{w.week}</p>
+                      {w.avgTemp !== null && w.tempBg && (
+                        <span
+                          className="px-1.5 py-0.5 rounded-full text-[9px] font-bold tabular-nums"
+                          style={{ backgroundColor: w.tempBg, color: w.tempFg ?? undefined }}
+                        >
+                          {w.avgTemp.toFixed(1).replace('.', ',')}°C
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] md:text-sm font-black tabular-nums whitespace-nowrap mt-0.5">
                       €{w.derving.toFixed(0)}
                       <span className={cn("ml-1 font-bold tabular-nums", w.perc > 2 ? "text-destructive" : "text-emerald-600")}>
                         {w.omzet > 0 ? w.perc.toFixed(2) + '%' : '–'}
                       </span>
                     </p>
-                    {w.avgTemp !== null && w.tempBg && (
-                      <span
-                        className="inline-block mt-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold tabular-nums"
-                        style={{ backgroundColor: w.tempBg, color: w.tempFg ?? undefined }}
-                      >
-                        {w.avgTemp.toFixed(1).replace('.', ',')}°C
-                      </span>
-                    )}
                   </div>
                 ))}
               </div>
