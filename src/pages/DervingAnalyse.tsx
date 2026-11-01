@@ -413,7 +413,7 @@ export default function DervingAnalyse() {
             {a.avgPerc.toFixed(1)}%
           </p>
           <p className={cn("font-bold text-[11px] tabular-nums", a.diffPercPoints > 0 ? "text-destructive" : a.diffPercPoints < 0 ? "text-emerald-600" : "text-muted-foreground")}>
-            {heeftEerdere ? (a.diffPercPoints === 0 ? '±' : a.diffPercPoints > 0 ? '+' : '-') + Math.abs(a.diffPercPoints).toFixed(1) + 'pp' : '—'}
+            {heeftEerdere ? (a.diffPercPoints === 0 ? '±' : a.diffPercPoints > 0 ? '+' : '-') + Math.abs(a.diffPercPoints).toFixed(1) + '%punt' : '—'}
           </p>
           <p className="text-[9px] uppercase text-muted-foreground self-center">Verkoop</p>
           <p className="font-bold text-[11px] tabular-nums">
