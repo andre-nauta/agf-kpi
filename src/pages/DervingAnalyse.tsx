@@ -572,30 +572,30 @@ export default function DervingAnalyse() {
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-0 space-y-3">
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
-                <div className="p-3 rounded-lg bg-muted/50 space-y-2">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase text-muted-foreground">Derving per week</p>
-                    <p className="text-xl md:text-3xl font-black tabular-nums">{formatCompactEuro(analyzedData.overview.avgPerWeek)}</p>
-                    <p className="text-[9px] text-muted-foreground">gemiddelde over {range} weken</p>
-                  </div>
-                  <div className="pt-2 border-t">
-                    <p className="text-[10px] font-bold uppercase text-muted-foreground">Omzet per week</p>
-                    <p className="text-xl md:text-3xl font-black tabular-nums text-primary">{formatCompactEuro(analyzedData.overview.avgOmzetPerWeek)}</p>
-                    <p className="text-[9px] text-muted-foreground">gehele omzet, gemiddeld</p>
-                  </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="p-4 rounded-lg bg-muted/50">
+                  <p className="text-[10px] font-bold uppercase text-muted-foreground">Derving per week</p>
+                  <p className="text-3xl md:text-4xl font-black tabular-nums">{formatCompactEuro(analyzedData.overview.avgPerWeek)}</p>
+                  <p className="text-[9px] text-muted-foreground">gemiddelde over {range} weken</p>
                 </div>
-                <div className={cn("p-3 rounded-lg", dervingPerc <= 2 ? "bg-emerald-50" : dervingPerc > 5 ? "bg-destructive/5" : "bg-orange-50")}>
+                <div className={cn("p-4 rounded-lg", dervingPerc <= 2 ? "bg-emerald-50" : dervingPerc > 5 ? "bg-destructive/5" : "bg-orange-50")}>
                   <p className="text-[10px] font-bold uppercase text-muted-foreground">Derving % van omzet</p>
-                  <p className={cn("text-2xl md:text-4xl font-black tabular-nums", dervingPerc <= 2 ? "text-emerald-600" : dervingPerc > 5 ? "text-destructive" : "text-orange-600")}>
+                  <p className={cn("text-3xl md:text-4xl font-black tabular-nums", dervingPerc <= 2 ? "text-emerald-600" : dervingPerc > 5 ? "text-destructive" : "text-orange-600")}>
                     {dervingPerc.toFixed(2)}%
                   </p>
                   <p className="text-[9px] text-muted-foreground">doel: maximaal 2%</p>
                 </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
                 <div className="p-3 rounded-lg bg-muted/50">
                   <p className="text-[10px] font-bold uppercase text-muted-foreground">Totaal derving</p>
-                  <p className="text-xl md:text-3xl font-black tabular-nums">{formatCompactEuro(analyzedData.overview.totalDerving)}</p>
+                  <p className="text-lg md:text-2xl font-black tabular-nums">{formatCompactEuro(analyzedData.overview.totalDerving)}</p>
                   <p className="text-[9px] text-muted-foreground">over {range} weken</p>
+                </div>
+                <div className="p-3 rounded-lg bg-muted/50">
+                  <p className="text-[10px] font-bold uppercase text-muted-foreground">Omzet periode</p>
+                  <p className="text-lg md:text-2xl font-black tabular-nums text-primary">{formatCompactEuro(analyzedData.overview.totalOmzet)}</p>
+                  <p className="text-[9px] text-muted-foreground">gehele omzet over {range} weken</p>
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
