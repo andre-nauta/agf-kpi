@@ -18,6 +18,10 @@ import { LoadingScreen } from '@/components/LoadingScreen';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { cn } from '@/lib/utils';
+import { DAYS } from '@/lib/kpi-types';
+import { getDateFromWeekAndDay } from '@/lib/weather-service';
+import { getWeatherForDate } from '@/lib/weather-storage';
+import { getTemperatureColor, getContrastColor } from '@/lib/weather-colors-storage';
 
 type Range = 4 | 8 | 12;
 
@@ -194,7 +198,23 @@ export default function DervingAnalyse() {
       const omzet = (wc.sales?.articles || [])
         .filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter))
         .reduce((s, a) => s + (a.totaalOmzet || 0), 0);
-      return { week: wc.week, derving, omzet, perc: omzet > 0 ? (derving / omzet) * 100 : 0 };
+      // Gemiddelde temperatuur die week (over de dagen met weerdata), met kleurendscheiding zoals op het Dashboard.
+      const temps = DAYS.map(day => {
+        const date = getDateFromWeekAndDay(wc.year, wc.week, day);
+        const weather = date ? getWeatherForDate(date) : null;
+        return weather && typeof weather.maxTemp === 'number' ? weather.maxTemp : null;
+      }).filter((t): t is number => t !== null);
+      const avgTemp = temps.length > 0 ? temps.reduce((s, t) => s + t, 0) / temps.length : null;
+      const tempBg = avgTemp !== null ? getTemperatureColor(avgTemp) : null;
+      return {
+        week: wc.week,
+        derving,
+        omzet,
+        perc: omzet > 0 ? (derving / omzet) * 100 : 0,
+        avgTemp,
+        tempBg,
+        tempFg: tempBg !== null ? getContrastColor(tempBg) : null
+      };
     });
     const overviewDerving = overviewWeeks.reduce((s, w) => s + w.derving, 0);
     const overviewOmzet = overviewWeeks.reduce((s, w) => s + w.omzet, 0);
@@ -594,13 +614,13 @@ export default function DervingAnalyse() {
                 </div>
                 <div className="p-3 rounded-lg bg-muted/50">
                   <p className="text-[10px] font-bold uppercase text-muted-foreground">Omzet periode</p>
-                  <p className="text-lg md:text-2xl font-black tabular-nums text-primary">{formatCompactEuro(analyzedData.overview.totalOmzet)}</p>
+                  <p className="text-lg md:text-2xl font-black tabular-nums">{formatCompactEuro(analyzedData.overview.totalOmzet)}</p>
                   <p className="text-[9px] text-muted-foreground">gehele omzet over {range} weken</p>
                 </div>
               </div>
               <div className="grid grid-cols-4 gap-2">
                 {analyzedData.overview.weeks.map(w => (
-                  <div key={'ovw-' + w.week} className={cn("p-2.5 rounded-lg text-center", w.perc > 2 ? "bg-destructive/5" : "bg-muted/50")}>
+                  <div key={'ovw-' + w.week} className="p-2.5 rounded-lg text-center bg-muted/50">
                     <p className="text-[10px] font-bold uppercase text-muted-foreground">W{w.week}</p>
                     <p className="text-[11px] md:text-sm font-black tabular-nums whitespace-nowrap">
                       €{w.derving.toFixed(0)}
@@ -608,6 +628,14 @@ export default function DervingAnalyse() {
                         {w.omzet > 0 ? w.perc.toFixed(2) + '%' : '–'}
                       </span>
                     </p>
+                    {w.avgTemp !== null && w.tempBg && (
+                      <span
+                        className="inline-block mt-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold tabular-nums"
+                        style={{ backgroundColor: w.tempBg, color: w.tempFg ?? undefined }}
+                      >
+                        {w.avgTemp.toFixed(1).replace('.', ',')}°C
+                      </span>
+                    )}
                   </div>
                 ))}
               </div>
