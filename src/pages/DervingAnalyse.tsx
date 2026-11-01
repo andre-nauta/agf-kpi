@@ -379,7 +379,7 @@ export default function DervingAnalyse() {
     const heeftEerdere = splitIdx > 0;
     return (
       <div className="mt-2">
-                <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-4 gap-1.5">
           <p className="text-[9px] uppercase font-bold text-muted-foreground" />
           <p className="text-[9px] uppercase font-bold text-muted-foreground">Vorige {range} wk</p>
           <p className="text-[9px] uppercase font-bold text-muted-foreground">Huidige {range} wk</p>
@@ -440,7 +440,7 @@ export default function DervingAnalyse() {
         {!heeftEerdere && (
           <p className="text-[9px] text-muted-foreground mt-1 leading-snug">Geen eerdere periode in beeld</p>
         )}
-<div className="h-24 mt-1">
+        <div className="h-24 mt-1">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.2} />
