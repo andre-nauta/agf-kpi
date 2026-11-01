@@ -598,6 +598,17 @@ export default function DervingAnalyse() {
                   <p className="text-[9px] text-muted-foreground">gehele omzet over {range} weken</p>
                 </div>
               </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {analyzedData.overview.weeks.map(w => (
+                  <div key={'ovw-' + w.week} className={cn("p-2.5 rounded-lg text-center", w.perc > 2 ? "bg-destructive/5" : "bg-muted/50")}>
+                    <p className="text-[10px] font-bold uppercase text-muted-foreground">W{w.week}</p>
+                    <p className="text-base md:text-xl font-black tabular-nums">€{w.derving.toFixed(0)}</p>
+                    <p className={cn("text-[11px] font-bold tabular-nums", w.perc > 2 ? "text-destructive" : "text-emerald-600")}>
+                      {w.omzet > 0 ? w.perc.toFixed(2) + '%' : '–'}
+                    </p>
+                  </div>
+                ))}
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                   <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Derving € per week</p>
@@ -628,17 +639,6 @@ export default function DervingAnalyse() {
                     </ResponsiveContainer>
                   </div>
                 </div>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {analyzedData.overview.weeks.map(w => (
-                  <div key={'ovw-' + w.week} className="px-2 py-1 rounded-md bg-muted/60 text-[10px] tabular-nums">
-                    <span className="font-bold">W{w.week}</span>
-                    {' '}€{w.derving.toFixed(0)}
-                    <span className={cn("ml-1 font-bold", w.perc > 2 ? "text-destructive" : "text-emerald-600")}>
-                      {w.omzet > 0 ? w.perc.toFixed(2) + '%' : '–'}
-                    </span>
-                  </div>
-                ))}
               </div>
             </CardContent>
           </Card>
