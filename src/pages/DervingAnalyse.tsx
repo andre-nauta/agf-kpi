@@ -375,76 +375,72 @@ export default function DervingAnalyse() {
     const priorSalesQty = priorData.reduce((s, h) => s + h.salesQty, 0);
     const dervingStuksDiff = Math.round(a.totalStuks) - Math.round(priorDervingStuks);
     const salesQtyDiff = salesQty - priorSalesQty;
+    // Of er een eerdere periode is om mee te vergelijken.
+    const heeftEerdere = splitIdx > 0;
     return (
       <div className="mt-2">
-        <div className="grid grid-cols-3 gap-1.5">
-          <div>
-            <p className="text-[9px] uppercase text-muted-foreground">Derving</p>
-            <p className="font-bold text-[11px] tabular-nums">
-              €{a.totalEuro.toFixed(0)}
-              <span className="font-normal text-muted-foreground"> ({Math.round(a.totalStuks)} st)</span>
-            </p>
-          </div>
-          <div>
-            <p className="text-[9px] uppercase text-muted-foreground">Derving %</p>
-            <p className={cn(
-              "font-bold text-[11px] tabular-nums",
-              a.avgPerc > 5 ? "text-destructive" : a.avgPerc > 2 ? "text-orange-600" : "text-emerald-600"
-            )}>
-              {a.avgPerc.toFixed(1)}%
-            </p>
-          </div>
-          <div>
-            <p className="text-[9px] uppercase text-muted-foreground">Verkoop</p>
-            <p className="font-bold text-[11px] tabular-nums">
-              {formatCompactEuro(a.avgOmzetEuro * range)}
-              <span className="font-normal text-muted-foreground"> ({salesQty.toLocaleString('nl-NL', { maximumFractionDigits: 0 })} {qtyUnit})</span>
-            </p>
-          </div>
+                <div className="grid grid-cols-4 gap-1.5">
+          <p className="text-[9px] uppercase font-bold text-muted-foreground" />
+          <p className="text-[9px] uppercase font-bold text-muted-foreground">Vorige {range} wk</p>
+          <p className="text-[9px] uppercase font-bold text-muted-foreground">Huidige {range} wk</p>
+          <p className="text-[9px] uppercase font-bold text-muted-foreground">Verschil</p>
+          <p className="text-[9px] uppercase text-muted-foreground self-center">Derving</p>
+          <p className="font-bold text-[11px] tabular-nums">
+            {heeftEerdere ? (
+              <>
+                €{a.priorEuro.toFixed(0)}
+                <span className="font-normal text-muted-foreground"> ({Math.round(priorDervingStuks)} st)</span>
+              </>
+            ) : '—'}
+          </p>
+          <p className="font-bold text-[11px] tabular-nums">
+            €{a.totalEuro.toFixed(0)}
+            <span className="font-normal text-muted-foreground"> ({Math.round(a.totalStuks)} st)</span>
+          </p>
+          <p className={cn("font-bold text-[11px] tabular-nums", a.diffEuro > 0 ? "text-destructive" : a.diffEuro < 0 ? "text-emerald-600" : "text-muted-foreground")}>
+            {heeftEerdere ? (
+              <>
+                {a.diffEuro === 0 ? '±' : a.diffEuro > 0 ? '+' : '-'}€{Math.abs(a.diffEuro).toFixed(0)}
+                <span className={cn("font-normal", dervingStuksDiff > 0 ? "text-destructive" : dervingStuksDiff < 0 ? "text-emerald-600" : "text-muted-foreground")}> ({dervingStuksDiff === 0 ? '±' : dervingStuksDiff > 0 ? '+' : '-'}{Math.abs(dervingStuksDiff).toFixed(0)} st)</span>
+              </>
+            ) : '—'}
+          </p>
+          <p className="text-[9px] uppercase text-muted-foreground self-center">Derving %</p>
+          <p className={cn("font-bold text-[11px] tabular-nums", a.priorPerc > 5 ? "text-destructive" : a.priorPerc > 2 ? "text-orange-600" : "text-emerald-600")}>
+            {heeftEerdere ? a.priorPerc.toFixed(1) + '%' : '—'}
+          </p>
+          <p className={cn("font-bold text-[11px] tabular-nums", a.avgPerc > 5 ? "text-destructive" : a.avgPerc > 2 ? "text-orange-600" : "text-emerald-600")}>
+            {a.avgPerc.toFixed(1)}%
+          </p>
+          <p className={cn("font-bold text-[11px] tabular-nums", a.diffPercPoints > 0 ? "text-destructive" : a.diffPercPoints < 0 ? "text-emerald-600" : "text-muted-foreground")}>
+            {heeftEerdere ? (a.diffPercPoints === 0 ? '±' : a.diffPercPoints > 0 ? '+' : '-') + Math.abs(a.diffPercPoints).toFixed(1) + 'pp' : '—'}
+          </p>
+          <p className="text-[9px] uppercase text-muted-foreground self-center">Verkoop</p>
+          <p className="font-bold text-[11px] tabular-nums">
+            {heeftEerdere ? (
+              <>
+                {formatCompactEuro(a.priorSalesEuro)}
+                <span className="font-normal text-muted-foreground"> ({priorSalesQty.toLocaleString('nl-NL', { maximumFractionDigits: 0 })} {qtyUnit})</span>
+              </>
+            ) : '—'}
+          </p>
+          <p className="font-bold text-[11px] tabular-nums">
+            {formatCompactEuro(a.avgOmzetEuro * range)}
+            <span className="font-normal text-muted-foreground"> ({salesQty.toLocaleString('nl-NL', { maximumFractionDigits: 0 })} {qtyUnit})</span>
+          </p>
+          <p className={cn("font-bold text-[11px] tabular-nums", salesDiff < 0 ? "text-destructive" : salesDiff > 0 ? "text-emerald-600" : "text-muted-foreground")}>
+            {heeftEerdere ? (
+              <>
+                {salesDiff === 0 ? '±' : salesDiff > 0 ? '+' : '-'}{formatCompactEuro(Math.abs(salesDiff))}
+                <span className={cn("font-normal", salesQtyDiff < 0 ? "text-destructive" : salesQtyDiff > 0 ? "text-emerald-600" : "text-muted-foreground")}> ({salesQtyDiff === 0 ? '±' : salesQtyDiff > 0 ? '+' : '-'}{Math.abs(salesQtyDiff).toFixed(0)} {qtyUnit})</span>
+              </>
+            ) : '—'}
+          </p>
         </div>
-        {splitIdx > 0 ? (
-          <div className="mt-1.5 pt-1.5 border-t">
-            <p className="text-[9px] uppercase font-bold text-muted-foreground">Vorige {range} wk (verschil)</p>
-            <div className="grid grid-cols-3 gap-1.5">
-              <div>
-                <p className="text-[9px] uppercase text-muted-foreground">Derving</p>
-                <p className="font-bold text-[11px] tabular-nums">
-                  €{a.priorEuro.toFixed(0)}
-                  <span className={cn("ml-1 font-bold text-[9px] tabular-nums", a.diffEuro > 0 ? "text-destructive" : a.diffEuro < 0 ? "text-emerald-600" : "text-muted-foreground")}>
-                    {a.diffEuro === 0 ? '±' : a.diffEuro > 0 ? '+' : '-'}€{Math.abs(a.diffEuro).toFixed(0)}
-                  </span>
-                  <span className={cn("ml-1 font-normal text-[9px] tabular-nums", dervingStuksDiff > 0 ? "text-destructive" : dervingStuksDiff < 0 ? "text-emerald-600" : "text-muted-foreground")}>
-                    ({Math.round(priorDervingStuks)} st, {dervingStuksDiff === 0 ? '±' : dervingStuksDiff > 0 ? '+' : '-'}{Math.abs(dervingStuksDiff).toFixed(0)})
-                  </span>
-                </p>
-              </div>
-              <div>
-                <p className="text-[9px] uppercase text-muted-foreground">Derving %</p>
-                <p className="font-bold text-[11px] tabular-nums whitespace-nowrap">
-                  {a.priorPerc.toFixed(1)}%
-                  <span className={cn("ml-1 font-bold text-[9px] tabular-nums", a.diffPercPoints > 0 ? "text-destructive" : a.diffPercPoints < 0 ? "text-emerald-600" : "text-muted-foreground")}>
-                    {a.diffPercPoints === 0 ? '±' : a.diffPercPoints > 0 ? '+' : '-'}{Math.abs(a.diffPercPoints).toFixed(1)}pp
-                  </span>
-                </p>
-              </div>
-              <div>
-                <p className="text-[9px] uppercase text-muted-foreground">Verkoop</p>
-                <p className="font-bold text-[11px] tabular-nums">
-                  {formatCompactEuro(a.priorSalesEuro)}
-                  <span className={cn("ml-1 font-bold text-[9px] tabular-nums", salesDiff < 0 ? "text-destructive" : salesDiff > 0 ? "text-emerald-600" : "text-muted-foreground")}>
-                    {salesDiff === 0 ? '±' : salesDiff > 0 ? '+' : '-'}{formatCompactEuro(Math.abs(salesDiff))}
-                  </span>
-                  <span className={cn("ml-1 font-normal text-[9px] tabular-nums", salesQtyDiff < 0 ? "text-destructive" : salesQtyDiff > 0 ? "text-emerald-600" : "text-muted-foreground")}>
-                    ({priorSalesQty.toLocaleString('nl-NL', { maximumFractionDigits: 0 })} {qtyUnit}, {salesQtyDiff === 0 ? '±' : salesQtyDiff > 0 ? '+' : '-'}{Math.abs(salesQtyDiff).toFixed(0)})
-                  </span>
-                </p>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <p className="text-[9px] text-muted-foreground mt-1.5 leading-snug">Geen eerdere periode in beeld</p>
+        {!heeftEerdere && (
+          <p className="text-[9px] text-muted-foreground mt-1 leading-snug">Geen eerdere periode in beeld</p>
         )}
-        <div className="h-24 mt-1">
+<div className="h-24 mt-1">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.2} />
