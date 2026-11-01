@@ -221,6 +221,25 @@ export default function DervingAnalyse() {
     const overviewDerving = overviewWeeks.reduce((s, w) => s + w.derving, 0);
     const overviewOmzet = overviewWeeks.reduce((s, w) => s + w.omzet, 0);
 
+    // Concentratie-inzichten (Pareto): hoeveel artikelen zorgen voor (bijna) alle derving
+    // en hoeveel verkochte artikelen blijven juist zonder derving.
+    const metDerving = result.filter(a => a.totalEuro > 0);
+    const dervingSom = metDerving.reduce((s, a) => s + a.totalEuro, 0);
+    const perArtikelSort = metDerving.slice().sort((a, b) => b.totalEuro - a.totalEuro);
+    const salesArtSet = new Set<string>();
+    weekCache.slice(weekCache.length - range).forEach(wc => wc.salesMap.forEach((_, nr) => salesArtSet.add(nr)));
+    let metVerkoop = 0;
+    salesArtSet.forEach(nr => { if (matchesArticleFilter(nr, metaFile.meta, bgFilter, tagFilter)) metVerkoop++; });
+    let cumulatief = 0, pareto80Aantal = 0;
+    if (dervingSom > 0) {
+      for (const a of perArtikelSort) {
+        cumulatief += a.totalEuro;
+        pareto80Aantal++;
+        if (cumulatief >= dervingSom * 0.8) break;
+      }
+    }
+    const top10Perc = dervingSom > 0 ? (perArtikelSort.slice(0, 10).reduce((s, a) => s + a.totalEuro, 0) / dervingSom) * 100 : 0;
+
     return {
       articles: result.sort((a, b) => b.totalEuro - a.totalEuro),
       totalWaste: result.reduce((sum, a) => sum + a.totalEuro, 0),
@@ -234,6 +253,16 @@ export default function DervingAnalyse() {
         avgPerWeek: range > 0 ? overviewDerving / range : 0,
         avgOmzetPerWeek: range > 0 ? overviewOmzet / range : 0,
         perc: overviewOmzet > 0 ? (overviewDerving / overviewOmzet) * 100 : 0
+      },
+      insight: {
+        metDerving: metDerving.length,
+        metVerkoop,
+        zonderDerving: Math.max(0, metVerkoop - metDerving.length),
+        zonderDervingPerc: metVerkoop > 0 ? Math.max(0, ((metVerkoop - metDerving.length) / metVerkoop) * 100) : 0,
+        metDervingPerc: metVerkoop > 0 ? Math.min(100, (metDerving.length / metVerkoop) * 100) : 0,
+        pareto80Aantal,
+        pareto80Perc: metDerving.length > 0 ? (pareto80Aantal / metDerving.length) * 100 : 0,
+        top10Perc
       }
     };
   }, [range, availableWeeks, bgFilter, tagFilter, metaFile, trendDrempel]);
@@ -903,6 +932,41 @@ export default function DervingAnalyse() {
               </div>
             </CardContent>
           </Card>
+          {analyzedData?.insight && (
+            <Card className="bg-primary/5 border-primary/20 md:col-span-2">
+              <CardContent className="p-3 flex items-start gap-3">
+                <div className="p-2 bg-primary/10 rounded-full shrink-0"><Info className="h-5 w-5 text-primary" /></div>
+                <div className="min-w-0 flex-1 grid grid-cols-1 md:grid-cols-2 gap-x-6">
+                  <div>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase">Artikelen met derving</p>
+                    <p className="text-lg md:text-2xl font-black">
+                      {analyzedData.insight.metDerving}
+                      <span className="text-sm font-bold text-muted-foreground"> van {analyzedData.insight.metVerkoop} verkochte artikelen</span>
+                    </p>
+                    <p className="text-[10px] font-bold text-emerald-600">
+                      {analyzedData.insight.zonderDerving} artikelen ({analyzedData.insight.zonderDervingPerc.toFixed(0)}%) verkopen zonder derving
+                    </p>
+                    <div className="h-1.5 rounded-full bg-muted overflow-hidden mt-1.5">
+                      <div className="h-full bg-primary rounded-full" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.metDervingPerc)) + '%' }} />
+                    </div>
+                  </div>
+                  <div className="mt-2 md:mt-0">
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase">Concentratie (Pareto)</p>
+                    <p className="text-lg md:text-2xl font-black">
+                      {analyzedData.insight.pareto80Aantal}
+                      <span className="text-sm font-bold text-muted-foreground"> artikelen veroorzaken 80% van de derving</span>
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {analyzedData.insight.pareto80Perc.toFixed(0)}% van de derving-artikelen · Top 10-artikelen: {analyzedData.insight.top10Perc.toFixed(0)}% van de derving
+                    </p>
+                    <div className="h-1.5 rounded-full bg-muted overflow-hidden mt-1.5">
+                      <div className="h-full bg-primary rounded-full" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.pareto80Perc)) + '%' }} />
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         
