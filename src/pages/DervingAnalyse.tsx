@@ -39,6 +39,7 @@ interface ArticleTrend {
     euro: number, 
     salesEuro: number, 
     salesQty: number,
+    dervingStuks: number,
     perc: number 
   }[];
   slope: number; 
@@ -119,7 +120,7 @@ export default function DervingAnalyse() {
         totalStuks: 0,
         avgOmzetEuro: 0,
         avgPerc: 0,
-        history: weekCache.map(w => ({ week: w.week, euro: 0, salesEuro: 0, salesQty: 0, perc: 0 })),
+        history: weekCache.map(w => ({ week: w.week, euro: 0, salesEuro: 0, salesQty: 0, dervingStuks: 0, perc: 0 })),
         slope: 0,
         trend: 'stable',
         priorEuro: 0,
@@ -145,6 +146,7 @@ export default function DervingAnalyse() {
         const salesQty = sale?.totaalAantal || 0;
 
         entry.history[index].euro = dervEuro;
+        entry.history[index].dervingStuks = dervStuks;
         entry.history[index].salesEuro = salesEuro;
         entry.history[index].salesQty = salesQty;
         entry.history[index].perc = salesEuro > 0 ? (dervEuro / salesEuro) * 100 : 0;
@@ -367,6 +369,12 @@ export default function DervingAnalyse() {
     const qtyUnit = a.isWeighed ? 'kg' : 'st';
     // Verschil in verkoop tussen huidige en eerdere periode (voor de vorige-periode-regel).
     const salesDiff = a.avgOmzetEuro * range - a.priorSalesEuro;
+    // Aantallen van de eerdere periode + verschil met de huidige periode (derving in stuks, verkoop in stuks/kg).
+    const priorData = a.history.slice(0, splitIdx);
+    const priorDervingStuks = priorData.reduce((s, h) => s + h.dervingStuks, 0);
+    const priorSalesQty = priorData.reduce((s, h) => s + h.salesQty, 0);
+    const dervingStuksDiff = Math.round(a.totalStuks) - Math.round(priorDervingStuks);
+    const salesQtyDiff = salesQty - priorSalesQty;
     return (
       <div className="mt-2">
         <div className="grid grid-cols-3 gap-1.5">
@@ -400,10 +408,13 @@ export default function DervingAnalyse() {
             <div className="grid grid-cols-3 gap-1.5">
               <div>
                 <p className="text-[9px] uppercase text-muted-foreground">Derving</p>
-                <p className="font-bold text-[11px] tabular-nums whitespace-nowrap">
+                <p className="font-bold text-[11px] tabular-nums">
                   €{a.priorEuro.toFixed(0)}
                   <span className={cn("ml-1 font-bold text-[9px] tabular-nums", a.diffEuro > 0 ? "text-destructive" : a.diffEuro < 0 ? "text-emerald-600" : "text-muted-foreground")}>
                     {a.diffEuro === 0 ? '±' : a.diffEuro > 0 ? '+' : '-'}€{Math.abs(a.diffEuro).toFixed(0)}
+                  </span>
+                  <span className={cn("ml-1 font-normal text-[9px] tabular-nums", dervingStuksDiff > 0 ? "text-destructive" : dervingStuksDiff < 0 ? "text-emerald-600" : "text-muted-foreground")}>
+                    ({Math.round(priorDervingStuks)} st, {dervingStuksDiff === 0 ? '±' : dervingStuksDiff > 0 ? '+' : '-'}{Math.abs(dervingStuksDiff).toFixed(0)})
                   </span>
                 </p>
               </div>
@@ -418,10 +429,13 @@ export default function DervingAnalyse() {
               </div>
               <div>
                 <p className="text-[9px] uppercase text-muted-foreground">Verkoop</p>
-                <p className="font-bold text-[11px] tabular-nums whitespace-nowrap">
+                <p className="font-bold text-[11px] tabular-nums">
                   {formatCompactEuro(a.priorSalesEuro)}
                   <span className={cn("ml-1 font-bold text-[9px] tabular-nums", salesDiff < 0 ? "text-destructive" : salesDiff > 0 ? "text-emerald-600" : "text-muted-foreground")}>
                     {salesDiff === 0 ? '±' : salesDiff > 0 ? '+' : '-'}{formatCompactEuro(Math.abs(salesDiff))}
+                  </span>
+                  <span className={cn("ml-1 font-normal text-[9px] tabular-nums", salesQtyDiff < 0 ? "text-destructive" : salesQtyDiff > 0 ? "text-emerald-600" : "text-muted-foreground")}>
+                    ({priorSalesQty.toLocaleString('nl-NL', { maximumFractionDigits: 0 })} {qtyUnit}, {salesQtyDiff === 0 ? '±' : salesQtyDiff > 0 ? '+' : '-'}{Math.abs(salesQtyDiff).toFixed(0)})
                   </span>
                 </p>
               </div>
