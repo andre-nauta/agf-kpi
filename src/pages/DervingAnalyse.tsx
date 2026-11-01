@@ -315,6 +315,19 @@ export default function DervingAnalyse() {
   };
   const urgentArticles = analyzedData?.articles.filter(a => a.trend === 'up' && a.totalEuro > range * urgentDrempel).slice(0, maxKaartjes) || [];
   const improvingArticles = analyzedData?.articles.filter(a => a.trend === 'down' && a.totalEuro > range * verbeterDrempel).slice(0, maxKaartjes) || [];
+  // Extra cijfers voor de Stijgende/Dalende Trend-blokken: omvang per groep, aandeel in de
+  // totale derving, verandering t.o.v. de vorige periode en het opvallendste artikel per groep.
+  const trendUpArtikelen = analyzedData?.articles.filter(a => a.trend === 'up') || [];
+  const trendDownArtikelen = analyzedData?.articles.filter(a => a.trend === 'down') || [];
+  const trendTotaalDerving = analyzedData?.totalWaste || 0;
+  const trendUpDerving = trendUpArtikelen.reduce((s, a) => s + a.totalEuro, 0);
+  const trendDownDerving = trendDownArtikelen.reduce((s, a) => s + a.totalEuro, 0);
+  const trendUpShare = trendTotaalDerving > 0 ? (trendUpDerving / trendTotaalDerving) * 100 : 0;
+  const trendDownShare = trendTotaalDerving > 0 ? (trendDownDerving / trendTotaalDerving) * 100 : 0;
+  const trendUpToename = trendUpArtikelen.reduce((s, a) => s + (a.totalEuro - a.priorEuro), 0);
+  const trendDownBesparing = trendDownArtikelen.reduce((s, a) => s + (a.priorEuro - a.totalEuro), 0);
+  const trendTopStijger = trendUpArtikelen.slice().sort((a, b) => b.slope - a.slope)[0];
+  const trendTopDaler = trendDownArtikelen.slice().sort((a, b) => a.slope - b.slope)[0];
 
   const comparisonRows = useMemo(() => {
     if (!analyzedData) return [];
@@ -839,36 +852,60 @@ export default function DervingAnalyse() {
         )}
 
         {/* Summary Stats */}
-        <div className="grid grid-cols-3 gap-2 md:gap-4">
-          <Card className="bg-primary/5 border-primary/20">
-            <CardContent className="p-3 flex items-center gap-3">
-              <div className="p-2 bg-primary/10 rounded-full"><Euro className="h-5 w-5 text-primary" /></div>
-              <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase">Totaal Verlies ({range} wk)</p>
-                <p className="text-lg md:text-2xl font-black">€{analyzedData?.totalWaste.toLocaleString('nl-NL', { maximumFractionDigits: 0 })}</p>
-              </div>
-            </CardContent>
-          </Card>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4">
           <Card className="bg-destructive/5 border-destructive/20">
-            <CardContent className="p-3 flex items-center gap-3">
-              <div className="p-2 bg-destructive/10 rounded-full"><TrendingUp className="h-5 w-5 text-destructive" /></div>
-              <div>
+            <CardContent className="p-3 flex items-start gap-3">
+              <div className="p-2 bg-destructive/10 rounded-full shrink-0"><TrendingUp className="h-5 w-5 text-destructive" /></div>
+              <div className="min-w-0 flex-1">
                 <p className="text-[10px] font-bold text-muted-foreground uppercase">Stijgende Trend</p>
-                <p className="text-lg md:text-2xl font-black text-destructive">{analyzedData?.risers} artikelen</p>
+                <p className="text-lg md:text-2xl font-black text-destructive">{trendUpArtikelen.length} artikelen</p>
+                <p className="text-[10px] text-muted-foreground">
+                  samen {formatCompactEuro(trendUpDerving)} derving · {trendUpShare.toFixed(0)}% van het totaal
+                </p>
+                <div className="h-1.5 rounded-full bg-muted overflow-hidden mt-1.5">
+                  <div className="h-full bg-destructive rounded-full" style={{ width: Math.min(100, Math.max(0, trendUpShare)) + '%' }} />
+                </div>
+                {trendUpToename > 0.5 && (
+                  <p className="text-[10px] font-bold text-destructive mt-1.5">
+                    +{formatCompactEuro(trendUpToename)} t.o.v. vorige {range} wk
+                  </p>
+                )}
+                {trendTopStijger && (
+                  <p className="text-[9px] text-muted-foreground mt-1 truncate">
+                    Snelste stijger: <span className="font-bold text-destructive">{trendTopStijger.omschrijving}</span> ({trendTopStijger.slope > 0 ? '+' : ''}{formatCompactEuro(Math.abs(trendTopStijger.slope))}/wk)
+                  </p>
+                )}
               </div>
             </CardContent>
           </Card>
           <Card className="bg-emerald-50 border-emerald-200">
-            <CardContent className="p-3 flex items-center gap-3">
-              <div className="p-2 bg-emerald-100 rounded-full"><TrendingDown className="h-5 w-5 text-emerald-600" /></div>
-              <div>
+            <CardContent className="p-3 flex items-start gap-3">
+              <div className="p-2 bg-emerald-100 rounded-full shrink-0"><TrendingDown className="h-5 w-5 text-emerald-600" /></div>
+              <div className="min-w-0 flex-1">
                 <p className="text-[10px] font-bold text-muted-foreground uppercase">Dalende Trend</p>
-                <p className="text-lg md:text-2xl font-black text-emerald-600">{analyzedData?.fallers} artikelen</p>
+                <p className="text-lg md:text-2xl font-black text-emerald-600">{trendDownArtikelen.length} artikelen</p>
+                <p className="text-[10px] text-muted-foreground">
+                  samen {formatCompactEuro(trendDownDerving)} derving · {trendDownShare.toFixed(0)}% van het totaal
+                </p>
+                <div className="h-1.5 rounded-full bg-muted overflow-hidden mt-1.5">
+                  <div className="h-full bg-emerald-500 rounded-full" style={{ width: Math.min(100, Math.max(0, trendDownShare)) + '%' }} />
+                </div>
+                {trendDownBesparing > 0.5 && (
+                  <p className="text-[10px] font-bold text-emerald-600 mt-1.5">
+                    -{formatCompactEuro(trendDownBesparing)} t.o.v. vorige {range} wk
+                  </p>
+                )}
+                {trendTopDaler && (
+                  <p className="text-[9px] text-muted-foreground mt-1 truncate">
+                    Beste verbeteraar: <span className="font-bold text-emerald-600">{trendTopDaler.omschrijving}</span> (-{formatCompactEuro(Math.abs(trendTopDaler.slope))}/wk)
+                  </p>
+                )}
               </div>
             </CardContent>
           </Card>
         </div>
 
+        
         {/* Advice & Top Chart */}
         {!selectedArticle && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
