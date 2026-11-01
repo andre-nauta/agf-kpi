@@ -23,7 +23,7 @@ import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor, getContrastColor } from '@/lib/weather-colors-storage';
 
-type Range = 4 | 8 | 12 | 16 | 24 | 32;
+type Range = 2 | 4 | 8 | 12 | 16 | 24 | 32;
 
 interface ArticleTrend {
   artikelNr: string;
@@ -517,7 +517,7 @@ export default function DervingAnalyse() {
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex bg-muted p-1 rounded-lg">
-              {[4, 8, 12, 16, 24, 32].map((r) => (
+              {[2, 4, 8, 12, 16, 24, 32].map((r) => (
                 <Button 
                   key={r}
                   variant={range === r ? "default" : "ghost"}
@@ -525,7 +525,7 @@ export default function DervingAnalyse() {
                   className="h-8 text-xs px-3"
                   onClick={() => { setRange(r as Range); setSelectedArticleNr(null); }}
                 >
-                  {r} wkn
+                  {r}
                 </Button>
               ))}
             </div>
