@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
 import { getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, AreaChart, Area, ComposedChart, Line, ReferenceLine, LabelList } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, AreaChart, Area, ComposedChart, Line, LineChart, ReferenceLine, LabelList } from 'recharts';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
@@ -184,13 +184,17 @@ export default function DervingAnalyse() {
         return a;
       });
 
-    // Weekoverzicht voor de Derving Overzicht-kaart: totale derving én gehele omzet
-    // per week over de geselecteerde range (alle artikelen, ongefilterd, zodat het
-    // percentage op de werkelijke gehele omzet is gebaseerd).
+    // Weekoverzicht voor de Derving Overzicht-kaart: derving én gehele omzet per week
+    // over de geselecteerde range, meefilterend op bestelgroep/tag (als de rest van de
+    // pagina). De omzet bevat óók artikelen zonder derving, zodat het percentage klopt.
     const overviewWeeks = weekCache.slice(weekCache.length - range).map(wc => {
-      const derving = wc.enriched.reduce((s, a) => s + (a.totaalDervingExclBtw || 0), 0);
-      const omzet = (wc.sales?.articles || []).reduce((s, a) => s + (a.totaalOmzet || 0), 0);
-      return { week: wc.week, derving, omzet };
+      const derving = wc.enriched
+        .filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter))
+        .reduce((s, a) => s + (a.totaalDervingExclBtw || 0), 0);
+      const omzet = (wc.sales?.articles || [])
+        .filter(a => matchesArticleFilter(a.artikelNr, metaFile.meta, bgFilter, tagFilter))
+        .reduce((s, a) => s + (a.totaalOmzet || 0), 0);
+      return { week: wc.week, derving, omzet, perc: omzet > 0 ? (derving / omzet) * 100 : 0 };
     });
     const overviewDerving = overviewWeeks.reduce((s, w) => s + w.derving, 0);
     const overviewOmzet = overviewWeeks.reduce((s, w) => s + w.omzet, 0);
@@ -206,6 +210,7 @@ export default function DervingAnalyse() {
         totalDerving: overviewDerving,
         totalOmzet: overviewOmzet,
         avgPerWeek: range > 0 ? overviewDerving / range : 0,
+        avgOmzetPerWeek: range > 0 ? overviewOmzet / range : 0,
         perc: overviewOmzet > 0 ? (overviewDerving / overviewOmzet) * 100 : 0
       }
     };
@@ -563,44 +568,65 @@ export default function DervingAnalyse() {
                 Derving Overzicht (laatste {range} wk)
               </CardTitle>
               <CardDescription className="text-[11px]">
-                Derving per week en als percentage van de gehele omzet — doel: maximaal 2%.
+                Derving per week en als percentage van de gehele omzet — doel: maximaal 2%.{(bgFilter || tagFilter) ? ' Gefilterd op de geselecteerde bestelgroep/tag.' : ''}
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-0 space-y-3">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                <div className="p-3 rounded-lg bg-muted/50">
-                  <p className="text-[10px] font-bold uppercase text-muted-foreground">Derving per week</p>
-                  <p className="text-lg md:text-2xl font-black tabular-nums">{formatCompactEuro(analyzedData.overview.avgPerWeek)}</p>
-                  <p className="text-[9px] text-muted-foreground">gemiddelde over {range} weken</p>
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
+                <div className="p-3 rounded-lg bg-muted/50 space-y-2">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase text-muted-foreground">Derving per week</p>
+                    <p className="text-xl md:text-3xl font-black tabular-nums">{formatCompactEuro(analyzedData.overview.avgPerWeek)}</p>
+                    <p className="text-[9px] text-muted-foreground">gemiddelde over {range} weken</p>
+                  </div>
+                  <div className="pt-2 border-t">
+                    <p className="text-[10px] font-bold uppercase text-muted-foreground">Omzet per week</p>
+                    <p className="text-xl md:text-3xl font-black tabular-nums text-primary">{formatCompactEuro(analyzedData.overview.avgOmzetPerWeek)}</p>
+                    <p className="text-[9px] text-muted-foreground">gehele omzet, gemiddeld</p>
+                  </div>
                 </div>
                 <div className={cn("p-3 rounded-lg", dervingPerc <= 2 ? "bg-emerald-50" : dervingPerc > 5 ? "bg-destructive/5" : "bg-orange-50")}>
                   <p className="text-[10px] font-bold uppercase text-muted-foreground">Derving % van omzet</p>
-                  <p className={cn("text-lg md:text-2xl font-black tabular-nums", dervingPerc <= 2 ? "text-emerald-600" : dervingPerc > 5 ? "text-destructive" : "text-orange-600")}>
-                    {dervingPerc.toFixed(1)}%
+                  <p className={cn("text-2xl md:text-4xl font-black tabular-nums", dervingPerc <= 2 ? "text-emerald-600" : dervingPerc > 5 ? "text-destructive" : "text-orange-600")}>
+                    {dervingPerc.toFixed(2)}%
                   </p>
                   <p className="text-[9px] text-muted-foreground">doel: maximaal 2%</p>
                 </div>
                 <div className="p-3 rounded-lg bg-muted/50">
                   <p className="text-[10px] font-bold uppercase text-muted-foreground">Totaal derving</p>
-                  <p className="text-lg md:text-2xl font-black tabular-nums">{formatCompactEuro(analyzedData.overview.totalDerving)}</p>
+                  <p className="text-xl md:text-3xl font-black tabular-nums">{formatCompactEuro(analyzedData.overview.totalDerving)}</p>
                   <p className="text-[9px] text-muted-foreground">over {range} weken</p>
                 </div>
-                <div className="p-3 rounded-lg bg-muted/50">
-                  <p className="text-[10px] font-bold uppercase text-muted-foreground">Gehele omzet</p>
-                  <p className="text-lg md:text-2xl font-black tabular-nums">{formatCompactEuro(analyzedData.overview.totalOmzet)}</p>
-                  <p className="text-[9px] text-muted-foreground">basis van het percentage</p>
-                </div>
               </div>
-              <div>
-                <div className="flex justify-between text-[9px] text-muted-foreground mb-1">
-                  <span>Voortgang t.o.v. doel</span>
-                  <span className="font-bold">doel 2%</span>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Derving € per week</p>
+                  <div className="h-24">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={analyzedData.overview.weeks} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
+                        <XAxis dataKey="week" fontSize={8} tickLine={false} axisLine={false} tickFormatter={(w: number) => 'W' + w} />
+                        <YAxis fontSize={8} tickLine={false} axisLine={false} width={34} tickFormatter={(v: number) => '€' + Math.round(v)} />
+                        <Tooltip contentStyle={{ fontSize: '11px', borderRadius: '8px' }} formatter={(v: any) => '€' + Math.round(Number(v)).toLocaleString('nl-NL')} labelFormatter={(w: any) => 'Week ' + w} />
+                        <Line type="linear" dataKey="derving" name="Derving" stroke="#ef4444" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
                 </div>
-                <div className="h-2 rounded-full bg-muted overflow-hidden">
-                  <div
-                    className={cn("h-full rounded-full", dervingPerc <= 2 ? "bg-emerald-500" : "bg-destructive")}
-                    style={{ width: Math.min(100, (dervingPerc / 2) * 100) + '%' }}
-                  />
+                <div>
+                  <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Derving % per week</p>
+                  <div className="h-24">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={analyzedData.overview.weeks} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
+                        <XAxis dataKey="week" fontSize={8} tickLine={false} axisLine={false} tickFormatter={(w: number) => 'W' + w} />
+                        <YAxis fontSize={8} tickLine={false} axisLine={false} width={34} tickFormatter={(v: number) => Number(v).toFixed(1) + '%'} />
+                        <Tooltip contentStyle={{ fontSize: '11px', borderRadius: '8px' }} formatter={(v: any) => Number(v).toFixed(2) + '%'} labelFormatter={(w: any) => 'Week ' + w} />
+                        <ReferenceLine y={2} stroke="#94a3b8" strokeDasharray="3 3" label={{ position: 'right', value: 'Norm (2%)', fontSize: 8, fill: '#64748b' }} />
+                        <Line type="linear" dataKey="perc" name="Derving %" stroke="#ea580c" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
                 </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -608,8 +634,8 @@ export default function DervingAnalyse() {
                   <div key={'ovw-' + w.week} className="px-2 py-1 rounded-md bg-muted/60 text-[10px] tabular-nums">
                     <span className="font-bold">W{w.week}</span>
                     {' '}€{w.derving.toFixed(0)}
-                    <span className={cn("ml-1 font-bold", w.omzet > 0 && (w.derving / w.omzet) * 100 > 2 ? "text-destructive" : "text-emerald-600")}>
-                      {w.omzet > 0 ? ((w.derving / w.omzet) * 100).toFixed(1) + '%' : '–'}
+                    <span className={cn("ml-1 font-bold", w.perc > 2 ? "text-destructive" : "text-emerald-600")}>
+                      {w.omzet > 0 ? w.perc.toFixed(2) + '%' : '–'}
                     </span>
                   </div>
                 ))}
