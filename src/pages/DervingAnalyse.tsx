@@ -602,9 +602,9 @@ export default function DervingAnalyse() {
                 {analyzedData.overview.weeks.map(w => (
                   <div key={'ovw-' + w.week} className={cn("p-2.5 rounded-lg text-center", w.perc > 2 ? "bg-destructive/5" : "bg-muted/50")}>
                     <p className="text-[10px] font-bold uppercase text-muted-foreground">W{w.week}</p>
-                    <p className="text-sm md:text-xl font-black tabular-nums">
+                    <p className="text-[11px] md:text-sm font-black tabular-nums whitespace-nowrap">
                       €{w.derving.toFixed(0)}
-                      <span className={cn("ml-1.5 text-[9px] md:text-[11px] font-bold tabular-nums", w.perc > 2 ? "text-destructive" : "text-emerald-600")}>
+                      <span className={cn("ml-1 font-bold tabular-nums", w.perc > 2 ? "text-destructive" : "text-emerald-600")}>
                         {w.omzet > 0 ? w.perc.toFixed(2) + '%' : '–'}
                       </span>
                     </p>
