@@ -48,7 +48,7 @@ interface ArticleTrend {
 }
 
 export default function DervingAnalyse() {
-  const [range, setRange] = useState<Range>(8);
+  const [range, setRange] = useState<Range>(4);
   const [bgFilter, setBgFilter] = useState('');
   const [tagFilter, setTagFilter] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -184,12 +184,30 @@ export default function DervingAnalyse() {
         return a;
       });
 
+    // Weekoverzicht voor de Derving Overzicht-kaart: totale derving én gehele omzet
+    // per week over de geselecteerde range (alle artikelen, ongefilterd, zodat het
+    // percentage op de werkelijke gehele omzet is gebaseerd).
+    const overviewWeeks = weekCache.slice(weekCache.length - range).map(wc => {
+      const derving = wc.enriched.reduce((s, a) => s + (a.totaalDervingExclBtw || 0), 0);
+      const omzet = (wc.sales?.articles || []).reduce((s, a) => s + (a.totaalOmzet || 0), 0);
+      return { week: wc.week, derving, omzet };
+    });
+    const overviewDerving = overviewWeeks.reduce((s, w) => s + w.derving, 0);
+    const overviewOmzet = overviewWeeks.reduce((s, w) => s + w.omzet, 0);
+
     return {
       articles: result.sort((a, b) => b.totalEuro - a.totalEuro),
       totalWaste: result.reduce((sum, a) => sum + a.totalEuro, 0),
       risers: result.filter(a => a.trend === 'up').length,
       fallers: result.filter(a => a.trend === 'down').length,
-      weeks: weeksToAnalyze
+      weeks: weeksToAnalyze,
+      overview: {
+        weeks: overviewWeeks,
+        totalDerving: overviewDerving,
+        totalOmzet: overviewOmzet,
+        avgPerWeek: range > 0 ? overviewDerving / range : 0,
+        perc: overviewOmzet > 0 ? (overviewDerving / overviewOmzet) * 100 : 0
+      }
     };
   }, [range, availableWeeks, bgFilter, tagFilter, metaFile, trendDrempel]);
 
@@ -297,6 +315,8 @@ export default function DervingAnalyse() {
 
   const formatEuro = (v: number) => `€${v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const formatCompactEuro = (v: number) => `€${Math.round(v).toLocaleString('nl-NL')}`;
+  // Derving als percentage van de gehele omzet over de geselecteerde weken (doel: max 2%).
+  const dervingPerc = analyzedData?.overview?.perc ?? 0;
 
   // Compact overzicht voor de advieskaarten: derving (incl. stuks), derving %, verkoop en trendgrafiek.
   const AdviceStats = ({ a }: { a: ArticleTrend }) => {
@@ -529,6 +549,70 @@ export default function DervingAnalyse() {
                     Maximaal aantal kaartjes per lijst.
                   </p>
                 </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Derving Overzicht */}
+        {analyzedData?.overview && (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-bold flex items-center gap-2">
+                <LayoutDashboard className="h-4 w-4 text-primary" />
+                Derving Overzicht (laatste {range} wk)
+              </CardTitle>
+              <CardDescription className="text-[11px]">
+                Derving per week en als percentage van de gehele omzet — doel: maximaal 2%.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0 space-y-3">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                <div className="p-3 rounded-lg bg-muted/50">
+                  <p className="text-[10px] font-bold uppercase text-muted-foreground">Derving per week</p>
+                  <p className="text-lg md:text-2xl font-black tabular-nums">{formatCompactEuro(analyzedData.overview.avgPerWeek)}</p>
+                  <p className="text-[9px] text-muted-foreground">gemiddelde over {range} weken</p>
+                </div>
+                <div className={cn("p-3 rounded-lg", dervingPerc <= 2 ? "bg-emerald-50" : dervingPerc > 5 ? "bg-destructive/5" : "bg-orange-50")}>
+                  <p className="text-[10px] font-bold uppercase text-muted-foreground">Derving % van omzet</p>
+                  <p className={cn("text-lg md:text-2xl font-black tabular-nums", dervingPerc <= 2 ? "text-emerald-600" : dervingPerc > 5 ? "text-destructive" : "text-orange-600")}>
+                    {dervingPerc.toFixed(1)}%
+                  </p>
+                  <p className="text-[9px] text-muted-foreground">doel: maximaal 2%</p>
+                </div>
+                <div className="p-3 rounded-lg bg-muted/50">
+                  <p className="text-[10px] font-bold uppercase text-muted-foreground">Totaal derving</p>
+                  <p className="text-lg md:text-2xl font-black tabular-nums">{formatCompactEuro(analyzedData.overview.totalDerving)}</p>
+                  <p className="text-[9px] text-muted-foreground">over {range} weken</p>
+                </div>
+                <div className="p-3 rounded-lg bg-muted/50">
+                  <p className="text-[10px] font-bold uppercase text-muted-foreground">Gehele omzet</p>
+                  <p className="text-lg md:text-2xl font-black tabular-nums">{formatCompactEuro(analyzedData.overview.totalOmzet)}</p>
+                  <p className="text-[9px] text-muted-foreground">basis van het percentage</p>
+                </div>
+              </div>
+              <div>
+                <div className="flex justify-between text-[9px] text-muted-foreground mb-1">
+                  <span>Voortgang t.o.v. doel</span>
+                  <span className="font-bold">doel 2%</span>
+                </div>
+                <div className="h-2 rounded-full bg-muted overflow-hidden">
+                  <div
+                    className={cn("h-full rounded-full", dervingPerc <= 2 ? "bg-emerald-500" : "bg-destructive")}
+                    style={{ width: Math.min(100, (dervingPerc / 2) * 100) + '%' }}
+                  />
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {analyzedData.overview.weeks.map(w => (
+                  <div key={'ovw-' + w.week} className="px-2 py-1 rounded-md bg-muted/60 text-[10px] tabular-nums">
+                    <span className="font-bold">W{w.week}</span>
+                    {' '}€{w.derving.toFixed(0)}
+                    <span className={cn("ml-1 font-bold", w.omzet > 0 && (w.derving / w.omzet) * 100 > 2 ? "text-destructive" : "text-emerald-600")}>
+                      {w.omzet > 0 ? ((w.derving / w.omzet) * 100).toFixed(1) + '%' : '–'}
+                    </span>
+                  </div>
+                ))}
               </div>
             </CardContent>
           </Card>
