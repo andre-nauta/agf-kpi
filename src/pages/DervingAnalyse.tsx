@@ -239,6 +239,20 @@ export default function DervingAnalyse() {
       }
     }
     const top10Perc = dervingSom > 0 ? (perArtikelSort.slice(0, 10).reduce((s, a) => s + a.totalEuro, 0) / dervingSom) * 100 : 0;
+    // Grafiekdata voor de Pareto-grafiek: top 25 derving-artikelen aflopend op derving,
+    // met cumulatief aandeel in de totale derving. Naam zit alleen in de tooltip, niet op de as.
+    const paretoChart: { nr: number; naam: string; artikelNr: string; euro: number; cum: number }[] = [];
+    let paretoCum = 0;
+    perArtikelSort.slice(0, 25).forEach((a, i) => {
+      paretoCum += a.totalEuro;
+      paretoChart.push({
+        nr: i + 1,
+        naam: a.omschrijving,
+        artikelNr: a.artikelNr,
+        euro: a.totalEuro,
+        cum: dervingSom > 0 ? (paretoCum / dervingSom) * 100 : 0,
+      });
+    });
 
     return {
       articles: result.sort((a, b) => b.totalEuro - a.totalEuro),
@@ -254,6 +268,7 @@ export default function DervingAnalyse() {
         avgOmzetPerWeek: range > 0 ? overviewOmzet / range : 0,
         perc: overviewOmzet > 0 ? (overviewDerving / overviewOmzet) * 100 : 0
       },
+      paretoChart,
       insight: {
         metDerving: metDerving.length,
         metVerkoop,
@@ -964,6 +979,48 @@ export default function DervingAnalyse() {
                     </div>
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+          )}
+          {analyzedData?.insight && analyzedData.paretoChart && analyzedData.paretoChart.length > 0 && (
+            <Card className="md:col-span-2">
+              <CardContent className="p-3 space-y-1.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase">Derving per artikel (Pareto)</p>
+                  <p className="text-[9px] text-muted-foreground">
+                    Top {analyzedData.paretoChart.length} derving-artikelen · staaf = derving € · lijn = cumulatief % van de derving
+                  </p>
+                </div>
+                <div className="h-44">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart data={analyzedData.paretoChart} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.2} />
+                      <XAxis dataKey="nr" fontSize={8} tickLine={false} axisLine={false} interval={analyzedData.paretoChart.length > 16 ? 1 : 0} tickFormatter={(v: number) => '#' + v} />
+                      <YAxis yAxisId="euro" fontSize={8} axisLine={false} tickLine={false} width={30} tickFormatter={(v: number) => '€' + Math.round(Number(v))} />
+                      <YAxis yAxisId="pct" orientation="right" domain={[0, 100]} fontSize={8} axisLine={false} tickLine={false} width={26} tickFormatter={(v: number) => Number(v).toFixed(0) + '%'} />
+                      <Tooltip
+                        cursor={{ fill: 'rgba(0,0,0,0.04)' }}
+                        contentStyle={{ fontSize: '9px', borderRadius: '8px', padding: '4px 8px' }}
+                        formatter={(v: number, name: string, item: any) => {
+                          const p = item?.payload;
+                          if (name === 'cum') return [Number(v).toFixed(1) + '%', 'Cumulatief aandeel'];
+                          return ['€' + Number(v).toFixed(2), p ? '#' + p.nr + ' ' + p.naam : 'Derving'];
+                        }}
+                      />
+                      <ReferenceLine yAxisId="pct" y={80} stroke="#94a3b8" strokeDasharray="3 3" />
+                      <ReferenceLine yAxisId="pct" x={analyzedData.insight.pareto80Aantal} stroke="#94a3b8" strokeDasharray="3 3" />
+                      <Bar yAxisId="euro" dataKey="euro" radius={[2, 2, 0, 0]} className="cursor-pointer" onClick={(data: any) => setSelectedArticleNr(data?.artikelNr ?? data?.payload?.artikelNr)}>
+                        {analyzedData.paretoChart.map((p, i) => (
+                          <Cell key={'pareto-cell-' + i} fill="hsl(var(--destructive))" fillOpacity={i < analyzedData.insight.pareto80Aantal ? 0.8 : 0.25} />
+                        ))}
+                      </Bar>
+                      <Line yAxisId="pct" type="monotone" dataKey="cum" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} isAnimationActive={false} />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </div>
+                <p className="text-[9px] text-muted-foreground leading-snug">
+                  Donkerrode staven: de {analyzedData.insight.pareto80Aantal} artikelen die samen 80% van de derving veroorzaken — de streeplijn markeert het 80%-punt. Klik op een staaf voor de artikelanalyse.
+                </p>
               </CardContent>
             </Card>
           )}
