@@ -277,7 +277,11 @@ export default function DervingAnalyse() {
         metDervingPerc: metVerkoop > 0 ? Math.min(100, (metDerving.length / metVerkoop) * 100) : 0,
         pareto80Aantal,
         pareto80Perc: metDerving.length > 0 ? (pareto80Aantal / metDerving.length) * 100 : 0,
-        top10Perc
+        top10Perc,
+        // Aandelen t.o.v. ALLE verkochte artikelen (voor de 100%-verdelingsbalk).
+        pareto80Share: metVerkoop > 0 ? Math.min(100, (pareto80Aantal / metVerkoop) * 100) : 0,
+        buitenPareto: Math.max(0, metDerving.length - pareto80Aantal),
+        buitenParetoPerc: metVerkoop > 0 ? Math.max(0, ((metDerving.length - pareto80Aantal) / metVerkoop) * 100) : 0
       }
     };
   }, [range, availableWeeks, bgFilter, tagFilter, metaFile, trendDrempel]);
@@ -977,6 +981,22 @@ export default function DervingAnalyse() {
                     <div className="h-1.5 rounded-full bg-muted overflow-hidden mt-1.5">
                       <div className="h-full bg-primary rounded-full" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.pareto80Perc)) + '%' }} />
                     </div>
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 mb-1">
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase">Verdeling van alle artikelen</p>
+                    <p className="text-[9px] text-muted-foreground">{analyzedData.insight.metVerkoop} artikelen = 100%</p>
+                  </div>
+                  <div className="h-4 w-full flex rounded-full overflow-hidden bg-muted">
+                    <div className="h-full bg-destructive" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.pareto80Share)) + '%' }} />
+                    <div className="h-full bg-amber-500" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.buitenParetoPerc)) + '%' }} />
+                    <div className="h-full bg-emerald-500" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.zonderDervingPerc)) + '%' }} />
+                  </div>
+                  <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-[9px] text-muted-foreground">
+                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-destructive inline-block shrink-0" />{analyzedData.insight.pareto80Aantal} artikelen ({analyzedData.insight.pareto80Share.toFixed(1)}%) veroorzaken 80% van de derving</span>
+                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-amber-500 inline-block shrink-0" />{analyzedData.insight.buitenPareto} artikelen ({analyzedData.insight.buitenParetoPerc.toFixed(1)}%) derving, buiten de 80%-groep</span>
+                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-emerald-500 inline-block shrink-0" />{analyzedData.insight.zonderDerving} artikelen ({analyzedData.insight.zonderDervingPerc.toFixed(1)}%) zonder derving</span>
                   </div>
                 </div>
               </CardContent>
