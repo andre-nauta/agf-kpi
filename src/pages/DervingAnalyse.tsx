@@ -254,6 +254,61 @@ export default function DervingAnalyse() {
       });
     });
 
+    // ABC-classificatie (cumulatief 80%/95%) op derving én op omzet, plus de
+    // Omzet x Derving-matrix. De omzetcategorie is gebaseerd op het volledige
+    // verkochte assortiment (via salesMap); de dervingcategorie op alle
+    // derving-artikelen — zo kruisen beide dimensies op dezelfde artikelen.
+    const omzetPerArtikel = new Map<string, number>();
+    weekCache.slice(weekCache.length - range).forEach(wc => wc.salesMap.forEach((s: any, nr: string) => {
+      if (!matchesArticleFilter(nr, metaFile.meta, bgFilter, tagFilter)) return;
+      omzetPerArtikel.set(nr, (omzetPerArtikel.get(nr) || 0) + ((s?.totaalOmzet as number) || 0));
+    }));
+    const omzetSort = Array.from(omzetPerArtikel.entries()).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]);
+    const omzetSom = omzetSort.reduce((s, e) => s + e[1], 0);
+    let omzetCum = 0, omzet80Aantal = 0, omzet95Aantal = 0;
+    for (let i = 0; i < omzetSort.length; i++) {
+      omzetCum += omzetSort[i][1];
+      if (omzet80Aantal === 0 && omzetCum >= omzetSom * 0.8) omzet80Aantal = i + 1;
+      if (omzet95Aantal === 0 && omzetCum >= omzetSom * 0.95) omzet95Aantal = i + 1;
+    }
+    if (omzet80Aantal === 0) omzet80Aantal = omzetSort.length;
+    if (omzet95Aantal === 0) omzet95Aantal = omzetSort.length;
+    const omzetCat = new Map<string, string>();
+    omzetSort.forEach((e, i) => {
+      omzetCat.set(e[0], i + 1 <= omzet80Aantal ? 'A' : i + 1 <= omzet95Aantal ? 'B' : 'C');
+    });
+    let dervingCumAbc = 0, derving95Aantal = 0;
+    for (let i = 0; i < perArtikelSort.length; i++) {
+      dervingCumAbc += perArtikelSort[i].totalEuro;
+      if (derving95Aantal === 0 && dervingCumAbc >= dervingSom * 0.95) derving95Aantal = i + 1;
+    }
+    if (derving95Aantal === 0) derving95Aantal = perArtikelSort.length;
+    const dervingCat = new Map<string, string>();
+    perArtikelSort.forEach((a, i) => {
+      dervingCat.set(a.artikelNr, i + 1 <= pareto80Aantal ? 'A' : i + 1 <= derving95Aantal ? 'B' : 'C');
+    });
+    const matrixCellen: { omzetCat: string; dervingCat: string; aantal: number; derving: number; omzet: number }[] = [];
+    ['A', 'B', 'C'].forEach(dc => {
+      ['A', 'B', 'C'].forEach(oc => {
+        let celAantal = 0, celDerving = 0, celOmzet = 0;
+        metDerving.forEach(a => {
+          if ((omzetCat.get(a.artikelNr) || 'C') !== oc) return;
+          if ((dervingCat.get(a.artikelNr) || 'C') !== dc) return;
+          celAantal++;
+          celDerving += a.totalEuro;
+          celOmzet += a.avgOmzetEuro * range;
+        });
+        matrixCellen.push({ omzetCat: oc, dervingCat: dc, aantal: celAantal, derving: celDerving, omzet: celOmzet });
+      });
+    });
+    const abcTotaal = metDerving.length;
+    const abcA = pareto80Aantal;
+    const abcB = Math.max(0, derving95Aantal - pareto80Aantal);
+    const abcC = Math.max(0, abcTotaal - derving95Aantal);
+    const aDervingPerc = dervingSom > 0 ? (perArtikelSort.slice(0, abcA).reduce((s, a) => s + a.totalEuro, 0) / dervingSom) * 100 : 0;
+    const bDervingPerc = dervingSom > 0 ? (perArtikelSort.slice(abcA, abcA + abcB).reduce((s, a) => s + a.totalEuro, 0) / dervingSom) * 100 : 0;
+    const cDervingPerc = Math.max(0, 100 - aDervingPerc - bDervingPerc);
+
     return {
       articles: result.sort((a, b) => b.totalEuro - a.totalEuro),
       totalWaste: result.reduce((sum, a) => sum + a.totalEuro, 0),
@@ -269,6 +324,15 @@ export default function DervingAnalyse() {
         perc: overviewOmzet > 0 ? (overviewDerving / overviewOmzet) * 100 : 0
       },
       paretoChart,
+      abc: {
+        totaal: abcTotaal,
+        rijen: [
+          { cat: 'A', bereik: '0–80%', aantal: abcA, artPerc: abcTotaal > 0 ? (abcA / abcTotaal) * 100 : 0, dervingPerc: aDervingPerc, kenmerk: 'De cruciale few — genereren samen ~80% van de derving.' },
+          { cat: 'B', bereik: '80–95%', aantal: abcB, artPerc: abcTotaal > 0 ? (abcB / abcTotaal) * 100 : 0, dervingPerc: bDervingPerc, kenmerk: 'De middenmoot — ca. 15% van de derving.' },
+          { cat: 'C', bereik: '95–100%', aantal: abcC, artPerc: abcTotaal > 0 ? (abcC / abcTotaal) * 100 : 0, dervingPerc: cDervingPerc, kenmerk: 'De "long tail" — ca. de helft van de artikelen, maar slechts ~5% van de derving.' }
+        ],
+        cellen: matrixCellen
+      },
       insight: {
         metDerving: metDerving.length,
         metVerkoop,
@@ -376,6 +440,8 @@ export default function DervingAnalyse() {
   const trendDownBesparing = trendDownArtikelen.reduce((s, a) => s + (a.priorEuro - a.totalEuro), 0);
   const trendTopStijger = trendUpArtikelen.slice().sort((a, b) => b.slope - a.slope)[0];
   const trendTopDaler = trendDownArtikelen.slice().sort((a, b) => a.slope - b.slope)[0];
+  // Cel-zoeker voor de Omzet x Derving-matrix in de ABC-kaart.
+  const abcCel = (oc: string, dc: string) => (analyzedData?.abc?.cellen || []).find(c => c.omzetCat === oc && c.dervingCat === dc) || { omzetCat: oc, dervingCat: dc, aantal: 0, derving: 0, omzet: 0 };
 
   const comparisonRows = useMemo(() => {
     if (!analyzedData) return [];
@@ -1089,6 +1155,99 @@ export default function DervingAnalyse() {
                 <p className="text-[9px] text-muted-foreground leading-snug">
                   Donkerrode staven: de {analyzedData.insight.pareto80Aantal} artikelen die samen 80% van de derving veroorzaken — de streeplijn markeert het 80%-punt. Klik op een staaf voor de artikelanalyse.
                 </p>
+              </CardContent>
+            </Card>
+          )}
+          {analyzedData?.abc && analyzedData.abc.totaal > 0 && (
+            <Card className="md:col-span-2">
+              <CardContent className="p-3 space-y-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase">ABC-classificatie & Omzet–Derving matrix</p>
+                  <p className="text-[9px] text-muted-foreground">
+                    {analyzedData.abc.totaal} derving-artikelen · cumulatief op derving én omzet
+                  </p>
+                </div>
+
+                <div className="space-y-1">
+                  <p className="text-[9px] font-bold text-muted-foreground uppercase">ABC op derving (cumulatief percentage)</p>
+                  {analyzedData.abc.rijen.map(r => (
+                    <div key={'abc-rij-' + r.cat} className="flex flex-wrap items-baseline gap-x-2 text-[9px]">
+                      <span className={cn('px-1.5 py-0.5 rounded font-bold shrink-0', r.cat === 'A' ? 'bg-destructive text-white' : r.cat === 'B' ? 'bg-amber-500 text-white' : 'bg-muted text-muted-foreground')}>
+                        {r.cat} · {r.bereik}
+                      </span>
+                      <span className="text-muted-foreground leading-snug min-w-0">{r.kenmerk}</span>
+                      <span className="ml-auto font-bold tabular-nums whitespace-nowrap shrink-0">{r.aantal} art ({r.artPerc.toFixed(0)}%)</span>
+                      <span className="font-bold tabular-nums whitespace-nowrap shrink-0">{r.dervingPerc.toFixed(0)}% van derving</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div>
+                  <p className="text-[9px] font-bold text-muted-foreground uppercase mb-1">Matrix: Omzet × Derving (aantal artikelen per cel)</p>
+                  <div className="grid grid-cols-[3rem_repeat(3,1fr)] gap-1 text-center">
+                    <div className="col-span-4 grid grid-cols-[3rem_repeat(3,1fr)] gap-1">
+                      <div />
+                      <p className="text-[8px] font-bold text-muted-foreground">Omzet A</p>
+                      <p className="text-[8px] font-bold text-muted-foreground">Omzet B</p>
+                      <p className="text-[8px] font-bold text-muted-foreground">Omzet C</p>
+                    </div>
+                    {['A', 'B', 'C'].map(dc => (
+                      <div key={'abc-dc-' + dc} className="col-span-4 grid grid-cols-[3rem_repeat(3,1fr)] gap-1">
+                        <p className="text-[8px] font-bold text-muted-foreground text-right pr-1 self-center">Derving {dc}</p>
+                        {['A', 'B', 'C'].map(oc => {
+                          const cel = abcCel(oc, dc);
+                          const hoekAA = oc === 'A' && dc === 'A';
+                          const hoekAC = oc === 'A' && dc === 'C';
+                          const hoekCA = oc === 'C' && dc === 'A';
+                          const hoekCC = oc === 'C' && dc === 'C';
+                          return (
+                            <div key={'abc-cel-' + oc} className={cn(
+                              'rounded p-1.5 leading-tight',
+                              hoekAA && 'bg-destructive/10 border border-destructive/30',
+                              hoekCA && 'bg-orange-50 border border-orange-200',
+                              hoekAC && 'bg-emerald-50 border border-emerald-200',
+                              hoekCC && 'bg-muted/40 border border-muted'
+                            )}>
+                              <p className="font-bold tabular-nums text-[11px]">{cel.aantal}</p>
+                              {cel.aantal > 0 && <p className="text-[8px] text-muted-foreground">{formatCompactEuro(cel.derving)} derving</p>}
+                              {hoekAA && <p className="text-[8px] font-bold text-destructive">Risicotoppers</p>}
+                              {hoekCA && <p className="text-[8px] font-bold text-orange-600">Schrapkandidaten</p>}
+                              {hoekAC && <p className="text-[8px] font-bold text-emerald-600">Hardlopers</p>}
+                              {hoekCC && <p className="text-[8px] font-bold text-muted-foreground">Slapers</p>}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  <div className="p-2 rounded-lg bg-destructive/5 border border-destructive/20 space-y-0.5">
+                    <p className="text-[10px] font-bold text-destructive">Risicotoppers · Omzet A / Derving A · {abcCel('A', 'A').aantal} artikelen</p>
+                    <p className="text-[9px] text-muted-foreground">{formatCompactEuro(abcCel('A', 'A').derving)} derving · {formatCompactEuro(abcCel('A', 'A').omzet)} omzet</p>
+                    <p className="text-[9px] leading-snug"><span className="font-bold">Analyse:</span> je belangrijkste hardlopers, maar ze lekken veel marge.</p>
+                    <p className="text-[9px] leading-snug"><span className="font-bold">Actie:</span> niet saneren! Focus op procesoptimalisatie: voorraadfrequenties aanpassen, datumbeheer (FIFO) controleren, verpakking/presentatie aanpassen of diefstalbeveiliging aanscherpen.</p>
+                  </div>
+                  <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200 space-y-0.5">
+                    <p className="text-[10px] font-bold text-emerald-600">Hardlopers · Omzet A / Derving C · {abcCel('A', 'C').aantal} artikelen</p>
+                    <p className="text-[9px] text-muted-foreground">{formatCompactEuro(abcCel('A', 'C').derving)} derving · {formatCompactEuro(abcCel('A', 'C').omzet)} omzet</p>
+                    <p className="text-[9px] leading-snug"><span className="font-bold">Analyse:</span> je winstmachines — hoge omzet zonder rompslomp of uitval.</p>
+                    <p className="text-[9px] leading-snug"><span className="font-bold">Actie:</span> zorg voor 100% beschikbaarheid en voorkom dat ze ooit uitverkocht raken.</p>
+                  </div>
+                  <div className="p-2 rounded-lg bg-orange-50 border border-orange-200 space-y-0.5">
+                    <p className="text-[10px] font-bold text-orange-600">Schrapkandidaten · Omzet C / Derving A · {abcCel('C', 'A').aantal} artikelen</p>
+                    <p className="text-[9px] text-muted-foreground">{formatCompactEuro(abcCel('C', 'A').derving)} derving · {formatCompactEuro(abcCel('C', 'A').omzet)} omzet</p>
+                    <p className="text-[9px] leading-snug"><span className="font-bold">Analyse:</span> deze artikelen kosten je direct geld: nauwelijks omzet, maar veel uitval en derving.</p>
+                    <p className="text-[9px] leading-snug"><span className="font-bold">Actie:</span> direct saneren uit je assortiment, tenzij het een verplicht service-artikel betreft.</p>
+                  </div>
+                  <div className="p-2 rounded-lg bg-muted/40 border border-muted space-y-0.5">
+                    <p className="text-[10px] font-bold text-muted-foreground">Slapers · Omzet C / Derving C · {abcCel('C', 'C').aantal} artikelen</p>
+                    <p className="text-[9px] text-muted-foreground">{formatCompactEuro(abcCel('C', 'C').derving)} derving · {formatCompactEuro(abcCel('C', 'C').omzet)} omzet</p>
+                    <p className="text-[9px] leading-snug"><span className="font-bold">Analyse:</span> binden kapitaal en schapruimte zonder veel op te leveren, maar veroorzaken geen directe schade.</p>
+                    <p className="text-[9px] leading-snug"><span className="font-bold">Actie:</span> evalueren bij assortimentswissels; schapruimte verkleinen ten gunste van A-artikelen.</p>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           )}
