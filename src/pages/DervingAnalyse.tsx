@@ -993,10 +993,45 @@ export default function DervingAnalyse() {
                   <p className="text-[10px] font-bold text-muted-foreground uppercase">Verdeling van alle artikelen</p>
                   <p className="text-[9px] text-muted-foreground">{analyzedData.insight.metVerkoop} artikelen = 100%</p>
                 </div>
-                <div className="h-4 w-full flex rounded-full overflow-hidden bg-muted">
-                  <div className="h-full bg-destructive" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.pareto80Share)) + '%' }} />
-                  <div className="h-full bg-amber-500" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.buitenParetoPerc)) + '%' }} />
-                  <div className="h-full bg-emerald-500" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.zonderDervingPerc)) + '%' }} />
+                <div className="relative pt-4">
+                  {analyzedData.insight.pareto80Share > 0 && analyzedData.insight.pareto80Share < 9 && (
+                    <span className="absolute top-0 left-0 text-[9px] font-bold text-destructive whitespace-nowrap">
+                      {analyzedData.insight.pareto80Share.toFixed(1)}%
+                    </span>
+                  )}
+                  {analyzedData.insight.buitenParetoPerc > 0 && analyzedData.insight.buitenParetoPerc < 9 && (
+                    <span className="absolute top-0 text-[9px] font-bold text-amber-600 whitespace-nowrap" style={{ left: analyzedData.insight.pareto80Share + '%' }}>
+                      {analyzedData.insight.buitenParetoPerc.toFixed(1)}%
+                    </span>
+                  )}
+                  {analyzedData.insight.zonderDervingPerc > 0 && analyzedData.insight.zonderDervingPerc < 9 && (
+                    <span className="absolute top-0 text-[9px] font-bold text-emerald-600 whitespace-nowrap" style={{ left: (analyzedData.insight.pareto80Share + analyzedData.insight.buitenParetoPerc) + '%' }}>
+                      {analyzedData.insight.zonderDervingPerc.toFixed(1)}%
+                    </span>
+                  )}
+                  <div className="h-5 w-full flex rounded-full overflow-hidden bg-muted">
+                    <div className="h-full bg-destructive flex items-center justify-center" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.pareto80Share)) + '%' }}>
+                      {analyzedData.insight.pareto80Share >= 9 && (
+                        <span className="text-[9px] font-bold text-white whitespace-nowrap [text-shadow:0_1px_2px_rgba(0,0,0,0.45)]">
+                          {analyzedData.insight.pareto80Share.toFixed(1)}%
+                        </span>
+                      )}
+                    </div>
+                    <div className="h-full bg-amber-500 flex items-center justify-center" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.buitenParetoPerc)) + '%' }}>
+                      {analyzedData.insight.buitenParetoPerc >= 9 && (
+                        <span className="text-[9px] font-bold text-white whitespace-nowrap [text-shadow:0_1px_2px_rgba(0,0,0,0.45)]">
+                          {analyzedData.insight.buitenParetoPerc.toFixed(1)}%
+                        </span>
+                      )}
+                    </div>
+                    <div className="h-full bg-emerald-500 flex items-center justify-center" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.zonderDervingPerc)) + '%' }}>
+                      {analyzedData.insight.zonderDervingPerc >= 9 && (
+                        <span className="text-[9px] font-bold text-white whitespace-nowrap [text-shadow:0_1px_2px_rgba(0,0,0,0.45)]">
+                          {analyzedData.insight.zonderDervingPerc.toFixed(1)}%
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </div>
                 <div className="flex flex-wrap gap-x-3 gap-y-1 text-[9px] text-muted-foreground leading-snug">
                   <span className="flex items-start gap-1 min-w-0">
