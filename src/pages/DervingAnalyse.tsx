@@ -23,7 +23,7 @@ import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor, getContrastColor } from '@/lib/weather-colors-storage';
 
-type Range = 4 | 8 | 12;
+type Range = 4 | 8 | 12 | 16 | 24 | 32;
 
 interface ArticleTrend {
   artikelNr: string;
@@ -472,7 +472,7 @@ export default function DervingAnalyse() {
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex bg-muted p-1 rounded-lg">
-              {[4, 8, 12].map((r) => (
+              {[4, 8, 12, 16, 24, 32].map((r) => (
                 <Button 
                   key={r}
                   variant={range === r ? "default" : "ghost"}
@@ -608,7 +608,7 @@ export default function DervingAnalyse() {
                   <p className="text-[9px] text-muted-foreground">doel: maximaal 2%</p>
                 </div>
               </div>
-              <div className="grid grid-cols-4 gap-2">
+              <div className={cn("grid gap-2", range > 12 ? "grid-cols-4 md:grid-cols-6 lg:grid-cols-8" : "grid-cols-4")}>
                 {analyzedData.overview.weeks.map(w => (
                   <div key={'ovw-' + w.week} className="p-2.5 rounded-lg bg-muted/50">
                     <div className="flex items-center justify-between gap-1">
