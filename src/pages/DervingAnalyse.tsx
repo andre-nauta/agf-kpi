@@ -983,30 +983,34 @@ export default function DervingAnalyse() {
                     </div>
                   </div>
                 </div>
-                <div className="mt-3 md:col-span-2">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 mb-1">
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase">Verdeling van alle artikelen</p>
-                    <p className="text-[9px] text-muted-foreground">{analyzedData.insight.metVerkoop} artikelen = 100%</p>
-                  </div>
-                  <div className="h-4 w-full flex rounded-full overflow-hidden bg-muted">
-                    <div className="h-full bg-destructive" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.pareto80Share)) + '%' }} />
-                    <div className="h-full bg-amber-500" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.buitenParetoPerc)) + '%' }} />
-                    <div className="h-full bg-emerald-500" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.zonderDervingPerc)) + '%' }} />
-                  </div>
-                  <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-[9px] text-muted-foreground leading-snug">
-                    <span className="flex items-start gap-1 min-w-0">
-                      <span className="w-2 h-2 mt-0.5 rounded-sm bg-destructive inline-block shrink-0" />
-                      <span className="min-w-0">{analyzedData.insight.pareto80Aantal} artikelen ({analyzedData.insight.pareto80Share.toFixed(1)}%) veroorzaken 80% van de derving</span>
-                    </span>
-                    <span className="flex items-start gap-1 min-w-0">
-                      <span className="w-2 h-2 mt-0.5 rounded-sm bg-amber-500 inline-block shrink-0" />
-                      <span className="min-w-0">{analyzedData.insight.buitenPareto} artikelen ({analyzedData.insight.buitenParetoPerc.toFixed(1)}%) derving, buiten de 80%-groep</span>
-                    </span>
-                    <span className="flex items-start gap-1 min-w-0">
-                      <span className="w-2 h-2 mt-0.5 rounded-sm bg-emerald-500 inline-block shrink-0" />
-                      <span className="min-w-0">{analyzedData.insight.zonderDerving} artikelen ({analyzedData.insight.zonderDervingPerc.toFixed(1)}%) zonder derving</span>
-                    </span>
-                  </div>
+              </CardContent>
+            </Card>
+          )}
+          {analyzedData?.insight && (
+            <Card className="md:col-span-2">
+              <CardContent className="p-3 space-y-1.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase">Verdeling van alle artikelen</p>
+                  <p className="text-[9px] text-muted-foreground">{analyzedData.insight.metVerkoop} artikelen = 100%</p>
+                </div>
+                <div className="h-4 w-full flex rounded-full overflow-hidden bg-muted">
+                  <div className="h-full bg-destructive" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.pareto80Share)) + '%' }} />
+                  <div className="h-full bg-amber-500" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.buitenParetoPerc)) + '%' }} />
+                  <div className="h-full bg-emerald-500" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.zonderDervingPerc)) + '%' }} />
+                </div>
+                <div className="flex flex-wrap gap-x-3 gap-y-1 text-[9px] text-muted-foreground leading-snug">
+                  <span className="flex items-start gap-1 min-w-0">
+                    <span className="w-2 h-2 mt-0.5 rounded-sm bg-destructive inline-block shrink-0" />
+                    <span className="min-w-0">{analyzedData.insight.pareto80Aantal} artikelen ({analyzedData.insight.pareto80Share.toFixed(1)}%) veroorzaken 80% van de derving</span>
+                  </span>
+                  <span className="flex items-start gap-1 min-w-0">
+                    <span className="w-2 h-2 mt-0.5 rounded-sm bg-amber-500 inline-block shrink-0" />
+                    <span className="min-w-0">{analyzedData.insight.buitenPareto} artikelen ({analyzedData.insight.buitenParetoPerc.toFixed(1)}%) derving, buiten de 80%-groep</span>
+                  </span>
+                  <span className="flex items-start gap-1 min-w-0">
+                    <span className="w-2 h-2 mt-0.5 rounded-sm bg-emerald-500 inline-block shrink-0" />
+                    <span className="min-w-0">{analyzedData.insight.zonderDerving} artikelen ({analyzedData.insight.zonderDervingPerc.toFixed(1)}%) zonder derving</span>
+                  </span>
                 </div>
               </CardContent>
             </Card>
