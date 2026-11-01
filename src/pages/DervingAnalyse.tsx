@@ -342,6 +342,11 @@ export default function DervingAnalyse() {
   const formatCompactEuro = (v: number) => `€${Math.round(v).toLocaleString('nl-NL')}`;
   // Derving als percentage van de gehele omzet over de geselecteerde weken (doel: max 2%).
   const dervingPerc = analyzedData?.overview?.perc ?? 0;
+  // Naam van de actieve bestelgroep/tag-selectie voor de titel van het Derving Overzicht.
+  const overzichtSelectie = [
+    bgFilter ? (bgFilter === '__none__' ? 'Zonder bestelgroep' : bgFilter) : null,
+    tagFilter ? (tagFilter === '__none__' ? 'Zonder tag' : tagFilter) : null,
+  ].filter(Boolean).join(' · ');
 
   // Compact overzicht voor de advieskaarten: derving (incl. stuks), derving %, verkoop en trendgrafiek.
   const AdviceStats = ({ a }: { a: ArticleTrend }) => {
@@ -585,11 +590,8 @@ export default function DervingAnalyse() {
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-bold flex items-center gap-2">
                 <LayoutDashboard className="h-4 w-4 text-primary" />
-                Derving Overzicht (laatste {range} wk)
+                Derving overzicht van: {overzichtSelectie || 'alle artikelen'}
               </CardTitle>
-              <CardDescription className="text-[11px]">
-                Derving per week en als percentage van de gehele omzet — doel: maximaal 2%.{(bgFilter || tagFilter) ? ' Gefilterd op de geselecteerde bestelgroep/tag.' : ''}
-              </CardDescription>
             </CardHeader>
             <CardContent className="pt-0 space-y-3">
               <div className="grid grid-cols-2 gap-2">
@@ -604,18 +606,6 @@ export default function DervingAnalyse() {
                     {dervingPerc.toFixed(2)}%
                   </p>
                   <p className="text-[9px] text-muted-foreground">doel: maximaal 2%</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="p-3 rounded-lg bg-muted/50">
-                  <p className="text-[10px] font-bold uppercase text-muted-foreground">Totaal derving</p>
-                  <p className="text-lg md:text-2xl font-black tabular-nums">{formatCompactEuro(analyzedData.overview.totalDerving)}</p>
-                  <p className="text-[9px] text-muted-foreground">over {range} weken</p>
-                </div>
-                <div className="p-3 rounded-lg bg-muted/50">
-                  <p className="text-[10px] font-bold uppercase text-muted-foreground">Omzet periode</p>
-                  <p className="text-lg md:text-2xl font-black tabular-nums">{formatCompactEuro(analyzedData.overview.totalOmzet)}</p>
-                  <p className="text-[9px] text-muted-foreground">gehele omzet over {range} weken</p>
                 </div>
               </div>
               <div className="grid grid-cols-4 gap-2">
