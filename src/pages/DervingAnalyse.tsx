@@ -983,7 +983,7 @@ export default function DervingAnalyse() {
                     </div>
                   </div>
                 </div>
-                <div className="mt-3">
+                <div className="mt-3 md:col-span-2">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 mb-1">
                     <p className="text-[10px] font-bold text-muted-foreground uppercase">Verdeling van alle artikelen</p>
                     <p className="text-[9px] text-muted-foreground">{analyzedData.insight.metVerkoop} artikelen = 100%</p>
