@@ -1288,17 +1288,23 @@ export default function DervingAnalyse() {
                   const hoekNamen: Record<string, string> = { 'A-A': 'Risicotoppers', 'C-A': 'Schrapkandidaten', 'A-C': 'Hardlopers', 'C-C': 'Slapers' };
                   const hoekNaam = hoekNamen[selKeuze];
                   const celShare = analyzedData && analyzedData.totalWaste > 0 ? (selCel.derving / analyzedData.totalWaste) * 100 : 0;
-                  // Categorie-chip: Hoog = rood, Gemiddeld = grijs, Laag = groen.
-                  const catChip = (c: string) => cn(
-                    'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0',
+                  // Categorie-chips — Derving: Hoog = rood, Gemiddeld = grijs, Laag = groen.
+                  // Omzet andersom: Hoog = groen, Laag = rood (hoge omzet is goed).
+                  const chipBasis = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0';
+                  const dervingChip = (c: string) => cn(
+                    chipBasis,
                     c === 'A' ? 'bg-destructive/10 text-destructive' : c === 'B' ? 'bg-muted text-muted-foreground' : 'bg-emerald-500/10 text-emerald-600'
+                  );
+                  const omzetChip = (c: string) => cn(
+                    chipBasis,
+                    c === 'A' ? 'bg-emerald-500/10 text-emerald-600' : c === 'B' ? 'bg-muted text-muted-foreground' : 'bg-destructive/10 text-destructive'
                   );
                   return (
                     <div className="p-2 rounded-lg border border-primary/40 bg-primary/5 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {hoekNaam && <span className="text-[10px] font-bold text-primary">{hoekNaam}</span>}
-                        <span className={catChip(selOc)}><Euro className="h-2.5 w-2.5" />Omzet {catNaam(selOc)}</span>
-                        <span className={catChip(selDc)}><AlertTriangle className="h-2.5 w-2.5" />Derving {catNaam(selDc)}</span>
+                        <span className={omzetChip(selOc)}><Euro className="h-2.5 w-2.5" />Omzet {catNaam(selOc)}</span>
+                        <span className={dervingChip(selDc)}><AlertTriangle className="h-2.5 w-2.5" />Derving {catNaam(selDc)}</span>
                         <span className="text-[10px] font-bold text-primary">{selCel.aantal} {selCel.aantal === 1 ? 'artikel' : 'artikelen'}</span>
                         <button type="button" className="ml-auto text-[9px] font-bold text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => setAbcCelKeuze(null)}>Sluiten</button>
                       </div>
@@ -1331,7 +1337,7 @@ export default function DervingAnalyse() {
                                 </span>
                               </div>
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
-                                <span className={catChip(a.omzetCat)}>
+                                <span className={omzetChip(a.omzetCat)}>
                                   <Euro className="h-2.5 w-2.5" />Omzet {catNaam(a.omzetCat)}
                                 </span>
                                 <span className="text-[8px] text-muted-foreground tabular-nums">
@@ -1339,7 +1345,7 @@ export default function DervingAnalyse() {
                                     ? '#' + a.omzetPlek + ' van ' + (abc ? abc.omzetTotaal : '-') + ' · cum. ' + a.omzetCumPerc.toFixed(0) + '% · ' + formatCompactEuro(a.omzet) + ' omzet'
                                     : 'geen omzet geregistreerd in deze periode'}
                                 </span>
-                                <span className={catChip(a.dervingCat)}>
+                                <span className={dervingChip(a.dervingCat)}>
                                   <AlertTriangle className="h-2.5 w-2.5" />Derving {catNaam(a.dervingCat)}
                                 </span>
                                 <span className="text-[8px] text-muted-foreground tabular-nums">
