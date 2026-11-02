@@ -66,6 +66,8 @@ export default function DervingAnalyse() {
   const [urgentDrempel, setUrgentDrempel] = useState(5);
   const [verbeterDrempel, setVerbeterDrempel] = useState(2);
   const [maxKaartjes, setMaxKaartjes] = useState(5);
+  // Geselecteerd vlak in de Omzet × Derving-matrix ('OC-DC', bv. 'C-A' = Omzet C / Derving A).
+  const [abcCelKeuze, setAbcCelKeuze] = useState<string | null>(null);
   const metaFile = useArticleMetaFile();
 
   // Combineer derving- én verkoopweken — een week met alleen omzet (geen derving) telt óók mee.
@@ -274,8 +276,12 @@ export default function DervingAnalyse() {
     if (omzet80Aantal === 0) omzet80Aantal = omzetSort.length;
     if (omzet95Aantal === 0) omzet95Aantal = omzetSort.length;
     const omzetCat = new Map<string, string>();
+    const omzetInfo = new Map<string, { plek: number; cumPerc: number }>();
+    let omzetCatCum = 0;
     omzetSort.forEach((e, i) => {
+      omzetCatCum += e[1];
       omzetCat.set(e[0], i + 1 <= omzet80Aantal ? 'A' : i + 1 <= omzet95Aantal ? 'B' : 'C');
+      omzetInfo.set(e[0], { plek: i + 1, cumPerc: omzetSom > 0 ? (omzetCatCum / omzetSom) * 100 : 0 });
     });
     let dervingCumAbc = 0, derving95Aantal = 0;
     for (let i = 0; i < perArtikelSort.length; i++) {
@@ -284,8 +290,12 @@ export default function DervingAnalyse() {
     }
     if (derving95Aantal === 0) derving95Aantal = perArtikelSort.length;
     const dervingCat = new Map<string, string>();
+    const dervingInfo = new Map<string, { plek: number; cumPerc: number }>();
+    let dervingCatCum = 0;
     perArtikelSort.forEach((a, i) => {
+      dervingCatCum += a.totalEuro;
       dervingCat.set(a.artikelNr, i + 1 <= pareto80Aantal ? 'A' : i + 1 <= derving95Aantal ? 'B' : 'C');
+      dervingInfo.set(a.artikelNr, { plek: i + 1, cumPerc: dervingSom > 0 ? (dervingCatCum / dervingSom) * 100 : 0 });
     });
     const matrixCellen: { omzetCat: string; dervingCat: string; aantal: number; derving: number; omzet: number }[] = [];
     ['A', 'B', 'C'].forEach(dc => {
@@ -301,6 +311,29 @@ export default function DervingAnalyse() {
         matrixCellen.push({ omzetCat: oc, dervingCat: dc, aantal: celAantal, derving: celDerving, omzet: celOmzet });
       });
     });
+    // Artikellijst per matrixvlak: elk derving-artikel met zijn omzet- én dervingcategorie
+    // plus de rangcijfers (plek en cumulatief %) die verklaren waarom het in dat vlak zit.
+    const abcArtikelen = metDerving.map(a => {
+      const oi = omzetInfo.get(a.artikelNr);
+      const di = dervingInfo.get(a.artikelNr);
+      const oc = omzetCat.get(a.artikelNr) || 'C';
+      const dc = dervingCat.get(a.artikelNr) || 'C';
+      const omzet = a.avgOmzetEuro * range;
+      return {
+        artikelNr: a.artikelNr,
+        omschrijving: a.omschrijving,
+        inhoud: a.inhoud,
+        omzetCat: oc,
+        dervingCat: dc,
+        omzet,
+        derving: a.totalEuro,
+        perc: omzet > 0 ? (a.totalEuro / omzet) * 100 : (a.totalEuro > 0 ? 100 : 0),
+        omzetPlek: oi ? oi.plek : 0,
+        omzetCumPerc: oi ? oi.cumPerc : 0,
+        dervingPlek: di ? di.plek : perArtikelSort.length + 1,
+        dervingCumPerc: di ? di.cumPerc : 100,
+      };
+    }).sort((x, y) => y.derving - x.derving);
     const abcTotaal = metDerving.length;
     const abcA = pareto80Aantal;
     const abcB = Math.max(0, derving95Aantal - pareto80Aantal);
@@ -331,7 +364,14 @@ export default function DervingAnalyse() {
           { cat: 'B', bereik: '80–95%', aantal: abcB, artPerc: abcTotaal > 0 ? (abcB / abcTotaal) * 100 : 0, dervingPerc: bDervingPerc, kenmerk: 'De middenmoot — ca. 15% van de derving.' },
           { cat: 'C', bereik: '95–100%', aantal: abcC, artPerc: abcTotaal > 0 ? (abcC / abcTotaal) * 100 : 0, dervingPerc: cDervingPerc, kenmerk: 'De "long tail" — ca. de helft van de artikelen, maar slechts ~5% van de derving.' }
         ],
-        cellen: matrixCellen
+        cellen: matrixCellen,
+        artikelen: abcArtikelen,
+        omzetTotaal: omzetSort.length,
+        dervingTotaal: perArtikelSort.length,
+        omzet80: omzet80Aantal,
+        omzet95: omzet95Aantal,
+        derving80: pareto80Aantal,
+        derving95: derving95Aantal
       },
       insight: {
         metDerving: metDerving.length,
@@ -442,6 +482,12 @@ export default function DervingAnalyse() {
   const trendTopDaler = trendDownArtikelen.slice().sort((a, b) => a.slope - b.slope)[0];
   // Cel-zoeker voor de Omzet x Derving-matrix in de ABC-kaart.
   const abcCel = (oc: string, dc: string) => (analyzedData?.abc?.cellen || []).find(c => c.omzetCat === oc && c.dervingCat === dc) || { omzetCat: oc, dervingCat: dc, aantal: 0, derving: 0, omzet: 0 };
+  // Artikelen in het geselecteerde matrixvlak, aflopend gesorteerd op derving.
+  const abcCelArtikelen = (() => {
+    if (!analyzedData?.abc?.artikelen || !abcCelKeuze) return [];
+    const [oc, dc] = abcCelKeuze.split('-');
+    return analyzedData.abc.artikelen.filter((a: any) => a.omzetCat === oc && a.dervingCat === dc);
+  })();
 
   const comparisonRows = useMemo(() => {
     if (!analyzedData) return [];
@@ -1183,7 +1229,7 @@ export default function DervingAnalyse() {
                 </div>
 
                 <div>
-                  <p className="text-[9px] font-bold text-muted-foreground uppercase mb-1">Matrix: Omzet × Derving (aantal artikelen per cel)</p>
+                  <p className="text-[9px] font-bold text-muted-foreground uppercase mb-1">Matrix: Omzet × Derving (aantal artikelen per cel — klik op een vlak)</p>
                   <div className="grid grid-cols-[3rem_repeat(3,1fr)] gap-1 text-center">
                     <div className="col-span-4 grid grid-cols-[3rem_repeat(3,1fr)] gap-1">
                       <div />
@@ -1200,27 +1246,97 @@ export default function DervingAnalyse() {
                           const hoekAC = oc === 'A' && dc === 'C';
                           const hoekCA = oc === 'C' && dc === 'A';
                           const hoekCC = oc === 'C' && dc === 'C';
+                          const geselecteerd = abcCelKeuze === oc + '-' + dc;
+                          const hoek = hoekAA || hoekCA || hoekAC || hoekCC;
                           return (
-                            <div key={'abc-cel-' + oc} className={cn(
-                              'rounded p-1.5 leading-tight',
-                              hoekAA && 'bg-destructive/10 border border-destructive/30',
-                              hoekCA && 'bg-orange-50 border border-orange-200',
-                              hoekAC && 'bg-emerald-50 border border-emerald-200',
-                              hoekCC && 'bg-muted/40 border border-muted'
-                            )}>
+                            <button
+                              key={'abc-cel-' + oc}
+                              type="button"
+                              onClick={() => setAbcCelKeuze(v => (v === oc + '-' + dc ? null : oc + '-' + dc))}
+                              className={cn(
+                                'rounded p-1.5 leading-tight text-left w-full cursor-pointer transition-all',
+                                geselecteerd ? 'ring-2 ring-primary' : 'hover:ring-1 hover:ring-muted-foreground/50',
+                                hoekAA && 'bg-destructive/10 border border-destructive/30',
+                                hoekCA && 'bg-orange-50 border border-orange-200',
+                                hoekAC && 'bg-emerald-50 border border-emerald-200',
+                                hoekCC && 'bg-muted/40 border border-muted',
+                                !hoek && 'bg-muted/20 border border-muted/40'
+                              )}
+                            >
                               <p className="font-bold tabular-nums text-[11px]">{cel.aantal}</p>
                               {cel.aantal > 0 && <p className="text-[8px] text-muted-foreground">{formatCompactEuro(cel.derving)} derving</p>}
                               {hoekAA && <p className="text-[8px] font-bold text-destructive">Risicotoppers</p>}
                               {hoekCA && <p className="text-[8px] font-bold text-orange-600">Schrapkandidaten</p>}
                               {hoekAC && <p className="text-[8px] font-bold text-emerald-600">Hardlopers</p>}
                               {hoekCC && <p className="text-[8px] font-bold text-muted-foreground">Slapers</p>}
-                            </div>
+                            </button>
                           );
                         })}
                       </div>
                     ))}
                   </div>
                 </div>
+
+                {abcCelKeuze && (() => {
+                  const selKeuze: string = abcCelKeuze;
+                  const [selOc, selDc] = selKeuze.split('-');
+                  const selCel = abcCel(selOc, selDc);
+                  const abc = analyzedData?.abc;
+                  const hoekNamen: Record<string, string> = { 'A-A': 'Risicotoppers', 'C-A': 'Schrapkandidaten', 'A-C': 'Hardlopers', 'C-C': 'Slapers' };
+                  const hoekNaam = hoekNamen[selKeuze];
+                  const celShare = analyzedData && analyzedData.totalWaste > 0 ? (selCel.derving / analyzedData.totalWaste) * 100 : 0;
+                  return (
+                    <div className="p-2 rounded-lg border border-primary/40 bg-primary/5 space-y-1.5">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                        <p className="text-[10px] font-bold text-primary">
+                          {hoekNaam ? hoekNaam + ' · ' : ''}Omzet {selOc} / Derving {selDc} · {selCel.aantal} {selCel.aantal === 1 ? 'artikel' : 'artikelen'}
+                        </p>
+                        <button type="button" className="text-[9px] font-bold text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => setAbcCelKeuze(null)}>Sluiten</button>
+                      </div>
+                      <p className="text-[9px] text-muted-foreground">
+                        {formatCompactEuro(selCel.derving)} derving ({celShare.toFixed(0)}% van de totale derving) · {formatCompactEuro(selCel.omzet)} omzet in dit vlak
+                      </p>
+                      {abc && (
+                        <p className="text-[8px] text-muted-foreground leading-snug">
+                          Categoriegrenzen — Omzet: A = top {abc.omzet80} van {abc.omzetTotaal} verkochte artikelen (cumulatief t/m 80%), B = t/m plek {abc.omzet95} (95%), C = de rest. Derving: A = top {abc.derving80} van {abc.dervingTotaal} derving-artikelen (80%), B = t/m plek {abc.derving95} (95%), C = de rest.
+                        </p>
+                      )}
+                      {abcCelArtikelen.length === 0 ? (
+                        <p className="text-[9px] font-bold text-muted-foreground">Geen artikelen in dit vlak.</p>
+                      ) : (
+                        <div className="space-y-1">
+                          {abcCelArtikelen.slice(0, 10).map((a: any) => (
+                            <div
+                              key={'abc-art-' + a.artikelNr}
+                              className="bg-background rounded border border-muted/60 p-1.5 cursor-pointer hover:border-primary/50 transition-colors"
+                              onClick={() => setSelectedArticleNr(a.artikelNr)}
+                            >
+                              <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                                <p className="text-[10px] font-bold min-w-0">
+                                  {a.omschrijving}
+                                  <span className="ml-1 font-normal text-[8px] text-muted-foreground">{a.artikelNr} · {a.inhoud}</span>
+                                </p>
+                                <p className="text-[10px] font-bold tabular-nums text-destructive whitespace-nowrap">{formatCompactEuro(a.derving)} derving</p>
+                              </div>
+                              <p className="text-[8px] text-muted-foreground leading-snug mt-0.5">
+                                Omzet {a.omzetCat}: {a.omzetPlek > 0
+                                  ? 'plek ' + a.omzetPlek + ' van ' + (abc ? abc.omzetTotaal : '-') + ' verkochte artikelen · cumulatief ' + a.omzetCumPerc.toFixed(0) + '% van de omzet · ' + formatCompactEuro(a.omzet) + ' omzet · derving ' + a.perc.toFixed(1) + '% van de omzet'
+                                  : 'geen omzet geregistreerd in deze periode'}
+                              </p>
+                              <p className="text-[8px] text-muted-foreground leading-snug">
+                                Derving {a.dervingCat}: plek {a.dervingPlek} van {abc ? abc.dervingTotaal : '-'} derving-artikelen · cumulatief {a.dervingCumPerc.toFixed(0)}% van alle derving
+                              </p>
+                            </div>
+                          ))}
+                          {abcCelArtikelen.length > 10 && (
+                            <p className="text-[8px] text-muted-foreground">Nog {abcCelArtikelen.length - 10} artikelen in dit vlak (aflopend op derving).</p>
+                          )}
+                          <p className="text-[8px] text-muted-foreground">Klik op een artikel voor de volledige trendanalyse.</p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   <div className="p-2 rounded-lg bg-destructive/5 border border-destructive/20 space-y-0.5">
