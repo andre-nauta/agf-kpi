@@ -1221,7 +1221,7 @@ export default function DervingAnalyse() {
                   <p className="text-[9px] font-bold text-muted-foreground uppercase">Derving hoog / gemiddeld / laag (cumulatief percentage)</p>
                   {analyzedData.abc.rijen.map(r => (
                     <div key={'abc-rij-' + r.cat} className="flex flex-wrap items-baseline gap-x-2 text-[9px]">
-                      <span className={cn('px-1.5 py-0.5 rounded font-bold shrink-0', r.cat === 'A' ? 'bg-destructive text-white' : r.cat === 'B' ? 'bg-amber-500 text-white' : 'bg-muted text-muted-foreground')}>
+                      <span className={cn('px-1.5 py-0.5 rounded font-bold shrink-0', r.cat === 'A' ? 'bg-destructive/10 text-destructive' : r.cat === 'B' ? 'bg-muted text-muted-foreground' : 'bg-emerald-500/10 text-emerald-600')}>
                         {catNaam(r.cat)} · {r.bereik}
                       </span>
                       <span className="text-muted-foreground leading-snug min-w-0">{r.kenmerk}</span>
@@ -1288,13 +1288,19 @@ export default function DervingAnalyse() {
                   const hoekNamen: Record<string, string> = { 'A-A': 'Risicotoppers', 'C-A': 'Schrapkandidaten', 'A-C': 'Hardlopers', 'C-C': 'Slapers' };
                   const hoekNaam = hoekNamen[selKeuze];
                   const celShare = analyzedData && analyzedData.totalWaste > 0 ? (selCel.derving / analyzedData.totalWaste) * 100 : 0;
+                  // Categorie-chip: Hoog = rood, Gemiddeld = grijs, Laag = groen.
+                  const catChip = (c: string) => cn(
+                    'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0',
+                    c === 'A' ? 'bg-destructive/10 text-destructive' : c === 'B' ? 'bg-muted text-muted-foreground' : 'bg-emerald-500/10 text-emerald-600'
+                  );
                   return (
                     <div className="p-2 rounded-lg border border-primary/40 bg-primary/5 space-y-1.5">
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                        <p className="text-[10px] font-bold text-primary">
-                          {hoekNaam ? hoekNaam + ' · ' : ''}Omzet {catNaam(selOc)} / Derving {catNaam(selDc)} · {selCel.aantal} {selCel.aantal === 1 ? 'artikel' : 'artikelen'}
-                        </p>
-                        <button type="button" className="text-[9px] font-bold text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => setAbcCelKeuze(null)}>Sluiten</button>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {hoekNaam && <span className="text-[10px] font-bold text-primary">{hoekNaam}</span>}
+                        <span className={catChip(selOc)}><Euro className="h-2.5 w-2.5" />Omzet {catNaam(selOc)}</span>
+                        <span className={catChip(selDc)}><AlertTriangle className="h-2.5 w-2.5" />Derving {catNaam(selDc)}</span>
+                        <span className="text-[10px] font-bold text-primary">{selCel.aantal} {selCel.aantal === 1 ? 'artikel' : 'artikelen'}</span>
+                        <button type="button" className="ml-auto text-[9px] font-bold text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => setAbcCelKeuze(null)}>Sluiten</button>
                       </div>
                       <p className="text-[9px] text-muted-foreground">
                         {formatCompactEuro(selCel.derving)} derving ({celShare.toFixed(0)}% van de totale derving) · {formatCompactEuro(selCel.omzet)} omzet in dit vlak
@@ -1314,21 +1320,32 @@ export default function DervingAnalyse() {
                               className="bg-background rounded border border-muted/60 p-1.5 cursor-pointer hover:border-primary/50 transition-colors"
                               onClick={() => setSelectedArticleNr(a.artikelNr)}
                             >
-                              <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                              <div className="flex flex-wrap items-center justify-between gap-x-2">
                                 <p className="text-[10px] font-bold min-w-0">
                                   {a.omschrijving}
                                   <span className="ml-1 font-normal text-[8px] text-muted-foreground">{a.artikelNr} · {a.inhoud}</span>
                                 </p>
-                                <p className="text-[10px] font-bold tabular-nums text-destructive whitespace-nowrap">{formatCompactEuro(a.derving)} derving</p>
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold tabular-nums text-destructive whitespace-nowrap">
+                                  <AlertTriangle className="h-3 w-3 shrink-0" />
+                                  {formatCompactEuro(a.derving)} derving
+                                </span>
                               </div>
-                              <p className="text-[8px] text-muted-foreground leading-snug mt-0.5">
-                                Omzet {catNaam(a.omzetCat)}: {a.omzetPlek > 0
-                                  ? 'plek ' + a.omzetPlek + ' van ' + (abc ? abc.omzetTotaal : '-') + ' verkochte artikelen · cumulatief ' + a.omzetCumPerc.toFixed(0) + '% van de omzet · ' + formatCompactEuro(a.omzet) + ' omzet · derving ' + a.perc.toFixed(1) + '% van de omzet'
-                                  : 'geen omzet geregistreerd in deze periode'}
-                              </p>
-                              <p className="text-[8px] text-muted-foreground leading-snug">
-                                Derving {catNaam(a.dervingCat)}: plek {a.dervingPlek} van {abc ? abc.dervingTotaal : '-'} derving-artikelen · cumulatief {a.dervingCumPerc.toFixed(0)}% van alle derving
-                              </p>
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
+                                <span className={catChip(a.omzetCat)}>
+                                  <Euro className="h-2.5 w-2.5" />Omzet {catNaam(a.omzetCat)}
+                                </span>
+                                <span className="text-[8px] text-muted-foreground tabular-nums">
+                                  {a.omzetPlek > 0
+                                    ? '#' + a.omzetPlek + ' van ' + (abc ? abc.omzetTotaal : '-') + ' · cum. ' + a.omzetCumPerc.toFixed(0) + '% · ' + formatCompactEuro(a.omzet) + ' omzet'
+                                    : 'geen omzet geregistreerd in deze periode'}
+                                </span>
+                                <span className={catChip(a.dervingCat)}>
+                                  <AlertTriangle className="h-2.5 w-2.5" />Derving {catNaam(a.dervingCat)}
+                                </span>
+                                <span className="text-[8px] text-muted-foreground tabular-nums">
+                                  #{a.dervingPlek} van {abc ? abc.dervingTotaal : '-'} · cum. {a.dervingCumPerc.toFixed(0)}% · derving {a.perc.toFixed(1)}% van de omzet
+                                </span>
+                              </div>
                             </div>
                           ))}
                           {abcCelArtikelen.length > 10 && (
