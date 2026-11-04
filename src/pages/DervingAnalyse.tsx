@@ -96,8 +96,8 @@ function CatChip({ soort, cat }: { soort: 'omzet' | 'derving'; cat: string }) {
   return (
     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0" style={{ backgroundColor: st.bg, color: st.fg }}>
       <Icoon className="h-2.5 w-2.5" />
-      {(soort === 'omzet' ? 'Omzet ' : 'Derving ') + catNaam(cat)}
       <Pijl className="h-2.5 w-2.5" />
+      {(soort === 'omzet' ? 'Omzet ' : 'Derving ') + catNaam(cat)}
     </span>
   );
 }
