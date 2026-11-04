@@ -1128,7 +1128,7 @@ export default function DervingAnalyse() {
           </Card>
           {analyzedData?.insight && (
             <Card className="bg-primary/5 border-primary/20 md:col-span-2">
-              <CardContent className="p-3 flex items-start gap-3">
+              <CardContent className="p-3 pb-0 flex items-start gap-3">
                 <div className="p-2 bg-primary/10 rounded-full shrink-0"><Info className="h-5 w-5 text-primary" /></div>
                 <div className="min-w-0 flex-1 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
                   <div className="space-y-3">
@@ -1178,6 +1178,8 @@ export default function DervingAnalyse() {
                     <p className="text-[9px] text-muted-foreground mt-1">Balk: aandeel van deze groepen in het volledige assortiment</p>
                   </div>
                 </div>
+              </CardContent>
+              <CardContent className="px-3 pb-3 pt-0">
                 <div className="border-t border-border/60 mt-3 pt-3">
                   <p className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-2"><Filter className="h-3 w-3" /> Van alle artikelen naar de derving-top</p>
                   <div>
