@@ -1179,41 +1179,53 @@ export default function DervingAnalyse() {
                   </div>
                 </div>
                 <div className="border-t border-border/60 mt-3 pt-3">
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-1.5"><Filter className="h-3 w-3" /> Van alle artikelen naar de derving-top</p>
-                  <div className="h-6 w-full rounded bg-primary flex items-center justify-center overflow-hidden">
-                    <span className="text-[9px] font-bold text-white whitespace-nowrap [text-shadow:0_1px_2px_rgba(0,0,0,0.45)]">Alle verkochte artikelen · {analyzedData.insight.metVerkoop}</span>
-                  </div>
-                  <div className="h-6 w-full flex rounded overflow-hidden mt-1">
-                    <div className="h-full bg-emerald-500 flex items-center justify-center overflow-hidden" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.zonderDervingPerc)) + '%' }}>
-                      {analyzedData.insight.zonderDervingPerc >= 9 && (
-                        <span className="text-[9px] font-bold text-white whitespace-nowrap [text-shadow:0_1px_2px_rgba(0,0,0,0.45)]">Geen derving {analyzedData.insight.zonderDervingPerc.toFixed(0)}%</span>
-                      )}
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-2"><Filter className="h-3 w-3" /> Van alle artikelen naar de derving-top</p>
+                  <div>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                      <span className="text-[10px] font-bold">Alle verkochte artikelen</span>
+                      <span className="text-[10px] font-bold text-muted-foreground">{analyzedData.insight.metVerkoop}</span>
                     </div>
-                    <div className="h-full bg-destructive flex items-center justify-center overflow-hidden" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.metDervingPerc)) + '%' }}>
-                      {analyzedData.insight.metDervingPerc >= 9 && (
-                        <span className="text-[9px] font-bold text-white whitespace-nowrap [text-shadow:0_1px_2px_rgba(0,0,0,0.45)]">Derving {analyzedData.insight.metDervingPerc.toFixed(0)}%</span>
-                      )}
+                    <div className="h-2 rounded-full bg-muted mt-0.5">
+                      <div className="h-full rounded-full bg-primary" style={{ width: '100%' }} />
                     </div>
                   </div>
-                  <div className="h-6 flex rounded overflow-hidden mt-1 ml-auto" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.metDervingPerc)) + '%' }}>
-                    <div className="h-full bg-destructive flex items-center justify-center overflow-hidden" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.pareto80Aantal / Math.max(1, analyzedData.insight.metDerving) * 100)) + '%' }}>
-                      {analyzedData.insight.pareto80Aantal / Math.max(1, analyzedData.insight.metDerving) * 100 >= 9 && (
-                        <span className="text-[9px] font-bold text-white whitespace-nowrap [text-shadow:0_1px_2px_rgba(0,0,0,0.45)]">Top · 80% van derving</span>
-                      )}
+                  <div className="mt-2">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                      <span className="text-[10px] font-bold text-emerald-600">Geen derving</span>
+                      <span className="text-[10px] text-muted-foreground">{analyzedData.insight.zonderDerving} artikelen ({analyzedData.insight.zonderDervingPerc.toFixed(0)}%)</span>
                     </div>
-                    <div className="h-full bg-amber-500 flex items-center justify-center overflow-hidden" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.buitenPareto / Math.max(1, analyzedData.insight.metDerving) * 100)) + '%' }}>
-                      {analyzedData.insight.buitenPareto / Math.max(1, analyzedData.insight.metDerving) * 100 >= 9 && (
-                        <span className="text-[9px] font-bold text-white whitespace-nowrap [text-shadow:0_1px_2px_rgba(0,0,0,0.45)]">Rest · laatste 20%</span>
-                      )}
+                    <div className="h-2 rounded-full bg-muted mt-0.5">
+                      <div className="h-full rounded-full bg-emerald-500" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.zonderDervingPerc)) + '%' }} />
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-[9px] text-muted-foreground">
-                    <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-sm bg-emerald-500 inline-block shrink-0" /> Geen derving · {analyzedData.insight.zonderDerving}</span>
-                    <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-sm bg-destructive inline-block shrink-0" /> Wel derving · {analyzedData.insight.metDerving}</span>
-                    <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-sm bg-destructive inline-block shrink-0" /> — waarvan Top {analyzedData.insight.pareto80Aantal} · 80% van de derving</span>
-                    <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-sm bg-amber-500 inline-block shrink-0" /> — rest {analyzedData.insight.buitenPareto} · laatste 20%</span>
+                  <div className="mt-2">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                      <span className="text-[10px] font-bold text-destructive">Wél derving</span>
+                      <span className="text-[10px] text-muted-foreground">{analyzedData.insight.metDerving} artikelen ({analyzedData.insight.metDervingPerc.toFixed(0)}%)</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-muted mt-0.5">
+                      <div className="h-full rounded-full bg-destructive" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.metDervingPerc)) + '%' }} />
+                    </div>
                   </div>
-                  <p className="text-[9px] text-muted-foreground mt-1">Funnelbalk: van alle artikelen naar de derving-top — elk niveau zoomt verder in</p>
+                  <div className="mt-2 pl-3 border-l-2 border-destructive/30">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                      <span className="text-[10px] font-bold text-destructive">Top {analyzedData.insight.pareto80Aantal} artikelen</span>
+                      <span className="text-[10px] text-muted-foreground">80% van de derving</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-muted mt-0.5">
+                      <div className="h-full rounded-full bg-destructive" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.pareto80Aantal / Math.max(1, analyzedData.insight.metVerkoop) * 100)) + '%' }} />
+                    </div>
+                  </div>
+                  <div className="mt-2 pl-3 border-l-2 border-amber-500/30">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                      <span className="text-[10px] font-bold text-amber-600">Rest {analyzedData.insight.buitenPareto} artikelen</span>
+                      <span className="text-[10px] text-muted-foreground">laatste 20% van de derving</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-muted mt-0.5">
+                      <div className="h-full rounded-full bg-amber-500" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.buitenPareto / Math.max(1, analyzedData.insight.metVerkoop) * 100)) + '%' }} />
+                    </div>
+                  </div>
+                  <p className="text-[9px] text-muted-foreground mt-1.5">Balkbreedte = aandeel van alle verkochte artikelen · ingesprongen regels horen bij de dervinggroep</p>
                 </div>
               </CardContent>
             </Card>
