@@ -1293,8 +1293,8 @@ export default function DervingAnalyse() {
 
                 <div>
                   <p className="text-[9px] font-bold text-muted-foreground uppercase mb-1">Matrix: Omzet × Derving (aantal artikelen per cel — klik op een vlak)</p>
-                  <div className="grid grid-cols-[6rem_repeat(3,1fr)] gap-1 text-center">
-                    <div className="col-span-4 grid grid-cols-[6rem_repeat(3,1fr)] gap-1">
+                  <div className="grid grid-cols-[2.5rem_repeat(3,1fr)] gap-1 text-center">
+                    <div className="col-span-4 grid grid-cols-[2.5rem_repeat(3,1fr)] gap-1">
                       <div />
                       {['A', 'B', 'C'].map(oc => (
                         <div key={'abc-oc-' + oc} className="flex justify-center">
@@ -1303,7 +1303,7 @@ export default function DervingAnalyse() {
                       ))}
                     </div>
                     {['A', 'B', 'C'].map(dc => (
-                      <div key={'abc-dc-' + dc} className="col-span-4 grid grid-cols-[6rem_repeat(3,1fr)] gap-1">
+                      <div key={'abc-dc-' + dc} className="col-span-4 grid grid-cols-[2.5rem_repeat(3,1fr)] gap-1">
                         <div className="flex justify-end items-center pr-1"><CatMini soort="derving" cat={dc} /></div>
                         {['A', 'B', 'C'].map(oc => {
                           const cel = abcCel(oc, dc);
