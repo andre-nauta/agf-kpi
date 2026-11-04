@@ -9,6 +9,7 @@ import {
   TrendingUp, TrendingDown, AlertTriangle, Info, ArrowRight, 
   Euro, Package, History, LayoutDashboard, CheckCircle2, 
   X, ShoppingCart, ArrowUpRight, ArrowDownRight, Minus, SlidersHorizontal,
+  ArrowUp, ArrowDown, Trash2, SearchX, Rocket, Moon,
   LineChart as LineChartIcon
 } from 'lucide-react';
 import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
@@ -54,6 +55,52 @@ interface ArticleTrend {
 
 // Leesbare namen voor de A/B/C-categorieën in de Omzet × Derving-matrix.
 const catNaam = (c: string) => c === 'A' ? 'Hoog' : c === 'B' ? 'Gemiddeld' : 'Laag';
+
+// Chipstijl per categorie: omzet (hoog = goed) en derving (hoog = slecht).
+const chipStijl = {
+  omzet: {
+    A: { bg: '#3B6D11', fg: '#EAF3DE', icoon: Euro, pijl: ArrowUp },
+    B: { bg: '#26928D', fg: '#E6F7F9', icoon: Euro, pijl: Minus },
+    C: { bg: '#185FA5', fg: '#E6F1FB', icoon: Euro, pijl: ArrowDown },
+  },
+  derving: {
+    A: { bg: '#A32D2D', fg: '#FCEBEB', icoon: Trash2, pijl: ArrowUp },
+    B: { bg: '#FAC775', fg: '#633806', icoon: Trash2, pijl: Minus },
+    C: { bg: '#C0DD97', fg: '#27500A', icoon: Trash2, pijl: ArrowDown },
+  },
+};
+
+// Vlakstijl van de matrix, sleutel = 'omzetCategorie-dervingCategorie'.
+const matrixStijl: Record<string, { bg: string; fg: string; icoon?: any }> = {
+  'A-A': { bg: '#EF9F27', fg: '#412402', icoon: AlertTriangle },
+  'B-A': { bg: '#F0875A', fg: '#4A1B0C' },
+  'C-A': { bg: '#E24B4A', fg: '#FCEBEB', icoon: SearchX },
+  'A-B': { bg: '#E2D35E', fg: '#3A3205' },
+  'B-B': { bg: '#E6E2D0', fg: '#444441' },
+  'C-B': { bg: '#B592CF', fg: '#26215C' },
+  'A-C': { bg: '#97C459', fg: '#173404', icoon: Rocket },
+  'B-C': { bg: '#62BDB0', fg: '#04342C' },
+  'C-C': { bg: '#85B7EB', fg: '#042C53', icoon: Moon },
+};
+
+const chipStyle = (soort: 'omzet' | 'derving', cat: string) => {
+  const st = (chipStijl as any)[soort][cat] || (chipStijl as any)[soort].C;
+  return { backgroundColor: st.bg, color: st.fg };
+};
+
+// Compacte categorie-badge met icoon (Euro/Trash2) en trendpijl.
+function CatChip({ soort, cat }: { soort: 'omzet' | 'derving'; cat: string }) {
+  const st = (chipStijl as any)[soort][cat] || (chipStijl as any)[soort].C;
+  const Icoon = st.icoon;
+  const Pijl = st.pijl;
+  return (
+    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0" style={{ backgroundColor: st.bg, color: st.fg }}>
+      <Icoon className="h-2.5 w-2.5" />
+      {(soort === 'omzet' ? 'Omzet ' : 'Derving ') + catNaam(cat)}
+      <Pijl className="h-2.5 w-2.5" />
+    </span>
+  );
+}
 
 export default function DervingAnalyse() {
   const [range, setRange] = useState<Range>(4);
@@ -1221,7 +1268,7 @@ export default function DervingAnalyse() {
                   <p className="text-[9px] font-bold text-muted-foreground uppercase">Derving hoog / gemiddeld / laag (cumulatief percentage)</p>
                   {analyzedData.abc.rijen.map(r => (
                     <div key={'abc-rij-' + r.cat} className="flex flex-wrap items-baseline gap-x-2 text-[9px]">
-                      <span className={cn('px-1.5 py-0.5 rounded font-bold shrink-0', r.cat === 'A' ? 'bg-destructive/10 text-destructive' : r.cat === 'B' ? 'bg-muted text-muted-foreground' : 'bg-emerald-500/10 text-emerald-600')}>
+                      <span className="px-1.5 py-0.5 rounded font-bold shrink-0" style={chipStyle('derving', r.cat)}>
                         {catNaam(r.cat)} · {r.bereik}
                       </span>
                       <span className="text-muted-foreground leading-snug min-w-0">{r.kenmerk}</span>
@@ -1236,13 +1283,15 @@ export default function DervingAnalyse() {
                   <div className="grid grid-cols-[6rem_repeat(3,1fr)] gap-1 text-center">
                     <div className="col-span-4 grid grid-cols-[6rem_repeat(3,1fr)] gap-1">
                       <div />
-                      <p className="text-[8px] font-bold text-muted-foreground">Omzet Hoog</p>
-                      <p className="text-[8px] font-bold text-muted-foreground">Omzet Gemiddeld</p>
-                      <p className="text-[8px] font-bold text-muted-foreground">Omzet Laag</p>
+                      {['A', 'B', 'C'].map(oc => (
+                        <div key={'abc-oc-' + oc} className="flex justify-center">
+                          <CatChip soort="omzet" cat={oc} />
+                        </div>
+                      ))}
                     </div>
                     {['A', 'B', 'C'].map(dc => (
                       <div key={'abc-dc-' + dc} className="col-span-4 grid grid-cols-[6rem_repeat(3,1fr)] gap-1">
-                        <p className="text-[8px] font-bold text-muted-foreground text-right pr-1 self-center">Derving {catNaam(dc)}</p>
+                        <div className="flex justify-end items-center pr-1"><CatChip soort="derving" cat={dc} /></div>
                         {['A', 'B', 'C'].map(oc => {
                           const cel = abcCel(oc, dc);
                           const hoekAA = oc === 'A' && dc === 'A';
@@ -1250,7 +1299,8 @@ export default function DervingAnalyse() {
                           const hoekCA = oc === 'C' && dc === 'A';
                           const hoekCC = oc === 'C' && dc === 'C';
                           const geselecteerd = abcCelKeuze === oc + '-' + dc;
-                          const hoek = hoekAA || hoekCA || hoekAC || hoekCC;
+                          const celStijl = matrixStijl[oc + '-' + dc];
+                          const CelIcoon = celStijl?.icoon;
                           return (
                             <button
                               key={'abc-cel-' + oc}
@@ -1258,20 +1308,19 @@ export default function DervingAnalyse() {
                               onClick={() => setAbcCelKeuze(v => (v === oc + '-' + dc ? null : oc + '-' + dc))}
                               className={cn(
                                 'rounded p-1.5 leading-tight text-left w-full cursor-pointer transition-all',
-                                geselecteerd ? 'ring-2 ring-primary' : 'hover:ring-1 hover:ring-muted-foreground/50',
-                                hoekAA && 'bg-destructive/10 border border-destructive/30',
-                                hoekCA && 'bg-orange-50 border border-orange-200',
-                                hoekAC && 'bg-emerald-50 border border-emerald-200',
-                                hoekCC && 'bg-muted/40 border border-muted',
-                                !hoek && 'bg-muted/20 border border-muted/40'
+                                geselecteerd ? 'ring-2 ring-primary' : 'hover:ring-1 hover:ring-muted-foreground/50'
                               )}
+                              style={celStijl ? { backgroundColor: celStijl.bg, color: celStijl.fg } : undefined}
                             >
-                              <p className="font-bold tabular-nums text-[11px]">{cel.aantal}</p>
-                              {cel.aantal > 0 && <p className="text-[8px] text-muted-foreground">{formatCompactEuro(cel.derving)} derving</p>}
-                              {hoekAA && <p className="text-[8px] font-bold text-destructive">Risicotoppers</p>}
-                              {hoekCA && <p className="text-[8px] font-bold text-orange-600">Schrapkandidaten</p>}
-                              {hoekAC && <p className="text-[8px] font-bold text-emerald-600">Hardlopers</p>}
-                              {hoekCC && <p className="text-[8px] font-bold text-muted-foreground">Slapers</p>}
+                              <div className="flex items-center justify-between gap-1">
+                                <p className="font-bold tabular-nums text-[11px]">{cel.aantal}</p>
+                                {CelIcoon && <CelIcoon className="h-3 w-3 shrink-0" />}
+                              </div>
+                              {cel.aantal > 0 && <p className="text-[8px] opacity-80">{formatCompactEuro(cel.derving)} derving</p>}
+                              {hoekAA && <p className="text-[8px] font-bold">Risicotoppers</p>}
+                              {hoekCA && <p className="text-[8px] font-bold">Schrapkandidaten</p>}
+                              {hoekAC && <p className="text-[8px] font-bold">Hardlopers</p>}
+                              {hoekCC && <p className="text-[8px] font-bold">Slapers</p>}
                             </button>
                           );
                         })}
@@ -1288,23 +1337,12 @@ export default function DervingAnalyse() {
                   const hoekNamen: Record<string, string> = { 'A-A': 'Risicotoppers', 'C-A': 'Schrapkandidaten', 'A-C': 'Hardlopers', 'C-C': 'Slapers' };
                   const hoekNaam = hoekNamen[selKeuze];
                   const celShare = analyzedData && analyzedData.totalWaste > 0 ? (selCel.derving / analyzedData.totalWaste) * 100 : 0;
-                  // Categorie-chips — Derving: Hoog = rood, Gemiddeld = grijs, Laag = groen.
-                  // Omzet andersom: Hoog = groen, Laag = rood (hoge omzet is goed).
-                  const chipBasis = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0';
-                  const dervingChip = (c: string) => cn(
-                    chipBasis,
-                    c === 'A' ? 'bg-destructive/10 text-destructive' : c === 'B' ? 'bg-muted text-muted-foreground' : 'bg-emerald-500/10 text-emerald-600'
-                  );
-                  const omzetChip = (c: string) => cn(
-                    chipBasis,
-                    c === 'A' ? 'bg-emerald-500/10 text-emerald-600' : c === 'B' ? 'bg-muted text-muted-foreground' : 'bg-destructive/10 text-destructive'
-                  );
                   return (
                     <div className="p-2 rounded-lg border border-primary/40 bg-primary/5 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {hoekNaam && <span className="text-[10px] font-bold text-primary">{hoekNaam}</span>}
-                        <span className={omzetChip(selOc)}><Euro className="h-2.5 w-2.5" />Omzet {catNaam(selOc)}</span>
-                        <span className={dervingChip(selDc)}><AlertTriangle className="h-2.5 w-2.5" />Derving {catNaam(selDc)}</span>
+                        <CatChip soort="omzet" cat={selOc} />
+                        <CatChip soort="derving" cat={selDc} />
                         <span className="text-[10px] font-bold text-primary">{selCel.aantal} {selCel.aantal === 1 ? 'artikel' : 'artikelen'}</span>
                         <button type="button" className="ml-auto text-[9px] font-bold text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => setAbcCelKeuze(null)}>Sluiten</button>
                       </div>
@@ -1337,17 +1375,13 @@ export default function DervingAnalyse() {
                                 </span>
                               </div>
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
-                                <span className={omzetChip(a.omzetCat)}>
-                                  <Euro className="h-2.5 w-2.5" />Omzet {catNaam(a.omzetCat)}
-                                </span>
+                                <CatChip soort="omzet" cat={a.omzetCat} />
                                 <span className="text-[8px] text-muted-foreground tabular-nums">
                                   {a.omzetPlek > 0
                                     ? '#' + a.omzetPlek + ' van ' + (abc ? abc.omzetTotaal : '-') + ' · cum. ' + a.omzetCumPerc.toFixed(0) + '% · ' + formatCompactEuro(a.omzet) + ' omzet'
                                     : 'geen omzet geregistreerd in deze periode'}
                                 </span>
-                                <span className={dervingChip(a.dervingCat)}>
-                                  <AlertTriangle className="h-2.5 w-2.5" />Derving {catNaam(a.dervingCat)}
-                                </span>
+                                <CatChip soort="derving" cat={a.dervingCat} />
                                 <span className="text-[8px] text-muted-foreground tabular-nums">
                                   #{a.dervingPlek} van {abc ? abc.dervingTotaal : '-'} · cum. {a.dervingCumPerc.toFixed(0)}% · derving {a.perc.toFixed(1)}% van de omzet
                                 </span>
