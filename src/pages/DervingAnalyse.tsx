@@ -102,6 +102,19 @@ function CatChip({ soort, cat }: { soort: 'omzet' | 'derving'; cat: string }) {
   );
 }
 
+// Mini-badge: alleen de twee iconen (soort + trendpijl), zonder tekst — voor de matrixkoppen.
+function CatMini({ soort, cat }: { soort: 'omzet' | 'derving'; cat: string }) {
+  const st = (chipStijl as any)[soort][cat] || (chipStijl as any)[soort].C;
+  const Icoon = st.icoon;
+  const Pijl = st.pijl;
+  return (
+    <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded shrink-0" style={{ backgroundColor: st.bg, color: st.fg }} title={(soort === 'omzet' ? 'Omzet ' : 'Derving ') + catNaam(cat)}>
+      <Icoon className="h-2.5 w-2.5" />
+      <Pijl className="h-2.5 w-2.5" />
+    </span>
+  );
+}
+
 export default function DervingAnalyse() {
   const [range, setRange] = useState<Range>(4);
   const [bgFilter, setBgFilter] = useState('');
@@ -1285,13 +1298,13 @@ export default function DervingAnalyse() {
                       <div />
                       {['A', 'B', 'C'].map(oc => (
                         <div key={'abc-oc-' + oc} className="flex justify-center">
-                          <p className="text-[10px] font-bold text-muted-foreground">Omzet {catNaam(oc)}</p>
+                          <CatMini soort="omzet" cat={oc} />
                         </div>
                       ))}
                     </div>
                     {['A', 'B', 'C'].map(dc => (
                       <div key={'abc-dc-' + dc} className="col-span-4 grid grid-cols-[6rem_repeat(3,1fr)] gap-1">
-                        <div className="flex justify-end items-center pr-1"><p className="text-[10px] font-bold text-muted-foreground">Derving {catNaam(dc)}</p></div>
+                        <div className="flex justify-end items-center pr-1"><CatMini soort="derving" cat={dc} /></div>
                         {['A', 'B', 'C'].map(oc => {
                           const cel = abcCel(oc, dc);
                           const hoekAA = oc === 'A' && dc === 'A';
