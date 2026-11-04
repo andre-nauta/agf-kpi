@@ -1130,32 +1130,52 @@ export default function DervingAnalyse() {
             <Card className="bg-primary/5 border-primary/20 md:col-span-2">
               <CardContent className="p-3 flex items-start gap-3">
                 <div className="p-2 bg-primary/10 rounded-full shrink-0"><Info className="h-5 w-5 text-primary" /></div>
-                <div className="min-w-0 flex-1 grid grid-cols-1 md:grid-cols-2 gap-x-6">
-                  <div>
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase">Artikelen met derving</p>
-                    <p className="text-lg md:text-2xl font-black">
-                      {analyzedData.insight.metDerving}
-                      <span className="text-sm font-bold text-muted-foreground"> van {analyzedData.insight.metVerkoop} verkochte artikelen</span>
-                    </p>
-                    <p className="text-[10px] font-bold text-emerald-600">
-                      {analyzedData.insight.zonderDerving} artikelen ({analyzedData.insight.zonderDervingPerc.toFixed(0)}%) verkopen zonder derving
-                    </p>
-                    <div className="h-1.5 rounded-full bg-muted overflow-hidden mt-1.5">
-                      <div className="h-full bg-primary rounded-full" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.metDervingPerc)) + '%' }} />
+                <div className="min-w-0 flex-1 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1"><Package className="h-3 w-3" /> 1 · Verkochte artikelen</p>
+                      <p className="text-lg md:text-2xl font-black">
+                        {analyzedData.insight.metVerkoop}
+                        <span className="text-sm font-bold text-muted-foreground"> verschillende artikelen verkocht</span>
+                      </p>
+                      <p className="text-[10px] font-bold text-emerald-600">
+                        {analyzedData.insight.zonderDerving} artikelen ({analyzedData.insight.zonderDervingPerc.toFixed(0)}%) verkopen zonder derving
+                      </p>
+                      <div className="h-1.5 rounded-full bg-muted overflow-hidden mt-1.5">
+                        <div className="h-full bg-emerald-500 rounded-full" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.zonderDervingPerc)) + '%' }} />
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1"><Trash2 className="h-3 w-3" /> 2 · Artikelen met derving</p>
+                      <p className="text-lg md:text-2xl font-black">
+                        {analyzedData.insight.metDerving}
+                        <span className="text-sm font-bold text-muted-foreground"> artikelen ({analyzedData.insight.metDervingPerc.toFixed(0)}%) hadden derving</span>
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        Samen {formatCompactEuro(analyzedData.totalWaste)} derving · gemiddeld {formatCompactEuro(analyzedData.totalWaste / Math.max(1, analyzedData.insight.metDerving))} per derving-artikel
+                      </p>
+                      <div className="h-1.5 rounded-full bg-muted overflow-hidden mt-1.5">
+                        <div className="h-full bg-destructive rounded-full" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.metDervingPerc)) + '%' }} />
+                      </div>
                     </div>
                   </div>
-                  <div className="mt-2 md:mt-0">
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase">Concentratie (Pareto)</p>
+                  <div>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1"><AlertTriangle className="h-3 w-3" /> 3 · Concentratie van derving (80/20)</p>
                     <p className="text-lg md:text-2xl font-black">
                       {analyzedData.insight.pareto80Aantal}
                       <span className="text-sm font-bold text-muted-foreground"> artikelen veroorzaken 80% van de derving</span>
                     </p>
                     <p className="text-[10px] text-muted-foreground">
+                      De overige {analyzedData.insight.buitenPareto} derving-artikelen ({analyzedData.insight.buitenParetoPerc.toFixed(1)}%) zorgen samen voor de laatste 20%
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
                       {analyzedData.insight.pareto80Perc.toFixed(0)}% van de derving-artikelen · Top 10-artikelen: {analyzedData.insight.top10Perc.toFixed(0)}% van de derving
                     </p>
-                    <div className="h-1.5 rounded-full bg-muted overflow-hidden mt-1.5">
-                      <div className="h-full bg-primary rounded-full" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.pareto80Perc)) + '%' }} />
+                    <div className="h-1.5 rounded-full bg-muted overflow-hidden mt-1.5 flex">
+                      <div className="h-full bg-destructive" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.pareto80Share)) + '%' }} />
+                      <div className="h-full bg-amber-500" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.buitenParetoPerc)) + '%' }} />
                     </div>
+                    <p className="text-[9px] text-muted-foreground mt-1">Balk: aandeel van deze groepen in het volledige assortiment</p>
                   </div>
                 </div>
               </CardContent>
