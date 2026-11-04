@@ -1398,30 +1398,58 @@ export default function DervingAnalyse() {
                   );
                 })()}
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  <div className="p-2 rounded-lg bg-destructive/5 border border-destructive/20 space-y-0.5">
-                    <p className="text-[10px] font-bold text-destructive">Risicotoppers · Omzet Hoog / Derving Hoog · {abcCel('A', 'A').aantal} artikelen</p>
-                    <p className="text-[9px] text-muted-foreground">{formatCompactEuro(abcCel('A', 'A').derving)} derving · {formatCompactEuro(abcCel('A', 'A').omzet)} omzet</p>
-                    <p className="text-[9px] leading-snug"><span className="font-bold">Analyse:</span> je belangrijkste hardlopers, maar ze lekken veel marge.</p>
-                    <p className="text-[9px] leading-snug"><span className="font-bold">Actie:</span> niet saneren! Focus op procesoptimalisatie: voorraadfrequenties aanpassen, datumbeheer (FIFO) controleren, verpakking/presentatie aanpassen of diefstalbeveiliging aanscherpen.</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="p-3 rounded-lg space-y-1.5" style={{ backgroundColor: matrixStijl['A-A'].bg, color: matrixStijl['A-A'].fg }}>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-bold flex items-center gap-1.5"><AlertTriangle className="h-4 w-4 shrink-0" /> Risicotoppers</p>
+                      <p className="text-xs font-bold tabular-nums shrink-0">{abcCel('A', 'A').aantal} artikelen</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1">
+                      <CatChip soort="omzet" cat="A" />
+                      <CatChip soort="derving" cat="A" />
+                    </div>
+                    <p className="text-xs font-medium tabular-nums">{formatCompactEuro(abcCel('A', 'A').derving)} derving · {formatCompactEuro(abcCel('A', 'A').omzet)} omzet</p>
+                    <p className="text-xs leading-snug"><span className="font-bold">Analyse:</span> je belangrijkste hardlopers, maar ze lekken veel marge.</p>
+                    <p className="text-xs leading-snug"><span className="font-bold">Actie:</span> niet saneren! Focus op procesoptimalisatie: voorraadfrequenties aanpassen, datumbeheer (FIFO) controleren, verpakking/presentatie aanpassen of diefstalbeveiliging aanscherpen.</p>
                   </div>
-                  <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200 space-y-0.5">
-                    <p className="text-[10px] font-bold text-emerald-600">Hardlopers · Omzet Hoog / Derving Laag · {abcCel('A', 'C').aantal} artikelen</p>
-                    <p className="text-[9px] text-muted-foreground">{formatCompactEuro(abcCel('A', 'C').derving)} derving · {formatCompactEuro(abcCel('A', 'C').omzet)} omzet</p>
-                    <p className="text-[9px] leading-snug"><span className="font-bold">Analyse:</span> je winstmachines — hoge omzet zonder rompslomp of uitval.</p>
-                    <p className="text-[9px] leading-snug"><span className="font-bold">Actie:</span> zorg voor 100% beschikbaarheid en voorkom dat ze ooit uitverkocht raken.</p>
+                  <div className="p-3 rounded-lg space-y-1.5" style={{ backgroundColor: matrixStijl['C-A'].bg, color: matrixStijl['C-A'].fg }}>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-bold flex items-center gap-1.5"><SearchX className="h-4 w-4 shrink-0" /> Schrapkandidaten</p>
+                      <p className="text-xs font-bold tabular-nums shrink-0">{abcCel('C', 'A').aantal} artikelen</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1">
+                      <CatChip soort="omzet" cat="C" />
+                      <CatChip soort="derving" cat="A" />
+                    </div>
+                    <p className="text-xs font-medium tabular-nums">{formatCompactEuro(abcCel('C', 'A').derving)} derving · {formatCompactEuro(abcCel('C', 'A').omzet)} omzet</p>
+                    <p className="text-xs leading-snug"><span className="font-bold">Analyse:</span> deze artikelen kosten je direct geld: nauwelijks omzet, maar veel uitval en derving.</p>
+                    <p className="text-xs leading-snug"><span className="font-bold">Actie:</span> direct saneren uit je assortiment, tenzij het een verplicht service-artikel betreft.</p>
                   </div>
-                  <div className="p-2 rounded-lg bg-orange-50 border border-orange-200 space-y-0.5">
-                    <p className="text-[10px] font-bold text-orange-600">Schrapkandidaten · Omzet Laag / Derving Hoog · {abcCel('C', 'A').aantal} artikelen</p>
-                    <p className="text-[9px] text-muted-foreground">{formatCompactEuro(abcCel('C', 'A').derving)} derving · {formatCompactEuro(abcCel('C', 'A').omzet)} omzet</p>
-                    <p className="text-[9px] leading-snug"><span className="font-bold">Analyse:</span> deze artikelen kosten je direct geld: nauwelijks omzet, maar veel uitval en derving.</p>
-                    <p className="text-[9px] leading-snug"><span className="font-bold">Actie:</span> direct saneren uit je assortiment, tenzij het een verplicht service-artikel betreft.</p>
+                  <div className="p-3 rounded-lg space-y-1.5" style={{ backgroundColor: matrixStijl['A-C'].bg, color: matrixStijl['A-C'].fg }}>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-bold flex items-center gap-1.5"><Rocket className="h-4 w-4 shrink-0" /> Hardlopers</p>
+                      <p className="text-xs font-bold tabular-nums shrink-0">{abcCel('A', 'C').aantal} artikelen</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1">
+                      <CatChip soort="omzet" cat="A" />
+                      <CatChip soort="derving" cat="C" />
+                    </div>
+                    <p className="text-xs font-medium tabular-nums">{formatCompactEuro(abcCel('A', 'C').derving)} derving · {formatCompactEuro(abcCel('A', 'C').omzet)} omzet</p>
+                    <p className="text-xs leading-snug"><span className="font-bold">Analyse:</span> je winstmachines — hoge omzet zonder rompslomp of uitval.</p>
+                    <p className="text-xs leading-snug"><span className="font-bold">Actie:</span> zorg voor 100% beschikbaarheid en voorkom dat ze ooit uitverkocht raken.</p>
                   </div>
-                  <div className="p-2 rounded-lg bg-muted/40 border border-muted space-y-0.5">
-                    <p className="text-[10px] font-bold text-muted-foreground">Slapers · Omzet Laag / Derving Laag · {abcCel('C', 'C').aantal} artikelen</p>
-                    <p className="text-[9px] text-muted-foreground">{formatCompactEuro(abcCel('C', 'C').derving)} derving · {formatCompactEuro(abcCel('C', 'C').omzet)} omzet</p>
-                    <p className="text-[9px] leading-snug"><span className="font-bold">Analyse:</span> binden kapitaal en schapruimte zonder veel op te leveren, maar veroorzaken geen directe schade.</p>
-                    <p className="text-[9px] leading-snug"><span className="font-bold">Actie:</span> evalueren bij assortimentswissels; schapruimte verkleinen ten gunste van je hardlopers.</p>
+                  <div className="p-3 rounded-lg space-y-1.5" style={{ backgroundColor: matrixStijl['C-C'].bg, color: matrixStijl['C-C'].fg }}>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-bold flex items-center gap-1.5"><Moon className="h-4 w-4 shrink-0" /> Slapers</p>
+                      <p className="text-xs font-bold tabular-nums shrink-0">{abcCel('C', 'C').aantal} artikelen</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1">
+                      <CatChip soort="omzet" cat="C" />
+                      <CatChip soort="derving" cat="C" />
+                    </div>
+                    <p className="text-xs font-medium tabular-nums">{formatCompactEuro(abcCel('C', 'C').derving)} derving · {formatCompactEuro(abcCel('C', 'C').omzet)} omzet</p>
+                    <p className="text-xs leading-snug"><span className="font-bold">Analyse:</span> binden kapitaal en schapruimte zonder veel op te leveren, maar veroorzaken geen directe schade.</p>
+                    <p className="text-xs leading-snug"><span className="font-bold">Actie:</span> evalueren bij assortimentswissels; schapruimte verkleinen ten gunste van je hardlopers.</p>
                   </div>
                 </div>
               </CardContent>
