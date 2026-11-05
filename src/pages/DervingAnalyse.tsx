@@ -115,15 +115,29 @@ function CatMini({ soort, cat }: { soort: 'omzet' | 'derving'; cat: string }) {
   );
 }
 
-// Mini-badge met de vlakkleur en het icoon van de Omzet x Derving-matrix, bv. 'C-A' = Omzet Laag / Derving Hoog.
+// Mini-badge met de vlakkleur van de Omzet x Derving-matrix. De 4 hoekvlakken tonen hun
+// eigen matrix-icoon; de overige vlakken tonen Euro- + afvalbak-pijl (omzet- en dervingcategorie).
 function MatrixCelBadge({ oc, dc }: { oc: string; dc: string }) {
   const st = (matrixStijl as any)[oc + '-' + dc];
   if (!st) return null;
+  const op = (chipStijl as any).omzet[oc] || (chipStijl as any).omzet.C;
+  const dp = (chipStijl as any).derving[dc] || (chipStijl as any).derving.C;
   const Icoon = st.icoon;
+  const OIcoon = op.icoon;
+  const OPijl = op.pijl;
+  const DIcoon = dp.icoon;
+  const DPijl = dp.pijl;
   return (
     <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded shrink-0" style={{ backgroundColor: st.bg, color: st.fg }} title={'Omzet ' + catNaam(oc) + ' · Derving ' + catNaam(dc) + ' (' + oc + '-' + dc + ')'}>
       {Icoon && <Icoon className="h-2.5 w-2.5" />}
-      <span className="text-[8px] font-bold font-mono">{oc + '-' + dc}</span>
+      {!Icoon && (
+        <>
+          <OIcoon className="h-2.5 w-2.5" />
+          <OPijl className="h-2.5 w-2.5" />
+          <DIcoon className="h-2.5 w-2.5" />
+          <DPijl className="h-2.5 w-2.5" />
+        </>
+      )}
     </span>
   );
 }
