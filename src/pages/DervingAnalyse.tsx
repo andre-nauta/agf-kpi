@@ -116,8 +116,8 @@ function CatMini({ soort, cat }: { soort: 'omzet' | 'derving'; cat: string }) {
 }
 
 // Sankey van boven naar beneden: alle verkochte artikelen -> geen/wél derving -> dervinggroepen.
-// Balkbreedte = aantal artikelen; de onderste rij laat zien hoeveel artikelen samen
-// ~80% / ~15% / ~5% van de derving veroorzaken (zelfde A/B/C-indeling als de ABC-tabel en matrix).
+// Balkbreedte = aantal artikelen; de percentages in de banden zijn het aandeel van elke groep
+// in het totaal aantal artikelen (rij 1) respectievelijk in de totale derving (rij 2).
 function DervingSankey({ insight, abc }: { insight: any; abc: any }) {
   const rij: any[] = (abc && abc.rijen) || [];
   const A = rij[0] || { aantal: 0, dervingPerc: 0 };
@@ -155,6 +155,12 @@ function DervingSankey({ insight, abc }: { insight: any; abc: any }) {
   const inNode = (x: number, w: number, y: number, kleur: string, tekst: string) => (
     <text x={x + w / 2} y={y + NH / 2} textAnchor="middle" dominantBaseline="central" fontSize={9} fontWeight={700} fill={kleur}>{tekst}</text>
   );
+  // Percentagelabel in het midden van een band; lange tekst alleen als de band breed genoeg is.
+  const inBand = (x: number, w: number, yMid: number, kleur: string, tekstLang: string, tekstKort: string) => {
+    if (w >= 84) return <text x={x + w / 2} y={yMid} textAnchor="middle" dominantBaseline="central" fontSize={8} fontWeight={700} fill={kleur}>{tekstLang}</text>;
+    if (w >= 22) return <text x={x + w / 2} y={yMid} textAnchor="middle" dominantBaseline="central" fontSize={8} fontWeight={700} fill={kleur}>{tekstKort}</text>;
+    return null;
+  };
   return (
     <div>
       <svg viewBox="0 0 340 118" width="100%" role="img">
@@ -165,10 +171,19 @@ function DervingSankey({ insight, abc }: { insight: any; abc: any }) {
         <path d={ribbon(xWel + sA + sB, sC, H1 + NH, xC, wC, H2)} fill="#FDE68A" fillOpacity={0.3} />
         <rect x={X0} y={H0} width={W} height={NH} rx={3} style={{ fill: 'hsl(var(--primary))' }} />
         {inNode(X0, W, H0, '#FFFFFF', 'Alle verkochte artikelen · ' + insight.metVerkoop)}
+        {inBand(xGeen, w1, (H0 + NH + H1) / 2, '#047857', geenPerc.toFixed(0) + '% geen derving', geenPerc.toFixed(0) + '%')}
+        {inBand(xWel, w2, (H0 + NH + H1) / 2, '#7F1D1D', welPerc.toFixed(0) + '% wél derving', welPerc.toFixed(0) + '%')}
+        {inBand(xA, wA, (H1 + NH + H2) / 2, '#B91C1C', A.dervingPerc.toFixed(0) + '% van derving', A.dervingPerc.toFixed(0) + '%')}
+        {inBand(xB, wB, (H1 + NH + H2) / 2, '#B45309', B.dervingPerc.toFixed(0) + '% van derving', B.dervingPerc.toFixed(0) + '%')}
+        {inBand(xC, wC, (H1 + NH + H2) / 2, '#B45309', C.dervingPerc.toFixed(0) + '% van derving', C.dervingPerc.toFixed(0) + '%')}
         <rect x={xGeen} y={H1} width={w1} height={NH} rx={3} fill="#10B981" />
         {w1 >= 100 && inNode(xGeen, w1, H1, '#FFFFFF', 'Geen derving · ' + insight.zonderDerving)}
+        {w1 < 100 && (
+          <text x={xGeen + w1 / 2} y={H1 + NH + 9} textAnchor="middle" fontSize={8} fontWeight={700} fill="#047857">{insight.zonderDerving}</text>
+        )}
         <rect x={xWel} y={H1} width={w2} height={NH} rx={3} fill="#A32D2D" />
         {w2 >= 100 && inNode(xWel, w2, H1, '#FFFFFF', 'Wél derving · ' + insight.metDerving)}
+        {w2 < 100 && w2 >= 18 && inNode(xWel, w2, H1, '#FFFFFF', '' + insight.metDerving)}
         <rect x={xA} y={H2} width={wA} height={NH} rx={2} fill="#E24B4A" />
         <rect x={xB} y={H2} width={wB} height={NH} rx={2} fill="#FAC775" />
         <rect x={xC} y={H2} width={wC} height={NH} rx={2} fill="#FDE68A" />
@@ -198,7 +213,7 @@ function DervingSankey({ insight, abc }: { insight: any; abc: any }) {
           <span className="min-w-0">Rest: {C.aantal} artikelen — {C.dervingPerc.toFixed(0)}%</span>
         </span>
       </div>
-      <p className="text-[9px] text-muted-foreground mt-1">Balkbreedte = aantal artikelen · percentages onderin = aandeel in de totale derving (80/15/5, net als de matrix)</p>
+      <p className="text-[9px] text-muted-foreground mt-1">Balkbreedte = aantal artikelen · percentages in de banden = aandeel artikelen (rij 1) en aandeel derving (rij 2)</p>
     </div>
   );
 }
