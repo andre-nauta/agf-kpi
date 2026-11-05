@@ -115,6 +115,94 @@ function CatMini({ soort, cat }: { soort: 'omzet' | 'derving'; cat: string }) {
   );
 }
 
+// Sankey van boven naar beneden: alle verkochte artikelen -> geen/wél derving -> dervinggroepen.
+// Balkbreedte = aantal artikelen; de onderste rij laat zien hoeveel artikelen samen
+// ~80% / ~15% / ~5% van de derving veroorzaken (zelfde A/B/C-indeling als de ABC-tabel en matrix).
+function DervingSankey({ insight, abc }: { insight: any; abc: any }) {
+  const rij: any[] = (abc && abc.rijen) || [];
+  const A = rij[0] || { aantal: 0, dervingPerc: 0 };
+  const B = rij[1] || { aantal: 0, dervingPerc: 0 };
+  const C = rij[2] || { aantal: 0, dervingPerc: 0 };
+  const totDervingArt = Math.max(1, insight.metDerving);
+  const W = 328, X0 = 6, H0 = 14, H1 = 46, H2 = 90, NH = 14;
+  const gap1 = 22, gap2 = 8;
+  const geenPerc = Math.min(100, Math.max(0, insight.zonderDervingPerc));
+  const welPerc = Math.min(100, Math.max(0, insight.metDervingPerc));
+  // Doelbreedtes (met tussenruimtes) en bronbreedtes (naadloos dekkend op de bronnode erboven).
+  const w1 = Math.max(0, (W - gap1) * geenPerc / 100);
+  const w2 = Math.max(0, (W - gap1) * welPerc / 100);
+  const s1 = W * geenPerc / 100;
+  const s2 = W * welPerc / 100;
+  const xGeen = X0, xWel = X0 + w1 + gap1;
+  const avail2 = Math.max(0, w2 - 2 * gap2);
+  const wA = avail2 * (A.aantal || 0) / totDervingArt;
+  const wB = avail2 * (B.aantal || 0) / totDervingArt;
+  const wC = avail2 * (C.aantal || 0) / totDervingArt;
+  const sA = w2 * (A.aantal || 0) / totDervingArt;
+  const sB = w2 * (B.aantal || 0) / totDervingArt;
+  const sC = w2 * (C.aantal || 0) / totDervingArt;
+  const xA = xWel, xB = xWel + wA + gap2, xC = xWel + wA + wB + 2 * gap2;
+  // Ribbon: gevulde band van een bronsegment (y=sy, breedte sw) naar een doelnode (y=ty, breedte tw).
+  const ribbon = (sx: number, sw: number, sy: number, tx: number, tw: number, ty: number) => {
+    const mid1 = sy + (ty - sy) * 0.4;
+    const mid2 = ty - (ty - sy) * 0.4;
+    return 'M ' + sx + ' ' + sy +
+      ' L ' + (sx + sw) + ' ' + sy +
+      ' C ' + (sx + sw) + ' ' + mid1 + ' ' + (tx + tw) + ' ' + mid2 + ' ' + (tx + tw) + ' ' + ty +
+      ' L ' + tx + ' ' + ty +
+      ' C ' + tx + ' ' + mid2 + ' ' + sx + ' ' + mid1 + ' ' + sx + ' ' + sy + ' Z';
+  };
+  const inNode = (x: number, w: number, y: number, kleur: string, tekst: string) => (
+    <text x={x + w / 2} y={y + NH / 2} textAnchor="middle" dominantBaseline="central" fontSize={9} fontWeight={700} fill={kleur}>{tekst}</text>
+  );
+  return (
+    <div>
+      <svg viewBox="0 0 340 118" width="100%" role="img">
+        <path d={ribbon(X0, s1, H0 + NH, xGeen, w1, H1)} fill="#10B981" fillOpacity={0.3} />
+        <path d={ribbon(X0 + s1, s2, H0 + NH, xWel, w2, H1)} fill="#A32D2D" fillOpacity={0.3} />
+        <path d={ribbon(xWel, sA, H1 + NH, xA, wA, H2)} fill="#E24B4A" fillOpacity={0.3} />
+        <path d={ribbon(xWel + sA, sB, H1 + NH, xB, wB, H2)} fill="#FAC775" fillOpacity={0.3} />
+        <path d={ribbon(xWel + sA + sB, sC, H1 + NH, xC, wC, H2)} fill="#FDE68A" fillOpacity={0.3} />
+        <rect x={X0} y={H0} width={W} height={NH} rx={3} style={{ fill: 'hsl(var(--primary))' }} />
+        {inNode(X0, W, H0, '#FFFFFF', 'Alle verkochte artikelen · ' + insight.metVerkoop)}
+        <rect x={xGeen} y={H1} width={w1} height={NH} rx={3} fill="#10B981" />
+        {w1 >= 100 && inNode(xGeen, w1, H1, '#FFFFFF', 'Geen derving · ' + insight.zonderDerving)}
+        <rect x={xWel} y={H1} width={w2} height={NH} rx={3} fill="#A32D2D" />
+        {w2 >= 100 && inNode(xWel, w2, H1, '#FFFFFF', 'Wél derving · ' + insight.metDerving)}
+        <rect x={xA} y={H2} width={wA} height={NH} rx={2} fill="#E24B4A" />
+        <rect x={xB} y={H2} width={wB} height={NH} rx={2} fill="#FAC775" />
+        <rect x={xC} y={H2} width={wC} height={NH} rx={2} fill="#FDE68A" />
+        {wA >= 14 && <text x={xA + wA / 2} y={H2 + NH + 9} textAnchor="middle" fontSize={8} fontWeight={700} fill="#E24B4A">{A.aantal}</text>}
+        {wB >= 14 && <text x={xB + wB / 2} y={H2 + NH + 9} textAnchor="middle" fontSize={8} fontWeight={700} fill="#B45309">{B.aantal}</text>}
+        {wC >= 14 && <text x={xC + wC / 2} y={H2 + NH + 9} textAnchor="middle" fontSize={8} fontWeight={700} fill="#B45309">{C.aantal}</text>}
+      </svg>
+      <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-[9px] text-muted-foreground leading-snug">
+        <span className="flex items-start gap-1 min-w-0">
+          <span className="w-2 h-2 mt-0.5 rounded-sm inline-block shrink-0" style={{ backgroundColor: '#10B981' }} />
+          <span className="min-w-0">Geen derving: {insight.zonderDerving} artikelen ({geenPerc.toFixed(0)}%)</span>
+        </span>
+        <span className="flex items-start gap-1 min-w-0">
+          <span className="w-2 h-2 mt-0.5 rounded-sm inline-block shrink-0" style={{ backgroundColor: '#A32D2D' }} />
+          <span className="min-w-0">Wél derving: {insight.metDerving} artikelen ({welPerc.toFixed(0)}%)</span>
+        </span>
+        <span className="flex items-start gap-1 min-w-0">
+          <span className="w-2 h-2 mt-0.5 rounded-sm inline-block shrink-0" style={{ backgroundColor: '#E24B4A' }} />
+          <span className="min-w-0">Derving-top: {A.aantal} artikelen — {A.dervingPerc.toFixed(0)}% van de derving</span>
+        </span>
+        <span className="flex items-start gap-1 min-w-0">
+          <span className="w-2 h-2 mt-0.5 rounded-sm inline-block shrink-0" style={{ backgroundColor: '#FAC775' }} />
+          <span className="min-w-0">Midden: {B.aantal} artikelen — {B.dervingPerc.toFixed(0)}%</span>
+        </span>
+        <span className="flex items-start gap-1 min-w-0">
+          <span className="w-2 h-2 mt-0.5 rounded-sm inline-block shrink-0" style={{ backgroundColor: '#FDE68A' }} />
+          <span className="min-w-0">Rest: {C.aantal} artikelen — {C.dervingPerc.toFixed(0)}%</span>
+        </span>
+      </div>
+      <p className="text-[9px] text-muted-foreground mt-1">Balkbreedte = aantal artikelen · percentages onderin = aandeel in de totale derving (80/15/5, net als de matrix)</p>
+    </div>
+  );
+}
+
 export default function DervingAnalyse() {
   const [range, setRange] = useState<Range>(4);
   const [bgFilter, setBgFilter] = useState('');
@@ -1181,58 +1269,11 @@ export default function DervingAnalyse() {
               </CardContent>
             </Card>
           )}
-          {analyzedData?.insight && (
+          {analyzedData?.insight && analyzedData.abc && (
             <Card className="bg-primary/5 border-primary/20 md:col-span-2">
               <CardContent className="p-3">
-                <div>
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-2"><Filter className="h-3 w-3" /> Van alle artikelen naar de derving-top</p>
-                  <div>
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                      <span className="text-[10px] font-bold">Alle verkochte artikelen</span>
-                      <span className="text-[10px] font-bold text-muted-foreground">{analyzedData.insight.metVerkoop}</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-muted mt-0.5">
-                      <div className="h-full rounded-full bg-primary" style={{ width: '100%' }} />
-                    </div>
-                  </div>
-                  <div className="mt-2">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                      <span className="text-[10px] font-bold text-emerald-600">Geen derving</span>
-                      <span className="text-[10px] text-muted-foreground">{analyzedData.insight.zonderDerving} artikelen ({analyzedData.insight.zonderDervingPerc.toFixed(0)}%)</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-muted mt-0.5">
-                      <div className="h-full rounded-full bg-emerald-500" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.zonderDervingPerc)) + '%' }} />
-                    </div>
-                  </div>
-                  <div className="mt-2">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                      <span className="text-[10px] font-bold text-destructive">Wél derving</span>
-                      <span className="text-[10px] text-muted-foreground">{analyzedData.insight.metDerving} artikelen ({analyzedData.insight.metDervingPerc.toFixed(0)}%)</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-muted mt-0.5">
-                      <div className="h-full rounded-full bg-destructive" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.metDervingPerc)) + '%' }} />
-                    </div>
-                  </div>
-                  <div className="mt-2 pl-3 border-l-2 border-destructive/30">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                      <span className="text-[10px] font-bold text-destructive">Top {analyzedData.insight.pareto80Aantal} artikelen</span>
-                      <span className="text-[10px] text-muted-foreground">80% van de derving</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-muted mt-0.5">
-                      <div className="h-full rounded-full bg-destructive" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.pareto80Aantal / Math.max(1, analyzedData.insight.metVerkoop) * 100)) + '%' }} />
-                    </div>
-                  </div>
-                  <div className="mt-2 pl-3 border-l-2 border-amber-500/30">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                      <span className="text-[10px] font-bold text-amber-600">Rest {analyzedData.insight.buitenPareto} artikelen</span>
-                      <span className="text-[10px] text-muted-foreground">laatste 20% van de derving</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-muted mt-0.5">
-                      <div className="h-full rounded-full bg-amber-500" style={{ width: Math.min(100, Math.max(0, analyzedData.insight.buitenPareto / Math.max(1, analyzedData.insight.metVerkoop) * 100)) + '%' }} />
-                    </div>
-                  </div>
-                  <p className="text-[9px] text-muted-foreground mt-1.5">Balkbreedte = aandeel van alle verkochte artikelen · ingesprongen regels horen bij de dervinggroep</p>
-                </div>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-2"><Filter className="h-3 w-3" /> Van alle artikelen naar de derving-top</p>
+                <DervingSankey insight={analyzedData.insight} abc={analyzedData.abc} />
               </CardContent>
             </Card>
           )}
