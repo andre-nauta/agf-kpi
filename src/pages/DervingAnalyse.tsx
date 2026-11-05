@@ -115,6 +115,19 @@ function CatMini({ soort, cat }: { soort: 'omzet' | 'derving'; cat: string }) {
   );
 }
 
+// Mini-badge met de vlakkleur en het icoon van de Omzet x Derving-matrix, bv. 'C-A' = Omzet Laag / Derving Hoog.
+function MatrixCelBadge({ oc, dc }: { oc: string; dc: string }) {
+  const st = (matrixStijl as any)[oc + '-' + dc];
+  if (!st) return null;
+  const Icoon = st.icoon;
+  return (
+    <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded shrink-0" style={{ backgroundColor: st.bg, color: st.fg }} title={'Omzet ' + catNaam(oc) + ' · Derving ' + catNaam(dc) + ' (' + oc + '-' + dc + ')'}>
+      {Icoon && <Icoon className="h-2.5 w-2.5" />}
+      <span className="text-[8px] font-bold font-mono">{oc + '-' + dc}</span>
+    </span>
+  );
+}
+
 // Sankey van boven naar beneden: alle verkochte artikelen -> geen/wél derving -> dervinggroepen.
 // Balkbreedte = aantal artikelen; de percentages in de banden zijn het aandeel van elke groep
 // in het totaal aantal artikelen (rij 1) respectievelijk in de totale derving (rij 2).
@@ -654,6 +667,9 @@ export default function DervingAnalyse() {
     const [oc, dc] = abcCelKeuze.split('-');
     return analyzedData.abc.artikelen.filter((a: any) => a.omzetCat === oc && a.dervingCat === dc);
   })();
+
+  // Matrixpositie (omzet- x dervingcategorie) per artikel, voor het matrix-badge in de Vergelijking-tabel.
+  const abcArtikelMap = useMemo(() => new Map<string, any>((analyzedData?.abc?.artikelen || []).map((x: any) => [x.artikelNr, x] as [string, any])), [analyzedData]);
 
   const comparisonRows = useMemo(() => {
     if (!analyzedData) return [];
@@ -1736,7 +1752,7 @@ export default function DervingAnalyse() {
               Vergelijking: laatste {range} wk vs vorige {range} wk
             </CardTitle>
             <CardDescription className="text-[11px]">
-              Stijgers en dalers op basis van derving in euro's en percentage. Klik op een kolom om te sorteren.
+              Stijgers en dalers op basis van derving in euro's en percentage. Klik op een kolom om te sorteren. Het gekleurde vlakje per artikel toont de plek in de Omzet × Derving-matrix.
             </CardDescription>
           </CardHeader>
           <CardContent className="p-0 border-b">
@@ -1765,6 +1781,7 @@ export default function DervingAnalyse() {
                   {comparisonRows.map(a => {
                     const up = a.diffEuro > 0.01;
                     const down = a.diffEuro < -0.01;
+                    const abcPos = abcArtikelMap.get(a.artikelNr);
                     return (
                       <tr
                         key={`cmp-${a.artikelNr}`}
@@ -1776,7 +1793,10 @@ export default function DervingAnalyse() {
                       >
                         <td className="px-2 py-1.5 md:px-3 font-mono text-muted-foreground">{a.artikelNr}</td>
                         <td className="px-3 py-1.5">
-                          <div className="font-bold">{a.omschrijving}</div>
+                          <div className="flex items-center gap-1 min-w-0">
+                            {abcPos && <MatrixCelBadge oc={abcPos.omzetCat} dc={abcPos.dervingCat} />}
+                            <span className="font-bold truncate">{a.omschrijving}</span>
+                          </div>
                           <div className="text-[9px] text-muted-foreground">{a.inhoud}</div>
                         </td>
                         <td className="px-2 py-1.5 md:px-3 text-right tabular-nums">€{a.priorEuro.toFixed(2)}</td>
