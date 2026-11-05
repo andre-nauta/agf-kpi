@@ -117,14 +117,24 @@ function CatMini({ soort, cat }: { soort: 'omzet' | 'derving'; cat: string }) {
 
 // Mini-badge met de vlakkleur van de Omzet x Derving-matrix. De 4 hoekvlakken tonen hun
 // eigen matrix-icoon; de overige vlakken tonen Euro- + afvalbak-pijl (omzet- en dervingcategorie).
-function MatrixCelBadge({ oc, dc }: { oc: string; dc: string }) {
+// Artikelen zonder derving krijgen een eigen groene variant met vinkje, zodat het goede nieuws opvalt.
+function MatrixCelBadge({ oc, dc, zonder }: { oc: string; dc: string; zonder?: boolean }) {
   const st = (matrixStijl as any)[oc + '-' + dc];
   if (!st) return null;
   const op = (chipStijl as any).omzet[oc] || (chipStijl as any).omzet.C;
-  const dp = (chipStijl as any).derving[dc] || (chipStijl as any).derving.C;
-  const Icoon = st.icoon;
   const OIcoon = op.icoon;
   const OPijl = op.pijl;
+  if (zonder) {
+    return (
+      <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded shrink-0" style={{ backgroundColor: '#10b981', color: '#ffffff' }} title={'Omzet ' + catNaam(oc) + ' · Geen derving'}>
+        <OIcoon className="h-2.5 w-2.5" />
+        <OPijl className="h-2.5 w-2.5" />
+        <CheckCircle2 className="h-2.5 w-2.5" />
+      </span>
+    );
+  }
+  const dp = (chipStijl as any).derving[dc] || (chipStijl as any).derving.C;
+  const Icoon = st.icoon;
   const DIcoon = dp.icoon;
   const DPijl = dp.pijl;
   return (
@@ -490,23 +500,42 @@ export default function DervingAnalyse() {
       dervingCat.set(a.artikelNr, i + 1 <= pareto80Aantal ? 'A' : i + 1 <= derving95Aantal ? 'B' : 'C');
       dervingInfo.set(a.artikelNr, { plek: i + 1, cumPerc: dervingSom > 0 ? (dervingCatCum / dervingSom) * 100 : 0 });
     });
-    const matrixCellen: { omzetCat: string; dervingCat: string; aantal: number; derving: number; omzet: number }[] = [];
+    // Artikelen zonder derving: verkocht in de periode maar €0 derving. Ze vallen onder
+    // 'Derving Laag' (de extremeste vorm van laag) en krijgen in de tabellen een eigen
+    // positieve badge. De pareto-grenzen van de derving-artikelen verschuiven niet:
+    // nullen sorteren onderaan, dus rangcijfers en categorieën blijven gelijk.
+    const zonderDervingArt = omzetSort
+      .filter(e => !dervingCat.has(e[0]))
+      .map(e => {
+        const base = articleMap.get(e[0]);
+        return {
+          artikelNr: e[0],
+          omschrijving: metaFile.meta[e[0]]?.naamOverride || base?.omschrijving || ('Artikel ' + e[0]),
+          inhoud: base?.inhoud || '',
+          totalEuro: 0,
+          avgOmzetEuro: e[1] / range,
+        };
+      });
+    const alleMatrixArt = metDerving.concat(zonderDervingArt);
+    const matrixCellen: { omzetCat: string; dervingCat: string; aantal: number; derving: number; omzet: number; zonder: number }[] = [];
     ['A', 'B', 'C'].forEach(dc => {
       ['A', 'B', 'C'].forEach(oc => {
-        let celAantal = 0, celDerving = 0, celOmzet = 0;
-        metDerving.forEach(a => {
+        let celAantal = 0, celDerving = 0, celOmzet = 0, celZonder = 0;
+        alleMatrixArt.forEach(a => {
           if ((omzetCat.get(a.artikelNr) || 'C') !== oc) return;
           if ((dervingCat.get(a.artikelNr) || 'C') !== dc) return;
           celAantal++;
           celDerving += a.totalEuro;
           celOmzet += a.avgOmzetEuro * range;
+          if (a.totalEuro <= 0) celZonder++;
         });
-        matrixCellen.push({ omzetCat: oc, dervingCat: dc, aantal: celAantal, derving: celDerving, omzet: celOmzet });
+        matrixCellen.push({ omzetCat: oc, dervingCat: dc, aantal: celAantal, derving: celDerving, omzet: celOmzet, zonder: celZonder });
       });
     });
-    // Artikellijst per matrixvlak: elk derving-artikel met zijn omzet- én dervingcategorie
-    // plus de rangcijfers (plek en cumulatief %) die verklaren waarom het in dat vlak zit.
-    const abcArtikelen = metDerving.map(a => {
+    // Artikellijst per matrixvlak: elk matrix-artikel (met of zonder derving) met zijn omzet-
+    // én dervingcategorie, plus de rangcijfers (plek en cumulatief %) die verklaren waarom
+    // het in dat vlak zit. Artikelen zonder derving krijgen het vlaggetje zonderDerving.
+    const abcArtikelen = alleMatrixArt.map(a => {
       const oi = omzetInfo.get(a.artikelNr);
       const di = dervingInfo.get(a.artikelNr);
       const oc = omzetCat.get(a.artikelNr) || 'C';
@@ -525,6 +554,7 @@ export default function DervingAnalyse() {
         omzetCumPerc: oi ? oi.cumPerc : 0,
         dervingPlek: di ? di.plek : perArtikelSort.length + 1,
         dervingCumPerc: di ? di.cumPerc : 100,
+        zonderDerving: a.totalEuro <= 0,
       };
     }).sort((x, y) => y.derving - x.derving);
     const abcTotaal = metDerving.length;
@@ -552,6 +582,8 @@ export default function DervingAnalyse() {
       paretoChart,
       abc: {
         totaal: abcTotaal,
+        totaalArtikelen: alleMatrixArt.length,
+        zonderDerving: zonderDervingArt.length,
         rijen: [
           { cat: 'A', bereik: '0–80%', aantal: abcA, artPerc: abcTotaal > 0 ? (abcA / abcTotaal) * 100 : 0, dervingPerc: aDervingPerc, kenmerk: 'De cruciale few — genereren samen ~80% van de derving.' },
           { cat: 'B', bereik: '80–95%', aantal: abcB, artPerc: abcTotaal > 0 ? (abcB / abcTotaal) * 100 : 0, dervingPerc: bDervingPerc, kenmerk: 'De middenmoot — ca. 15% van de derving.' },
@@ -674,7 +706,7 @@ export default function DervingAnalyse() {
   const trendTopStijger = trendUpArtikelen.slice().sort((a, b) => b.slope - a.slope)[0];
   const trendTopDaler = trendDownArtikelen.slice().sort((a, b) => a.slope - b.slope)[0];
   // Cel-zoeker voor de Omzet x Derving-matrix in de ABC-kaart.
-  const abcCel = (oc: string, dc: string) => (analyzedData?.abc?.cellen || []).find(c => c.omzetCat === oc && c.dervingCat === dc) || { omzetCat: oc, dervingCat: dc, aantal: 0, derving: 0, omzet: 0 };
+  const abcCel = (oc: string, dc: string) => (analyzedData?.abc?.cellen || []).find(c => c.omzetCat === oc && c.dervingCat === dc) || { omzetCat: oc, dervingCat: dc, aantal: 0, derving: 0, omzet: 0, zonder: 0 };
   // Artikelen in het geselecteerde matrixvlak, aflopend gesorteerd op derving.
   const abcCelArtikelen = (() => {
     if (!analyzedData?.abc?.artikelen || !abcCelKeuze) return [];
@@ -1434,7 +1466,7 @@ export default function DervingAnalyse() {
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                   <p className="text-[10px] font-bold text-muted-foreground uppercase">Omzet–Derving matrix (Hoog / Gemiddeld / Laag)</p>
                   <p className="text-[9px] text-muted-foreground">
-                    {analyzedData.abc.totaal} derving-artikelen · cumulatief op derving én omzet
+                    {analyzedData.abc.totaalArtikelen} artikelen · {analyzedData.abc.zonderDerving} zonder derving · cumulatief op derving én omzet
                   </p>
                 </div>
 
@@ -1450,6 +1482,16 @@ export default function DervingAnalyse() {
                       <span className="font-bold tabular-nums whitespace-nowrap shrink-0">{r.dervingPerc.toFixed(0)}% van derving</span>
                     </div>
                   ))}
+                  {analyzedData.abc.zonderDerving > 0 && (
+                    <div className="flex flex-wrap items-baseline gap-x-2 text-[9px]">
+                      <span className="px-1.5 py-0.5 rounded font-bold shrink-0" style={{ backgroundColor: '#10b981', color: '#ffffff' }}>
+                        Geen derving · €0
+                      </span>
+                      <span className="text-muted-foreground leading-snug min-w-0">Verkochte artikelen zonder één euro derving: de gunstigste groep van de matrix.</span>
+                      <span className="ml-auto font-bold tabular-nums whitespace-nowrap shrink-0">{analyzedData.abc.zonderDerving} art ({((analyzedData.abc.zonderDerving / Math.max(1, analyzedData.abc.totaalArtikelen)) * 100).toFixed(0)}%)</span>
+                      <span className="font-bold tabular-nums whitespace-nowrap shrink-0">0% van derving</span>
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -1491,6 +1533,7 @@ export default function DervingAnalyse() {
                                 {CelIcoon && <CelIcoon className="h-3 w-3 shrink-0" />}
                               </div>
                               {cel.aantal > 0 && <p className="text-[8px] opacity-80">{formatCompactEuro(cel.derving)} derving</p>}
+                              {cel.zonder > 0 && <p className="text-[8px] opacity-80">{cel.zonder} zonder derving</p>}
                               {hoekAA && <p className="text-[8px] font-bold">Risicotoppers</p>}
                               {hoekCA && <p className="text-[8px] font-bold">Schrapkandidaten</p>}
                               {hoekAC && <p className="text-[8px] font-bold">Hardlopers</p>}
@@ -1525,7 +1568,7 @@ export default function DervingAnalyse() {
                       </p>
                       {abc && (
                         <p className="text-[8px] text-muted-foreground leading-snug">
-                          Categoriegrenzen — Omzet: Hoog = top {abc.omzet80} van {abc.omzetTotaal} verkochte artikelen (cumulatief t/m 80%), Gemiddeld = t/m plek {abc.omzet95} (95%), Laag = de rest. Derving: Hoog = top {abc.derving80} van {abc.dervingTotaal} derving-artikelen (80%), Gemiddeld = t/m plek {abc.derving95} (95%), Laag = de rest.
+                          Categoriegrenzen — Omzet: Hoog = top {abc.omzet80} van {abc.omzetTotaal} verkochte artikelen (cumulatief t/m 80%), Gemiddeld = t/m plek {abc.omzet95} (95%), Laag = de rest. Derving: Hoog = top {abc.derving80} van {abc.dervingTotaal} derving-artikelen (80%), Gemiddeld = t/m plek {abc.derving95} (95%), Laag = de rest, inclusief artikelen zonder derving.
                         </p>
                       )}
                       {abcCelArtikelen.length === 0 ? (
@@ -1543,9 +1586,10 @@ export default function DervingAnalyse() {
                                   {a.omschrijving}
                                   <span className="ml-1 font-normal text-[8px] text-muted-foreground">{a.artikelNr} · {a.inhoud}</span>
                                 </p>
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold tabular-nums text-destructive whitespace-nowrap">
-                                  <AlertTriangle className="h-3 w-3 shrink-0" />
-                                  {formatCompactEuro(a.derving)} derving
+                                <span className={'inline-flex items-center gap-1 text-[10px] font-bold tabular-nums whitespace-nowrap ' + (a.zonderDerving ? 'text-emerald-600' : 'text-destructive')}>
+                                  {a.zonderDerving
+                                    ? <><CheckCircle2 className="h-3 w-3 shrink-0" /> Geen derving</>
+                                    : <><AlertTriangle className="h-3 w-3 shrink-0" /> {formatCompactEuro(a.derving)} derving</>}
                                 </span>
                               </div>
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
@@ -1557,7 +1601,7 @@ export default function DervingAnalyse() {
                                 </span>
                                 <CatChip soort="derving" cat={a.dervingCat} />
                                 <span className="text-[8px] text-muted-foreground tabular-nums">
-                                  #{a.dervingPlek} van {abc ? abc.dervingTotaal : '-'} · cum. {a.dervingCumPerc.toFixed(0)}% · derving {a.perc.toFixed(1)}% van de omzet
+                                  {a.zonderDerving ? 'geen derving geregistreerd in deze periode' : '#' + a.dervingPlek + ' van ' + (abc ? abc.dervingTotaal : '-') + ' · cum. ' + a.dervingCumPerc.toFixed(0) + '% · derving ' + a.perc.toFixed(1) + '% van de omzet'}
                                 </span>
                               </div>
                             </div>
@@ -1766,7 +1810,7 @@ export default function DervingAnalyse() {
               Vergelijking: laatste {range} wk vs vorige {range} wk
             </CardTitle>
             <CardDescription className="text-[11px]">
-              Stijgers en dalers op basis van derving in euro's en percentage. Klik op een kolom om te sorteren. Het gekleurde vlakje per artikel toont de plek in de Omzet × Derving-matrix.
+              Stijgers en dalers op basis van derving in euro's en percentage. Klik op een kolom om te sorteren. Het gekleurde vlakje per artikel toont de plek in de Omzet × Derving-matrix. Groen met vinkje = geen derving in deze periode.
             </CardDescription>
           </CardHeader>
           <CardContent className="p-0 border-b">
@@ -1808,7 +1852,7 @@ export default function DervingAnalyse() {
                         <td className="px-2 py-1.5 md:px-3 font-mono text-muted-foreground">{a.artikelNr}</td>
                         <td className="px-3 py-1.5">
                           <div className="flex items-center gap-1 min-w-0">
-                            {abcPos && <MatrixCelBadge oc={abcPos.omzetCat} dc={abcPos.dervingCat} />}
+                            {abcPos && <MatrixCelBadge oc={abcPos.omzetCat} dc={abcPos.dervingCat} zonder={!!abcPos.zonderDerving} />}
                             <span className="font-bold truncate">{a.omschrijving}</span>
                           </div>
                           <div className="text-[9px] text-muted-foreground">{a.inhoud}</div>
