@@ -1112,49 +1112,6 @@ export default function DervingAnalyse() {
           </Card>
         )}
 
-        {/* Selected Article Detail Section */}
-        {selectedArticle && comparisonStats && (
-          <Card className="border-primary shadow-lg animate-in fade-in slide-in-from-top-4 duration-500 overflow-hidden">
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <Package className="h-4 w-4 text-primary" />
-                  Artikelanalyse
-                </CardTitle>
-                <Button variant="ghost" size="icon" onClick={() => setSelectedArticleNr(null)}>
-                  <X className="h-5 w-5" />
-                </Button>
-              </div>
-              <CardDescription className="text-[11px]">
-                Zelfde opbouw als de kaartjes bij Derving Advies & Actie, nu met de volledige detailinformatie van het geselecteerde artikel.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="bg-muted/40 p-2 rounded border border-border text-xs">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-2 font-bold mb-1">
-                  <span className="min-w-0">
-                    {selectedArticle.omschrijving}
-                    <span className="ml-1.5 font-normal text-[9px] text-muted-foreground" style={{ fontFamily: "'DM Sans', sans-serif" }}>
-                      {selectedArticle.artikelNr} · {selectedArticle.inhoud}
-                    </span>
-                  </span>
-                  <span className={cn("whitespace-nowrap", selectedArticle.slope > trendDrempel ? "text-destructive" : selectedArticle.slope < -trendDrempel ? "text-emerald-600" : "text-muted-foreground")}>
-                    {selectedArticle.slope > 0 ? '+' : ''}€{selectedArticle.slope.toFixed(0)}/wk
-                  </span>
-                </div>
-                <AdviceStats a={selectedArticle} />
-                <p className={cn("text-[9px] font-bold mt-1.5 leading-snug", selectedArticle.trend === 'up' ? "text-destructive" : selectedArticle.trend === 'down' ? "text-emerald-600" : "text-muted-foreground")}>
-                  {selectedArticle.trend === 'up'
-                    ? "Waarschuwing: de derving stijgt sneller dan de verkoop. Controleer de afschrijvingen."
-                    : selectedArticle.trend === 'down'
-                      ? "Positief: de derving is gedaald ten opzichte van de vorige periode."
-                      : "De derving is stabiel ten opzichte van de vorige periode."}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        })
-
         {/* Summary Stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4">
           <Card className="bg-destructive/5 border-destructive/20">
@@ -1715,6 +1672,30 @@ export default function DervingAnalyse() {
               </CardContent>
             </Card>
         </div>
+
+        {/* Selected Article Detail: zelfde opbouw als de advieskaartjes hierboven */}
+        {selectedArticle && comparisonStats && (
+          <div
+            className={selectedArticle.trend === 'down'
+              ? 'bg-emerald-50 p-2 rounded border border-emerald-100 text-xs'
+              : 'bg-destructive/5 p-2 rounded border border-destructive/10 text-xs'}
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 font-bold mb-1">
+              <span className="min-w-0">
+                {selectedArticle.omschrijving}
+                <span className="ml-1.5 font-normal text-[9px] text-muted-foreground" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+                  {selectedArticle.artikelNr} · {selectedArticle.inhoud}
+                </span>
+              </span>
+              <span className={cn(selectedArticle.trend === 'down' ? 'text-emerald-600' : 'text-destructive', 'whitespace-nowrap')}>
+                {selectedArticle.trend === 'down'
+                  ? '-€' + Math.abs(selectedArticle.slope).toFixed(0) + '/wk'
+                  : (selectedArticle.slope > 0 ? '+' : '') + '€' + selectedArticle.slope.toFixed(0) + '/wk'}
+              </span>
+            </div>
+            <AdviceStats a={selectedArticle} />
+          </div>
+        )}
 
         {/* Detailed Table */}
         <Card>
