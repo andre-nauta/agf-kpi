@@ -1082,13 +1082,13 @@ export default function DervingAnalyse() {
                   <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Derving € per week</p>
                   <div className="h-24">
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={analyzedData.overview.weeks} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+                      <BarChart data={analyzedData.overview.weeks} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
-                        <XAxis dataKey="week" fontSize={8} tickLine={false} axisLine={false} tickFormatter={(w: number) => 'W' + w} />
-                        <YAxis fontSize={8} tickLine={false} axisLine={false} width={34} tickFormatter={(v: number) => '€' + Math.round(v)} />
+                        <XAxis dataKey="week" fontSize={8} tickLine={false} axisLine={true} tickFormatter={(w: number) => 'W' + w} />
+                        <YAxis fontSize={8} tickLine={false} axisLine={true} width={34} tickFormatter={(v: number) => '€' + Math.round(v)} />
                         <Tooltip contentStyle={{ fontSize: '11px', borderRadius: '8px' }} formatter={(v: any) => '€' + Math.round(Number(v)).toLocaleString('nl-NL')} labelFormatter={(w: any) => 'Week ' + w} />
-                        <Line type="linear" dataKey="derving" name="Derving" stroke="#ef4444" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
-                      </LineChart>
+                        <Bar dataKey="derving" name="Derving" fill="#374151" radius={[2, 2, 0, 0]} isAnimationActive={false} />
+                      </BarChart>
                     </ResponsiveContainer>
                   </div>
                 </div>
@@ -1096,14 +1096,14 @@ export default function DervingAnalyse() {
                   <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Derving % per week</p>
                   <div className="h-24">
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={analyzedData.overview.weeks} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+                      <BarChart data={analyzedData.overview.weeks} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
-                        <XAxis dataKey="week" fontSize={8} tickLine={false} axisLine={false} tickFormatter={(w: number) => 'W' + w} />
-                        <YAxis fontSize={8} tickLine={false} axisLine={false} width={34} tickFormatter={(v: number) => Number(v).toFixed(1) + '%'} />
+                        <XAxis dataKey="week" fontSize={8} tickLine={false} axisLine={true} tickFormatter={(w: number) => 'W' + w} />
+                        <YAxis fontSize={8} tickLine={false} axisLine={true} width={34} tickFormatter={(v: number) => Number(v).toFixed(1) + '%'} />
                         <Tooltip contentStyle={{ fontSize: '11px', borderRadius: '8px' }} formatter={(v: any) => Number(v).toFixed(2) + '%'} labelFormatter={(w: any) => 'Week ' + w} />
                         <ReferenceLine y={2} stroke="#94a3b8" strokeDasharray="3 3" label={{ position: 'right', value: 'Norm (2%)', fontSize: 8, fill: '#64748b' }} />
-                        <Line type="linear" dataKey="perc" name="Derving %" stroke="#ea580c" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
-                      </LineChart>
+                        <Bar dataKey="perc" name="Derving %" fill="#374151" radius={[2, 2, 0, 0]} isAnimationActive={false} />
+                      </BarChart>
                     </ResponsiveContainer>
                   </div>
                 </div>
