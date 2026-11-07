@@ -1849,12 +1849,14 @@ export default function DervingAnalyse() {
                         )}
                         onClick={() => setSelectedArticleNr(a.artikelNr === selectedArticleNr ? null : a.artikelNr)}
                       >
-                        <td className="px-2 py-1.5 md:px-3 font-mono text-muted-foreground">{a.artikelNr}</td>
-                        <td className="px-3 py-1.5">
-                          <div className="flex items-center gap-1 min-w-0">
+                        <td className="px-2 py-1.5 md:px-3 font-mono text-muted-foreground">
+                          <div>{a.artikelNr}</div>
+                          <div className="flex justify-center mt-0.5">
                             {abcPos && <MatrixCelBadge oc={abcPos.omzetCat} dc={abcPos.dervingCat} zonder={!!abcPos.zonderDerving} />}
-                            <span className="font-bold truncate">{a.omschrijving}</span>
                           </div>
+                        </td>
+                        <td className="px-3 py-1.5">
+                          <div className="font-bold truncate">{a.omschrijving}</div>
                           <div className="text-[9px] text-muted-foreground">{a.inhoud}</div>
                         </td>
                         <td className="px-2 py-1.5 md:px-3 text-right tabular-nums">€{a.priorEuro.toFixed(2)}</td>
@@ -1909,7 +1911,9 @@ export default function DervingAnalyse() {
                   </tr>
                 </thead>
                 <tbody>
-                  {analyzedData?.articles.map(a => (
+                  {analyzedData?.articles.map((a: any) => {
+                    const abcPos = abcArtikelMap.get(a.artikelNr);
+                    return (
                     <tr 
                       key={a.artikelNr} 
                       className={cn(
@@ -1918,7 +1922,12 @@ export default function DervingAnalyse() {
                       )}
                       onClick={() => setSelectedArticleNr(a.artikelNr === selectedArticleNr ? null : a.artikelNr)}
                     >
-                      <td className="px-2 py-1.5 md:px-4 md:py-2 font-mono text-muted-foreground">{a.artikelNr}</td>
+                      <td className="px-2 py-1.5 md:px-4 md:py-2 font-mono text-muted-foreground">
+                        <div>{a.artikelNr}</div>
+                        <div className="flex justify-center mt-0.5">
+                          {abcPos && <MatrixCelBadge oc={abcPos.omzetCat} dc={abcPos.dervingCat} zonder={!!abcPos.zonderDerving} />}
+                        </div>
+                      </td>
                       <td className="px-2 py-1.5 md:px-4 md:py-2">
                         <div className="font-bold">{a.omschrijving}</div>
                         <div className="text-[9px] text-muted-foreground">{a.inhoud}</div>
@@ -1954,7 +1963,8 @@ export default function DervingAnalyse() {
                         </div>
                       </td>
                     </tr>
-                  ))}
+                  );
+                  })}
                 </tbody>
               </table>
             </div>
