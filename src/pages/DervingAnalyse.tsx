@@ -1818,7 +1818,7 @@ export default function DervingAnalyse() {
               <table className="w-full text-[10px] md:text-[11px] border-collapse">
                 <thead className="sticky top-0 bg-muted/80 backdrop-blur z-10">
                   <tr className="border-b">
-                    <th className="px-2 py-1.5 md:px-3 md:py-2 text-left font-bold w-16">Art.nr</th>
+                    <th className="px-2 py-1.5 md:px-3 md:py-2 text-center font-bold w-16">Art.nr</th>
                     <th className="px-2 py-1.5 md:px-3 md:py-2 text-left font-bold">Artikel</th>
                     <th className="px-2 py-1.5 md:px-3 md:py-2 text-right font-bold cursor-pointer select-none" onClick={() => toggleCompareSort('priorEuro')}>
                       Vorige €<SortIndicator f="priorEuro" />
@@ -1849,7 +1849,7 @@ export default function DervingAnalyse() {
                         )}
                         onClick={() => setSelectedArticleNr(a.artikelNr === selectedArticleNr ? null : a.artikelNr)}
                       >
-                        <td className="px-2 py-1.5 md:px-3 font-mono text-muted-foreground">
+                        <td className="px-2 py-1.5 md:px-3 text-center text-muted-foreground">
                           <div>{a.artikelNr}</div>
                           <div className="flex justify-center mt-0.5">
                             {abcPos && <MatrixCelBadge oc={abcPos.omzetCat} dc={abcPos.dervingCat} zonder={!!abcPos.zonderDerving} />}
@@ -1902,7 +1902,7 @@ export default function DervingAnalyse() {
               <table className="w-full text-[10px] md:text-[11px] border-collapse">
                 <thead>
                   <tr className="bg-muted/50 border-b">
-                    <th className="px-2 py-1.5 md:px-4 md:py-2 text-left font-bold w-16">Art.nr</th>
+                    <th className="px-2 py-1.5 md:px-4 md:py-2 text-center font-bold w-16">Art.nr</th>
                     <th className="px-2 py-1.5 md:px-4 md:py-2 text-left font-bold">Artikelomschrijving</th>
                     <th className="px-2 py-1.5 md:px-4 md:py-2 text-center font-bold">Trend</th>
                     <th className="px-2 py-1.5 md:px-4 md:py-2 text-right font-bold w-28">Derving ({range} wk)</th>
@@ -1922,7 +1922,7 @@ export default function DervingAnalyse() {
                       )}
                       onClick={() => setSelectedArticleNr(a.artikelNr === selectedArticleNr ? null : a.artikelNr)}
                     >
-                      <td className="px-2 py-1.5 md:px-4 md:py-2 font-mono text-muted-foreground">
+                      <td className="px-2 py-1.5 md:px-4 md:py-2 text-center text-muted-foreground">
                         <div>{a.artikelNr}</div>
                         <div className="flex justify-center mt-0.5">
                           {abcPos && <MatrixCelBadge oc={abcPos.omzetCat} dc={abcPos.dervingCat} zonder={!!abcPos.zonderDerving} />}
