@@ -448,7 +448,7 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
 ) : (
   null
 )}
-              {p.reeks.map((r, bi) => {
+              {p.reeks.map((r, bi) => { if (bi !== p.reeks.length - 1 && nr !== selectedNr) return null;
                 const st = (matrixStijl as any)[(data.cats[bi].oMap.get(nr) || 'C') + '-' + (data.cats[bi].dMap.get(nr) || 'C')];
                 const prev = bi > 0 ? p.reeks[bi - 1] : null;
                 return (
@@ -457,7 +457,7 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
                     cx={X(data.cats[bi].oPct.get(nr) || 0)}
                     cy={Y(data.cats[bi].dPct.get(nr) || 0)}
                     r={dim ? (bi === p.reeks.length - 1 ? 4 : 3) : selectedNr ? (bi === p.reeks.length - 1 ? 8 : 7) : (bi === p.reeks.length - 1 ? 6 : 5)}
-                    opacity={dim ? 0.08 : 1}
+                    opacity={dim ? 0.25 : 1}
                     fill={st ? st.bg : '#94a3b8'}
                     stroke={bi === p.reeks.length - 1 ? '#ffffff' : 'none'}
                     strokeWidth={bi === p.reeks.length - 1 ? 1 : 0}
@@ -489,7 +489,7 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
                       <div
                         key={key}
                         className={'h-[24px] w-[24px] ' + (actief ? 'ring-2 ring-white' : 'opacity-40')}
-                        style={{ backgroundColor: lamp, boxShadow: actief ? '0 0 16px 6px ' + lamp + ', 0 0 4px 2px rgba(255,255,255,0.95)' : undefined }}
+                        style={{ backgroundColor: lamp, boxShadow: actief ? '0 0 22px 10px ' + lamp + ', 0 0 8px 4px rgba(255,255,255,0.95), 0 0 2px 2px rgba(0,0,0,0.25)' : undefined }}
                         title={actief ? (zonder ? 'Geen derving in deze periode' : 'Omzet ' + catNaam(cel.oc) + ' \u00b7 Derving ' + catNaam(cel.dc)) : ''}
                       />
                     );
@@ -2133,7 +2133,7 @@ export default function DervingAnalyse() {
               Omzet × Derving beweging (per 4 weken)
             </CardTitle>
             <CardDescription className="text-[11px]">
-              Elke stip is een periode van ongeveer 4 weken, van oud naar nieuw. De positie is de rangorde binnen die periode (zoals in de matrix): het gemiddelde artikel staat in het midden, uitschieters aan de rand. De stipkleur is het matrixvlak van die periode, dus je ziet meteen of een artikel in derving is gezakt terwijl de omzet steeg. Beweeg over een stip voor details, klik om het artikel te openen.
+              Elke stip is de huidige periode van ongeveer {range} weken; de positie is de rangorde binnen die periode (zoals in de matrix). Klik op een artikel om ook de 3 voorgaande periodes als traject te zien. De stipkleur is het matrixvlak van die periode. Beweeg over een stip voor details, klik om het artikel te openen.
             </CardDescription>
           </CardHeader>
           <CardContent>
