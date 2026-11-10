@@ -424,8 +424,8 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
           const dim = !!selectedNr && nr !== selectedNr;
           return (
             <g key={nr}>
-              {dim ? (
-  <polyline points={p.reeks.map((r, bi) => X(data.cats[bi].oPct.get(nr) || 0) + "," + Y(data.cats[bi].dPct.get(nr) || 0)).join(" ")} fill="none" stroke="#94a3b8" strokeWidth={1} strokeOpacity={0.06} />
+              {(dim || !selectedNr) ? (
+  null
 ) : selectedNr ? (
   p.reeks.slice(0, -1).map((r, bi) => {
     const c1 = ((matrixStijl as any)[(data.cats[bi].oMap.get(nr) || 'C') + '-' + (data.cats[bi].dMap.get(nr) || 'C')] || (matrixStijl as any)['C-C']).bg;
@@ -446,7 +446,7 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
     );
   })
 ) : (
-  <polyline points={p.reeks.map((r, bi) => X(data.cats[bi].oPct.get(nr) || 0) + "," + Y(data.cats[bi].dPct.get(nr) || 0)).join(" ")} fill="none" stroke="#334155" strokeWidth={1.5} />
+  null
 )}
               {p.reeks.map((r, bi) => {
                 const st = (matrixStijl as any)[(data.cats[bi].oMap.get(nr) || 'C') + '-' + (data.cats[bi].dMap.get(nr) || 'C')];
@@ -483,12 +483,12 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
                     const st = (matrixStijl as any)[key];
                     const zonder = !cel.leeg && cel.derving <= 0;
                     const actief = !cel.leeg && (zonder ? key === (cel.oc || 'C') + '-C' : key === cel.oc + '-' + cel.dc);
-                    const lamp = '#ffffff';
+                    
                     return (
                       <div
                         key={key}
                         className={'h-[24px] w-[24px] ' + (actief ? 'ring-2 ring-white' : 'opacity-40')}
-                        style={{ backgroundColor: lamp, boxShadow: actief ? '0 0 18px 8px rgba(255,255,255,0.95), 0 0 6px 3px rgba(255,255,255,0.85)' : undefined }}
+                        style={{ backgroundColor: actief ? '#ffffff' : st.bg, boxShadow: actief ? '0 0 18px 8px rgba(255,255,255,0.95), 0 0 6px 3px rgba(255,255,255,0.85)' : undefined }}
                         title={actief ? (zonder ? 'Geen derving in deze periode' : 'Omzet ' + catNaam(cel.oc) + ' \u00b7 Derving ' + catNaam(cel.dc)) : ''}
                       />
                     );
