@@ -483,12 +483,13 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
                     const st = (matrixStijl as any)[key];
                     const zonder = !cel.leeg && cel.derving <= 0;
                     const actief = !cel.leeg && (zonder ? key === (cel.oc || 'C') + '-C' : key === cel.oc + '-' + cel.dc);
+                    const lamp = actief ? (key === 'B-B' ? '#ffffff' : (zonder ? '#166534' : st.bg)) : st.bg;
                     
                     return (
                       <div
                         key={key}
                         className={'h-[24px] w-[24px] ' + (actief ? 'ring-2 ring-white' : 'opacity-40')}
-                        style={{ backgroundColor: actief ? '#ffffff' : st.bg, boxShadow: actief ? '0 0 18px 8px rgba(255,255,255,0.95), 0 0 6px 3px rgba(255,255,255,0.85)' : undefined }}
+                        style={{ backgroundColor: lamp, boxShadow: actief ? '0 0 16px 6px ' + lamp + ', 0 0 4px 2px rgba(255,255,255,0.95)' : undefined }}
                         title={actief ? (zonder ? 'Geen derving in deze periode' : 'Omzet ' + catNaam(cel.oc) + ' \u00b7 Derving ' + catNaam(cel.dc)) : ''}
                       />
                     );
