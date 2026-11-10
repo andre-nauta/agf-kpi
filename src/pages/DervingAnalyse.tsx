@@ -332,23 +332,24 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
     return { gebruik, cats, periodes, beperkt: punten.length > LIMIET, totaal: punten.length };
   }, [artikelen, range]);
 
-  // Matrixpositie van het geselecteerde artikel over de afgelopen 6 periodes van 4 weken (24 wk),
-  // telkens t.o.v. alle artikelen in die periode (zelfde cumulatieve 80/95-grenzen als de matrix).
+  // Matrixpositie van het geselecteerde artikel voor de afgelopen 4 periodes van 4 weken,
+  // verankerd aan het einde van de beschikbare historie en telkens t.o.v. alle artikelen
+  // in die periode (zelfde cumulatieve 80/95-grenzen als de matrix).
   const miniReeks = useMemo(() => {
     if (!selectedNr) return null;
-    const len = 4;
-    const maxHist = artikelen.reduce((m, a) => Math.max(m, a.history.length), 0);
-    // Maximaal 4 periodes, maar verankerd aan het einde van de beschikbare historie,
-    // zodat er geen lege periodes ontstaan als de data korter is dan 16 weken.
-    const nB = Math.max(1, Math.min(4, Math.ceil(maxHist / len)));
-    const TOT = maxHist;
+    const len = 4, nB = 4;
+    const refArt = artikelen.reduce((m, a) => (a.history.length > (m ? m.history.length : 0) ? a : m), null as ArticleTrend | null);
+    const refHist: any[] = refArt ? refArt.history : [];
+    const histLen = refHist.length;
+    if (histLen === 0) return null;
+    const nieuwste = refHist[histLen - 1].week;
     const grenzen: { start: number; end: number }[] = [];
     for (let b = 0; b < nB; b++) {
-      const end = TOT - (nB - 1 - b) * len;
+      const end = Math.max(0, histLen - (nB - 1 - b) * len);
       grenzen.push({ start: Math.max(0, end - len), end });
     }
     const punten = artikelen.map(a => {
-      const hist = a.history.slice(Math.max(0, a.history.length - TOT));
+      const hist = a.history;
       const reeks = grenzen.map(g => {
         let omzet = 0, derving = 0;
         for (let i = g.start; i < g.end && i < hist.length; i++) { omzet += hist[i].salesEuro; derving += hist[i].euro; }
@@ -356,11 +357,8 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
       });
       return { nr: a.artikelNr, reeks };
     });
-    const refArt = artikelen.find(a => a.history.length >= TOT);
-    const refHist: any[] = refArt ? refArt.history : [];
-    const offs = Math.max(0, refHist.length - TOT);
     const cat = (waarde: number, arr: number[]) => {
-      if (waarde <= 0 || arr.length === 0) return 'C';
+      if (waarde <= 0 || arr.length === 0) return '';
       const som = arr.reduce((s, v) => s + v, 0);
       let cum = 0, n80 = 0, n95 = 0;
       for (let i = 0; i < arr.length; i++) { cum += arr[i]; if (n80 === 0 && cum >= som * 0.8) n80 = i + 1; if (n95 === 0 && cum >= som * 0.95) n95 = i + 1; }
@@ -369,15 +367,18 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
       const pos = arr.indexOf(waarde);
       return pos < n80 ? 'A' : pos < n95 ? 'B' : 'C';
     };
+    const namen = ['Periode daarvoor', 'Periode ervoor', 'Vorige periode', 'Huidige periode'];
     return grenzen.map((g, bi) => {
-      const metD = punten.map(p => p.reeks[bi].derving).filter(d => d > 0).sort((x, y) => y - x);
-      const metO = punten.map(p => p.reeks[bi].omzet).filter(o => o > 0).sort((x, y) => y - x);
+      const leeg = g.end <= g.start;
+      const metD = leeg ? [] : punten.map(p => p.reeks[bi].derving).filter(d => d > 0).sort((x, y) => y - x);
+      const metO = leeg ? [] : punten.map(p => p.reeks[bi].omzet).filter(o => o > 0).sort((x, y) => y - x);
       const p = punten.find(x => x.nr === selectedNr);
-      const oc = cat(p ? p.reeks[bi].omzet : 0, metO);
-      const dc = cat(p ? p.reeks[bi].derving : 0, metD);
-      const wVan = refHist[offs + g.start] ? refHist[offs + g.start].week : null;
-      const wTot = refHist[offs + g.end - 1] ? refHist[offs + g.end - 1].week : null;
-      return { oc, dc, omzet: p ? p.reeks[bi].omzet : 0, derving: p ? p.reeks[bi].derving : 0, label: 'P' + (bi + 1) + (wVan && wTot ? ' (W' + wVan + (wVan === wTot ? '' : '-W' + wTot) + ')' : '') };
+      const oc = leeg ? '' : cat(p ? p.reeks[bi].omzet : 0, metO);
+      const dc = leeg ? '' : cat(p ? p.reeks[bi].derving : 0, metD);
+      const endW = nieuwste - (nB - 1 - bi) * len;
+      const vanW = endW - len + 1;
+      const naam = namen[bi] || 'Periode ' + (bi + 1);
+      return { oc, dc, omzet: p ? p.reeks[bi].omzet : 0, derving: p ? p.reeks[bi].derving : 0, leeg, label: naam + ' (W' + vanW + '-W' + endW + ')' };
     });
   }, [artikelen, selectedNr]);
 
@@ -455,19 +456,25 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
               <div key={i} className="text-center">
                 <p className="text-[9px] text-muted-foreground mb-0.5">{cel.label}</p>
                 <div className="grid grid-cols-3 gap-px bg-muted rounded overflow-hidden">
-                  {['AA', 'BA', 'CA', 'AB', 'BB', 'CB', 'AC', 'BC', 'CC'].map(key => {
+                  {['A-A', 'B-A', 'C-A', 'A-B', 'B-B', 'C-B', 'A-C', 'B-C', 'C-C'].map(key => {
                     const st = (matrixStijl as any)[key];
-                    const actief = key === cel.oc + '-' + cel.dc;
+                    const actief = !cel.leeg && key === cel.oc + '-' + cel.dc;
                     return (
                       <div key={key} className={'h-[22px] w-[22px] flex items-center justify-center ' + (actief ? 'ring-2 ring-foreground' : '')} style={{ backgroundColor: actief ? st.bg : '#f1f5f9' }} title={actief ? 'Omzet ' + catNaam(cel.oc) + ' \u00b7 Derving ' + catNaam(cel.dc) : ''}>
-                        {actief && <span className="h-2 w-2 rounded-full" style={{ backgroundColor: st.fg }} />}
+                        {actief && <span className="h-2.5 w-2.5 rounded-full border-2 border-white shadow" style={{ backgroundColor: '#1f2937' }} />}
                       </div>
                     );
                   })}
                 </div>
                 <p className="text-[8px] text-muted-foreground mt-0.5 flex items-center justify-center gap-0.5 whitespace-nowrap">
-                  <Euro className="h-2.5 w-2.5" />{fmtEuro(cel.omzet)}
-                  <Trash2 className="h-2.5 w-2.5 ml-1" />{fmtEuro(cel.derving)}
+                  {cel.leeg ? (
+                    <span>geen data</span>
+                  ) : (
+                    <>
+                      <Euro className="h-2.5 w-2.5" />{fmtEuro(cel.omzet)}
+                      <Trash2 className="h-2.5 w-2.5 ml-1" />{fmtEuro(cel.derving)}
+                    </>
+                  )}
                 </p>
               </div>
             ))}
