@@ -459,11 +459,7 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
                   {['A-A', 'B-A', 'C-A', 'A-B', 'B-B', 'C-B', 'A-C', 'B-C', 'C-C'].map(key => {
                     const st = (matrixStijl as any)[key];
                     const actief = !cel.leeg && key === cel.oc + '-' + cel.dc;
-                    return (
-                      <div key={key} className={'h-[22px] w-[22px] flex items-center justify-center ' + (actief ? 'ring-2 ring-foreground' : '')} style={{ backgroundColor: actief ? st.bg : '#f1f5f9' }} title={actief ? 'Omzet ' + catNaam(cel.oc) + ' \u00b7 Derving ' + catNaam(cel.dc) : ''}>
-                        {actief && <span className="h-2.5 w-2.5 rounded-full border-2 border-white shadow" style={{ backgroundColor: '#1f2937' }} />}
-                      </div>
-                    );
+                    return <div key={key} className={'h-[22px] w-[22px] ' + (actief ? 'ring-2 ring-foreground' : '')} style={{ backgroundColor: actief ? st.bg : '#f1f5f9' }} title={actief ? 'Omzet ' + catNaam(cel.oc) + ' \u00b7 Derving ' + catNaam(cel.dc) : ''} />;
                   })}
                 </div>
                 <p className="text-[8px] text-muted-foreground mt-0.5 flex items-center justify-center gap-0.5 whitespace-nowrap">
