@@ -336,9 +336,17 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
   // telkens t.o.v. alle artikelen in die periode (zelfde cumulatieve 80/95-grenzen als de matrix).
   const miniReeks = useMemo(() => {
     if (!selectedNr) return null;
-    const TOT = 24, nB = 6, len = 4;
+    const len = 4;
+    const maxHist = artikelen.reduce((m, a) => Math.max(m, a.history.length), 0);
+    // Maximaal 4 periodes, maar verankerd aan het einde van de beschikbare historie,
+    // zodat er geen lege periodes ontstaan als de data korter is dan 16 weken.
+    const nB = Math.max(1, Math.min(4, Math.ceil(maxHist / len)));
+    const TOT = maxHist;
     const grenzen: { start: number; end: number }[] = [];
-    for (let b = 0; b < nB; b++) grenzen.push({ start: TOT - (nB - b) * len, end: TOT - (nB - b - 1) * len });
+    for (let b = 0; b < nB; b++) {
+      const end = TOT - (nB - 1 - b) * len;
+      grenzen.push({ start: Math.max(0, end - len), end });
+    }
     const punten = artikelen.map(a => {
       const hist = a.history.slice(Math.max(0, a.history.length - TOT));
       const reeks = grenzen.map(g => {
@@ -441,7 +449,7 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
       </svg>
       {miniReeks && (
         <div className="mt-3">
-          <p className="text-[11px] font-bold mb-1">Positie in de matrix, afgelopen 6 periodes (per 4 weken)</p>
+          <p className="text-[11px] font-bold mb-1">Positie in de matrix, afgelopen 4 periodes (per 4 weken)</p>
           <div className="flex flex-wrap gap-3">
             {miniReeks.map((cel, i) => (
               <div key={i} className="text-center">
@@ -450,10 +458,17 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
                   {['AA', 'BA', 'CA', 'AB', 'BB', 'CB', 'AC', 'BC', 'CC'].map(key => {
                     const st = (matrixStijl as any)[key];
                     const actief = key === cel.oc + '-' + cel.dc;
-                    return <div key={key} className={'h-[22px] w-[22px] ' + (actief ? 'ring-2 ring-foreground' : '')} style={{ backgroundColor: actief ? st.bg : '#f1f5f9' }} title={actief ? 'Omzet ' + catNaam(cel.oc) + ' \u00b7 Derving ' + catNaam(cel.dc) : ''} />;
+                    return (
+                      <div key={key} className={'h-[22px] w-[22px] flex items-center justify-center ' + (actief ? 'ring-2 ring-foreground' : '')} style={{ backgroundColor: actief ? st.bg : '#f1f5f9' }} title={actief ? 'Omzet ' + catNaam(cel.oc) + ' \u00b7 Derving ' + catNaam(cel.dc) : ''}>
+                        {actief && <span className="h-2 w-2 rounded-full" style={{ backgroundColor: st.fg }} />}
+                      </div>
+                    );
                   })}
                 </div>
-                <p className="text-[8px] text-muted-foreground mt-0.5">{fmtEuro(cel.omzet)} / {fmtEuro(cel.derving)}</p>
+                <p className="text-[8px] text-muted-foreground mt-0.5 flex items-center justify-center gap-0.5 whitespace-nowrap">
+                  <Euro className="h-2.5 w-2.5" />{fmtEuro(cel.omzet)}
+                  <Trash2 className="h-2.5 w-2.5 ml-1" />{fmtEuro(cel.derving)}
+                </p>
               </div>
             ))}
           </div>
