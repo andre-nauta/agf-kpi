@@ -455,16 +455,18 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
             {miniReeks.map((cel, i) => (
               <div key={i} className="text-center">
                 <p className="text-[9px] text-muted-foreground mb-0.5">{cel.label}</p>
-                <div className="grid grid-cols-3 gap-0 mx-auto rounded-sm overflow-hidden">
+                <div className="grid mx-auto rounded-sm overflow-hidden" style={{ gridTemplateColumns: 'repeat(3, 24px)', gap: 0, lineHeight: 0 }}>
                   {['A-A', 'B-A', 'C-A', 'A-B', 'B-B', 'C-B', 'A-C', 'B-C', 'C-C'].map(key => {
                     const st = (matrixStijl as any)[key];
-                    const actief = !cel.leeg && key === cel.oc + '-' + cel.dc;
+                    const zonder = !cel.leeg && cel.derving <= 0;
+                    const actief = !cel.leeg && (zonder ? key === (cel.oc || 'C') + '-C' : key === cel.oc + '-' + cel.dc);
+                    const lamp = actief && zonder ? '#166534' : st.bg;
                     return (
                       <div
                         key={key}
                         className={'h-[24px] w-[24px] ' + (actief ? 'ring-2 ring-foreground' : 'opacity-40')}
-                        style={{ backgroundColor: st.bg, boxShadow: actief ? '0 0 10px 3px ' + st.bg : undefined }}
-                        title={actief ? 'Omzet ' + catNaam(cel.oc) + ' \u00b7 Derving ' + catNaam(cel.dc) : ''}
+                        style={{ backgroundColor: lamp, boxShadow: actief ? '0 0 10px 3px ' + lamp : undefined }}
+                        title={actief ? (zonder ? 'Geen derving in deze periode' : 'Omzet ' + catNaam(cel.oc) + ' \u00b7 Derving ' + catNaam(cel.dc)) : ''}
                       />
                     );
                   })}
