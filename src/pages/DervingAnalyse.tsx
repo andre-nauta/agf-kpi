@@ -384,7 +384,7 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
 
   const fmtEuro = (v: number) => '€' + Math.round(v).toLocaleString('nl-NL');
   const W = 700, H = 700, ML = 60, MR = 16, MT = 16, MB = 48;
-  const X = (pct: number) => ML + (pct / 100) * (W - ML - MR);
+  const X = (pct: number) => W - MR - (pct / 100) * (W - ML - MR);
   const Y = (pct: number) => H - MB - (pct / 100) * (H - MT - MB);
   const grid = [25, 50, 75];
 
@@ -417,7 +417,7 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
         ))}
         <line x1={ML} y1={H - MB} x2={W - MR} y2={H - MB} stroke="#374151" strokeWidth={1.5} />
         <line x1={ML} y1={MT} x2={ML} y2={H - MB} stroke="#374151" strokeWidth={1.5} />
-        <text x={ML + (W - ML - MR) / 2} y={H - 8} textAnchor="middle" fontSize={10} fill="#374151" fontWeight={700}>Omzet: rangorde (laag → hoog)</text>
+        <text x={ML + (W - ML - MR) / 2} y={H - 8} textAnchor="middle" fontSize={10} fill="#374151" fontWeight={700}>Omzet: rangorde (hoog → laag)</text>
         <text transform="rotate(-90)" x={-(MT + (H - MT - MB) / 2)} y={14} textAnchor="middle" fontSize={10} fill="#374151" fontWeight={700}>Derving: rangorde (laag → hoog)</text>
         {data.gebruik.map(p => {
           const nr = p.a.artikelNr;
@@ -433,7 +433,7 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
                     key={bi}
                     cx={X(data.cats[bi].oPct.get(nr) || 0)}
                     cy={Y(data.cats[bi].dPct.get(nr) || 0)}
-                    r={bi === p.reeks.length - 1 ? 4 : 3}
+                    r={bi === p.reeks.length - 1 ? 6 : 5}
                     opacity={dim ? 0.08 : 1}
                     fill={st ? st.bg : '#94a3b8'}
                     stroke={bi === p.reeks.length - 1 ? '#ffffff' : 'none'}
