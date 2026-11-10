@@ -261,6 +261,13 @@ function DervingSankey({ insight, abc }: { insight: any; abc: any }) {
 // De stipkleur is de matrixvlakkleur (omzet x derving, cumulatief 80/95 binnen die
 // periode), zodat je in een oogopslag ziet dat een artikel bijvoorbeeld in derving is
 // gezakt terwijl de omzet steeg.
+// Bewegingsgrafiek: elk artikel als traject door de tijd in het Omzet x Derving-vlak.
+// De gekozen range wordt opgedeeld in periodes van 4 weken (oud -> nieuw); elke periode
+// levert een punt. De positie is de RANGORDE binnen die periode (zoals in de matrix):
+// het gemiddelde artikel staat in het midden en de punten zijn gelijkmatig over het
+// veld verdeeld, in plaats van samengepakt linksonder bij rechte euro-assen. De
+// stipkleur is de matrixvlakkleur (cumulatief 80/95 binnen die periode), zodat je
+// ziet dat een artikel bijvoorbeeld in derving is gezakt terwijl de omzet steeg.
 function DervingBewegingGrafiek({ artikelen, range, onSelect }: { artikelen: ArticleTrend[]; range: number; onSelect: (nr: string) => void }) {
   const [hover, setHover] = useState<{ naam: string; nr: string; periode: string; omzet: number; derving: number; oRichting: number; dRichting: number } | null>(null);
 
@@ -285,7 +292,8 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect }: { artikelen: Art
     const LIMIET = 1500;
     punten.sort((x, y) => y.totaalDerving - x.totaalDerving);
     const gebruik = punten.length > LIMIET ? punten.slice(0, LIMIET) : punten;
-    // Per periode de matrixcategorieen (cumulatief 80/95), zelfde methode als de matrix.
+    // Per periode: matrixcategorie voor de kleur (cumulatief 80/95) en de rangorde-
+    // percentages voor de positie (0 = laagste, 100 = hoogste, gemiddelde rond 50).
     const cats = grenzen.map((g, bi) => {
       const metD = gebruik.map(p => ({ nr: p.a.artikelNr, d: p.reeks[bi].derving })).filter(x => x.d > 0).sort((x, y) => y.d - x.d);
       const dSom = metD.reduce((s, x) => s + x.d, 0);
@@ -294,7 +302,11 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect }: { artikelen: Art
       if (n80 === 0) n80 = metD.length;
       if (n95 === 0) n95 = metD.length;
       const dMap = new Map<string, string>();
-      metD.forEach((x, i) => dMap.set(x.nr, i + 1 <= n80 ? 'A' : i + 1 <= n95 ? 'B' : 'C'));
+      const dPct = new Map<string, number>();
+      metD.forEach((x, i) => {
+        dMap.set(x.nr, i + 1 <= n80 ? 'A' : i + 1 <= n95 ? 'B' : 'C');
+        dPct.set(x.nr, metD.length > 1 ? ((metD.length - 1 - i) / (metD.length - 1)) * 100 : 100);
+      });
       const metO = gebruik.map(p => ({ nr: p.a.artikelNr, o: p.reeks[bi].omzet })).filter(x => x.o > 0).sort((x, y) => y.o - x.o);
       const oSom = metO.reduce((s, x) => s + x.o, 0);
       let ocum = 0, o80 = 0, o95 = 0;
@@ -302,11 +314,13 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect }: { artikelen: Art
       if (o80 === 0) o80 = metO.length;
       if (o95 === 0) o95 = metO.length;
       const oMap = new Map<string, string>();
-      metO.forEach((x, i) => oMap.set(x.nr, i + 1 <= o80 ? 'A' : i + 1 <= o95 ? 'B' : 'C'));
-      return { dMap, oMap };
+      const oPct = new Map<string, number>();
+      metO.forEach((x, i) => {
+        oMap.set(x.nr, i + 1 <= o80 ? 'A' : i + 1 <= o95 ? 'B' : 'C');
+        oPct.set(x.nr, metO.length > 1 ? ((metO.length - 1 - i) / (metO.length - 1)) * 100 : 100);
+      });
+      return { dMap, oMap, dPct, oPct };
     });
-    let maxX = 1, maxY = 1;
-    gebruik.forEach(p => p.reeks.forEach(r => { if (r.omzet > maxX) maxX = r.omzet; if (r.derving > maxY) maxY = r.derving; }));
     const refArt = artikelen.find(a => a.history.length >= range);
     const refHist: any[] = refArt ? refArt.history : [];
     const offs = Math.max(0, refHist.length - range);
@@ -315,16 +329,14 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect }: { artikelen: Art
       const wTot = refHist[offs + g.end - 1] ? refHist[offs + g.end - 1].week : null;
       return 'Periode ' + (bi + 1) + (wVan && wTot ? ' (W' + wVan + (wVan === wTot ? '' : '-W' + wTot) + ')' : '');
     });
-    return { gebruik, cats, periodes, maxX, maxY, beperkt: punten.length > LIMIET, totaal: punten.length };
+    return { gebruik, cats, periodes, beperkt: punten.length > LIMIET, totaal: punten.length };
   }, [artikelen, range]);
 
   const fmtEuro = (v: number) => '€' + Math.round(v).toLocaleString('nl-NL');
-  const fmtAs = (v: number) => (v >= 1000 ? String(Math.round(v / 100) / 10) + 'k' : String(Math.round(v)));
-  const W = 820, H = 400, ML = 54, MR = 14, MT = 14, MB = 42;
-  const X = (v: number) => ML + (v / data.maxX) * (W - ML - MR);
-  const Y = (v: number) => H - MB - (v / data.maxY) * (H - MT - MB);
-  const gridY = [1, 2, 3, 4].map(k => (data.maxY * k) / 4);
-  const gridX = [1, 2, 3, 4].map(k => (data.maxX * k) / 4);
+  const W = 700, H = 700, ML = 60, MR = 16, MT = 16, MB = 48;
+  const X = (pct: number) => ML + (pct / 100) * (W - ML - MR);
+  const Y = (pct: number) => H - MB - (pct / 100) * (H - MT - MB);
+  const grid = [25, 50, 75];
 
   return (
     <div className="relative">
@@ -340,37 +352,37 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect }: { artikelen: Art
           <span>Beweeg over een stip voor details · klik om het artikel te openen{data.beperkt ? ' · top ' + data.gebruik.length + ' van ' + data.totaal + ' artikelen (hoogste derving eerst)' : ''}</span>
         )}
       </p>
-      <svg viewBox="0 0 820 400" className="w-full h-auto" onMouseLeave={() => setHover(null)}>
-        {gridY.map((v, i) => (
+      <svg viewBox="0 0 700 700" className="w-full h-auto" onMouseLeave={() => setHover(null)}>
+        {grid.map((v, i) => (
           <g key={'gy' + i}>
             <line x1={ML} y1={Y(v)} x2={W - MR} y2={Y(v)} stroke="#e2e8f0" strokeWidth={1} />
-            <text x={ML - 6} y={Y(v)} textAnchor="end" dominantBaseline="central" fontSize={9} fill="#64748b">{fmtAs(v)}</text>
+            <text x={ML - 6} y={Y(v)} textAnchor="end" dominantBaseline="central" fontSize={9} fill="#64748b">{v + "%"}</text>
           </g>
         ))}
-        {gridX.map((v, i) => (
+        {grid.map((v, i) => (
           <g key={'gx' + i}>
             <line x1={X(v)} y1={MT} x2={X(v)} y2={H - MB} stroke="#e2e8f0" strokeWidth={1} />
-            <text x={X(v)} y={H - MB + 12} textAnchor="middle" fontSize={9} fill="#64748b">{fmtAs(v)}</text>
+            <text x={X(v)} y={H - MB + 14} textAnchor="middle" fontSize={9} fill="#64748b">{v + "%"}</text>
           </g>
         ))}
         <line x1={ML} y1={H - MB} x2={W - MR} y2={H - MB} stroke="#374151" strokeWidth={1.5} />
         <line x1={ML} y1={MT} x2={ML} y2={H - MB} stroke="#374151" strokeWidth={1.5} />
-        <text x={ML + (W - ML - MR) / 2} y={H - 6} textAnchor="middle" fontSize={10} fill="#374151" fontWeight={700}>Omzet per periode (€)</text>
-        <text transform="rotate(-90)" x={-(MT + (H - MT - MB) / 2)} y={12} textAnchor="middle" fontSize={10} fill="#374151" fontWeight={700}>Derving per periode (€)</text>
+        <text x={ML + (W - ML - MR) / 2} y={H - 8} textAnchor="middle" fontSize={10} fill="#374151" fontWeight={700}>Omzet: rangorde (laag → hoog)</text>
+        <text transform="rotate(-90)" x={-(MT + (H - MT - MB) / 2)} y={14} textAnchor="middle" fontSize={10} fill="#374151" fontWeight={700}>Derving: rangorde (laag → hoog)</text>
         {data.gebruik.map(p => {
           const nr = p.a.artikelNr;
           return (
             <g key={nr}>
-              <polyline points={p.reeks.map(r => X(r.omzet) + "," + Y(r.derving)).join(" ")} fill="none" stroke="#94a3b8" strokeWidth={1} strokeOpacity={0.35} />
+              <polyline points={p.reeks.map((r, bi) => X(data.cats[bi].oPct.get(nr) || 0) + "," + Y(data.cats[bi].dPct.get(nr) || 0)).join(" ")} fill="none" stroke="#94a3b8" strokeWidth={1} strokeOpacity={0.35} />
               {p.reeks.map((r, bi) => {
                 const st = (matrixStijl as any)[(data.cats[bi].oMap.get(nr) || 'C') + '-' + (data.cats[bi].dMap.get(nr) || 'C')];
                 const prev = bi > 0 ? p.reeks[bi - 1] : null;
                 return (
                   <circle
                     key={bi}
-                    cx={X(r.omzet)}
-                    cy={Y(r.derving)}
-                    r={bi === p.reeks.length - 1 ? 3.5 : 2.5}
+                    cx={X(data.cats[bi].oPct.get(nr) || 0)}
+                    cy={Y(data.cats[bi].dPct.get(nr) || 0)}
+                    r={bi === p.reeks.length - 1 ? 4 : 3}
                     fill={st ? st.bg : '#94a3b8'}
                     stroke={bi === p.reeks.length - 1 ? '#ffffff' : 'none'}
                     strokeWidth={bi === p.reeks.length - 1 ? 1 : 0}
@@ -2007,7 +2019,7 @@ export default function DervingAnalyse() {
               Omzet × Derving beweging (per 4 weken)
             </CardTitle>
             <CardDescription className="text-[11px]">
-              Elke stip is een periode van ongeveer 4 weken, van oud naar nieuw: horizontaal de omzet, verticaal de derving. De stipkleur is het matrixvlak van die periode, dus je ziet meteen of een artikel in derving is gezakt terwijl de omzet steeg. Beweeg over een stip voor details, klik om het artikel te openen.
+              Elke stip is een periode van ongeveer 4 weken, van oud naar nieuw. De positie is de rangorde binnen die periode (zoals in de matrix): het gemiddelde artikel staat in het midden, uitschieters aan de rand. De stipkleur is het matrixvlak van die periode, dus je ziet meteen of een artikel in derving is gezakt terwijl de omzet steeg. Beweeg over een stip voor details, klik om het artikel te openen.
             </CardDescription>
           </CardHeader>
           <CardContent>
