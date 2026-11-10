@@ -272,15 +272,15 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
   const [hover, setHover] = useState<{ naam: string; nr: string; periode: string; omzet: number; derving: number; oRichting: number; dRichting: number } | null>(null);
 
   const data = useMemo(() => {
-    const nBlokken = Math.max(1, Math.ceil(range / 4));
-    const eersteLen = range - (nBlokken - 1) * 4;
+    const nBlokken = 4;
+    const refArt0 = artikelen.reduce((m, a) => (a.history.length > (m ? m.history.length : 0) ? a : m), null as ArticleTrend | null);
     const grenzen: { start: number; end: number }[] = [];
     for (let b = 0; b < nBlokken; b++) {
-      const start = b === 0 ? 0 : range - (nBlokken - b) * 4;
-      grenzen.push({ start, end: start + (b === 0 ? eersteLen : 4) });
+      const end = Math.max(0, (refArt0 ? refArt0.history.length : 0) - (nBlokken - 1 - b) * range);
+      grenzen.push({ start: Math.max(0, end - range), end });
     }
     const punten = artikelen.map(a => {
-      const hist = a.history.slice(Math.max(0, a.history.length - range));
+      const hist = a.history;
       const reeks = grenzen.map(g => {
         let omzet = 0, derving = 0;
         for (let i = g.start; i < g.end && i < hist.length; i++) { omzet += hist[i].salesEuro; derving += hist[i].euro; }
@@ -321,12 +321,12 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
       });
       return { dMap, oMap, dPct, oPct };
     });
-    const refArt = artikelen.find(a => a.history.length >= range);
+    const refArt = refArt0;
     const refHist: any[] = refArt ? refArt.history : [];
-    const offs = Math.max(0, refHist.length - range);
+    
     const periodes = grenzen.map((g, bi) => {
-      const wVan = refHist[offs + g.start] ? refHist[offs + g.start].week : null;
-      const wTot = refHist[offs + g.end - 1] ? refHist[offs + g.end - 1].week : null;
+      const wVan = refHist[g.start] ? refHist[g.start].week : null;
+      const wTot = refHist[g.end - 1] ? refHist[g.end - 1].week : null;
       return 'Periode ' + (bi + 1) + (wVan && wTot ? ' (W' + wVan + (wVan === wTot ? '' : '-W' + wTot) + ')' : '');
     });
     return { gebruik, cats, periodes, beperkt: punten.length > LIMIET, totaal: punten.length };
@@ -483,12 +483,12 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
                     const st = (matrixStijl as any)[key];
                     const zonder = !cel.leeg && cel.derving <= 0;
                     const actief = !cel.leeg && (zonder ? key === (cel.oc || 'C') + '-C' : key === cel.oc + '-' + cel.dc);
-                    const lamp = actief && zonder ? '#166534' : st.bg;
+                    const lamp = '#ffffff';
                     return (
                       <div
                         key={key}
                         className={'h-[24px] w-[24px] ' + (actief ? 'ring-2 ring-white' : 'opacity-40')}
-                        style={{ backgroundColor: lamp, boxShadow: actief ? '0 0 16px 6px ' + lamp + ', 0 0 4px 2px rgba(255,255,255,0.95)' : undefined }}
+                        style={{ backgroundColor: lamp, boxShadow: actief ? '0 0 18px 8px rgba(255,255,255,0.95), 0 0 6px 3px rgba(255,255,255,0.85)' : undefined }}
                         title={actief ? (zonder ? 'Geen derving in deze periode' : 'Omzet ' + catNaam(cel.oc) + ' \u00b7 Derving ' + catNaam(cel.dc)) : ''}
                       />
                     );
