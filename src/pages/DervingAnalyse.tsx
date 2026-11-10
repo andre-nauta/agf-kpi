@@ -451,9 +451,9 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
       {miniReeks && (
         <div className="mt-3">
           <p className="text-[11px] font-bold mb-1">Positie in de matrix, afgelopen 4 periodes (per {range} weken)</p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-4 gap-3">
             {miniReeks.map((cel, i) => (
-              <div key={i} className="text-center">
+              <div key={i} className="flex flex-col items-center">
                 <p className="text-[9px] text-muted-foreground mb-0.5">{cel.label}</p>
                 <div className="grid mx-auto rounded-sm overflow-hidden" style={{ gridTemplateColumns: 'repeat(3, 24px)', gap: 0, lineHeight: 0 }}>
                   {['A-A', 'B-A', 'C-A', 'A-B', 'B-B', 'C-B', 'A-C', 'B-C', 'C-C'].map(key => {
