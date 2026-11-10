@@ -424,7 +424,30 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
           const dim = !!selectedNr && nr !== selectedNr;
           return (
             <g key={nr}>
-              <polyline points={p.reeks.map((r, bi) => X(data.cats[bi].oPct.get(nr) || 0) + "," + Y(data.cats[bi].dPct.get(nr) || 0)).join(" ")} fill="none" stroke={dim ? "#94a3b8" : "#334155"} strokeWidth={dim ? 1 : 1.5} strokeOpacity={dim ? 0.06 : 1} />
+              {dim ? (
+  <polyline points={p.reeks.map((r, bi) => X(data.cats[bi].oPct.get(nr) || 0) + "," + Y(data.cats[bi].dPct.get(nr) || 0)).join(" ")} fill="none" stroke="#94a3b8" strokeWidth={1} strokeOpacity={0.06} />
+) : selectedNr ? (
+  p.reeks.slice(0, -1).map((r, bi) => {
+    const c1 = ((matrixStijl as any)[(data.cats[bi].oMap.get(nr) || 'C') + '-' + (data.cats[bi].dMap.get(nr) || 'C')] || (matrixStijl as any)['C-C']).bg;
+    const c2 = ((matrixStijl as any)[(data.cats[bi + 1].oMap.get(nr) || 'C') + '-' + (data.cats[bi + 1].dMap.get(nr) || 'C')] || (matrixStijl as any)['C-C']).bg;
+    const x1 = X(data.cats[bi].oPct.get(nr) || 0), y1 = Y(data.cats[bi].dPct.get(nr) || 0);
+    const x2 = X(data.cats[bi + 1].oPct.get(nr) || 0), y2 = Y(data.cats[bi + 1].dPct.get(nr) || 0);
+    const gid = 'grad-' + nr + '-' + bi;
+    return (
+      <g key={'seg' + bi}>
+        <defs>
+          <linearGradient id={gid} gradientUnits="userSpaceOnUse" x1={x1} y1={y1} x2={x2} y2={y2}>
+            <stop offset="0%" stopColor={c1} />
+            <stop offset="100%" stopColor={c2} />
+          </linearGradient>
+        </defs>
+        <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={'url(#' + gid + ')'} strokeWidth={3} strokeLinecap="round" strokeOpacity={0.85} />
+      </g>
+    );
+  })
+) : (
+  <polyline points={p.reeks.map((r, bi) => X(data.cats[bi].oPct.get(nr) || 0) + "," + Y(data.cats[bi].dPct.get(nr) || 0)).join(" ")} fill="none" stroke="#334155" strokeWidth={1.5} />
+)}
               {p.reeks.map((r, bi) => {
                 const st = (matrixStijl as any)[(data.cats[bi].oMap.get(nr) || 'C') + '-' + (data.cats[bi].dMap.get(nr) || 'C')];
                 const prev = bi > 0 ? p.reeks[bi - 1] : null;
@@ -433,7 +456,7 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
                     key={bi}
                     cx={X(data.cats[bi].oPct.get(nr) || 0)}
                     cy={Y(data.cats[bi].dPct.get(nr) || 0)}
-                    r={bi === p.reeks.length - 1 ? 6 : 5}
+                    r={dim ? (bi === p.reeks.length - 1 ? 4 : 3) : selectedNr ? (bi === p.reeks.length - 1 ? 8 : 7) : (bi === p.reeks.length - 1 ? 6 : 5)}
                     opacity={dim ? 0.08 : 1}
                     fill={st ? st.bg : '#94a3b8'}
                     stroke={bi === p.reeks.length - 1 ? '#ffffff' : 'none'}
@@ -464,8 +487,8 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
                     return (
                       <div
                         key={key}
-                        className={'h-[24px] w-[24px] ' + (actief ? 'ring-2 ring-foreground' : 'opacity-40')}
-                        style={{ backgroundColor: lamp, boxShadow: actief ? '0 0 10px 3px ' + lamp : undefined }}
+                        className={'h-[24px] w-[24px] ' + (actief ? 'ring-2 ring-white' : 'opacity-40')}
+                        style={{ backgroundColor: lamp, boxShadow: actief ? '0 0 16px 6px ' + lamp + ', 0 0 4px 2px rgba(255,255,255,0.95)' : undefined }}
                         title={actief ? (zonder ? 'Geen derving in deze periode' : 'Omzet ' + catNaam(cel.oc) + ' \u00b7 Derving ' + catNaam(cel.dc)) : ''}
                       />
                     );
