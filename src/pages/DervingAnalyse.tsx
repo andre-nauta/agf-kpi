@@ -455,14 +455,14 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
             {miniReeks.map((cel, i) => (
               <div key={i} className="text-center">
                 <p className="text-[9px] text-muted-foreground mb-0.5">{cel.label}</p>
-                <div className="grid grid-cols-3 gap-px bg-muted rounded overflow-hidden">
+                <div className="grid grid-cols-3 gap-0 mx-auto rounded-sm overflow-hidden">
                   {['A-A', 'B-A', 'C-A', 'A-B', 'B-B', 'C-B', 'A-C', 'B-C', 'C-C'].map(key => {
                     const st = (matrixStijl as any)[key];
                     const actief = !cel.leeg && key === cel.oc + '-' + cel.dc;
                     return (
                       <div
                         key={key}
-                        className={'h-[24px] w-[24px] rounded-sm ' + (actief ? 'ring-2 ring-foreground' : 'opacity-40')}
+                        className={'h-[24px] w-[24px] ' + (actief ? 'ring-2 ring-foreground' : 'opacity-40')}
                         style={{ backgroundColor: st.bg, boxShadow: actief ? '0 0 10px 3px ' + st.bg : undefined }}
                         title={actief ? 'Omzet ' + catNaam(cel.oc) + ' \u00b7 Derving ' + catNaam(cel.dc) : ''}
                       />
