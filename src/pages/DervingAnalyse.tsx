@@ -268,7 +268,7 @@ function DervingSankey({ insight, abc }: { insight: any; abc: any }) {
 // veld verdeeld, in plaats van samengepakt linksonder bij rechte euro-assen. De
 // stipkleur is de matrixvlakkleur (cumulatief 80/95 binnen die periode), zodat je
 // ziet dat een artikel bijvoorbeeld in derving is gezakt terwijl de omzet steeg.
-function DervingBewegingGrafiek({ artikelen, range, onSelect }: { artikelen: ArticleTrend[]; range: number; onSelect: (nr: string) => void }) {
+function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { artikelen: ArticleTrend[]; range: number; onSelect: (nr: string) => void; selectedNr: string | null }) {
   const [hover, setHover] = useState<{ naam: string; nr: string; periode: string; omzet: number; derving: number; oRichting: number; dRichting: number } | null>(null);
 
   const data = useMemo(() => {
@@ -332,6 +332,47 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect }: { artikelen: Art
     return { gebruik, cats, periodes, beperkt: punten.length > LIMIET, totaal: punten.length };
   }, [artikelen, range]);
 
+  // Matrixpositie van het geselecteerde artikel over de afgelopen 6 periodes van 4 weken (24 wk),
+  // telkens t.o.v. alle artikelen in die periode (zelfde cumulatieve 80/95-grenzen als de matrix).
+  const miniReeks = useMemo(() => {
+    if (!selectedNr) return null;
+    const TOT = 24, nB = 6, len = 4;
+    const grenzen: { start: number; end: number }[] = [];
+    for (let b = 0; b < nB; b++) grenzen.push({ start: TOT - (nB - b) * len, end: TOT - (nB - b - 1) * len });
+    const punten = artikelen.map(a => {
+      const hist = a.history.slice(Math.max(0, a.history.length - TOT));
+      const reeks = grenzen.map(g => {
+        let omzet = 0, derving = 0;
+        for (let i = g.start; i < g.end && i < hist.length; i++) { omzet += hist[i].salesEuro; derving += hist[i].euro; }
+        return { omzet, derving };
+      });
+      return { nr: a.artikelNr, reeks };
+    });
+    const refArt = artikelen.find(a => a.history.length >= TOT);
+    const refHist: any[] = refArt ? refArt.history : [];
+    const offs = Math.max(0, refHist.length - TOT);
+    const cat = (waarde: number, arr: number[]) => {
+      if (waarde <= 0 || arr.length === 0) return 'C';
+      const som = arr.reduce((s, v) => s + v, 0);
+      let cum = 0, n80 = 0, n95 = 0;
+      for (let i = 0; i < arr.length; i++) { cum += arr[i]; if (n80 === 0 && cum >= som * 0.8) n80 = i + 1; if (n95 === 0 && cum >= som * 0.95) n95 = i + 1; }
+      if (n80 === 0) n80 = arr.length;
+      if (n95 === 0) n95 = arr.length;
+      const pos = arr.indexOf(waarde);
+      return pos < n80 ? 'A' : pos < n95 ? 'B' : 'C';
+    };
+    return grenzen.map((g, bi) => {
+      const metD = punten.map(p => p.reeks[bi].derving).filter(d => d > 0).sort((x, y) => y - x);
+      const metO = punten.map(p => p.reeks[bi].omzet).filter(o => o > 0).sort((x, y) => y - x);
+      const p = punten.find(x => x.nr === selectedNr);
+      const oc = cat(p ? p.reeks[bi].omzet : 0, metO);
+      const dc = cat(p ? p.reeks[bi].derving : 0, metD);
+      const wVan = refHist[offs + g.start] ? refHist[offs + g.start].week : null;
+      const wTot = refHist[offs + g.end - 1] ? refHist[offs + g.end - 1].week : null;
+      return { oc, dc, omzet: p ? p.reeks[bi].omzet : 0, derving: p ? p.reeks[bi].derving : 0, label: 'P' + (bi + 1) + (wVan && wTot ? ' (W' + wVan + (wVan === wTot ? '' : '-W' + wTot) + ')' : '') };
+    });
+  }, [artikelen, selectedNr]);
+
   const fmtEuro = (v: number) => '€' + Math.round(v).toLocaleString('nl-NL');
   const W = 700, H = 700, ML = 60, MR = 16, MT = 16, MB = 48;
   const X = (pct: number) => ML + (pct / 100) * (W - ML - MR);
@@ -371,9 +412,10 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect }: { artikelen: Art
         <text transform="rotate(-90)" x={-(MT + (H - MT - MB) / 2)} y={14} textAnchor="middle" fontSize={10} fill="#374151" fontWeight={700}>Derving: rangorde (laag → hoog)</text>
         {data.gebruik.map(p => {
           const nr = p.a.artikelNr;
+          const dim = !!selectedNr && nr !== selectedNr;
           return (
             <g key={nr}>
-              <polyline points={p.reeks.map((r, bi) => X(data.cats[bi].oPct.get(nr) || 0) + "," + Y(data.cats[bi].dPct.get(nr) || 0)).join(" ")} fill="none" stroke="#94a3b8" strokeWidth={1} strokeOpacity={0.35} />
+              <polyline points={p.reeks.map((r, bi) => X(data.cats[bi].oPct.get(nr) || 0) + "," + Y(data.cats[bi].dPct.get(nr) || 0)).join(" ")} fill="none" stroke={dim ? "#94a3b8" : "#334155"} strokeWidth={dim ? 1 : 1.5} strokeOpacity={dim ? 0.06 : 1} />
               {p.reeks.map((r, bi) => {
                 const st = (matrixStijl as any)[(data.cats[bi].oMap.get(nr) || 'C') + '-' + (data.cats[bi].dMap.get(nr) || 'C')];
                 const prev = bi > 0 ? p.reeks[bi - 1] : null;
@@ -383,6 +425,7 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect }: { artikelen: Art
                     cx={X(data.cats[bi].oPct.get(nr) || 0)}
                     cy={Y(data.cats[bi].dPct.get(nr) || 0)}
                     r={bi === p.reeks.length - 1 ? 4 : 3}
+                    opacity={dim ? 0.08 : 1}
                     fill={st ? st.bg : '#94a3b8'}
                     stroke={bi === p.reeks.length - 1 ? '#ffffff' : 'none'}
                     strokeWidth={bi === p.reeks.length - 1 ? 1 : 0}
@@ -396,6 +439,26 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect }: { artikelen: Art
           );
         })}
       </svg>
+      {miniReeks && (
+        <div className="mt-3">
+          <p className="text-[11px] font-bold mb-1">Positie in de matrix, afgelopen 6 periodes (per 4 weken)</p>
+          <div className="flex flex-wrap gap-3">
+            {miniReeks.map((cel, i) => (
+              <div key={i} className="text-center">
+                <p className="text-[9px] text-muted-foreground mb-0.5">{cel.label}</p>
+                <div className="grid grid-cols-3 gap-px bg-muted rounded overflow-hidden">
+                  {['AA', 'BA', 'CA', 'AB', 'BB', 'CB', 'AC', 'BC', 'CC'].map(key => {
+                    const st = (matrixStijl as any)[key];
+                    const actief = key === cel.oc + '-' + cel.dc;
+                    return <div key={key} className={'h-[22px] w-[22px] ' + (actief ? 'ring-2 ring-foreground' : '')} style={{ backgroundColor: actief ? st.bg : '#f1f5f9' }} title={actief ? 'Omzet ' + catNaam(cel.oc) + ' \u00b7 Derving ' + catNaam(cel.dc) : ''} />;
+                  })}
+                </div>
+                <p className="text-[8px] text-muted-foreground mt-0.5">{fmtEuro(cel.omzet)} / {fmtEuro(cel.derving)}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -2023,7 +2086,7 @@ export default function DervingAnalyse() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <DervingBewegingGrafiek artikelen={analyzedData?.articles || []} range={range} onSelect={setSelectedArticleNr} />
+            <DervingBewegingGrafiek artikelen={analyzedData?.articles || []} range={range} onSelect={setSelectedArticleNr} selectedNr={selectedArticleNr} />
           </CardContent>
         </Card>
       </main>
