@@ -332,12 +332,12 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
     return { gebruik, cats, periodes, beperkt: punten.length > LIMIET, totaal: punten.length };
   }, [artikelen, range]);
 
-  // Matrixpositie van het geselecteerde artikel voor de afgelopen 4 periodes van 4 weken,
-  // verankerd aan het einde van de beschikbare historie en telkens t.o.v. alle artikelen
-  // in die periode (zelfde cumulatieve 80/95-grenzen als de matrix).
+  // Matrixpositie van het geselecteerde artikel voor de afgelopen 4 periodes (elk zo breed
+  // als het gekozen bereik), verankerd aan het einde van de beschikbare historie en telkens
+  // t.o.v. alle artikelen in die periode (zelfde cumulatieve 80/95-grenzen als de matrix).
   const miniReeks = useMemo(() => {
     if (!selectedNr) return null;
-    const len = 4, nB = 4;
+    const len = range, nB = 4;
     const refArt = artikelen.reduce((m, a) => (a.history.length > (m ? m.history.length : 0) ? a : m), null as ArticleTrend | null);
     const refHist: any[] = refArt ? refArt.history : [];
     const histLen = refHist.length;
@@ -380,7 +380,7 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
       const naam = namen[bi] || 'Periode ' + (bi + 1);
       return { oc, dc, omzet: p ? p.reeks[bi].omzet : 0, derving: p ? p.reeks[bi].derving : 0, leeg, label: naam + ' (W' + vanW + '-W' + endW + ')' };
     });
-  }, [artikelen, selectedNr]);
+  }, [artikelen, selectedNr, range]);
 
   const fmtEuro = (v: number) => '€' + Math.round(v).toLocaleString('nl-NL');
   const W = 700, H = 700, ML = 60, MR = 16, MT = 16, MB = 48;
@@ -450,7 +450,7 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
       </svg>
       {miniReeks && (
         <div className="mt-3">
-          <p className="text-[11px] font-bold mb-1">Positie in de matrix, afgelopen 4 periodes (per 4 weken)</p>
+          <p className="text-[11px] font-bold mb-1">Positie in de matrix, afgelopen 4 periodes (per {range} weken)</p>
           <div className="flex flex-wrap gap-3">
             {miniReeks.map((cel, i) => (
               <div key={i} className="text-center">
@@ -516,7 +516,7 @@ export default function DervingAnalyse() {
   const analyzedData = useMemo(() => {
     if (availableWeeks.length === 0) return null;
 
-    const totalWeeksNeeded = range * 2;
+    const totalWeeksNeeded = range * 4; // huidige + vorige periode + 2 periodes voor de mini-matrixjes
     // availableWeeks is nieuwste eerst → reverse zodat chronologisch (oudste eerst) verloopt
     const weeksToAnalyze = availableWeeks.slice(0, totalWeeksNeeded).reverse();
 
