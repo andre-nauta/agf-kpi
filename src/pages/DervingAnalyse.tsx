@@ -2016,7 +2016,7 @@ export default function DervingAnalyse() {
                           <div className="text-[9px] text-muted-foreground">{a.inhoud}</div>
                         </td>
                         <td className="px-2 py-1.5 md:px-3 text-right tabular-nums">€{a.priorEuro.toFixed(2)}</td>
-                        <td className="px-2 py-1.5 md:px-3 text-right tabular-nums font-medium">€{a.totalEuro.toFixed(2)}</td>
+                        <td className="px-2 py-1.5 md:px-3 text-right tabular-nums font-medium"><div>€{a.totalEuro.toFixed(2)}</div><div className="text-[9px] text-muted-foreground">{Math.round(a.totalStuks)} stuks</div></td>
                         <td className={cn(
                           "px-2 py-1.5 md:px-3 text-right tabular-nums font-bold",
                           up && "text-destructive",
@@ -2047,85 +2047,7 @@ export default function DervingAnalyse() {
               </table>
             </div>
           </CardContent>
-          <CardHeader className="py-3 px-4 border-b">
-            <CardTitle className="text-sm font-bold flex items-center gap-2">
-              <LayoutDashboard className="h-4 w-4" />
-              Gedetailleerde Trend Lijst
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full text-[10px] md:text-[11px] border-collapse">
-                <thead>
-                  <tr className="bg-muted/50 border-b">
-                    <th className="px-2 py-1.5 md:px-4 md:py-2 text-center font-bold w-16">Art.nr</th>
-                    <th className="px-2 py-1.5 md:px-4 md:py-2 text-left font-bold">Artikelomschrijving</th>
-                    <th className="px-2 py-1.5 md:px-4 md:py-2 text-center font-bold">Trend</th>
-                    <th className="px-2 py-1.5 md:px-4 md:py-2 text-right font-bold w-28">Derving ({range} wk)</th>
-                    <th className="px-2 py-1.5 md:px-4 md:py-2 text-right font-bold">Derving %</th>
-                    <th className="hidden md:table-cell px-2 py-1.5 md:px-4 md:py-2 text-center font-bold w-40">Verloop (€)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {analyzedData?.articles.map((a: any) => {
-                    const abcPos = abcArtikelMap.get(a.artikelNr);
-                    return (
-                    <tr 
-                      key={a.artikelNr} 
-                      className={cn(
-                        "border-b hover:bg-muted/20 transition-colors cursor-pointer",
-                        selectedArticleNr === a.artikelNr && "bg-primary/5 ring-1 ring-primary/20"
-                      )}
-                      onClick={() => setSelectedArticleNr(a.artikelNr === selectedArticleNr ? null : a.artikelNr)}
-                    >
-                      <td className="px-2 py-1.5 md:px-4 md:py-2 text-center text-muted-foreground">
-                        <div>{a.artikelNr}</div>
-                        <div className="flex justify-center mt-0.5">
-                          {abcPos && <MatrixCelBadge oc={abcPos.omzetCat} dc={abcPos.dervingCat} zonder={!!abcPos.zonderDerving} />}
-                        </div>
-                      </td>
-                      <td className="px-2 py-1.5 md:px-4 md:py-2">
-                        <div className="font-bold">{a.omschrijving}</div>
-                        <div className="text-[9px] text-muted-foreground">{a.inhoud}</div>
-                      </td>
-                      <td className="px-2 py-1.5 md:px-4 md:py-2 text-center">
-                        {a.trend === 'up' && <Badge variant="destructive" className="h-5 text-[9px] gap-1 px-1.5"><TrendingUp className="h-3 w-3" /> Stijgend</Badge>}
-                        {a.trend === 'down' && <Badge variant="secondary" className="h-5 text-[9px] gap-1 px-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-100"><TrendingDown className="h-3 w-3" /> Dalend</Badge>}
-                        {a.trend === 'stable' && <Badge variant="outline" className="h-5 text-[9px] gap-1 px-1.5 text-muted-foreground"><ArrowRight className="h-3 w-3" /> Stabiel</Badge>}
-                      </td>
-                      <td className="px-2 py-1.5 md:px-4 md:py-2 text-right tabular-nums">
-                        <div className="font-bold text-sm">€{a.totalEuro.toFixed(2)}</div>
-                        <div className="text-[9px] text-muted-foreground">{Math.round(a.totalStuks)} stuks</div>
-                      </td>
-                      <td className="px-2 py-1.5 md:px-4 md:py-2 text-right tabular-nums font-medium">
-                        <span className={cn(a.avgPerc > 5 ? "text-destructive" : (a.avgPerc > 2 ? "text-orange-600" : "text-emerald-600"))}>
-                          {a.avgPerc.toFixed(1)}%
-                        </span>
-                      </td>
-                      <td className="hidden md:table-cell px-2 py-1.5 md:px-4 md:py-2">
-                        <div className="h-10 w-full">
-                          <ResponsiveContainer width="100%" height="100%">
-                            <AreaChart data={a.history.slice(a.history.length - range)}>
-                              <Area 
-                                type="monotone" 
-                                dataKey="euro" 
-                                stroke={a.trend === 'up' ? 'hsl(var(--destructive))' : (a.trend === 'down' ? '#10b981' : '#94a3b8')} 
-                                fill={a.trend === 'up' ? 'hsl(var(--destructive)/0.1)' : (a.trend === 'down' ? '#10b98120' : '#94a3b810')} 
-                                strokeWidth={1.5}
-                                isAnimationActive={false}
-                              />
-                            </AreaChart>
-                          </ResponsiveContainer>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
+                  </Card>
 
         {/* Bewegingsgrafiek: omzet x derving, traject per periode van 4 weken */}
         <Card>
