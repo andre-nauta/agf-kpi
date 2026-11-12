@@ -433,6 +433,7 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
     const x1 = X(data.cats[bi].oPct.get(nr) || 0), y1 = Y(data.cats[bi].dPct.get(nr) || 0);
     const x2 = X(data.cats[bi + 1].oPct.get(nr) || 0), y2 = Y(data.cats[bi + 1].dPct.get(nr) || 0);
     const gid = 'grad-' + nr + '-' + bi;
+    const hoek = Math.atan2(y2 - y1, x2 - x1);
     return (
       <g key={'seg' + bi}>
         <defs>
@@ -442,6 +443,7 @@ function DervingBewegingGrafiek({ artikelen, range, onSelect, selectedNr }: { ar
           </linearGradient>
         </defs>
         <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={'url(#' + gid + ')'} strokeWidth={3} strokeLinecap="round" strokeOpacity={0.85} />
+        <polygon points={[(x2 - 11 * Math.cos(hoek)) + ',' + (y2 - 11 * Math.sin(hoek)), ((x2 - 19 * Math.cos(hoek)) - 5 * Math.sin(hoek)) + ',' + ((y2 - 19 * Math.sin(hoek)) + 5 * Math.cos(hoek)), ((x2 - 19 * Math.cos(hoek)) + 5 * Math.sin(hoek)) + ',' + ((y2 - 19 * Math.sin(hoek)) - 5 * Math.cos(hoek))].join(' ')} fill={c2} opacity={0.95} />
       </g>
     );
   })
@@ -2133,7 +2135,7 @@ export default function DervingAnalyse() {
               Omzet × Derving beweging (per 4 weken)
             </CardTitle>
             <CardDescription className="text-[11px]">
-              Elke stip is de huidige periode van ongeveer {range} weken; de positie is de rangorde binnen die periode (zoals in de matrix). Klik op een artikel om ook de 3 voorgaande periodes als traject te zien. De stipkleur is het matrixvlak van die periode. Beweeg over een stip voor details, klik om het artikel te openen.
+              Elke stip is de huidige periode van ongeveer {range} weken; de positie is de rangorde binnen die periode (zoals in de matrix). Klik op een artikel om ook de 3 voorgaande periodes als traject te zien; de pijltjes wijzen van oud naar nieuw. De stipkleur is het matrixvlak van die periode. Beweeg over een stip voor details, klik om het artikel te openen.
             </CardDescription>
           </CardHeader>
           <CardContent>
