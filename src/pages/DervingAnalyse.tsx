@@ -1985,10 +1985,10 @@ export default function DervingAnalyse() {
                     <th className="px-2 py-1.5 md:px-3 md:py-2 text-right font-bold cursor-pointer select-none" onClick={() => toggleCompareSort('diffEuro')}>
                       Verschil €<SortIndicator f="diffEuro" />
                     </th>
-                    <th className="hidden sm:table-cell px-2 py-1.5 md:px-3 md:py-2 text-right font-bold cursor-pointer select-none" onClick={() => toggleCompareSort('diffPct')}>
+                    <th className="px-2 py-1.5 md:px-3 md:py-2 text-right font-bold cursor-pointer select-none" onClick={() => toggleCompareSort('diffPct')}>
                       Verschil %<SortIndicator f="diffPct" />
                     </th>
-                    <th className="hidden md:table-cell px-2 py-1.5 md:px-3 md:py-2 text-right font-bold">Derv % vorig → nu</th>
+                    <th className="px-2 py-1.5 md:px-3 md:py-2 text-right font-bold">Derv % vorig → nu</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1996,6 +1996,8 @@ export default function DervingAnalyse() {
                     const up = a.diffEuro > 0.01;
                     const down = a.diffEuro < -0.01;
                     const abcPos = abcArtikelMap.get(a.artikelNr);
+                    const splitIdx = Math.max(0, a.history.length - range);
+                    const priorStuks = a.history.slice(0, splitIdx).reduce((s, h) => s + h.dervingStuks, 0);
                     return (
                       <tr
                         key={`cmp-${a.artikelNr}`}
@@ -2015,7 +2017,7 @@ export default function DervingAnalyse() {
                           <div className="font-bold truncate">{a.omschrijving}</div>
                           <div className="text-[9px] text-muted-foreground">{a.inhoud}</div>
                         </td>
-                        <td className="px-2 py-1.5 md:px-3 text-right tabular-nums">€{a.priorEuro.toFixed(2)}</td>
+                        <td className="px-2 py-1.5 md:px-3 text-right tabular-nums"><div>€{a.priorEuro.toFixed(2)}</div><div className="text-[9px] text-muted-foreground">{Math.round(priorStuks)} stuks</div></td>
                         <td className="px-2 py-1.5 md:px-3 text-right tabular-nums font-medium"><div>€{a.totalEuro.toFixed(2)}</div><div className="text-[9px] text-muted-foreground">{Math.round(a.totalStuks)} stuks</div></td>
                         <td className={cn(
                           "px-2 py-1.5 md:px-3 text-right tabular-nums font-bold",
@@ -2023,15 +2025,16 @@ export default function DervingAnalyse() {
                           down && "text-emerald-600"
                         )}>
                           {up ? '+' : ''}€{a.diffEuro.toFixed(2)}
+                          <div className="text-[9px] font-normal text-muted-foreground">{(a.totalStuks - priorStuks) > 0 ? '+' : ''}{Math.round(a.totalStuks - priorStuks)} stuks</div>
                         </td>
                         <td className={cn(
-                          "hidden sm:table-cell px-2 py-1.5 md:px-3 text-right tabular-nums font-bold",
+                          "px-2 py-1.5 md:px-3 text-right tabular-nums font-bold",
                           up && "text-destructive",
                           down && "text-emerald-600"
                         )}>
                           {a.priorEuro === 0 && a.totalEuro > 0 ? 'Nieuw' : `${a.diffPct > 0 ? '+' : ''}${a.diffPct.toFixed(0)}%`}
                         </td>
-                        <td className="hidden md:table-cell px-2 py-1.5 md:px-3 text-right tabular-nums text-[10px] text-muted-foreground">
+                        <td className="px-2 py-1.5 md:px-3 text-right tabular-nums text-[10px] text-muted-foreground">
                           {a.priorPerc.toFixed(1)}% → <span className={cn(
                             "font-bold",
                             a.diffPercPoints > 0 ? "text-destructive" : a.diffPercPoints < 0 ? "text-emerald-600" : ""
