@@ -21,14 +21,13 @@ async function ensureArticleStores(): Promise<void> {
     const request = indexedDB.open(ARTICLE_DB_NAME, ARTICLE_DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
-      if (db.objectStoreNames.contains('meta')) {
-        db.deleteObjectStore('meta');
-      }
+      // Bestaande stores nooit wissen: ze bevatten gebruikersdata (meta bevat
+      // bestelgroepen, tags, naamOverride en artikelinfo). Alleen aanmaken als ontbreekt.
       if (!db.objectStoreNames.contains('weeks')) db.createObjectStore('weeks');
       if (!db.objectStoreNames.contains('acties')) {
         db.createObjectStore('acties', { keyPath: 'key' });
       }
-      db.createObjectStore('meta');
+      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
     };
     request.onsuccess = () => {
       request.result.close();
