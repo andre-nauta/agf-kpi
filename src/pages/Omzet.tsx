@@ -4,8 +4,8 @@ import { DAYS, DAY_LABELS, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
 import { getWeekData } from '@/lib/kpi-storage';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { ComposedChart, Scatter, Line, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
+import { ComposedChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { TrendingUp, Calendar, CalendarSync } from 'lucide-react';
 import { YAxisSliderPopover } from '@/components/YAxisSliderPopover';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -103,12 +103,51 @@ const Omzet = () => {
   const formatCurrency = (v: number) => (v / 1000).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   
   const formatOmzet = (v: number) => {
-    if (v >= 1000) {
-      const val = v / 1000;
+    const abs = Math.abs(v);
+    const sign = v < 0 ? '-' : '';
+    if (abs >= 1000) {
+      const val = abs / 1000;
       const str = val.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
-      return `€ ${str}k`;
+      return `${sign}€ ${str}k`;
     }
-    return `€ ${v.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+    return `${sign}€ ${abs.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+  };
+
+  const renderDayTooltip = ({ active, payload, label }: { active?: boolean; payload?: Array<{ name?: string; value?: number }>; label?: number }) => {
+    if (!active || !payload || payload.length === 0) return null;
+    const cur = payload.find(p => p.name === String(year))?.value;
+    const prev = payload.find(p => p.name === String(year - 1))?.value;
+    const diff = cur !== undefined && prev !== undefined ? cur - prev : undefined;
+    const pct = diff !== undefined && prev && prev > 0 ? Math.round((diff / prev) * 100) : undefined;
+    return (
+      <div className="rounded-lg border bg-background px-2.5 py-1.5 text-xs shadow-md min-w-[150px]">
+        <div className="font-semibold mb-1">Week {label}</div>
+        {cur !== undefined && (
+          <div className="flex justify-between gap-4">
+            <span className="text-muted-foreground">{year}</span>
+            <span className="font-medium tabular-nums">{formatOmzet(cur)}</span>
+          </div>
+        )}
+        {prev !== undefined && (
+          <div className="flex justify-between gap-4">
+            <span className="text-muted-foreground">{year - 1}</span>
+            <span className="font-medium tabular-nums">{formatOmzet(prev)}</span>
+          </div>
+        )}
+        {diff !== undefined && (
+          <div className={cn(
+            "flex justify-between gap-4 border-t mt-1 pt-1 font-semibold tabular-nums",
+            diff > 0 ? "text-emerald-600" : diff < 0 ? "text-red-600" : "text-muted-foreground"
+          )}>
+            <span>Verschil</span>
+            <span>
+              {diff > 0 ? '+' : ''}{formatOmzet(diff)}
+              {pct !== undefined && ` (${pct > 0 ? '+' : ''}${pct}%)`}
+            </span>
+          </div>
+        )}
+      </div>
+    );
   };
 
   const niceTicks = (min: number, max: number): number[] => {
@@ -555,10 +594,12 @@ const Omzet = () => {
                                     <YAxis dataKey="value" type="number" domain={effectiveDomain}
                                                                           ticks={yTicks} tick={{ fontSize: 10 }} width={50} allowDataOverflow={true}
                                                                           tickFormatter={formatOmzet} />
-                                    <ChartTooltip content={<ChartTooltipContent />} />
+                                    <ChartTooltip content={renderDayTooltip} />
                                     <Line name={String(year - 1)} data={prevData} type="linear" dataKey="value"
                                       stroke="hsl(var(--muted-foreground))" strokeWidth={2} opacity={0.7} dot={false} />
-                                    <Scatter name={String(year)} data={currentData} fill="hsl(var(--primary))" />
+                                    <Line name={String(year)} data={currentData} type="linear" dataKey="value"
+                                      stroke="hsl(var(--primary))" strokeWidth={1}
+                                      dot={{ r: 3, fill: 'hsl(var(--primary))', strokeWidth: 0 }} />
                                   </ComposedChart>
                                 </ChartContainer>
                               </div>

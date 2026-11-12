@@ -777,7 +777,8 @@ export default function DervingAnalyse() {
           avgOmzetEuro: e[1] / range,
         };
       });
-    const alleMatrixArt = metDerving.concat(zonderDervingArt);
+    type MatrixArtikel = Pick<ArticleTrend, 'artikelNr' | 'omschrijving' | 'inhoud' | 'totalEuro' | 'avgOmzetEuro'>;
+    const alleMatrixArt: MatrixArtikel[] = [...metDerving, ...zonderDervingArt];
     const matrixCellen: { omzetCat: string; dervingCat: string; aantal: number; derving: number; omzet: number; zonder: number }[] = [];
     ['A', 'B', 'C'].forEach(dc => {
       ['A', 'B', 'C'].forEach(oc => {
