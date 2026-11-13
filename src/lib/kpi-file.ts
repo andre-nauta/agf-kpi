@@ -20,6 +20,7 @@ import { getAllEvents, replaceAllEvents } from './events-storage';
 import { EventItem } from './events-types';
 import { getAllArticleActies, clearAllArticleActies, saveArtikelActieOverrideAsync } from './article-actie-storage';
 import { getArticleMetaFile, importArticleMeta, clearArticleMeta } from './article-meta-storage';
+import { syncArticleInfoFromWeeks } from './article-info-migrate';
 
 const STORAGE_KEY = 'kpi-data';
 const FILENAME_KEY = 'kpi-filename';
@@ -267,6 +268,9 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
                         } else {
                           await clearAllArticleActies();
                         }
+            // Normalisatie (stap 4): vul meta aan vanuit de zojuist geladen weekdata.
+            // Belangrijk voor oudere bestanden zonder artikelinfo in articleMeta.
+            try { syncArticleInfoFromWeeks(); } catch {}
             localStorage.setItem(FILENAME_KEY, file.name);
             const weekCount = Object.keys(weekData).length;
             resolve({ filename: file.name, weekCount });
