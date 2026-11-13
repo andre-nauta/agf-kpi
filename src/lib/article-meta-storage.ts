@@ -130,6 +130,26 @@ export function upsertArticleInfo(artikelNr: string, info: ArticleInfo): void {
   writeFile(file);
 }
 
+/** Zelfde regels als upsertArticleInfo, maar voor een hele lijst artikelen in
+ *  één schrijfactie (één IDB-write, één event). Alleen gevulde waarden worden
+ *  overgenomen; bestelgroep/tags/naamOverride blijven onaangetast. */
+export function upsertArticleInfoBulk(entries: Array<{ artikelNr: string; info: ArticleInfo }>): void {
+  if (!entries.length) return;
+  const file = readFile();
+  let changed = false;
+  for (const { artikelNr, info } of entries) {
+    if (!artikelNr) continue;
+    const cur: ArticleMeta = file.meta[artikelNr] || { artikelNr };
+    let c = false;
+    if (info.merk && info.merk !== cur.merk) { cur.merk = info.merk; c = true; }
+    if (info.omschrijving && info.omschrijving !== cur.omschrijving) { cur.omschrijving = info.omschrijving; c = true; }
+    if (info.inhoud && info.inhoud !== cur.inhoud) { cur.inhoud = info.inhoud; c = true; }
+    if (typeof info.isWeighed === 'boolean' && info.isWeighed !== cur.isWeighed) { cur.isWeighed = info.isWeighed; c = true; }
+    if (c) { file.meta[artikelNr] = cur; changed = true; }
+  }
+  if (changed) writeFile(file);
+}
+
 export function setBestelgroep(artikelNr: string, bg: Bestelgroep | null) {
   const file = readFile();
   const cur = file.meta[artikelNr] || { artikelNr };
