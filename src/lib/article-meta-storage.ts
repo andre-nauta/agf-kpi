@@ -113,6 +113,21 @@ export function getArticleInfo(artikelNr: string): ArticleInfo | undefined {
   return Object.keys(info).length ? info : undefined;
 }
 
+/** Volledige artikelinfo (alle 4 velden gevuld): meta eerst, daarna de weekrij
+ *  als fallback (legacy data), daarna lege defaults. */
+export function resolveArticleInfo(
+  artikelNr: string,
+  fallback?: { merk?: string; omschrijving?: string; inhoud?: string; isWeighed?: boolean },
+): { merk: string; omschrijving: string; inhoud: string; isWeighed: boolean } {
+  const info = getArticleInfo(artikelNr);
+  return {
+    merk: info?.merk || fallback?.merk || '',
+    omschrijving: info?.omschrijving || fallback?.omschrijving || '',
+    inhoud: info?.inhoud || fallback?.inhoud || '',
+    isWeighed: info?.isWeighed ?? fallback?.isWeighed ?? false,
+  };
+}
+
 /** Voeg statische artikelinfo toe of werk bij. Alleen gevulde waarden worden
  *  overgenomen (per veld: laatste aanroep wint; bel met de nieuwste week eerst).
  *  Bestaande bestelgroep/tags/naamOverride blijven onaangetast. */

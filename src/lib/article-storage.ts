@@ -2,6 +2,7 @@ import { clearActieCache } from './article-utils';
 "use client";
 
 import { WeekArticleData } from './article-types';
+import { resolveArticleInfo } from './article-meta-storage';
 import { get as idbGet, set as idbSet, del as idbDel, keys as idbKeys, createStore } from 'idb-keyval';
 
 const STORAGE_PREFIX = 'kpi-art-';
@@ -105,7 +106,15 @@ async function migrateLegacyLocalStorage() {
 
 export function getArticleWeekData(year: number, week: number): WeekArticleData | null {
   const key = makeKey(year, week);
-  return _cache[key] || null;
+  const wk = _cache[key];
+  if (!wk) return null;
+  // Normalisatie (stap 5): statische artikelinfo (merk/omschrijving/inhoud/
+  // isWeighed) komt uit meta; de weekrij dient als fallback zodat legacy
+  // data (en oude JSON-bestanden) blijft werken.
+  return {
+    ...wk,
+    articles: wk.articles.map(a => ({ ...a, ...resolveArticleInfo(a.artikelNr, a) })),
+  };
 }
 
 /** Sync save: updates memory cache + index immediately. Persists to IDB
