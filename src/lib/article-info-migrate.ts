@@ -1,4 +1,4 @@
-import { getAllArticleData } from './article-storage';
+import { getAllArticleData, slimStoredWeekRows } from './article-storage';
 import { WeekArticleData } from './article-types';
 import { upsertArticleInfoBulk } from './article-meta-storage';
 import { deriveArticleInfo } from './article-info-derive';
@@ -26,6 +26,22 @@ export async function migrateArticleInfoToMeta(): Promise<number> {
     return n;
   } catch (e) {
     console.error('Migratie artikelinfo naar meta mislukt', e);
+    return 0;
+  }
+}
+
+const SLIMMED_FLAG = 'article-info-slimmed';
+
+/** Eenmalig (per toestel) oude weekrijen in IndexedDB slank maken (stap 8).
+ *  Draait pas ná de meta-migratie, zodat de artikelinfo al veilig in meta staat. */
+export async function slimStoredWeekRowsOnce(): Promise<number> {
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage.getItem(SLIMMED_FLAG) === '1') return 0;
+    const n = await slimStoredWeekRows();
+    if (typeof localStorage !== 'undefined') localStorage.setItem(SLIMMED_FLAG, '1');
+    return n;
+  } catch (e) {
+    console.error('Opschonen weekrijen mislukt', e);
     return 0;
   }
 }

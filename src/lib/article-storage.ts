@@ -153,6 +153,23 @@ export async function saveArticleWeekDataAsync(data: WeekArticleData): Promise<v
   await idbSet(key, slim, artStore);
 }
 
+/** Normalisatie (stap 8): eenmalige opruimpass die de 4 statische velden uit
+ *  reeds opgeslagen weekrijen verwijdert (data geschreven vóór stap 7).
+ *  Draait pas NADAT meta gevuld is, zodat de fallback-waarden niet nodig zijn. */
+export async function slimStoredWeekRows(): Promise<number> {
+  let cleaned = 0;
+  for (const key of Object.keys(_cache)) {
+    const wk = _cache[key];
+    const slim = stripArticleInfo(wk);
+    if (JSON.stringify(slim) !== JSON.stringify(wk)) {
+      _cache[key] = slim;
+      await idbSet(key, slim, artStore);
+      cleaned++;
+    }
+  }
+  return cleaned;
+}
+
 export function deleteArticleWeekData(year: number, week: number): void {
   const key = makeKey(year, week);
   clearActieCache();
