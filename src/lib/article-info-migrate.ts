@@ -37,6 +37,9 @@ const SLIMMED_FLAG = 'article-info-slimmed';
 export async function slimStoredWeekRowsOnce(): Promise<number> {
   try {
     if (typeof localStorage !== 'undefined' && localStorage.getItem(SLIMMED_FLAG) === '1') return 0;
+    // Veiligheidsgordel: alléén opschonen als de migratie naar meta is gelukt
+    // (vlag gezet), zodat er nooit artikelinfo verloren kan gaan.
+    if (typeof localStorage !== 'undefined' && localStorage.getItem(MIGRATED_FLAG) !== '1') return 0;
     const n = await slimStoredWeekRows();
     if (typeof localStorage !== 'undefined') localStorage.setItem(SLIMMED_FLAG, '1');
     return n;
