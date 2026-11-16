@@ -120,20 +120,37 @@ export function getArticleWeekData(year: number, week: number): WeekArticleData 
 /** Sync save: updates memory cache + index immediately. Persists to IDB
  *  in the background (fire-and-forget). Use {@link saveArticleWeekDataAsync}
  *  if you need to await the write. */
+/** Normalisatie (stap 7): statische artikelinfo hoort niet meer in weeks.
+ *  De velden worden vóór het opslaan uit de rijen gestript; meta is de enige
+ *  plek waar ze bewaard worden (via upsertArticleInfo(Bulk) door de aanroeper). */
+const INFO_KEYS = ['merk', 'omschrijving', 'inhoud', 'isWeighed'] as const;
+function stripArticleInfo(data: WeekArticleData): WeekArticleData {
+  return {
+    ...data,
+    articles: data.articles.map(a => {
+      const row: any = { ...a };
+      for (const k of INFO_KEYS) delete row[k];
+      return row;
+    }),
+  };
+}
+
 export function saveArticleWeekData(data: WeekArticleData): void {
   const key = makeKey(data.year, data.week);
   clearActieCache();
-  _cache[key] = data;
+  const slim = stripArticleInfo(data);
+  _cache[key] = slim;
   _index.add(key);
-  idbSet(key, data, artStore).catch(e => console.error('IDB save mislukt', e));
+  idbSet(key, slim, artStore).catch(e => console.error('IDB save mislukt', e));
 }
 
 export async function saveArticleWeekDataAsync(data: WeekArticleData): Promise<void> {
   const key = makeKey(data.year, data.week);
   clearActieCache();
-  _cache[key] = data;
+  const slim = stripArticleInfo(data);
+  _cache[key] = slim;
   _index.add(key);
-  await idbSet(key, data, artStore);
+  await idbSet(key, slim, artStore);
 }
 
 export function deleteArticleWeekData(year: number, week: number): void {
