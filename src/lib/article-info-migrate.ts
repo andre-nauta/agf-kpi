@@ -1,4 +1,5 @@
 import { getAllArticleData } from './article-storage';
+import { WeekArticleData } from './article-types';
 import { upsertArticleInfoBulk } from './article-meta-storage';
 import { deriveArticleInfo } from './article-info-derive';
 
@@ -6,8 +7,8 @@ const MIGRATED_FLAG = 'article-info-migrated';
 
 /** Kopieer de statische artikelinfo uit de huidige weekdata naar meta.
  *  Idempotent. Geeft het aantal artikelen waarvoor info is afgeleid. */
-export function syncArticleInfoFromWeeks(): number {
-  const derived = deriveArticleInfo(getAllArticleData());
+export function syncArticleInfoFromWeeks(source?: Record<string, WeekArticleData> | null): number {
+  const derived = deriveArticleInfo(source ?? getAllArticleData());
   const entries = Object.entries(derived).map(([artikelNr, info]) => ({ artikelNr, info }));
   if (!entries.length) return 0;
   upsertArticleInfoBulk(entries);
