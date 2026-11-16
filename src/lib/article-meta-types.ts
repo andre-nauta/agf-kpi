@@ -16,7 +16,19 @@ export const DEFAULT_TAGS = [
   'Panklaar',
 ] as const;
 
-export interface ArticleMeta {
+/**
+ * Statische artikelgegevens, per artikelNr 1x bewaard in de meta store
+ * (genormaliseerd uit de weekdata; stap 2 van de normalisatie).
+ * Lege/onbekende velden blijven weg, zodat oudere weken als fallback kunnen dienen.
+ */
+export interface ArticleInfo {
+  merk?: string;
+  omschrijving?: string;
+  inhoud?: string;
+  isWeighed?: boolean;
+}
+
+export interface ArticleMeta extends ArticleInfo {
   artikelNr: string;
   bestelgroep?: Bestelgroep | null;
   tags?: string[];

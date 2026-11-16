@@ -1,4 +1,4 @@
-import { ArticleMeta, ArticleMetaFile, Bestelgroep, DEFAULT_TAGS } from './article-meta-types';
+import { ArticleMeta, ArticleMetaFile, ArticleInfo, Bestelgroep, DEFAULT_TAGS } from './article-meta-types';
 import { get as idbGet, set as idbSet, del as idbDel, keys as idbKeys, createStore } from 'idb-keyval';
 
 const META_STORE = createStore('kpi-articles-db', 'meta');
@@ -22,10 +22,8 @@ async function ensureMetaStore(): Promise<void> {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
-      if (db.objectStoreNames.contains('meta')) {
-        db.deleteObjectStore('meta');
-      }
-      db.createObjectStore('meta');
+      // Bestaande stores nooit wissen: ze bevatten gebruikersdata. Alleen aanmaken als ontbreekt.
+      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
     };
     request.onsuccess = () => {
       request.result.close();
@@ -100,6 +98,71 @@ export function getAllMeta(): Record<string, ArticleMeta> {
 
 export function getMeta(artikelNr: string): ArticleMeta | undefined {
   return readFile().meta[artikelNr];
+}
+
+/** Statische artikelinfo (merk/omschrijving/inhoud/isWeighed) van één artikel.
+ *  Geeft undefined als er nog geen info bekend is. */
+export function getArticleInfo(artikelNr: string): ArticleInfo | undefined {
+  const m = readFile().meta[artikelNr];
+  if (!m) return undefined;
+  const info: ArticleInfo = {};
+  if (m.merk) info.merk = m.merk;
+  if (m.omschrijving) info.omschrijving = m.omschrijving;
+  if (m.inhoud) info.inhoud = m.inhoud;
+  if (typeof m.isWeighed === 'boolean') info.isWeighed = m.isWeighed;
+  return Object.keys(info).length ? info : undefined;
+}
+
+/** Volledige artikelinfo (alle 4 velden gevuld): meta eerst, daarna de weekrij
+ *  als fallback (legacy data), daarna lege defaults. */
+export function resolveArticleInfo(
+  artikelNr: string,
+  fallback?: { merk?: string; omschrijving?: string; inhoud?: string; isWeighed?: boolean },
+): { merk: string; omschrijving: string; inhoud: string; isWeighed: boolean } {
+  const info = getArticleInfo(artikelNr);
+  return {
+    merk: info?.merk || fallback?.merk || '',
+    omschrijving: info?.omschrijving || fallback?.omschrijving || '',
+    inhoud: info?.inhoud || fallback?.inhoud || '',
+    isWeighed: info?.isWeighed ?? fallback?.isWeighed ?? false,
+  };
+}
+
+/** Voeg statische artikelinfo toe of werk bij. Alleen gevulde waarden worden
+ *  overgenomen (per veld: laatste aanroep wint; bel met de nieuwste week eerst).
+ *  Bestaande bestelgroep/tags/naamOverride blijven onaangetast. */
+export function upsertArticleInfo(artikelNr: string, info: ArticleInfo): void {
+  if (!artikelNr) return;
+  const file = readFile();
+  const cur: ArticleMeta = file.meta[artikelNr] || { artikelNr };
+  let changed = false;
+  if (info.merk && info.merk !== cur.merk) { cur.merk = info.merk; changed = true; }
+  if (info.omschrijving && info.omschrijving !== cur.omschrijving) { cur.omschrijving = info.omschrijving; changed = true; }
+  if (info.inhoud && info.inhoud !== cur.inhoud) { cur.inhoud = info.inhoud; changed = true; }
+  if (typeof info.isWeighed === 'boolean' && info.isWeighed !== cur.isWeighed) { cur.isWeighed = info.isWeighed; changed = true; }
+  if (!changed) return;
+  file.meta[artikelNr] = cur;
+  writeFile(file);
+}
+
+/** Zelfde regels als upsertArticleInfo, maar voor een hele lijst artikelen in
+ *  één schrijfactie (één IDB-write, één event). Alleen gevulde waarden worden
+ *  overgenomen; bestelgroep/tags/naamOverride blijven onaangetast. */
+export function upsertArticleInfoBulk(entries: Array<{ artikelNr: string; info: ArticleInfo }>): void {
+  if (!entries.length) return;
+  const file = readFile();
+  let changed = false;
+  for (const { artikelNr, info } of entries) {
+    if (!artikelNr) continue;
+    const cur: ArticleMeta = file.meta[artikelNr] || { artikelNr };
+    let c = false;
+    if (info.merk && info.merk !== cur.merk) { cur.merk = info.merk; c = true; }
+    if (info.omschrijving && info.omschrijving !== cur.omschrijving) { cur.omschrijving = info.omschrijving; c = true; }
+    if (info.inhoud && info.inhoud !== cur.inhoud) { cur.inhoud = info.inhoud; c = true; }
+    if (typeof info.isWeighed === 'boolean' && info.isWeighed !== cur.isWeighed) { cur.isWeighed = info.isWeighed; c = true; }
+    if (c) { file.meta[artikelNr] = cur; changed = true; }
+  }
+  if (changed) writeFile(file);
 }
 
 export function setBestelgroep(artikelNr: string, bg: Bestelgroep | null) {

@@ -2,6 +2,7 @@ import { clearActieCache } from './article-utils';
 "use client";
 
 import { WeekArticleData } from './article-types';
+import { resolveArticleInfo } from './article-meta-storage';
 import { get as idbGet, set as idbSet, del as idbDel, keys as idbKeys, createStore } from 'idb-keyval';
 
 const STORAGE_PREFIX = 'kpi-art-';
@@ -21,14 +22,13 @@ async function ensureArticleStores(): Promise<void> {
     const request = indexedDB.open(ARTICLE_DB_NAME, ARTICLE_DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
-      if (db.objectStoreNames.contains('meta')) {
-        db.deleteObjectStore('meta');
-      }
+      // Bestaande stores nooit wissen: ze bevatten gebruikersdata (meta bevat
+      // bestelgroepen, tags, naamOverride en artikelinfo). Alleen aanmaken als ontbreekt.
       if (!db.objectStoreNames.contains('weeks')) db.createObjectStore('weeks');
       if (!db.objectStoreNames.contains('acties')) {
         db.createObjectStore('acties', { keyPath: 'key' });
       }
-      db.createObjectStore('meta');
+      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
     };
     request.onsuccess = () => {
       request.result.close();
@@ -106,26 +106,68 @@ async function migrateLegacyLocalStorage() {
 
 export function getArticleWeekData(year: number, week: number): WeekArticleData | null {
   const key = makeKey(year, week);
-  return _cache[key] || null;
+  const wk = _cache[key];
+  if (!wk) return null;
+  // Normalisatie (stap 5): statische artikelinfo (merk/omschrijving/inhoud/
+  // isWeighed) komt uit meta; de weekrij dient als fallback zodat legacy
+  // data (en oude JSON-bestanden) blijft werken.
+  return {
+    ...wk,
+    articles: wk.articles.map(a => ({ ...a, ...resolveArticleInfo(a.artikelNr, a) })),
+  };
 }
 
 /** Sync save: updates memory cache + index immediately. Persists to IDB
  *  in the background (fire-and-forget). Use {@link saveArticleWeekDataAsync}
  *  if you need to await the write. */
+/** Normalisatie (stap 7): statische artikelinfo hoort niet meer in weeks.
+ *  De velden worden vóór het opslaan uit de rijen gestript; meta is de enige
+ *  plek waar ze bewaard worden (via upsertArticleInfo(Bulk) door de aanroeper). */
+const INFO_KEYS = ['merk', 'omschrijving', 'inhoud', 'isWeighed'] as const;
+function stripArticleInfo(data: WeekArticleData): WeekArticleData {
+  return {
+    ...data,
+    articles: data.articles.map(a => {
+      const row: any = { ...a };
+      for (const k of INFO_KEYS) delete row[k];
+      return row;
+    }),
+  };
+}
+
 export function saveArticleWeekData(data: WeekArticleData): void {
   const key = makeKey(data.year, data.week);
   clearActieCache();
-  _cache[key] = data;
+  const slim = stripArticleInfo(data);
+  _cache[key] = slim;
   _index.add(key);
-  idbSet(key, data, artStore).catch(e => console.error('IDB save mislukt', e));
+  idbSet(key, slim, artStore).catch(e => console.error('IDB save mislukt', e));
 }
 
 export async function saveArticleWeekDataAsync(data: WeekArticleData): Promise<void> {
   const key = makeKey(data.year, data.week);
   clearActieCache();
-  _cache[key] = data;
+  const slim = stripArticleInfo(data);
+  _cache[key] = slim;
   _index.add(key);
-  await idbSet(key, data, artStore);
+  await idbSet(key, slim, artStore);
+}
+
+/** Normalisatie (stap 8): eenmalige opruimpass die de 4 statische velden uit
+ *  reeds opgeslagen weekrijen verwijdert (data geschreven vóór stap 7).
+ *  Draait pas NADAT meta gevuld is, zodat de fallback-waarden niet nodig zijn. */
+export async function slimStoredWeekRows(): Promise<number> {
+  let cleaned = 0;
+  for (const key of Object.keys(_cache)) {
+    const wk = _cache[key];
+    const slim = stripArticleInfo(wk);
+    if (JSON.stringify(slim) !== JSON.stringify(wk)) {
+      _cache[key] = slim;
+      await idbSet(key, slim, artStore);
+      cleaned++;
+    }
+  }
+  return cleaned;
 }
 
 export function deleteArticleWeekData(year: number, week: number): void {

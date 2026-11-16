@@ -27,10 +27,8 @@ function getDB(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(STORE_NAME)) {
         db.createObjectStore(STORE_NAME, { keyPath: 'key' });
       }
-      if (db.objectStoreNames.contains('meta')) {
-        db.deleteObjectStore('meta');
-      }
-      db.createObjectStore('meta');
+      // Bestaande stores nooit wissen: ze bevatten gebruikersdata. Alleen aanmaken als ontbreekt.
+      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);

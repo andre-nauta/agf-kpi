@@ -12,6 +12,7 @@ import { Save, ChevronLeft, ChevronRight, BarChart3, AlertTriangle } from 'lucid
 import { toast } from 'sonner';
 import { parseArticlePdf } from '@/lib/article-parser';
 import { saveArticleWeekData } from '@/lib/article-storage';
+import { upsertArticleInfoBulk } from '@/lib/article-meta-storage';
 import { parseDervingPdf } from '@/lib/derving-parser';
 import { saveDervingWeek } from '@/lib/derving-storage';
 
@@ -67,6 +68,14 @@ const DataEntry = () => {
       try {
         const parsed = await parseArticlePdf(file);
         saveArticleWeekData(parsed);
+        // Normalisatie (stap 3): statische artikelinfo ook naar meta schrijven.
+        // Weeks houdt de velden voorlopig ook nog (dubbel opslaan). Nieuwste week wint per veld.
+        upsertArticleInfoBulk(
+          parsed.articles.map(a => ({
+            artikelNr: a.artikelNr,
+            info: { merk: a.merk, omschrijving: a.omschrijving, inhoud: a.inhoud, isWeighed: a.isWeighed },
+          }))
+        );
         setYear(parsed.year);
         setWeek(parsed.week);
         toast.success(`Verkoop PDF: ${parsed.articles.length} artikelen geladen voor W${parsed.week}`);

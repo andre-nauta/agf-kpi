@@ -20,11 +20,12 @@ import { getAllEvents, replaceAllEvents } from './events-storage';
 import { EventItem } from './events-types';
 import { getAllArticleActies, clearAllArticleActies, saveArtikelActieOverrideAsync } from './article-actie-storage';
 import { getArticleMetaFile, importArticleMeta, clearArticleMeta } from './article-meta-storage';
+import { syncArticleInfoFromWeeks } from './article-info-migrate';
 
 const STORAGE_KEY = 'kpi-data';
 const FILENAME_KEY = 'kpi-filename';
 
-const FILE_VERSION = 8;
+const FILE_VERSION = 9;
 
 // ============ COMPACT ENCODING ============
 // Reduces file size by replacing repeated keys (omzet/klanten/maandag/...) with arrays.
@@ -74,9 +75,10 @@ function encodeArticleData(articleData: Record<string, any>): Record<string, any
         const dd = a.dagen?.[d] || { aantal: 0, omzet: 0 };
         return [dd.aantal || 0, dd.omzet || 0];
       });
+      // v9: statische velden (merk/omschrijving/inhoud/isWeighed) staan in
+      // articleMeta en niet meer per rij. prijs blijft per week (historisch).
       return [
-        a.artikelNr, a.merk || '', a.omschrijving || '', a.inhoud || '',
-        a.isWeighed ? 1 : 0, a.prijs || 0, dagen,
+        a.artikelNr, a.prijs || 0, dagen,
         a.totaalAantal || 0, a.totaalOmzet || 0,
       ];
     });
@@ -91,15 +93,25 @@ function decodeArticleData(enc: Record<string, any>): Record<string, any> {
     if (Array.isArray(v)) {
       const [year, week, dateRange, arts] = v as any[];
       const articles = (arts || []).map((a: any[]) => {
+        // v8 en ouder: [artikelNr, merk, omschrijving, inhoud, isWeighed, prijs, dagen, totaalAantal, totaalOmzet]
+        // v9: [artikelNr, prijs, dagen, totaalAantal, totaalOmzet] (statische velden in articleMeta)
+        const legacy = a.length >= 9;
+        const dagenIdx = legacy ? 6 : 2;
         const dagen: any = {};
         DAYS.forEach((d, i) => {
-          const dd = a[6]?.[i] || [0, 0];
+          const dd = a[dagenIdx]?.[i] || [0, 0];
           dagen[d] = { aantal: dd[0] || 0, omzet: dd[1] || 0 };
         });
+        if (legacy) {
+          return {
+            artikelNr: a[0], merk: a[1] || '', omschrijving: a[2] || '', inhoud: a[3] || '',
+            isWeighed: !!a[4], prijs: a[5] || 0, dagen,
+            totaalAantal: a[7] || 0, totaalOmzet: a[8] || 0,
+          };
+        }
         return {
-          artikelNr: a[0], merk: a[1] || '', omschrijving: a[2] || '', inhoud: a[3] || '',
-          isWeighed: !!a[4], prijs: a[5] || 0, dagen,
-          totaalAantal: a[7] || 0, totaalOmzet: a[8] || 0,
+          artikelNr: a[0], prijs: a[1] || 0, dagen,
+          totaalAantal: a[3] || 0, totaalOmzet: a[4] || 0,
         };
       });
       out[k] = { year, week, dateRange, articles };
@@ -267,6 +279,10 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
                         } else {
                           await clearAllArticleActies();
                         }
+            // Normalisatie (stap 4/6): vul meta aan vanuit de zojuist geladen weekdata.
+            // Belangrijk voor oudere bestanden (v8) zonder artikelinfo in articleMeta;
+            // bij v9 zijn de rijen al slank en levert dit een no-op op.
+            try { syncArticleInfoFromWeeks(articleData as Record<string, WeekArticleData> | null); } catch {}
             localStorage.setItem(FILENAME_KEY, file.name);
             const weekCount = Object.keys(weekData).length;
             resolve({ filename: file.name, weekCount });
