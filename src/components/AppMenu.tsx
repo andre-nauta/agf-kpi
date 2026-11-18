@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { Menu, PenLine, CalendarDays, Upload as UploadIcon, Download, FolderOpen, FilePlus, GitCompareArrows, Egg, Flame, Settings2, Cloud, Thermometer, Sparkles, Tag, Database } from 'lucide-react';
-import { openFile, saveFileAs, newFile } from '@/lib/kpi-file';
+import { Menu, PenLine, CalendarDays, Upload as UploadIcon, Download, FolderOpen, FilePlus, FileJson, GitCompareArrows, Egg, Flame, Settings2, Cloud, Thermometer, Sparkles, Tag, Database } from 'lucide-react';
+import { openFile, saveFileAs, saveFilePlainAs, newFile } from '@/lib/kpi-file';
 import { toast } from 'sonner';
 
 export function AppMenu() {
@@ -16,9 +16,22 @@ export function AppMenu() {
     }
   };
 
-  const handleSaveAs = () => {
-    saveFileAs();
-    toast.success('Bestand opgeslagen!');
+  const handleSaveAs = async () => {
+    try {
+      await saveFileAs();
+      toast.success('Bestand opgeslagen (gecomprimeerd, .json.gz).');
+    } catch (err: any) {
+      toast.error(err?.message || 'Kan bestand niet opslaan');
+    }
+  };
+
+  const handleSavePlain = async () => {
+    try {
+      await saveFilePlainAs();
+      toast.success('Bestand opgeslagen als leesbare JSON (.json).');
+    } catch (err: any) {
+      toast.error(err?.message || 'Kan bestand niet opslaan');
+    }
   };
 
   const handleNew = () => {
@@ -42,7 +55,10 @@ export function AppMenu() {
           <FolderOpen className="h-3.5 w-3.5" /> Bestand openen
         </DropdownMenuItem>
         <DropdownMenuItem onClick={handleSaveAs} className="flex items-center gap-2">
-          <Download className="h-3.5 w-3.5" /> Opslaan als…
+          <Download className="h-3.5 w-3.5" /> Opslaan (gecomprimeerd)
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={handleSavePlain} className="flex items-center gap-2">
+          <FileJson className="h-3.5 w-3.5" /> Opslaan (leesbare JSON)
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
@@ -80,7 +96,7 @@ export function AppMenu() {
           <Link to="/events" className="flex items-center gap-2">
             <Sparkles className="h-3.5 w-3.5" /> Events & Notities
           </Link>
-        </DropdownMenuItem>
+        </DropdwwnMenuItem>
         <DropdownMenuItem asChild>
           <Link to="/weer" className="flex items-center gap-2">
             <Cloud className="h-3.5 w-3.5" /> Weerdata
