@@ -96,7 +96,7 @@ export function AppMenu() {
           <Link to="/events" className="flex items-center gap-2">
             <Sparkles className="h-3.5 w-3.5" /> Events & Notities
           </Link>
-        </DropdwwnMenuItem>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to="/weer" className="flex items-center gap-2">
             <Cloud className="h-3.5 w-3.5" /> Weerdata
