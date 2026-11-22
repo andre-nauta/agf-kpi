@@ -21,6 +21,7 @@ import { EventItem } from './events-types';
 import { getAllArticleActies, clearAllArticleActies, saveArtikelActieOverrideAsync } from './article-actie-storage';
 import { getArticleMetaFile, importArticleMeta, clearArticleMeta } from './article-meta-storage';
 import { syncArticleInfoFromWeeks } from './article-info-migrate';
+import { gzipAvailable, gzipString, gunzipToString, isGzip } from './gzip-file';
 
 const STORAGE_KEY = 'kpi-data';
 const FILENAME_KEY = 'kpi-filename';
@@ -199,18 +200,27 @@ export function hasLoadedFile(): boolean {
   return !!localStorage.getItem(FILENAME_KEY);
 }
 
-/** Open a JSON file from disk and load into localStorage */
+/** Open a data file (.json of .json.gz) from disk and load into storage */
 export function openFile(): Promise<{ filename: string; weekCount: number }> {
   return new Promise((resolve, reject) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.json';
+    input.accept = '.json,.json.gz,.gz';
     input.onchange = (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (!file) { reject(new Error('Geen bestand geselecteerd')); return; }
       const reader = new FileReader();
       reader.onload = async () => {
-        const text = reader.result as string;
+        // Herken gzip aan het magic number (1f 8b), niet aan de bestandsnaam:
+        // zo werken zowel .json.gz als gewone .json, hoe het bestand ook heet.
+        const bytes = new Uint8Array(reader.result as ArrayBuffer);
+        let text: string;
+        try {
+          text = isGzip(bytes) ? await gunzipToString(bytes) : new TextDecoder().decode(bytes);
+        } catch (err: any) {
+          reject(new Error('Kan bestand niet decomprimeren: ' + (err?.message || 'onbekende fout')));
+          return;
+        }
         let parsed: any;
         try {
           parsed = JSON.parse(text);
@@ -265,23 +275,23 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
               replaceAllEvents([]);
             }
             // Actie-overrides (v8+). Ontbreekt in oudere bestanden ⇒ leeg.
-                        if (parsed.actieData && typeof parsed.actieData === 'object') {
-                          const actiePromises: Promise<void>[] = [];
-                          for (const [key, value] of Object.entries(parsed.actieData)) {
-                            if (typeof value === 'string' && ['none', 'week', 'weekend', 'weekend-nieuwsbrief', 'eigen-actie'].includes(value)) {
-                              const [yearStr, weekStr, artikelNr] = key.split('-');
-                              if (yearStr && weekStr && artikelNr) {
-                                actiePromises.push(saveArtikelActieOverrideAsync(artikelNr, parseInt(yearStr), parseInt(weekStr), value as any));
-                              }
-                            }
-                          }
-                          await Promise.all(actiePromises);
-                        } else {
-                          await clearAllArticleActies();
-                        }
+            if (parsed.actieData && typeof parsed.actieData === 'object') {
+              const actiePromises: Promise<void>[] = [];
+              for (const [key, value] of Object.entries(parsed.actieData)) {
+                if (typeof value === 'string' && ['none', 'week', 'weekend', 'weekend-nieuwsbrief', 'eigen-actie'].includes(value)) {
+                  const [yearStr, weekStr, artikelNr] = key.split('-');
+                  if (yearStr && weekStr && artikelNr) {
+                    actiePromises.push(saveArtikelActieOverrideAsync(artikelNr, parseInt(yearStr), parseInt(weekStr), value as any));
+                  }
+                }
+              }
+              await Promise.all(actiePromises);
+            } else {
+              await clearAllArticleActies();
+            }
             // Normalisatie (stap 4/6): vul meta aan vanuit de zojuist geladen weekdata.
             // Belangrijk voor oudere bestanden (v8) zonder artikelinfo in articleMeta;
-            // bij v9 zijn de rijen al slank en levert dit een no-op op.
+            // bij v9 zijn de rigen al slank en levert dit een no-op op.
             try { syncArticleInfoFromWeeks(articleData as Record<string, WeekArticleData> | null); } catch {}
             localStorage.setItem(FILENAME_KEY, file.name);
             const weekCount = Object.keys(weekData).length;
@@ -301,7 +311,7 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
         }
       };
       reader.onerror = () => reject(new Error('Kan bestand niet lezen'));
-      reader.readAsText(file);
+      reader.readAsArrayBuffer(file);
     };
     input.click();
   });
@@ -315,8 +325,23 @@ function getDefaultName() {
   return `agf-data-${dateStr}-${hours}${minutes}.json`;
 }
 
-/** Save current data to a downloadable JSON file */
-export function saveFile(filename?: string): void {
+/** Zet een bestandsnaam om naar de gzip-variant (.json.gz). */
+function toGzipName(name: string): string {
+  return name.replace(/\.json(\.gz)?$/i, '') + '.json.gz';
+}
+
+/** Zet een bestandsnaam om naar de gewone JSON-variant (.json). */
+function toPlainJsonName(name: string): string {
+  return name.replace(/\.json(\.gz)?$/i, '') + '.json';
+}
+
+/**
+ * Save current data to a downloadable file.
+ * Standaard wordt gzip gebruikt (.json.gz, circa 85-90% kleiner).
+ * Met { gzip: false } krijg je een gewoon leesbaar .json-bestand.
+ * Browsers zonder CompressionStream vallen automatisch terug op .json.
+ */
+export async function saveFile(filename?: string, opts?: { gzip?: boolean }): Promise<void> {
   const weekData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
   const articleMeta = getArticleMetaFile();
 
@@ -339,8 +364,20 @@ export function saveFile(filename?: string): void {
   if (articleMeta.meta) combined.articleMeta = articleMeta;
   const events = getAllEvents();
   if (events.length > 0) combined.events = events;
-  const name = filename || localStorage.getItem(FILENAME_KEY) || getDefaultName();
-  const blob = new Blob([JSON.stringify(combined)], { type: 'application/json' });
+
+  let name = filename || localStorage.getItem(FILENAME_KEY) || getDefaultName();
+  const json = JSON.stringify(combined);
+
+  let blob: Blob;
+  if (opts?.gzip !== false && gzipAvailable()) {
+    const gz = await gzipString(json);
+    blob = new Blob([gz], { type: 'application/gzip' });
+    name = toGzipName(name);
+  } else {
+    blob = new Blob([json], { type: 'application/json' });
+    name = toPlainJsonName(name);
+  }
+
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -349,11 +386,14 @@ export function saveFile(filename?: string): void {
   URL.revokeObjectURL(url);
 }
 
+/** Save as new file (prompts different name). Standaard gzip (.json.gz). */
+export async function saveFileAs(): Promise<void> {
+  await saveFile(getDefaultName());
+}
 
-
-/** Save as new file (prompts different name) */
-export function saveFileAs(): void {
-  saveFile(getDefaultName());
+/** Save als gewoon leesbaar JSON-bestand (zonder gzip). */
+export async function saveFilePlainAs(): Promise<void> {
+  await saveFile(getDefaultName(), { gzip: false });
 }
 
 /** Close the current file (clear data) */
