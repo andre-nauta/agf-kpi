@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { Menu, PenLine, CalendarDays, Upload as UploadIcon, Download, FolderOpen, FilePlus, FileJson, GitCompareArrows, Egg, Flame, Settings2, Cloud, Thermometer, Sparkles, Tag, Database } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/components/ui/dropdown-menu';
+import { Menu, PenLine, CalendarDays, Upload as UploadIcon, Download, FolderOpen, FilePlus, FileJson, GitCompareArrows, Egg, Flame, Settings2, Cloud, Thermometer, Sparkles, Tag, Database, Table2 } from 'lucide-react';
 import { openFile, saveFileAs, saveFilePlainAs, newFile } from '@/lib/kpi-file';
 import { toast } from 'sonner';
 
@@ -48,18 +48,42 @@ export function AppMenu() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
-        <DropdownMenuItem onClick={handleNew} className="flex items-center gap-2">
-          <FilePlus className="h-3.5 w-3.5" /> Nieuw bestand
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={handleOpen} className="flex items-center gap-2">
-          <FolderOpen className="h-3.5 w-3.5" /> Bestand openen
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={handleSaveAs} className="flex items-center gap-2">
-          <Download className="h-3.5 w-3.5" /> Opslaan (gecomprimeerd)
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={handleSavePlain} className="flex items-center gap-2">
-          <FileJson className="h-3.5 w-3.5" /> Opslaan (leesbare JSON)
-        </DropdownMenuItem>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger className="flex items-center gap-2">
+            <Database className="h-3.5 w-3.5" /> Data
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="w-52">
+            <DropdownMenuItem onClick={handleNew} className="flex items-center gap-2">
+              <FilePlus className="h-3.5 w-3.5" /> Nieuw bestand
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleOpen} className="flex items-center gap-2">
+              <FolderOpen className="h-3.5 w-3.5" /> Bestand openen
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleSaveAs} className="flex items-center gap-2">
+              <Download className="h-3.5 w-3.5" /> Opslaan (gecomprimeerd)
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleSavePlain} className="flex items-center gap-2">
+              <FileJson className="h-3.5 w-3.5" /> Opslaan (leesbare JSON)
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link to="/invoer" className="flex items-center gap-2">
+                <PenLine className="h-3.5 w-3.5" /> Gegevens Invoer
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to="/import" className="flex items-center gap-2">
+                <UploadIcon className="h-3.5 w-3.5" /> Import (Excel)
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link to="/database" className="flex items-center gap-2">
+                <Table2 className="h-3.5 w-3.5" /> Database overzicht
+              </Link>
+            </DropdownMenuItem>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link to="/periodes" className="flex items-center gap-2">
@@ -105,22 +129,6 @@ export function AppMenu() {
         <DropdownMenuItem asChild>
           <Link to="/weer-analyse" className="flex items-center gap-2">
             <Thermometer className="h-3.5 w-3.5" /> Weer-analyse
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/database" className="flex items-center gap-2">
-            <Database className="h-3.5 w-3.5" /> Database overzicht
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link to="/invoer" className="flex items-center gap-2">
-            <PenLine className="h-3.5 w-3.5" /> Gegevens Invoer
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/import" className="flex items-center gap-2">
-            <UploadIcon className="h-3.5 w-3.5" /> Import (Excel)
           </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
