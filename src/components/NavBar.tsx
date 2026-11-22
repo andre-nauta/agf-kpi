@@ -15,6 +15,7 @@ import {
   ListFilter,
   SlidersHorizontal,
   Activity,
+  TreePine,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getLoadedFilename } from '@/lib/kpi-file';
@@ -38,6 +39,7 @@ const verkoopItems: SubItem[] = [
   { label: 'Verkoop per groep', path: '/verkoop-groep', icon: Columns },
   { label: 'Verkoop jaar', path: '/verkoop-jaar', icon: LayoutList },
   { label: 'Verkoop Statistieken', path: '/verkoop-statistieken', icon: BarChart3 },
+  { label: 'Kerst', path: '/kerst', icon: TreePine },
 ];
 
 const dervingItems: SubItem[] = [
