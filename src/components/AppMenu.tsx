@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/components/ui/dropdown-menu';
-import { Menu, PenLine, CalendarDays, Upload as UploadIcon, Download, FolderOpen, FilePlus, FileJson, GitCompareArrows, Egg, Flame, Settings2, Cloud, Thermometer, Sparkles, Tag, Database, Table2 } from 'lucide-react';
+import { Menu, PenLine, CalendarDays, Upload as UploadIcon, Download, FolderOpen, FilePlus, FileJson, GitCompareArrows, Egg, Flame, TreePine, Settings2, Cloud, Thermometer, Sparkles, Tag, Database, Table2 } from 'lucide-react';
 import { openFile, saveFileAs, saveFilePlainAs, newFile } from '@/lib/kpi-file';
 import { toast } from 'sonner';
 
@@ -103,6 +103,11 @@ export function AppMenu() {
         <DropdownMenuItem asChild>
           <Link to="/pinksteren" className="flex items-center gap-2">
             <Flame className="h-3.5 w-3.5" /> Pinksteren
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/kerst" className="flex items-center gap-2">
+            <TreePine className="h-3.5 w-3.5" /> Kerst
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
