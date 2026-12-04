@@ -717,17 +717,17 @@ const Kerst = () => {
                       <th colSpan={DAGEN_2025.length + 1} className="px-1 py-1 text-center font-bold border-l bg-sky-50/60 text-sky-700">
                         Dagen voor kerst 2025
                       </th>
-                      <th colSpan={DAGEN_2026.length + 1} className="px-1 py-1 text-center font-bold border-l bg-emerald-50/60 text-emerald-700">
-                        Dagen voor kerst 2026
-                      </th>
-                      <th colSpan={2} className="px-1 py-1 text-center font-bold border-l" title="Gemiddelde verkoop per dag in de week ervoor">
-                        Week ervoor/dag
-                      </th>
                       <th colSpan={2} className="px-1 py-1 text-center font-bold border-l" title="Extra (stuks/kg) en index t.o.v. week ervoor">
                         Extra & Idx 2025
                       </th>
+                      <th colSpan={DAGEN_2026.length + 1} className="px-1 py-1 text-center font-bold border-l bg-emerald-50/60 text-emerald-700">
+                        Dagen voor kerst 2026
+                      </th>
                       <th colSpan={2} className="px-1 py-1 text-center font-bold border-l" title="Extra (stuks/kg) en index t.o.v. week ervoor">
                         Extra & Idx 2026
+                      </th>
+                      <th colSpan={2} className="px-1 py-1 text-center font-bold border-l" title="Gemiddelde verkoop per dag in de week ervoor">
+                        Week ervoor/dag
                       </th>
                       <th rowSpan={2} className="px-1 py-1 text-center font-bold w-10 border-l" title="Actie in week 51 of 52">
                         <Megaphone className="h-3 w-3 mx-auto opacity-60" />
@@ -749,6 +749,14 @@ const Kerst = () => {
                         title="Totaal van de 4 dagen voor kerst 2025">
                         Totaal
                       </th>
+                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
+                        onClick={() => toggleSort('extra25')}>
+                        Extra
+                      </th>
+                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
+                        onClick={() => toggleSort('idx25')}>
+                        Idx
+                      </th>
                       {DAGEN_2026.map((d, i) => (
                         <th key={`k26-${d.day}`}
                           className={cn('px-0.5 py-0.5 text-center font-bold cursor-pointer select-none hover:bg-muted w-9 sm:w-11 border-l')}
@@ -765,6 +773,14 @@ const Kerst = () => {
                         Totaal
                       </th>
                       <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
+                        onClick={() => toggleSort('extra26')}>
+                        Extra
+                      </th>
+                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
+                        onClick={() => toggleSort('idx26')}>
+                        Idx
+                      </th>
+                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
                         onClick={() => toggleSort('gem51_25')}
                         title="Gem. per dag W51 2025">
                         W51/25
@@ -773,22 +789,6 @@ const Kerst = () => {
                         onClick={() => toggleSort('gem51_26')}
                         title="Gem. per dag W51 2026">
                         W51/26
-                      </th>
-                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
-                        onClick={() => toggleSort('extra25')}>
-                        Extra
-                      </th>
-                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
-                        onClick={() => toggleSort('idx25')}>
-                        Idx
-                      </th>
-                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
-                        onClick={() => toggleSort('extra26')}>
-                        Extra
-                      </th>
-                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
-                        onClick={() => toggleSort('idx26')}>
-                        Idx
                       </th>
                     </tr>
                   </thead>
@@ -824,20 +824,6 @@ const Kerst = () => {
                           <td className="px-0.5 py-1 text-center border-l align-middle font-bold tabular-nums bg-sky-50/40">
                             {fmtVal(row.totaal25, row.isWeighed)}
                           </td>
-                          {row.dag2026.map((v, i) => (
-                            <td key={`d26-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle bg-emerald-50/20')}>
-                              {renderDagCel(v, row.lift2026[i], row.isWeighed)}
-                            </td>
-                          ))}
-                          <td className="px-0.5 py-1 text-center border-l align-middle font-bold tabular-nums bg-emerald-50/40">
-                            {fmtVal(row.totaal26, row.isWeighed)}
-                          </td>
-                          <td className="px-0.5 py-1 text-center border-l align-middle tabular-nums text-muted-foreground">
-                            {fmtVal(row.gem51_25, row.isWeighed)}
-                          </td>
-                          <td className="px-0.5 py-1 text-center border-l align-middle tabular-nums text-muted-foreground">
-                            {fmtVal(row.gem51_26, row.isWeighed)}
-                          </td>
                           <td className={cn(
                             'px-0.5 py-1 text-center tabular-nums align-middle',
                             row.extra25 > 0 ? 'text-green-600' : row.extra25 < 0 ? 'text-red-600' : 'text-muted-foreground'
@@ -856,6 +842,14 @@ const Kerst = () => {
                           )}>
                             {!isFinite(row.idx25) ? '∞' : row.idx25 > 0 ? `${row.idx25.toFixed(1)}%` : '-'}
                           </td>
+                          {row.dag2026.map((v, i) => (
+                            <td key={`d26-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle bg-emerald-50/20')}>
+                              {renderDagCel(v, row.lift2026[i], row.isWeighed)}
+                            </td>
+                          ))}
+                          <td className="px-0.5 py-1 text-center border-l align-middle font-bold tabular-nums bg-emerald-50/40">
+                            {fmtVal(row.totaal26, row.isWeighed)}
+                          </td>
                           <td className={cn(
                             'px-0.5 py-1 text-center tabular-nums align-middle',
                             row.extra26 > 0 ? 'text-green-600' : row.extra26 < 0 ? 'text-red-600' : 'text-muted-foreground'
@@ -873,6 +867,12 @@ const Kerst = () => {
                                   : 'text-muted-foreground'
                           )}>
                             {!isFinite(row.idx26) ? '∞' : row.idx26 > 0 ? `${row.idx26.toFixed(1)}%` : '-'}
+                          </td>
+                          <td className="px-0.5 py-1 text-center border-l align-middle tabular-nums text-muted-foreground">
+                            {fmtVal(row.gem51_25, row.isWeighed)}
+                          </td>
+                          <td className="px-0.5 py-1 text-center border-l align-middle tabular-nums text-muted-foreground">
+                            {fmtVal(row.gem51_26, row.isWeighed)}
                           </td>
                           <td className="px-0.5 py-1 text-center border-l align-middle">
                             {row.acties.length > 0 ? (
@@ -910,6 +910,15 @@ const Kerst = () => {
                           <div>{Math.round(totaalRegel.tot25St).toLocaleString('nl-NL')}</div>
                           <div className="text-primary text-[9px]">{totaalRegel.tot25Kg > 0 ? totaalRegel.tot25Kg.toFixed(0) : ''}</div>
                         </td>
+                        <td className={cn(
+                          'px-0.5 py-1 text-center tabular-nums leading-tight',
+                          totaalRegel.tot25St - totaalRegel.verw25St >= 0 ? 'text-green-700' : 'text-red-600'
+                        )}>
+                          {fmtDiff(totaalRegel.tot25St - totaalRegel.verw25St, false)}
+                        </td>
+                        <td className={cn('px-0.5 py-1 text-center tabular-nums', indexColor(totaalRegel.tot25St, totaalRegel.verw25St))}>
+                          {index(totaalRegel.tot25St, totaalRegel.verw25St)}
+                        </td>
                         {totaalRegel.dag26St.map((t, i) => (
                           <td key={`t26-${i}`} className={cn('px-0.5 py-1 text-center border-l tabular-nums leading-tight bg-emerald-50/20')}>
                             <div>{t > 0 ? Math.round(t).toLocaleString('nl-NL') : '-'}</div>
@@ -920,23 +929,6 @@ const Kerst = () => {
                           <div>{Math.round(totaalRegel.tot26St).toLocaleString('nl-NL')}</div>
                           <div className="text-primary text-[9px]">{totaalRegel.tot26Kg > 0 ? totaalRegel.tot26Kg.toFixed(0) : ''}</div>
                         </td>
-                        <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight text-muted-foreground">
-                          <div>{Math.round(totaalRegel.v25St).toLocaleString('nl-NL')}</div>
-                          <div className="text-[9px]">{totaalRegel.v25Kg > 0 ? totaalRegel.v25Kg.toFixed(0) : ''}</div>
-                        </td>
-                        <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight text-muted-foreground">
-                          <div>{Math.round(totaalRegel.v26St).toLocaleString('nl-NL')}</div>
-                          <div className="text-[9px]">{totaalRegel.v26Kg > 0 ? totaalRegel.v26Kg.toFixed(0) : ''}</div>
-                        </td>
-                        <td className={cn(
-                          'px-0.5 py-1 text-center tabular-nums leading-tight',
-                          totaalRegel.tot25St - totaalRegel.verw25St >= 0 ? 'text-green-700' : 'text-red-600'
-                        )}>
-                          {fmtDiff(totaalRegel.tot25St - totaalRegel.verw25St, false)}
-                        </td>
-                        <td className={cn('px-0.5 py-1 text-center tabular-nums', indexColor(totaalRegel.tot25St, totaalRegel.verw25St))}>
-                          {index(totaalRegel.tot25St, totaalRegel.verw25St)}
-                        </td>
                         <td className={cn(
                           'px-0.5 py-1 text-center tabular-nums leading-tight',
                           totaalRegel.tot26St - totaalRegel.verw26St >= 0 ? 'text-green-700' : 'text-red-600'
@@ -945,6 +937,14 @@ const Kerst = () => {
                         </td>
                         <td className={cn('px-0.5 py-1 text-center tabular-nums', indexColor(totaalRegel.tot26St, totaalRegel.verw26St))}>
                           {index(totaalRegel.tot26St, totaalRegel.verw26St)}
+                        </td>
+                        <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight text-muted-foreground">
+                          <div>{Math.round(totaalRegel.v25St).toLocaleString('nl-NL')}</div>
+                          <div className="text-[9px]">{totaalRegel.v25Kg > 0 ? totaalRegel.v25Kg.toFixed(0) : ''}</div>
+                        </td>
+                        <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight text-muted-foreground">
+                          <div>{Math.round(totaalRegel.v26St).toLocaleString('nl-NL')}</div>
+                          <div className="text-[9px]">{totaalRegel.v26Kg > 0 ? totaalRegel.v26Kg.toFixed(0) : ''}</div>
                         </td>
                         <td />
                       </tr>
