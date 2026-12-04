@@ -5,7 +5,6 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { DAYS, DAY_LABELS, calcBesteding } from '@/lib/kpi-types';
-import type { Day } from '@/lib/kpi-types';
 import { getWeekData } from '@/lib/kpi-storage';
 import { getArticleWeekData } from '@/lib/article-storage';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
@@ -18,6 +17,43 @@ import {
   Search, ArrowUpDown, ArrowUp, ArrowDown, X, Snowflake, Megaphone,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+/* ============================ Configuratie ============================ */
+
+// Kerstweken en week ervoor (op verzoek: kerst = week 52 beide jaren)
+const KERST_2025 = { jaar: 2025, week: 52 };
+const KERST_2026 = { jaar: 2026, week: 52 };
+const VOOR_2025 = { jaar: 2025, week: 51 };
+const VOOR_2026 = { jaar: 2026, week: 51 };
+
+const DAY_SHORT: Record<string, string> = {
+  maandag: 'Ma', dinsdag: 'Di', woensdag: 'Wo',
+  donderdag: 'Do', vrijdag: 'Vr', zaterdag: 'Za',
+};
+
+interface DagKolom {
+  day: string;
+  label: string;
+  gesloten: boolean;
+}
+
+// Dagkolommen per kerstweek, op datum
+const DAGEN_2025: DagKolom[] = [
+  { day: 'maandag', label: 'Ma 22', gesloten: false },
+  { day: 'dinsdag', label: 'Di 23', gesloten: false },
+  { day: 'woensdag', label: 'Wo 24', gesloten: false },
+  { day: 'donderdag', label: 'Do 25', gesloten: true },
+  { day: 'vrijdag', label: 'Vr 26', gesloten: true },
+  { day: 'zaterdag', label: 'Za 27', gesloten: false },
+];
+const DAGEN_2026: DagKolom[] = [
+  { day: 'maandag', label: 'Ma 21', gesloten: false },
+  { day: 'dinsdag', label: 'Di 22', gesloten: false },
+  { day: 'woensdag', label: 'Wo 23', gesloten: false },
+  { day: 'donderdag', label: 'Do 24', gesloten: false },
+  { day: 'vrijdag', label: 'Vr 25', gesloten: true },
+  { day: 'zaterdag', label: 'Za 26', gesloten: true },
+];
 
 /* ============================ Hulpfuncties ============================ */
 
@@ -36,67 +72,24 @@ function fmtDiff(v: number, isWeighed: boolean) {
   return sign + (isWeighed ? v.toFixed(1) : Math.round(v).toLocaleString('nl-NL'));
 }
 
-/** ISO week én ISO jaar van een datum (week van de donderdag). */
-function isoWeekOf(date: Date): { week: number; year: number } {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const dayNum = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-  const year = d.getUTCFullYear();
-  const yearStart = new Date(Date.UTC(year, 0, 1));
-  const week = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
-  return { week, year };
+function index(cur: number, prev: number) {
+  if (prev === 0) return '-';
+  return ((cur / prev) * 100).toFixed(1);
 }
 
-type Soort = 'voor' | 'na';
-
-interface DagSlot {
-  label: string;
-  datum: Date;
-  week: number;
-  weekYear: number;
-  dayKey: Day;
-  soort: Soort;
+function diff(cur: number, prev: number) {
+  const d = cur - prev;
+  if (d === 0 && cur === 0) return '-';
+  const prefix = d > 0 ? '+' : '';
+  return prefix + d.toLocaleString('nl-NL', { maximumFractionDigits: 0 });
 }
 
-const KERST_LABEL = 'Kerst 25+26';
-
-/**
- * Bepaalt de koopdagen rond kerst (op datum, niet op weekdag):
- * - de open dagen van 21 t/m 24 december,
- * - 25 + 26 december zijn altijd gesloten (smalle kolom),
- * - daarna de eerste 3 open dagen vanaf 27 december (zondagen overgeslagen).
- */
-function buildKerstDagen(kerstJaar: number): DagSlot[] {
-  const dagen: DagSlot[] = [];
-  const push = (d: Date, soort: Soort) => {
-    const dow = d.getDay();
-    if (dow === 0) return; // zondag: winkel dicht
-    const wd = DAYS[dow - 1];
-    const iw = isoWeekOf(d);
-    dagen.push({
-      label: `${DAY_LABELS[wd]} ${d.getDate()}`,
-      datum: d,
-      week: iw.week,
-      weekYear: iw.year,
-      dayKey: wd,
-      soort,
-    });
-  };
-
-  for (let dd = 21; dd <= 24; dd++) push(new Date(kerstJaar, 11, dd), 'voor');
-  let count = 0;
-  for (let dd = 27; count < 3 && dd <= 34; dd++) {
-    const d = new Date(kerstJaar, 11, dd);
-    if (d.getMonth() === 0 && d.getDate() > 2) break; // niet verder dan 2 januari
-    const dow = d.getDay();
-    if (dow === 0) continue;
-    push(d, 'na');
-    count++;
-  }
-  return dagen;
+function diffDec(cur: number, prev: number) {
+  const d = cur - prev;
+  if (d === 0 && cur === 0) return '-';
+  const prefix = d > 0 ? '+' : '';
+  return prefix + d.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
-
-const KERST_GESLOTEN_TEKST = 'Winkel gesloten op 25 en 26 december';
 
 function indexColor(cur: number, prev: number) {
   if (prev === 0) return '';
@@ -125,113 +118,105 @@ const actieIconColor: Record<ActieType, string> = {
   'eigen-actie': 'text-purple-600',
 };
 
-/* ============================ Cijfers: tabellen ============================ */
+/* ============================ Cijfers: vergelijkingstabellen ============================ */
 
-interface PeriodeDagRij {
-  dag: string;
-  datumLabel: string;
-  omzet: number;
-  klanten: number;
-  besteding: number;
-  basisOmzet: number; // gemiddelde zelfde weekdag W50+W51
-  basisKlanten: number;
+interface WeekCompRow {
+  day: string;
+  omzet1: number; omzet2: number;
+  klanten1: number; klanten2: number;
+  besteding1: number; besteding2: number;
 }
 
-function PeriodeDagTabel({ rijen, jaar }: { rijen: PeriodeDagRij[]; jaar: number }) {
-  const tot = rijen.reduce(
-    (a, r) => ({
-      omzet: a.omzet + r.omzet, klanten: a.klanten + r.klanten,
-      basisOmzet: a.basisOmzet + r.basisOmzet, basisKlanten: a.basisKlanten + r.basisKlanten,
+function buildRows(year1: number, week1: number, year2: number, week2: number): WeekCompRow[] {
+  const w1 = getWeekData(year1, week1);
+  const w2 = getWeekData(year2, week2);
+  return DAYS.map(day => ({
+    day,
+    omzet1: w1.days[day].omzet,
+    omzet2: w2.days[day].omzet,
+    klanten1: w1.days[day].klanten,
+    klanten2: w2.days[day].klanten,
+    besteding1: calcBesteding(w1.days[day].omzet, w1.days[day].klanten),
+    besteding2: calcBesteding(w2.days[day].omzet, w2.days[day].klanten),
+  }));
+}
+
+function ComparisonTable({ title, subtitle, rows, col1Label, col2Label }: {
+  title: string; subtitle: string; rows: WeekCompRow[];
+  col1Label: string; col2Label: string;
+}) {
+  const totals = rows.reduce(
+    (acc, r) => ({
+      omzet1: acc.omzet1 + r.omzet1, omzet2: acc.omzet2 + r.omzet2,
+      klanten1: acc.klanten1 + r.klanten1, klanten2: acc.klanten2 + r.klanten2,
     }),
-    { omzet: 0, klanten: 0, basisOmzet: 0, basisKlanten: 0 }
+    { omzet1: 0, omzet2: 0, klanten1: 0, klanten2: 0 }
   );
+  const totBest1 = calcBesteding(totals.omzet1, totals.klanten1);
+  const totBest2 = calcBesteding(totals.omzet2, totals.klanten2);
 
   return (
     <Card>
       <CardHeader className="py-2">
         <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-          <TreePine className="h-4 w-4 text-primary" /> Kerstperiode {jaar} per dag
+          <TreePine className="h-4 w-4 text-primary" />{title}
         </CardTitle>
-        <p className="text-[10px] text-muted-foreground">
-          Verkoop per koopdag t.o.v. het gemiddelde van dezelfde weekdag in week 50 en 51. {KERST_GESLOTEN_TEKST}.
-        </p>
+        <p className="text-[10px] text-muted-foreground">{subtitle}</p>
       </CardHeader>
       <CardContent className="p-0">
         <div className="overflow-x-auto">
           <table className="w-full text-[10px] sm:text-xs" style={{ borderCollapse: 'collapse' }}>
             <thead>
               <tr className="border-b bg-muted/50">
-                <th className="px-1 py-1 text-left font-semibold w-16">Dag</th>
+                <th className="px-1 py-1 text-left font-semibold w-8">Dag</th>
                 <th className="px-1 py-1 text-center font-semibold border-l" colSpan={4}>Omzet (€)</th>
                 <th className="px-1 py-1 text-center font-semibold border-l" colSpan={4}>Klanten</th>
-                <th className="px-1 py-1 text-center font-semibold border-l" colSpan={2}>Besteding (€)</th>
+                <th className="px-1 py-1 text-center font-semibold border-l" colSpan={4}>Besteding (€)</th>
               </tr>
               <tr className="border-b bg-muted/30 text-[9px]">
                 <th className="px-1 py-0.5"></th>
-                <th className="px-1 py-0.5 text-center border-l">Gem.</th>
-                <th className="px-1 py-0.5 text-center">Kerst</th>
-                <th className="px-1 py-0.5 text-center">+/-</th>
-                <th className="px-1 py-0.5 text-center">Idx</th>
-                <th className="px-1 py-0.5 text-center border-l">Gem.</th>
-                <th className="px-1 py-0.5 text-center">Kerst</th>
-                <th className="px-1 py-0.5 text-center">+/-</th>
-                <th className="px-1 py-0.5 text-center">Idx</th>
-                <th className="px-1 py-0.5 text-center border-l">Kerst</th>
-                <th className="px-1 py-0.5 text-center">Idx</th>
+                {[0, 1, 2].map(gi => (
+                  <React.Fragment key={gi}>
+                    <th className="px-1 py-0.5 text-center border-l">{col1Label}</th>
+                    <th className="px-1 py-0.5 text-center">{col2Label}</th>
+                    <th className="px-1 py-0.5 text-center">+/-</th>
+                    <th className="px-1 py-0.5 text-center">Idx</th>
+                  </React.Fragment>
+                ))}
               </tr>
             </thead>
             <tbody>
-              {rijen.map(r => (
-                <tr key={r.dag} className="border-b">
-                  <td className="px-1 py-0.5 font-medium" title={r.datumLabel}>{r.dag}</td>
-                  <td className="px-1 py-0.5 text-center border-l">{fmt(r.basisOmzet)}</td>
-                  <td className="px-1 py-0.5 text-center font-semibold">{fmt(r.omzet)}</td>
-                  <td className={cn('px-1 py-0.5 text-center', r.omzet >= r.basisOmzet ? 'text-green-700' : 'text-red-600')}>
-                    {fmtDiff(r.omzet - r.basisOmzet, false)}
-                  </td>
-                  <td className={cn('px-1 py-0.5 text-center', indexColor(r.omzet, r.basisOmzet))}>
-                    {r.basisOmzet > 0 ? ((r.omzet / r.basisOmzet) * 100).toFixed(1) : '-'}
-                  </td>
-                  <td className="px-1 py-0.5 text-center border-l">{fmt(r.basisKlanten)}</td>
-                  <td className="px-1 py-0.5 text-center font-semibold">{fmt(r.klanten)}</td>
-                  <td className={cn('px-1 py-0.5 text-center', r.klanten >= r.basisKlanten ? 'text-green-700' : 'text-red-600')}>
-                    {fmtDiff(r.klanten - r.basisKlanten, false)}
-                  </td>
-                  <td className={cn('px-1 py-0.5 text-center', indexColor(r.klanten, r.basisKlanten))}>
-                    {r.basisKlanten > 0 ? ((r.klanten / r.basisKlanten) * 100).toFixed(1) : '-'}
-                  </td>
-                  <td className="px-1 py-0.5 text-center border-l">{r.klanten > 0 ? r.besteding.toFixed(2) : '-'}</td>
-                  <td className={cn('px-1 py-0.5 text-center', indexColor(r.omzet * r.basisKlanten, r.klanten * r.basisOmzet))}>
-                    {r.omzet > 0 && r.klanten > 0 && r.basisOmzet > 0 && r.basisKlanten > 0
-                      ? ((r.besteding / calcBesteding(r.basisOmzet, r.basisKlanten)) * 100).toFixed(1)
-                      : '-'}
-                  </td>
+              {rows.map(r => (
+                <tr key={r.day} className="border-b">
+                  <td className="px-1 py-0.5 font-medium">{DAY_SHORT[r.day]}</td>
+                  <td className="px-1 py-0.5 text-center border-l">{fmt(r.omzet1)}</td>
+                  <td className="px-1 py-0.5 text-center">{fmt(r.omzet2)}</td>
+                  <td className="px-1 py-0.5 text-center">{diff(r.omzet2, r.omzet1)}</td>
+                  <td className={`px-1 py-0.5 text-center ${indexColor(r.omzet2, r.omzet1)}`}>{index(r.omzet2, r.omzet1)}</td>
+                  <td className="px-1 py-0.5 text-center border-l">{fmt(r.klanten1)}</td>
+                  <td className="px-1 py-0.5 text-center">{fmt(r.klanten2)}</td>
+                  <td className="px-1 py-0.5 text-center">{diff(r.klanten2, r.klanten1)}</td>
+                  <td className={`px-1 py-0.5 text-center ${indexColor(r.klanten2, r.klanten1)}`}>{index(r.klanten2, r.klanten1)}</td>
+                  <td className="px-1 py-0.5 text-center border-l">{fmtDec(r.besteding1)}</td>
+                  <td className="px-1 py-0.5 text-center">{fmtDec(r.besteding2)}</td>
+                  <td className="px-1 py-0.5 text-center">{diffDec(r.besteding2, r.besteding1)}</td>
+                  <td className={`px-1 py-0.5 text-center ${indexColor(r.besteding2, r.besteding1)}`}>{index(r.besteding2, r.besteding1)}</td>
                 </tr>
               ))}
               <tr className="border-t-2 bg-muted/50 font-bold">
                 <td className="px-1 py-1 font-bold">Tot.</td>
-                <td className="px-1 py-1 text-center border-l">{fmt(tot.basisOmzet)}</td>
-                <td className="px-1 py-1 text-center">{fmt(tot.omzet)}</td>
-                <td className={cn('px-1 py-1 text-center', tot.omzet >= tot.basisOmzet ? 'text-green-700' : 'text-red-600')}>
-                  {fmtDiff(tot.omzet - tot.basisOmzet, false)}
-                </td>
-                <td className={cn('px-1 py-1 text-center', indexColor(tot.omzet, tot.basisOmzet))}>
-                  {tot.basisOmzet > 0 ? ((tot.omzet / tot.basisOmzet) * 100).toFixed(1) : '-'}
-                </td>
-                <td className="px-1 py-1 text-center border-l">{fmt(tot.basisKlanten)}</td>
-                <td className="px-1 py-1 text-center">{fmt(tot.klanten)}</td>
-                <td className={cn('px-1 py-1 text-center', tot.klanten >= tot.basisKlanten ? 'text-green-700' : 'text-red-600')}>
-                  {fmtDiff(tot.klanten - tot.basisKlanten, false)}
-                </td>
-                <td className={cn('px-1 py-1 text-center', indexColor(tot.klanten, tot.basisKlanten))}>
-                  {tot.basisKlanten > 0 ? ((tot.klanten / tot.basisKlanten) * 100).toFixed(1) : '-'}
-                </td>
-                <td className="px-1 py-1 text-center border-l">{tot.klanten > 0 ? calcBesteding(tot.omzet, tot.klanten).toFixed(2) : '-'}</td>
-                <td className={cn('px-1 py-1 text-center', indexColor(tot.omzet * tot.basisKlanten, tot.klanten * tot.basisOmzet))}>
-                  {tot.omzet > 0 && tot.klanten > 0 && tot.basisOmzet > 0 && tot.basisKlanten > 0
-                    ? ((calcBesteding(tot.omzet, tot.klanten) / calcBesteding(tot.basisOmzet, tot.basisKlanten)) * 100).toFixed(1)
-                    : '-'}
-                </td>
+                <td className="px-1 py-1 text-center border-l">{fmt(totals.omzet1)}</td>
+                <td className="px-1 py-1 text-center">{fmt(totals.omzet2)}</td>
+                <td className="px-1 py-1 text-center">{diff(totals.omzet2, totals.omzet1)}</td>
+                <td className={`px-1 py-1 text-center ${indexColor(totals.omzet2, totals.omzet1)}`}>{index(totals.omzet2, totals.omzet1)}</td>
+                <td className="px-1 py-1 text-center border-l">{fmt(totals.klanten1)}</td>
+                <td className="px-1 py-1 text-center">{fmt(totals.klanten2)}</td>
+                <td className="px-1 py-1 text-center">{diff(totals.klanten2, totals.klanten1)}</td>
+                <td className={`px-1 py-1 text-center ${indexColor(totals.klanten2, totals.klanten1)}`}>{index(totals.klanten2, totals.klanten1)}</td>
+                <td className="px-1 py-1 text-center border-l">{fmtDec(totBest1)}</td>
+                <td className="px-1 py-1 text-center">{fmtDec(totBest2)}</td>
+                <td className="px-1 py-1 text-center">{diffDec(totBest2, totBest1)}</td>
+                <td className={`px-1 py-1 text-center ${indexColor(totBest2, totBest1)}`}>{index(totBest2, totBest1)}</td>
               </tr>
             </tbody>
           </table>
@@ -241,62 +226,8 @@ function PeriodeDagTabel({ rijen, jaar }: { rijen: PeriodeDagRij[]; jaar: number
   );
 }
 
-function TotaalVergelijking({ jaar, rijen }: {
-  jaar: number;
-  rijen: { label: string; kerst: number; v50: number; v51: number; decimals?: boolean }[];
-}) {
-  return (
-    <Card>
-      <CardHeader className="py-2">
-        <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-          <Layers className="h-4 w-4 text-primary" /> Kerstperiode {jaar} vs week 50 en week 51
-        </CardTitle>
-        <p className="text-[10px] text-muted-foreground">
-          Totaal van de kerstperiode versus verwacht op basis van het gemiddelde per dag van elke week apart.
-        </p>
-      </CardHeader>
-      <CardContent className="p-0">
-        <div className="overflow-x-auto">
-          <table className="w-full text-[10px] sm:text-xs" style={{ borderCollapse: 'collapse' }}>
-            <thead>
-              <tr className="border-b bg-muted/50">
-                <th className="px-1 py-1 text-left font-semibold">Metric</th>
-                <th className="px-1 py-1 text-center font-semibold border-l">Kerstperiode</th>
-                <th className="px-1 py-1 text-center font-semibold border-l">Verwacht W50</th>
-                <th className="px-1 py-1 text-center">+/-</th>
-                <th className="px-1 py-1 text-center">Idx</th>
-                <th className="px-1 py-1 text-center font-semibold border-l">Verwacht W51</th>
-                <th className="px-1 py-1 text-center">+/-</th>
-                <th className="px-1 py-1 text-center">Idx</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rijen.map(r => (
-                <tr key={r.label} className="border-b">
-                  <td className="px-1 py-0.5 font-medium">{r.label}</td>
-                  <td className="px-1 py-0.5 text-center font-semibold border-l">{r.decimals ? r.kerst.toFixed(2) : fmt(r.kerst)}</td>
-                  <td className="px-1 py-0.5 text-center border-l">{r.decimals ? r.v50.toFixed(2) : fmt(r.v50)}</td>
-                  <td className={cn('px-1 py-0.5 text-center', r.kerst >= r.v50 ? 'text-green-700' : 'text-red-600')}>
-                    {r.decimals ? fmtDiff(r.kerst - r.v50, true) : fmtDiff(r.kerst - r.v50, false)}
-                  </td>
-                  <td className={cn('px-1 py-0.5 text-center', indexColor(r.kerst, r.v50))}>
-                    {r.v50 > 0 ? ((r.kerst / r.v50) * 100).toFixed(1) : '-'}
-                  </td>
-                  <td className="px-1 py-0.5 text-center border-l">{r.decimals ? r.v51.toFixed(2) : fmt(r.v51)}</td>
-                  <td className={cn('px-1 py-0.5 text-center', r.kerst >= r.v51 ? 'text-green-700' : 'text-red-600')}>
-                    {r.decimals ? fmtDiff(r.kerst - r.v51, true) : fmtDiff(r.kerst - r.v51, false)}
-                  </td>
-                  <td className={cn('px-1 py-0.5 text-center', indexColor(r.kerst, r.v51))}>
-                    {r.v51 > 0 ? ((r.kerst / r.v51) * 100).toFixed(1) : '-'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </CardContent>
-    </Card>
-  );
+function fmtDec(v: number) {
+  return v === 0 ? '-' : v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function KpiSummaryCard({ label, icon: Icon, value1, value2, prefix, decimals }: {
@@ -307,10 +238,8 @@ function KpiSummaryCard({ label, icon: Icon, value1, value2, prefix, decimals }:
   const TrendIcon = isUp ? TrendingUp : TrendingDown;
   const trendColor = isUp ? 'text-accent' : 'text-destructive';
   const bgClass = isUp ? 'bg-accent/5 border-accent/20' : 'bg-destructive/5 border-destructive/20';
-  const display = decimals ? fmtDecLoc(value2) : fmt(value2);
-  const displayPrev = decimals ? fmtDecLoc(value1) : fmt(value1);
-  const pctChange = idx - 100;
-  const pctDisplay = (pctChange >= 0 ? '+' : '') + pctChange.toFixed(1) + '%';
+  const display = decimals ? fmtDec(value2) : fmt(value2);
+  const displayPrev = decimals ? fmtDec(value1) : fmt(value1);
   const d = value2 - value1;
   const diffDisplay = decimals
     ? (d >= 0 ? '+' : '') + d.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -328,7 +257,6 @@ function KpiSummaryCard({ label, icon: Icon, value1, value2, prefix, decimals }:
         </div>
         <div className="flex items-center gap-1.5">
           <p className="text-lg font-bold leading-tight">{prefix}{display}</p>
-          <span className={`text-[10px] font-semibold ${trendColor}`}>{pctDisplay}</span>
         </div>
         <div className="mt-2 space-y-1 border-t pt-2">
           <div className="flex justify-between items-center">
@@ -336,7 +264,7 @@ function KpiSummaryCard({ label, icon: Icon, value1, value2, prefix, decimals }:
             <span className={`text-xs font-semibold ${trendColor}`}>{prefix}{diffDisplay}</span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-[10px] text-muted-foreground">Verwacht (W50/W51)</span>
+            <span className="text-[10px] text-muted-foreground">2025</span>
             <div className="flex items-center gap-1.5">
               <span className="text-xs">{prefix}{displayPrev}</span>
               <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
@@ -352,135 +280,110 @@ function KpiSummaryCard({ label, icon: Icon, value1, value2, prefix, decimals }:
   );
 }
 
-function fmtDecLoc(v: number) {
-  return v === 0 ? '-' : v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-/* ============================ Verkoop details (bestelhulp) ============================ */
-
-interface DagWaarde {
-  aantal: number;
-  lift: number; // t.o.v. gemiddelde van dezelfde weekdag in W50+W51
-}
+/* ============================ Bestelhulp: per artikel ============================ */
 
 interface KerstRij {
   artikelNr: string;
   omschrijving: string;
   inhoud: string;
   isWeighed: boolean;
-  dagWaarden: DagWaarde[];
-  totaal: number;
-  dag50: number;
-  dag51: number;
-  gemDag: number;
-  verwacht: number;
-  extra: number;
-  idx: number;
+  dag2025: number[];
+  dag2026: number[];
+  lift2025: number[];
+  lift2026: number[];
+  totaal25: number;
+  totaal26: number;
+  gem51_25: number;
+  gem51_26: number;
+  extra25: number;
+  idx25: number;
+  extra26: number;
+  idx26: number;
   acties: { jaar: number; week: number; type: ActieType }[];
-  inKerstperiodiek: boolean;
 }
 
 type SortField =
-  | 'artikelNr' | 'naam' | 'totaal' | 'dag50' | 'dag51' | 'gemDag' | 'extra' | 'idx'
-  | `dag_${number}`;
+  | 'artikelNr' | 'naam' | 'totaal25' | 'totaal26'
+  | 'gem51_25' | 'gem51_26'
+  | 'extra25' | 'idx25' | 'extra26' | 'idx26'
+  | `d25_${number}` | `d26_${number}`;
 
-interface ActieWelGevonden {
-  jaar: number;
-  week: number;
-  type: ActieType;
+function activeDaysCount(wk: WeekArticleData | null): number {
+  if (!wk) return SALE_DAYS.length;
+  const n = SALE_DAYS.filter(d => wk.articles.some(a => (a.dagen[d]?.aantal || 0) > 0)).length;
+  return n || SALE_DAYS.length;
 }
 
-function verzamelKerstRijen(kerstJaar: number, dagen: DagSlot[]): KerstRij[] {
-  const weekCache = new Map<string, WeekArticleData | null>();
-  const weekOf = (y: number, w: number) => {
-    const key = `${y}-${w}`;
-    if (!weekCache.has(key)) weekCache.set(key, getArticleWeekData(y, w));
-    return weekCache.get(key) ?? null;
-  };
-  const rowsOf = (wk: WeekArticleData | null) => {
+function verzamelKerstRijen(): KerstRij[] {
+  const wk25 = getArticleWeekData(KERST_2025.jaar, KERST_2025.week);
+  const wk26 = getArticleWeekData(KERST_2026.jaar, KERST_2026.week);
+  const v25 = getArticleWeekData(VOOR_2025.jaar, VOOR_2025.week);
+  const v26 = getArticleWeekData(VOOR_2026.jaar, VOOR_2026.week);
+
+  const mapOf = (wk: WeekArticleData | null) => {
     const m = new Map<string, ArticleRow>();
     wk?.articles.forEach(a => m.set(a.artikelNr, a));
     return m;
   };
+  const m25 = mapOf(wk25);
+  const m26 = mapOf(wk26);
+  const mv25 = mapOf(v25);
+  const mv26 = mapOf(v26);
 
-  const wk50 = weekOf(kerstJaar, 50);
-  const wk51 = weekOf(kerstJaar, 51);
-  const map50 = rowsOf(wk50);
-  const map51 = rowsOf(wk51);
+  const koop25 = activeDaysCount(wk25);
+  const koop26 = activeDaysCount(wk26);
+  const koopV25 = activeDaysCount(v25);
+  const koopV26 = activeDaysCount(v26);
 
-  const activeDays = (wk: WeekArticleData | null) => {
-    if (!wk) return SALE_DAYS.length;
-    const n = SALE_DAYS.filter(d => wk.articles.some(a => (a.dagen[d]?.aantal || 0) > 0)).length;
-    return n || SALE_DAYS.length;
-  };
-  const ad50 = activeDays(wk50);
-  const ad51 = activeDays(wk51);
-
-  const slotWeekKeys = Array.from(new Set(dagen.map(d => `${d.weekYear}-${d.week}`)));
-
-  // Alle artikelen: kerstweken ∪ W50 ∪ W51
   const nrs = new Set<string>();
-  for (const key of slotWeekKeys) {
-    const [yy, ww] = key.split('-').map(Number);
-    weekOf(yy, ww)?.articles.forEach(a => nrs.add(a.artikelNr));
-  }
-  map50.forEach((_, nr) => nrs.add(nr));
-  map51.forEach((_, nr) => nrs.add(nr));
+  [m25, m26, mv25, mv26].forEach(m => m.forEach((_, nr) => nrs.add(nr)));
 
   const rijen: KerstRij[] = [];
   for (const nr of nrs) {
-    const a50 = map50.get(nr);
-    const a51 = map51.get(nr);
+    const a25 = m25.get(nr);
+    const a26 = m26.get(nr);
+    const av25 = mv25.get(nr);
+    const av26 = mv26.get(nr);
+    const anyArt = a25 || a26 || av25 || av26;
 
-    let inKerstperiodiek = false;
-    const dagWaarden: DagWaarde[] = dagen.map(slot => {
-      const wk = weekOf(slot.weekYear, slot.week);
-      const art = wk?.articles.find(a => a.artikelNr === nr);
-      const val = art?.dagen[slot.dayKey]?.aantal || 0;
-      if (val > 0) inKerstperiodiek = true;
-      const base = ((a50?.dagen[slot.dayKey]?.aantal || 0) + (a51?.dagen[slot.dayKey]?.aantal || 0)) / 2;
-      return { aantal: val, lift: val - base };
-    });
+    const dag2025 = DAGEN_2025.map(d => a25?.dagen[d.day]?.aantal || 0);
+    const dag2026 = DAGEN_2026.map(d => a26?.dagen[d.day]?.aantal || 0);
+    const lift2025 = DAGEN_2025.map((d, i) => dag2025[i] - (av25?.dagen[d.day]?.aantal || 0));
+    const lift2026 = DAGEN_2026.map((d, i) => dag2026[i] - (av26?.dagen[d.day]?.aantal || 0));
 
-    const totaal = dagWaarden.reduce((s, d) => s + d.aantal, 0);
-    const w50 = a50?.totaalAantal ?? 0;
-    const w51 = a51?.totaalAantal ?? 0;
-    const dag50 = w50 / ad50;
-    const dag51 = w51 / ad51;
-    const gemDag = (dag50 + dag51) / 2;
-    const verwacht = gemDag * dagen.length;
-    const extra = totaal - verwacht;
-    const idx = verwacht > 0 ? (totaal / verwacht) * 100 : (totaal > 0 ? Infinity : 0);
+    const totaal25 = dag2025.reduce((s, v) => s + v, 0);
+    const totaal26 = dag2026.reduce((s, v) => s + v, 0);
+    const gem51_25 = (av25?.totaalAantal ?? 0) / koopV25;
+    const gem51_26 = (av26?.totaalAantal ?? 0) / koopV26;
 
-    // Actie-status in de kerstweken (vorig jaar)
-    const acties: ActieWelGevonden[] = [];
-    const gezien = new Set<string>();
-    for (const slot of dagen) {
-      const key = `${slot.weekYear}-${slot.week}`;
-      if (gezien.has(key)) continue;
-      gezien.add(key);
-      const type = getArtikelActieType(nr, slot.weekYear, slot.week);
-      if (type !== 'none') acties.push({ jaar: slot.weekYear, week: slot.week, type });
+    const verwacht25 = gem51_25 * koop25;
+    const verwacht26 = gem51_26 * koop26;
+    const extra25 = totaal25 - verwacht25;
+    const extra26 = totaal26 - verwacht26;
+    const idx25 = verwacht25 > 0 ? (totaal25 / verwacht25) * 100 : (totaal25 > 0 ? Infinity : 0);
+    const idx26 = verwacht26 > 0 ? (totaal26 / verwacht26) * 100 : (totaal26 > 0 ? Infinity : 0);
+
+    const acties: { jaar: number; week: number; type: ActieType }[] = [];
+    const weekPairs: { jaar: number; week: number }[] = [
+      { jaar: VOOR_2025.jaar, week: VOOR_2025.week },
+      { jaar: KERST_2025.jaar, week: KERST_2025.week },
+      { jaar: VOOR_2026.jaar, week: VOOR_2026.week },
+      { jaar: KERST_2026.jaar, week: KERST_2026.week },
+    ];
+    for (const wp of weekPairs) {
+      const type = getArtikelActieType(nr, wp.jaar, wp.week);
+      if (type !== 'none') acties.push({ ...wp, type });
     }
-
-    const art = weekCache.get(`${dagen[0]?.weekYear}-${dagen[0]?.week}`)?.articles.find(a => a.artikelNr === nr);
-    const anyArt = art || a50 || a51;
 
     rijen.push({
       artikelNr: nr,
-      omschrijving: (art?.omschrijving || a50?.omschrijving || a51?.omschrijving || ''),
-      inhoud: (art?.inhoud || a50?.inhoud || a51?.inhoud || ''),
+      omschrijving: (a25?.omschrijving || a26?.omschrijving || av25?.omschrijving || av26?.omschrijving || ''),
+      inhoud: (a25?.inhoud || a26?.inhoud || av25?.inhoud || av26?.inhoud || ''),
       isWeighed: anyArt?.isWeighed ?? false,
-      dagWaarden,
-      totaal,
-      dag50,
-      dag51,
-      gemDag,
-      verwacht,
-      extra,
-      idx,
+      dag2025, dag2026, lift2025, lift2026,
+      totaal25, totaal26, gem51_25, gem51_26,
+      extra25, idx25, extra26, idx26,
       acties,
-      inKerstperiodiek,
     });
   }
   return rijen;
@@ -492,7 +395,6 @@ const Kerst = () => {
   const metaFile = useArticleMetaFile();
 
   const [activeTab, setActiveTab] = useState<string>('cijfers');
-  const [kerstJaar, setKerstJaar] = useState<number>(2025);
   const [bgFilter, setBgFilter] = useState<string>('');
   const [tagFilter, setTagFilter] = useState<string>('');
   const [actieFilter, setActieFilter] = useState<'all' | 'only' | 'exclude'>('all');
@@ -500,62 +402,24 @@ const Kerst = () => {
   const [sortField, setSortField] = useState<SortField>('artikelNr');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
 
-  const dagen = useMemo(() => buildKerstDagen(kerstJaar), [kerstJaar]);
-  const aantalKoopdagen = dagen.length;
+  /* ---------- Cijfers tab (zoals Pinksteren) ---------- */
+  const kerstRows = buildRows(KERST_2025.jaar, KERST_2025.week, KERST_2026.jaar, KERST_2026.week);
+  const pre2026Rows = buildRows(VOOR_2026.jaar, VOOR_2026.week, KERST_2026.jaar, KERST_2026.week);
+  const pre2025Rows = buildRows(VOOR_2025.jaar, VOOR_2025.week, KERST_2025.jaar, KERST_2025.week);
 
-  /* ---------- Cijfers tab ---------- */
-  const w50Kpi = getWeekData(kerstJaar, 50);
-  const w51Kpi = getWeekData(kerstJaar, 51);
-  const kpiActiveDays = (w: ReturnType<typeof getWeekData>) => {
-    if (!w) return DAYS.length;
-    const n = DAYS.filter(d => w.days[d].omzet > 0).length;
-    return n || DAYS.length;
-  };
-  const kad50 = kpiActiveDays(w50Kpi);
-  const kad51 = kpiActiveDays(w51Kpi);
-
-  const periodeRijen: PeriodeDagRij[] = useMemo(() => {
-    return dagen.map(slot => {
-      const wk = getWeekData(slot.weekYear, slot.week);
-      const omzet = wk?.days[slot.dayKey]?.omzet ?? 0;
-      const klanten = wk?.days[slot.dayKey]?.klanten ?? 0;
-      const bO = ((w50Kpi?.days[slot.dayKey]?.omzet ?? 0) + (w51Kpi?.days[slot.dayKey]?.omzet ?? 0)) / 2;
-      const bK = ((w50Kpi?.days[slot.dayKey]?.klanten ?? 0) + (w51Kpi?.days[slot.dayKey]?.klanten ?? 0)) / 2;
-      return {
-        dag: slot.label,
-        datumLabel: slot.datum.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }),
-        omzet,
-        klanten,
-        besteding: calcBesteding(omzet, klanten),
-        basisOmzet: bO,
-        basisKlanten: bK,
-      };
-    });
-  }, [dagen, w50Kpi, w51Kpi]);
-
-  const periodeTotaal = periodeRijen.reduce(
-    (a, r) => ({ omzet: a.omzet + r.omzet, klanten: a.klanten + r.klanten }),
-    { omzet: 0, klanten: 0 }
+  const activeDays = kerstRows.filter(r => r.omzet2 > 0 || r.klanten2 > 0);
+  const kerstTotals = activeDays.reduce(
+    (acc, r) => ({
+      omzet1: acc.omzet1 + r.omzet1, omzet2: acc.omzet2 + r.omzet2,
+      klanten1: acc.klanten1 + r.klanten1, klanten2: acc.klanten2 + r.klanten2,
+    }),
+    { omzet1: 0, omzet2: 0, klanten1: 0, klanten2: 0 }
   );
-  const weekOmzetTotal = (w: ReturnType<typeof getWeekData>) =>
-    w ? ((w.weekOmzet && w.weekOmzet > 0) ? w.weekOmzet : DAYS.reduce((s, d) => s + w.days[d].omzet, 0)) : 0;
-  const weekKlantenTotal = (w: ReturnType<typeof getWeekData>) =>
-    w ? DAYS.reduce((s, d) => s + w.days[d].klanten, 0) : 0;
-
-  const verwachtOmzet50 = (weekOmzetTotal(w50Kpi) / kad50) * aantalKoopdagen;
-  const verwachtOmzet51 = (weekOmzetTotal(w51Kpi) / kad51) * aantalKoopdagen;
-  const verwachtKlanten50 = (weekKlantenTotal(w50Kpi) / kad50) * aantalKoopdagen;
-  const verwachtKlanten51 = (weekKlantenTotal(w51Kpi) / kad51) * aantalKoopdagen;
-  const bestKerst = calcBesteding(periodeTotaal.omzet, periodeTotaal.klanten);
-
-  const totaalRijen = [
-    { label: 'Omzet (€)', kerst: periodeTotaal.omzet, v50: verwachtOmzet50, v51: verwachtOmzet51 },
-    { label: 'Klanten', kerst: periodeTotaal.klanten, v50: verwachtKlanten50, v51: verwachtKlanten51 },
-    { label: 'Besteding (€)', kerst: bestKerst, v50: calcBesteding(verwachtOmzet50, verwachtKlanten50), v51: calcBesteding(verwachtOmzet51, verwachtKlanten51), decimals: true },
-  ];
+  const besteding1 = calcBesteding(kerstTotals.omzet1, kerstTotals.klanten1);
+  const besteding2 = calcBesteding(kerstTotals.omzet2, kerstTotals.klanten2);
 
   /* ---------- Bestelhulp tab ---------- */
-  const alleRijen = useMemo(() => verzamelKerstRijen(kerstJaar, dagen), [kerstJaar, dagen]);
+  const alleRijen = useMemo(() => verzamelKerstRijen(), []);
 
   const gefilterdeRijen = useMemo(() => {
     let list = alleRijen;
@@ -577,7 +441,7 @@ const Kerst = () => {
       });
     }
     return list;
-  }, [alleRijen, bgFilter, tagFilter, actieFilter, detailSearch, metaFile]);
+  }, [bgFilter, tagFilter, actieFilter, detailSearch, metaFile]);
 
   const gesorteerdeRijen = useMemo(() => {
     const list = [...gefilterdeRijen];
@@ -587,16 +451,22 @@ const Kerst = () => {
       let vb: string | number;
       if (sortField === 'artikelNr') { va = a.artikelNr; vb = b.artikelNr; }
       else if (sortField === 'naam') { va = naamVan(a); vb = naamVan(b); }
-      else if (sortField === 'totaal') { va = a.totaal; vb = b.totaal; }
-      else if (sortField === 'dag50') { va = a.dag50; vb = b.dag50; }
-      else if (sortField === 'dag51') { va = a.dag51; vb = b.dag51; }
-      else if (sortField === 'gemDag') { va = a.gemDag; vb = b.gemDag; }
-      else if (sortField === 'extra') { va = a.extra; vb = b.extra; }
-      else if (sortField === 'idx') { va = a.idx; vb = b.idx; }
-      else if (sortField.startsWith('dag_')) {
+      else if (sortField === 'totaal25') { va = a.totaal25; vb = b.totaal25; }
+      else if (sortField === 'totaal26') { va = a.totaal26; vb = b.totaal26; }
+      else if (sortField === 'gem51_25') { va = a.gem51_25; vb = b.gem51_25; }
+      else if (sortField === 'gem51_26') { va = a.gem51_26; vb = b.gem51_26; }
+      else if (sortField === 'extra25') { va = a.extra25; vb = b.extra25; }
+      else if (sortField === 'idx25') { va = a.idx25; vb = b.idx25; }
+      else if (sortField === 'extra26') { va = a.extra26; vb = b.extra26; }
+      else if (sortField === 'idx26') { va = a.idx26; vb = b.idx26; }
+      else if (sortField.startsWith('d25_')) {
         const i = parseInt(sortField.split('_')[1], 10);
-        va = a.dagWaarden[i]?.aantal ?? 0;
-        vb = b.dagWaarden[i]?.aantal ?? 0;
+        va = a.dag2025[i] ?? 0;
+        vb = b.dag2025[i] ?? 0;
+      } else if (sortField.startsWith('d26_')) {
+        const i = parseInt(sortField.split('_')[1], 10);
+        va = a.dag2026[i] ?? 0;
+        vb = b.dag2026[i] ?? 0;
       } else { va = 0; vb = 0; }
 
       if (typeof va === 'string') {
@@ -625,7 +495,10 @@ const Kerst = () => {
     return sortDir === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
   };
 
-  const renderDagCel = (val: number, lift: number, isWeighed: boolean) => {
+  const renderDagCel = (val: number, lift: number, gesloten: boolean, isWeighed: boolean) => {
+    if (gesloten) {
+      return <Snowflake className="h-3 w-3 mx-auto text-sky-300/70" />;
+    }
     const formattedVal = val > 0 ? (isWeighed ? val.toFixed(1) : Math.round(val).toLocaleString('nl-NL')) : '-';
 
     let liftText = '';
@@ -653,26 +526,26 @@ const Kerst = () => {
   };
 
   const totaalRegel = useMemo(() => {
-    const dagSt = dagen.map(() => 0);
-    const dagKg = dagen.map(() => 0);
-    let totSt = 0, totKg = 0;
-    let w50St = 0, w50Kg = 0, w51St = 0, w51Kg = 0;
+    const dag25St = DAGEN_2025.map(() => 0);
+    const dag25Kg = DAGEN_2025.map(() => 0);
+    const dag26St = DAGEN_2026.map(() => 0);
+    const dag26Kg = DAGEN_2026.map(() => 0);
+    let tot25St = 0, tot25Kg = 0, tot26St = 0, tot26Kg = 0;
+    let v25St = 0, v25Kg = 0, v26St = 0, v26Kg = 0;
     for (const r of gesorteerdeRijen) {
-      r.dagWaarden.forEach((d, i) => {
-        if (r.isWeighed) dagKg[i] += d.aantal;
-        else dagSt[i] += d.aantal;
+      r.dag2025.forEach((v, i) => {
+        if (r.isWeighed) dag25Kg[i] += v; else dag25St[i] += v;
       });
-      if (r.isWeighed) { totKg += r.totaal; w50Kg += r.dag50; w51Kg += r.dag51; }
-      else { totSt += r.totaal; w50St += r.dag50; w51St += r.dag51; }
+      r.dag2026.forEach((v, i) => {
+        if (r.isWeighed) dag26Kg[i] += v; else dag26St[i] += v;
+      });
+      if (r.isWeighed) { tot25Kg += r.totaal25; tot26Kg += r.totaal26; v25Kg += r.gem51_25; v26Kg += r.gem51_26; }
+      else { tot25St += r.totaal25; tot26St += r.totaal26; v25St += r.gem51_25; v26St += r.gem51_26; }
     }
-    const verwSt50 = w50St * aantalKoopdagen;
-    const verwSt51 = w51St * aantalKoopdagen;
-    const verwKg50 = w50Kg * aantalKoopdagen;
-    const verwKg51 = w51Kg * aantalKoopdagen;
-    return { dagSt, dagKg, totSt, totKg, w50St, w50Kg, w51St, w51Kg, verwSt50, verwSt51, verwKg50, verwKg51 };
-  }, [gesorteerdeRijen, dagen, aantalKoopdagen]);
-
-  const totIdx = (t: number, v: number) => (v > 0 ? ((t / v) * 100).toFixed(1) : '-');
+    const verw25St = v25St * 4; // 4 koopdagen in kerstweek 2025
+    const verw25Kg = v25Kg * 4;
+    return { dag25St, dag25Kg, dag26St, dag26Kg, tot25St, tot25Kg, tot26St, tot26Kg, v25St, v25Kg, v26St, v26Kg, verw25St, verw25Kg };
+  }, [gesorteerdeRijen]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -686,30 +559,16 @@ const Kerst = () => {
             <h1 className="text-base font-black">Kerst Analyse</h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Kerstjaar */}
-            <Select value={String(kerstJaar)} onValueChange={v => setKerstJaar(Number(v))}>
-              <SelectTrigger className="w-32 h-8 text-xs font-bold">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {[2025, 2024].map(y => (
-                  <SelectItem key={y} value={String(y)}>Kerst {y}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full sm:w-auto">
-              <TabsList className="grid grid-cols-2 h-8 p-1 w-full sm:w-64">
-                <TabsTrigger value="cijfers" className="text-[11px] font-bold uppercase gap-1">
-                  <Layers className="h-3.5 w-3.5" /> Cijfers
-                </TabsTrigger>
-                <TabsTrigger value="bestelhulp" className="text-[11px] font-bold uppercase gap-1">
-                  <ShoppingBasket className="h-3.5 w-3.5" /> Bestelhulp
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-          </div>
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full sm:w-auto">
+            <TabsList className="grid grid-cols-2 h-8 p-1 w-full sm:w-64">
+              <TabsTrigger value="cijfers" className="text-[11px] font-bold uppercase gap-1">
+                <Layers className="h-3.5 w-3.5" /> Cijfers
+              </TabsTrigger>
+              <TabsTrigger value="bestelhulp" className="text-[11px] font-bold uppercase gap-1">
+                <ShoppingBasket className="h-3.5 w-3.5" /> Bestelhulp
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
 
         {/* ==================== Cijfers ==================== */}
@@ -717,36 +576,59 @@ const Kerst = () => {
           <div className="space-y-6 animate-in fade-in duration-300">
             <div>
               <h2 className="text-sm font-semibold mb-2 flex items-center gap-1.5">
-                <TreePine className="h-4 w-4 text-primary" /> Kerstperiode {kerstJaar} samenvatting
+                <TreePine className="h-4 w-4 text-primary" /> Kerstweek samenvatting — 2025 vs 2026
               </h2>
               <div className="grid grid-cols-3 gap-2">
                 <KpiSummaryCard
                   label="Omzet"
                   icon={ShoppingCart}
-                  value1={(verwachtOmzet50 + verwachtOmzet51) / 2}
-                  value2={periodeTotaal.omzet}
+                  value1={kerstTotals.omzet1}
+                  value2={kerstTotals.omzet2}
                   prefix="€"
                 />
                 <KpiSummaryCard
                   label="Klanten"
                   icon={Users}
-                  value1={(verwachtKlanten50 + verwachtKlanten51) / 2}
-                  value2={periodeTotaal.klanten}
+                  value1={kerstTotals.klanten1}
+                  value2={kerstTotals.klanten2}
                 />
                 <KpiSummaryCard
                   label="Besteding"
                   icon={CreditCard}
-                  value1={calcBesteding((verwachtOmzet50 + verwachtOmzet51) / 2, (verwachtKlanten50 + verwachtKlanten51) / 2)}
-                  value2={bestKerst}
+                  value1={besteding1}
+                  value2={besteding2}
                   prefix="€"
                   decimals
                 />
               </div>
             </div>
 
-            <PeriodeDagTabel rijen={periodeRijen} jaar={kerstJaar} />
+            {/* Tabel 1: Kerstweek 2025 vs 2026 */}
+            <ComparisonTable
+              title="Kerstweek — 2025 vs 2026"
+              subtitle={`2025 week ${KERST_2025.week} (22-28 dec) vs 2026 week ${KERST_2026.week} (21-27 dec)`}
+              rows={kerstRows}
+              col1Label="2025"
+              col2Label="2026"
+            />
 
-            <TotaalVergelijking jaar={kerstJaar} rijen={totaalRijen} />
+            {/* Tabel 2: Week ervoor vs kerstweek 2026 */}
+            <ComparisonTable
+              title="Kerst 2026 — week ervoor vs kerstweek"
+              subtitle={`Week ${VOOR_2026.week} vs week ${KERST_2026.week} (2026)`}
+              rows={pre2026Rows}
+              col1Label={`W${VOOR_2026.week}`}
+              col2Label={`W${KERST_2026.week}`}
+            />
+
+            {/* Tabel 3: Week ervoor vs kerstweek 2025 */}
+            <ComparisonTable
+              title="Kerst 2025 — week ervoor vs kerstweek"
+              subtitle={`Week ${VOOR_2025.week} vs week ${KERST_2025.week} (2025)`}
+              rows={pre2025Rows}
+              col1Label={`W${VOOR_2025.week}`}
+              col2Label={`W${KERST_2025.week}`}
+            />
           </div>
         )}
 
@@ -755,20 +637,6 @@ const Kerst = () => {
           <div className="space-y-4 animate-in fade-in duration-300">
             {/* Filterbalk */}
             <div className="flex flex-wrap items-center gap-2 bg-muted/30 p-2 rounded-lg">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-muted-foreground whitespace-nowrap">Kerstjaar:</span>
-                <Select value={String(kerstJaar)} onValueChange={v => setKerstJaar(Number(v))}>
-                  <SelectTrigger className="w-28 h-8 text-xs font-bold">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {[2025, 2024].map(y => (
-                      <SelectItem key={y} value={String(y)}>{y}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
               <ArticleFilterBar
                 bestelgroep={bgFilter}
                 tag={tagFilter}
@@ -779,7 +647,7 @@ const Kerst = () => {
               />
 
               <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-muted-foreground whitespace-nowrap">Actie vorig jaar:</span>
+                <span className="text-xs font-bold text-muted-foreground whitespace-nowrap">Actie:</span>
                 <Select value={actieFilter} onValueChange={v => setActieFilter(v as 'all' | 'only' | 'exclude')}>
                   <SelectTrigger className="w-32 h-8 text-xs font-semibold">
                     <SelectValue />
@@ -821,9 +689,9 @@ const Kerst = () => {
             </div>
 
             <p className="text-[10px] text-muted-foreground">
-              het kleine getal onder een dag is het verschil met het gemiddelde van diezelfde weekdag in week 50 + 51.
-              Extra = totaal kerstperiode minus het verwachte aantal op basis van het gemiddelde per dag van W50 en W51 (× {aantalKoopdagen} koopdagen).
-              Actie-kolom: dit artikel zat vorig jaar in de kerstweken in de actie; de extra verkoop is dan (deels) door de actie veroorzaakt.
+              het kleine getal onder een dag is het verschil met dezelfde dag in de week ervoor (W51).
+              Extra = totaal kerstweek minus het verwachte aantal op basis van het gemiddelde per dag van de week ervoor (× aantal koopdagen in de kerstweek).
+              Actie-kolom: het artikel zat in week 51 of 52 in de actie; de extra verkoop is dan (deels) door de actie veroorzaakt.
             </p>
 
             {/* Artikeltabel */}
@@ -832,102 +700,105 @@ const Kerst = () => {
                 <table className="w-full border-collapse">
                   <thead>
                     <tr className="bg-muted/50 border-b text-[9px] sm:text-[11px]">
-                      <th
-                        className="px-1 py-1 text-left font-bold cursor-pointer select-none hover:bg-muted w-14 sm:w-16"
-                        onClick={() => toggleSort('artikelNr')}
-                      >
+                      <th rowSpan={2} className="px-1 py-1 text-left font-bold cursor-pointer select-none hover:bg-muted w-14 sm:w-16 border-r"
+                        onClick={() => toggleSort('artikelNr')}>
                         <span className="flex items-center gap-0.5">Art.nr <SortIcon field="artikelNr" /></span>
                       </th>
-                      <th
-                        className="px-1 py-1 text-left font-bold cursor-pointer select-none hover:bg-muted min-w-[100px] sm:min-w-[140px]"
-                        onClick={() => toggleSort('naam')}
-                      >
+                      <th rowSpan={2} className="px-1 py-1 text-left font-bold cursor-pointer select-none hover:bg-muted min-w-[100px] sm:min-w-[140px] border-r"
+                        onClick={() => toggleSort('naam')}>
                         <span className="flex items-center gap-0.5">Artikelnaam <SortIcon field="naam" /></span>
                       </th>
-                      {dagen.map((slot, i) => (
-                        <th
-                          key={slot.label}
-                          className={cn(
-                            'px-0.5 py-1 text-center font-bold cursor-pointer select-none hover:bg-muted w-9 sm:w-12 border-l',
-                            slot.soort === 'na' && 'bg-muted/20'
-                          )}
-                          onClick={() => toggleSort(`dag_${i}` as SortField)}
-                          title={slot.datum.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })}
-                        >
+                      <th colSpan={6} className="px-1 py-1 text-center font-bold border-l bg-sky-50/60 text-sky-700">
+                        Kerstweek 2025 (W{KERST_2025.week})
+                      </th>
+                      <th colSpan={6} className="px-1 py-1 text-center font-bold border-l bg-emerald-50/60 text-emerald-700">
+                        Kerstweek 2026 (W{KERST_2026.week})
+                      </th>
+                      <th colSpan={2} className="px-1 py-1 text-center font-bold border-l" title="Gemiddelde verkoop per dag in de week ervoor">
+                        Week ervoor/dag
+                      </th>
+                      <th colSpan={2} className="px-1 py-1 text-center font-bold border-l" title="Totaal, extra (stuks/kg) en index t.o.v. week ervoor">
+                        Totaal & Extra 2025
+                      </th>
+                      <th colSpan={2} className="px-1 py-1 text-center font-bold border-l" title="Totaal, extra (stuks/kg) en index t.o.v. week ervoor">
+                        Totaal & Extra 2026
+                      </th>
+                      <th rowSpan={2} className="px-1 py-1 text-center font-bold w-10 border-l" title="Actie in week 51 of 52">
+                        <Megaphone className="h-3 w-3 mx-auto opacity-60" />
+                      </th>
+                    </tr>
+                    <tr className="border-b bg-muted/30 text-[9px]">
+                      {DAGEN_2025.map((d, i) => (
+                        <th key={`k25-${d.day}`}
+                          className={cn('px-0.5 py-0.5 text-center font-bold cursor-pointer select-none hover:bg-muted w-9 sm:w-11 border-l', d.gesloten && 'bg-muted/20')}
+                          onClick={() => toggleSort(`d25_${i}` as SortField)}>
                           <span className="flex items-center justify-center gap-0.5">
-                            {slot.label} <SortIcon field={`dag_${i}` as SortField} />
+                            {d.gesloten ? <Snowflake className="h-2.5 w-2.5 text-sky-300" /> : d.label}
+                            <SortIcon field={`d25_${i}` as SortField} />
                           </span>
                         </th>
                       ))}
-                      <th className="px-0.5 py-1 text-center font-bold w-10 sm:w-12 border-l bg-sky-50/60 text-sky-700" title={KERST_GESLOTEN_TEKST}>
-                        <span className="inline-flex items-center gap-0.5">
-                          <Snowflake className="h-3 w-3" /> Kerst
-                        </span>
+                      {DAGEN_2026.map((d, i) => (
+                        <th key={`k26-${d.day}`}
+                          className={cn('px-0.5 py-0.5 text-center font-bold cursor-pointer select-none hover:bg-muted w-9 sm:w-11 border-l', d.gesloten && 'bg-muted/20')}
+                          onClick={() => toggleSort(`d26_${i}` as SortField)}>
+                          <span className="flex items-center justify-center gap-0.5">
+                            {d.gesloten ? <Snowflake className="h-2.5 w-2.5 text-sky-300" /> : d.label}
+                            <SortIcon field={`d26_${i}` as SortField} />
+                          </span>
+                        </th>
+                      ))}
+                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
+                        onClick={() => toggleSort('gem51_25')}
+                        title="Gem. per dag W51 2025">
+                        W51/25
                       </th>
-                      <th
-                        className="px-1 py-1 text-center font-black cursor-pointer select-none hover:bg-muted w-10 sm:w-14 border-l bg-muted/20"
-                        onClick={() => toggleSort('totaal')}
-                      >
-                        <span className="flex items-center justify-center gap-0.5">Totaal <SortIcon field="totaal" /></span>
+                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
+                        onClick={() => toggleSort('gem51_26')}
+                        title="Gem. per dag W51 2026">
+                        W51/26
                       </th>
-                      <th
-                        className="px-1 py-1 text-center font-bold cursor-pointer select-none hover:bg-muted w-11 sm:w-12 border-l"
-                        onClick={() => toggleSort('dag50')}
-                        title="Gemiddelde verkoop per dag in week 50"
-                      >
-                        <span className="flex items-center justify-center gap-0.5">W50 <SortIcon field="dag50" /></span>
+                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
+                        onClick={() => toggleSort('totaal25')}
+                        title="Totaal kerstweek 2025">
+                        Tot. 25
                       </th>
-                      <th
-                        className="px-1 py-1 text-center font-bold cursor-pointer select-none hover:bg-muted w-11 sm:w-12 border-l"
-                        onClick={() => toggleSort('dag51')}
-                        title="Gemiddelde verkoop per dag in week 51"
-                      >
-                        <span className="flex items-center justify-center gap-0.5">W51 <SortIcon field="dag51" /></span>
+                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
+                        onClick={() => toggleSort('extra25')}>
+                        Extra
                       </th>
-                      <th
-                        className="px-1 py-1 text-center font-bold cursor-pointer select-none hover:bg-muted w-11 sm:w-12 border-l"
-                        onClick={() => toggleSort('gemDag')}
-                        title="Gemiddelde per dag van W50 en W51 samen"
-                      >
-                        <span className="flex items-center justify-center gap-0.5">Gem. <SortIcon field="gemDag" /></span>
+                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
+                        onClick={() => toggleSort('idx25')}>
+                        Idx
                       </th>
-                      <th
-                        className="px-1 py-1 text-right font-bold cursor-pointer select-none hover:bg-muted w-11 sm:w-14 border-l"
-                        onClick={() => toggleSort('extra')}
-                        title="Extra verkoop in stuks/kg t.o.v. verwacht"
-                      >
-                        <span className="flex items-center justify-end gap-0.5">Extra <SortIcon field="extra" /></span>
+                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
+                        onClick={() => toggleSort('totaal26')}
+                        title="Totaal kerstweek 2026">
+                        Tot. 26
                       </th>
-                      <th
-                        className="px-1 py-1 text-right font-bold cursor-pointer select-none hover:bg-muted w-11 sm:w-14 border-l"
-                        onClick={() => toggleSort('idx')}
-                        title="Index: kerstperiode / verwacht x 100"
-                      >
-                        <span className="flex items-center justify-end gap-0.5">Idx <SortIcon field="idx" /></span>
+                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
+                        onClick={() => toggleSort('extra26')}>
+                        Extra
                       </th>
-                      <th className="px-1 py-1 text-center font-bold w-10 border-l" title="Actie vorig jaar in de kerstweken">
-                        <Megaphone className="h-3 w-3 mx-auto opacity-60" />
+                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
+                        onClick={() => toggleSort('idx26')}>
+                        Idx
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     {gesorteerdeRijen.map(row => {
                       const finalName = metaFile.meta[row.artikelNr]?.naamOverride || row.omschrijving;
-                      const isUp = row.extra > 0;
-                      const idxIsUp = row.idx >= 100;
 
                       return (
                         <tr
                           key={row.artikelNr}
-                          className={cn(
-                            'border-b hover:bg-muted/30 transition-colors text-[8px] sm:text-[11px]',
-                            !row.inKerstperiodiek && 'opacity-60'
-                          )}
+                          className="border-b hover:bg-muted/30 transition-colors text-[8px] sm:text-[11px]"
                         >
-                          <td className="px-1 py-1 text-muted-foreground whitespace-nowrap align-middle">
+                          <td className="px-1 py-1 text-muted-foreground whitespace-nowrap align-middle border-r">
                             {row.artikelNr}
                           </td>
-                          <td className="px-1 py-1 font-medium align-middle">
+                          <td className="px-1 py-1 font-medium align-middle border-r">
                             <div className="flex flex-col leading-none">
                               <span className="truncate max-w-[90px] sm:max-w-xs text-[8px] sm:text-[10px] font-bold text-foreground">
                                 {finalName}
@@ -939,45 +810,65 @@ const Kerst = () => {
                               )}
                             </div>
                           </td>
-                          {row.dagWaarden.map((d, i) => (
-                            <td key={i} className={cn('px-0.5 py-1 text-center border-l align-middle', dagen[i]?.soort === 'na' && 'bg-muted/10')}>
-                              {renderDagCel(d.aantal, d.lift, row.isWeighed)}
+                          {row.dag2025.map((v, i) => (
+                            <td key={`d25-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle', DAGEN_2025[i].gesloten && 'bg-muted/10')}>
+                              {renderDagCel(v, row.lift2025[i], DAGEN_2025[i].gesloten, row.isWeighed)}
                             </td>
                           ))}
-                          <td className="px-0.5 py-1 text-center border-l bg-muted/20 align-middle" title={KERST_GESLOTEN_TEKST}>
-                            <Snowflake className="h-3 w-3 mx-auto text-sky-300/70" />
+                          {row.dag2026.map((v, i) => (
+                            <td key={`d26-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle bg-emerald-50/20', DAGEN_2026[i].gesloten && 'bg-muted/10')}>
+                              {renderDagCel(v, row.lift2026[i], DAGEN_2026[i].gesloten, row.isWeighed)}
+                            </td>
+                          ))}
+                          <td className="px-0.5 py-1 text-center border-l align-middle tabular-nums text-muted-foreground">
+                            {fmtVal(row.gem51_25, row.isWeighed)}
                           </td>
-                          <td className="px-1 py-1 text-center border-l bg-muted/10 align-middle font-bold">
-                            {fmtVal(row.totaal, row.isWeighed)}
+                          <td className="px-0.5 py-1 text-center border-l align-middle tabular-nums text-muted-foreground">
+                            {fmtVal(row.gem51_26, row.isWeighed)}
                           </td>
-                          <td className={cn('px-1 py-1 text-center border-l align-middle tabular-nums', row.isWeighed ? 'text-[8px]' : '')}>
-                            {fmtVal(row.dag50, row.isWeighed)}
-                          </td>
-                          <td className={cn('px-1 py-1 text-center border-l align-middle tabular-nums', row.isWeighed ? 'text-[8px]' : '')}>
-                            {fmtVal(row.dag51, row.isWeighed)}
-                          </td>
-                          <td className="px-1 py-1 text-center border-l align-middle tabular-nums">
-                            {fmtVal(row.gemDag, row.isWeighed)}
+                          <td className="px-0.5 py-1 text-center border-l align-middle font-bold tabular-nums">
+                            {fmtVal(row.totaal25, row.isWeighed)}
                           </td>
                           <td className={cn(
-                            'px-1 py-1 text-right font-bold tabular-nums border-l align-middle',
-                            isUp ? 'text-green-600' : row.extra < 0 ? 'text-red-600' : 'text-muted-foreground'
+                            'px-0.5 py-1 text-center tabular-nums align-middle',
+                            row.extra25 > 0 ? 'text-green-600' : row.extra25 < 0 ? 'text-red-600' : 'text-muted-foreground'
                           )}>
-                            {row.extra === 0 ? '-' : fmtDiff(row.extra, row.isWeighed)}
+                            {row.extra25 === 0 ? '-' : fmtDiff(row.extra25, row.isWeighed)}
                           </td>
                           <td className={cn(
-                            'px-1 py-1 text-right font-bold tabular-nums border-l align-middle',
-                            !isFinite(row.idx)
+                            'px-0.5 py-1 text-center tabular-nums align-middle',
+                            !isFinite(row.idx25)
                               ? 'text-primary'
-                              : row.idx > 100
+                              : row.idx25 > 100
                                 ? 'text-green-600'
-                                : row.idx > 0
+                                : row.idx25 > 0
                                   ? 'text-red-600'
                                   : 'text-muted-foreground'
                           )}>
-                            {!isFinite(row.idx) ? '∞' : row.idx > 0 ? `${row.idx.toFixed(1)}%` : '-'}
+                            {!isFinite(row.idx25) ? '∞' : row.idx25 > 0 ? `${row.idx25.toFixed(1)}%` : '-'}
                           </td>
-                          <td className="px-1 py-1 text-center border-l align-middle">
+                          <td className="px-0.5 py-1 text-center border-l align-middle font-bold tabular-nums">
+                            {fmtVal(row.totaal26, row.isWeighed)}
+                          </td>
+                          <td className={cn(
+                            'px-0.5 py-1 text-center tabular-nums align-middle',
+                            row.extra26 > 0 ? 'text-green-600' : row.extra26 < 0 ? 'text-red-600' : 'text-muted-foreground'
+                          )}>
+                            {row.extra26 === 0 ? '-' : fmtDiff(row.extra26, row.isWeighed)}
+                          </td>
+                          <td className={cn(
+                            'px-0.5 py-1 text-center tabular-nums align-middle',
+                            !isFinite(row.idx26)
+                              ? 'text-primary'
+                              : row.idx26 > 100
+                                ? 'text-green-600'
+                                : row.idx26 > 0
+                                  ? 'text-red-600'
+                                  : 'text-muted-foreground'
+                          )}>
+                            {!isFinite(row.idx26) ? '∞' : row.idx26 > 0 ? `${row.idx26.toFixed(1)}%` : '-'}
+                          </td>
+                          <td className="px-0.5 py-1 text-center border-l align-middle">
                             {row.acties.length > 0 ? (
                               <span
                                 title={row.acties.map(a => `W${a.week} (${a.jaar}): ${actieLabel[a.type]}`).join(', ')}
@@ -993,7 +884,7 @@ const Kerst = () => {
 
                     {gesorteerdeRijen.length === 0 && (
                       <tr>
-                        <td colSpan={dagen.length + 10} className="text-center py-8 text-muted-foreground">
+                        <td colSpan={21} className="text-center py-8 text-muted-foreground">
                           Geen verkoopgegevens beschikbaar of gevonden voor dit filter.
                         </td>
                       </tr>
@@ -1002,57 +893,46 @@ const Kerst = () => {
                   {gesorteerdeRijen.length > 0 && (
                     <tfoot>
                       <tr className="border-t-2 bg-muted/50 font-bold text-[9px] sm:text-[10px]">
-                        <td className="px-1 py-1" colSpan={2}>Totaal (st / kg)</td>
-                        {totaalRegel.dagSt.map((t, i) => (
-                          <td key={i} className={cn('px-0.5 py-1 text-center border-l tabular-nums leading-tight', dagen[i]?.soort === 'na' && 'bg-muted/20')}>
+                        <td className="px-1 py-1 border-r" colSpan={2}>Totaal (st / kg)</td>
+                        {totaalRegel.dag25St.map((t, i) => (
+                          <td key={`t25-${i}`} className={cn('px-0.5 py-1 text-center border-l tabular-nums leading-tight', DAGEN_2025[i].gesloten && 'bg-muted/20')}>
                             <div>{t > 0 ? Math.round(t).toLocaleString('nl-NL') : '-'}</div>
-                            <div className="text-primary text-[9px]">{totaalRegel.dagKg[i] > 0 ? totaalRegel.dagKg[i].toFixed(0) : ''}</div>
+                            <div className="text-primary text-[9px]">{totaalRegel.dag25Kg[i] > 0 ? totaalRegel.dag25Kg[i].toFixed(0) : ''}</div>
                           </td>
                         ))}
-                        <td className="px-0.5 py-1 text-center border-l bg-muted/20">
-                          <Snowflake className="h-3 w-3 mx-auto text-sky-300/70" />
+                        {totaalRegel.dag26St.map((t, i) => (
+                          <td key={`t26-${i}`} className={cn('px-0.5 py-1 text-center border-l tabular-nums leading-tight bg-emerald-50/20', DAGEN_2026[i].gesloten && 'bg-muted/20')}>
+                            <div>{t > 0 ? Math.round(t).toLocaleString('nl-NL') : '-'}</div>
+                            <div className="text-primary text-[9px]">{totaalRegel.dag26Kg[i] > 0 ? totaalRegel.dag26Kg[i].toFixed(0) : ''}</div>
+                          </td>
+                        ))}
+                        <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight text-muted-foreground">
+                          <div>{Math.round(totaalRegel.v25St).toLocaleString('nl-NL')}</div>
+                          <div className="text-[9px]">{totaalRegel.v25Kg > 0 ? totaalRegel.v25Kg.toFixed(0) : ''}</div>
                         </td>
-                        <td className="px-1 py-1 text-center border-l bg-muted/10 tabular-nums leading-tight">
-                          <div className="text-[10px]">{Math.round(totaalRegel.totSt).toLocaleString('nl-NL')}</div>
-                          <div className="text-primary text-[9px]">{totaalRegel.totKg.toFixed(0)}</div>
+                        <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight text-muted-foreground">
+                          <div>{Math.round(totaalRegel.v26St).toLocaleString('nl-NL')}</div>
+                          <div className="text-[9px]">{totaalRegel.v26Kg > 0 ? totaalRegel.v26Kg.toFixed(0) : ''}</div>
                         </td>
-                        <td className="px-1 py-1 text-center border-l tabular-nums leading-tight text-muted-foreground">
-                          <div className="text-[10px]">{Math.round(totaalRegel.w50St).toLocaleString('nl-NL')}</div>
-                          <div className="text-[9px]">{totaalRegel.w50Kg.toFixed(0)}</div>
+                        <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight">
+                          <div>{Math.round(totaalRegel.tot25St).toLocaleString('nl-NL')}</div>
+                          <div className="text-primary text-[9px]">{totaalRegel.tot25Kg > 0 ? totaalRegel.tot25Kg.toFixed(0) : ''}</div>
                         </td>
-                        <td className="px-1 py-1 text-center border-l tabular-nums leading-tight text-muted-foreground">
-                          <div className="text-[10px]">{Math.round(totaalRegel.w51St).toLocaleString('nl-NL')}</div>
-                          <div className="text-[9px]">{totaalRegel.w51Kg.toFixed(0)}</div>
+                        <td className={cn(
+                          'px-0.5 py-1 text-center tabular-nums leading-tight',
+                          totaalRegel.tot25St - totaalRegel.verw25St >= 0 ? 'text-green-700' : 'text-red-600'
+                        )}>
+                          {fmtDiff(totaalRegel.tot25St - totaalRegel.verw25St, false)}
                         </td>
-                        <td className="px-1 py-1 text-center border-l tabular-nums leading-tight text-muted-foreground">
-                          <div className="text-[10px]">
-                            {totaalRegel.w50St + totaalRegel.w51St > 0
-                              ? Math.round((totaalRegel.w50St + totaalRegel.w51St) / 2).toLocaleString('nl-NL')
-                              : '-'}
-                          </div>
-                          <div className="text-[9px]">
-                            {totaalRegel.w50Kg + totaalRegel.w51Kg > 0
-                              ? ((totaalRegel.w50Kg + totaalRegel.w51Kg) / 2).toFixed(0)
-                              : ''}
-                          </div>
+                        <td className={cn('px-0.5 py-1 text-center tabular-nums', indexColor(totaalRegel.tot25St, totaalRegel.verw25St))}>
+                          {index(totaalRegel.tot25St, totaalRegel.verw25St)}
                         </td>
-                        <td className="px-1 py-1 text-right border-l tabular-nums leading-tight">
-                          <div className={cn(
-                            totaalRegel.totSt - totaalRegel.verwSt50 >= 0 ? 'text-green-700' : 'text-red-600',
-                            'text-[10px]'
-                          )}>
-                            {fmtDiff(totaalRegel.totSt - totaalRegel.verwSt50, false)}
-                          </div>
-                          <div className={cn(
-                            totaalRegel.totKg - totaalRegel.verwKg50 >= 0 ? 'text-green-700' : 'text-red-600',
-                            'text-[9px]'
-                          )}>
-                            {fmtDiff(totaalRegel.totKg - totaalRegel.verwKg50, true)}
-                          </div>
+                        <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight">
+                          <div>{Math.round(totaalRegel.tot26St).toLocaleString('nl-NL')}</div>
+                          <div className="text-primary text-[9px]">{totaalRegel.tot26Kg > 0 ? totaalRegel.tot26Kg.toFixed(0) : ''}</div>
                         </td>
-                        <td className={cn('px-1 py-1 text-right tabular-nums border-l', indexColor(totaalRegel.totSt, totaalRegel.verwSt50))}>
-                          {totIdx(totaalRegel.totSt, totaalRegel.verwSt50)}
-                        </td>
+                        <td />
+                        <td />
                         <td />
                       </tr>
                     </tfoot>
