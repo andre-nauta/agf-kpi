@@ -990,57 +990,78 @@ const Kerst = () => {
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
-            <div className="p-3 space-y-4">
-              {(popup.jaar === 2025 ? DAGEN_2025 : DAGEN_2026).map((cfg, j) => {
-                const refs = popup.jaar === 2025 ? popup.rij.dagRef25[j] : popup.rij.dagRef26[j];
-                const gem = popup.jaar === 2025 ? popup.rij.dagGem25[j] : popup.rij.dagGem26[j];
-                const kerstW = popup.jaar === 2025 ? popup.rij.dag2025[j] : popup.rij.dag2026[j];
-                const maxIdx = refs.indexOf(Math.max(...refs, 0));
-                const verschil = kerstW - gem;
+            <div className="p-3">
+              {(() => {
+                const dagen = popup.jaar === 2025 ? DAGEN_2025 : DAGEN_2026;
+                const getRefs = (j: number) => (popup.jaar === 2025 ? popup.rij.dagRef25[j] : popup.rij.dagRef26[j]);
+                const getGem = (j: number) => (popup.jaar === 2025 ? popup.rij.dagGem25[j] : popup.rij.dagGem26[j]);
+                const getKerstW = (j: number) => (popup.jaar === 2025 ? popup.rij.dag2025[j] : popup.rij.dag2026[j]);
+                const cellCls = (j: number) => cn('py-0.5 text-right tabular-nums px-1', j === popup.kolom && 'bg-primary/10');
 
                 return (
-                  <div key={j} className={cn(
-                    'rounded-md p-2',
-                    popup.kolom === j ? 'ring-1 ring-primary/40 bg-primary/5' : 'bg-muted/20'
-                  )}>
-                    <p className="text-[11px] font-bold mb-1 flex items-center gap-1.5">
-                      <TreePine className="h-3 w-3 text-primary" />
-                      {dagDatumLabel(cfg.jaar, cfg.week, cfg.day)} {popup.jaar}
-                    </p>
-                    <table className="w-full text-[10px]">
-                      <tbody>
-                        {refs.map((v, i) => (
-                          <tr key={i} className={cn('border-b', i === maxIdx && refs[maxIdx] > 0 && 'text-red-600 font-semibold')}>
-                            <td className="py-0.5">{dagDatumLabel(cfg.jaar, cfg.week - 4 + i, cfg.day)}</td>
-                            <td className="py-0.5 text-right tabular-nums">{fmtVal(v, popup.rij.isWeighed)}</td>
-                            <td className="py-0.5 pl-2 text-right text-[9px] text-muted-foreground w-24">
-                              {i === maxIdx && refs[maxIdx] > 0 ? 'hoogste, niet meegeteld' : ''}
-                            </td>
-                          </tr>
+                  <table className="w-full text-[10px]">
+                    <thead>
+                      <tr className="border-b">
+                        <th className="text-left py-0.5 font-normal text-muted-foreground w-14" />
+                        {dagen.map((cfg, j) => (
+                          <th key={j} className={cn('py-0.5 text-right font-bold px-1', j === popup.kolom && 'bg-primary/10 rounded-t')}>
+                            {dagDatumLabel(cfg.jaar, cfg.week, cfg.day)}
+                          </th>
                         ))}
-                        <tr className="border-b bg-muted/40 font-semibold">
-                          <td className="py-0.5">Gemiddelde (3 van 4)</td>
-                          <td className="py-0.5 text-right tabular-nums">{fmtVal(gem, popup.rij.isWeighed)}</td>
-                          <td />
-                        </tr>
-                        <tr className="font-bold">
-                          <td className="py-0.5">Kerstdag</td>
-                          <td className="py-0.5 text-right tabular-nums">{fmtVal(kerstW, popup.rij.isWeighed)}</td>
-                          <td className={cn(
-                            'py-0.5 pl-2 text-right text-[9px]',
-                            verschil >= 0 ? 'text-green-600' : 'text-red-600'
-                          )}>
-                            {fmtDiff(verschil, popup.rij.isWeighed)}
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[0, 1, 2, 3].map(i => {
+                        const weekNr = dagen[0].week - 4 + i;
+                        return (
+                          <tr key={i} className="border-b">
+                            <td className="py-0.5 text-muted-foreground">W{weekNr}</td>
+                            {dagen.map((cfg, j) => {
+                              const refs = getRefs(j);
+                              const maxIdx = refs.indexOf(Math.max(...refs, 0));
+                              const isMax = i === maxIdx && refs[maxIdx] > 0;
+                              return (
+                                <td key={j} className={cellCls(j)}>
+                                  <span className={cn(isMax && 'text-red-600 font-semibold')}>
+                                    {fmtVal(refs[i], popup.rij.isWeighed)}
+                                  </span>
+                                  {isMax && <sup className="text-red-600">*</sup>}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        );
+                      })}
+                      <tr className="border-b bg-muted/40 font-semibold">
+                        <td className="py-0.5">Gem.</td>
+                        {dagen.map((_, j) => (
+                          <td key={j} className={cellCls(j)}>{fmtVal(getGem(j), popup.rij.isWeighed)}</td>
+                        ))}
+                      </tr>
+                      <tr className="border-b font-bold">
+                        <td className="py-0.5">Kerstdag</td>
+                        {dagen.map((_, j) => (
+                          <td key={j} className={cellCls(j)}>{fmtVal(getKerstW(j), popup.rij.isWeighed)}</td>
+                        ))}
+                      </tr>
+                      <tr>
+                        <td className="py-0.5 text-muted-foreground">Extra</td>
+                        {dagen.map((cfg, j) => {
+                          const verschil = getKerstW(j) - getGem(j);
+                          return (
+                            <td key={j} className={cn(cellCls(j), verschil >= 0 ? 'text-green-600' : 'text-red-600')}>
+                              {fmtDiff(verschil, popup.rij.isWeighed)}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    </tbody>
+                  </table>
                 );
-              })}
-              <p className="text-[9px] text-muted-foreground">
-                  Extra = optelling van de verschillen van de 4 dagen (kerstdag minus gemiddelde zonder hoogste week).
-                </p>
+              })()}
+              <p className="text-[9px] text-muted-foreground mt-2">
+                * = hoogste week, niet meegeteld in het gemiddelde. Gem. = gemiddelde over 3 weken. Extra = kerstdag minus gem.
+              </p>
             </div>
           </div>
         </div>
