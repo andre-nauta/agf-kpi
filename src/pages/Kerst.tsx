@@ -100,14 +100,6 @@ function indexColor(cur: number, prev: number) {
 
 /* ============================ Actie-hulp ============================ */
 
-const actieLabel: Record<ActieType, string> = {
-  none: '',
-  week: 'Weekactie',
-  weekend: 'Weekendactie',
-  'weekend-nieuwsbrief': 'Weekendactie (nieuwsbrief)',
-  'eigen-actie': 'Eigen actie',
-};
-
 const actieIconColor: Record<ActieType, string> = {
   none: '',
   week: 'text-red-600',
@@ -730,7 +722,6 @@ const Kerst = () => {
             <p className="text-[10px] text-muted-foreground">
               het kleine getal onder een dag is het verschil met het gemiddelde van dezelfde dag in de 4 weken ervoor (de hoogste van die 4 telt niet mee).
               Totaal = som van de 4 dagen voor kerst. Extra = totaal minus de som van die 4 daggemiddelden. Klik op een dag of op Extra voor de verkoop van de afgelopen weken.
-              Actie-kolom: het artikel zat in week 51 of 52 in de actie; de extra verkoop is dan (deels) door de actie veroorzaakt.
             </p>
 
             {/* Artikeltabel */}
@@ -758,9 +749,6 @@ const Kerst = () => {
                       </th>
                       <th colSpan={2} className="px-1 py-1 text-center font-bold border-l" title="Extra (stuks/kg) en index t.o.v. het gemiddelde van dezelfde dag in de 4 weken ervoor">
                         Extra & Idx 2026
-                      </th>
-                      <th rowSpan={2} className="px-1 py-1 text-center font-bold w-10 border-l" title="Actie in week 51 of 52">
-                        <Megaphone className="h-3 w-3 mx-auto opacity-60" />
                       </th>
                     </tr>
                     <tr className="border-b bg-muted/30 text-[9px]">
@@ -845,7 +833,7 @@ const Kerst = () => {
                             {fmtVal(row.totaal25, row.isWeighed)}
                           </td>
                           <td className={cn(
-                            'px-0.5 py-1 text-center tabular-nums align-middle cursor-pointer hover:bg-muted/50',
+                            'px-0.5 py-1 text-center tabular-nums align-middle cursor-pointer hover:bg-muted/50 border-l',
                             row.extra25 > 0 ? 'text-green-600' : row.extra25 < 0 ? 'text-red-600' : 'text-muted-foreground'
                           )} onClick={() => setPopup({ rij: row, jaar: 2025, kolom: null })}>
                             {row.extra25 === 0 ? '-' : fmtDiff(row.extra25, row.isWeighed)}
@@ -871,7 +859,7 @@ const Kerst = () => {
                             {fmtVal(row.totaal26, row.isWeighed)}
                           </td>
                           <td className={cn(
-                            'px-0.5 py-1 text-center tabular-nums align-middle cursor-pointer hover:bg-muted/50',
+                            'px-0.5 py-1 text-center tabular-nums align-middle cursor-pointer hover:bg-muted/50 border-l',
                             row.extra26 > 0 ? 'text-green-600' : row.extra26 < 0 ? 'text-red-600' : 'text-muted-foreground'
                           )} onClick={() => setPopup({ rij: row, jaar: 2026, kolom: null })}>
                             {row.extra26 === 0 ? '-' : fmtDiff(row.extra26, row.isWeighed)}
@@ -888,23 +876,13 @@ const Kerst = () => {
                           )}>
                             {!isFinite(row.idx26) ? '∞' : row.idx26 > 0 ? `${row.idx26.toFixed(1)}%` : '-'}
                           </td>
-                          <td className="px-0.5 py-1 text-center border-l align-middle">
-                            {row.acties.length > 0 ? (
-                              <span
-                                title={row.acties.map(a => `W${a.week} (${a.jaar}): ${actieLabel[a.type]}`).join(', ')}
-                                className="inline-flex"
-                              >
-                                <Megaphone className={cn('h-3 w-3', actieIconColor[row.acties[0].type])} />
-                              </span>
-                            ) : null}
-                          </td>
                         </tr>
                       );
                     })}
 
                     {gesorteerdeRijen.length === 0 && (
                       <tr>
-                        <td colSpan={17} className="text-center py-8 text-muted-foreground">
+                        <td colSpan={16} className="text-center py-8 text-muted-foreground">
                           Geen verkoopgegevens beschikbaar of gevonden voor dit filter.
                         </td>
                       </tr>
@@ -925,7 +903,7 @@ const Kerst = () => {
                           <div className="text-primary text-[9px]">{totaalRegel.tot25Kg > 0 ? totaalRegel.tot25Kg.toFixed(0) : ''}</div>
                         </td>
                         <td className={cn(
-                          'px-0.5 py-1 text-center tabular-nums leading-tight',
+                          'px-0.5 py-1 text-center tabular-nums leading-tight border-l',
                           totaalRegel.tot25St - totaalRegel.verw25St >= 0 ? 'text-green-700' : 'text-red-600'
                         )}>
                           {fmtDiff(totaalRegel.tot25St - totaalRegel.verw25St, false)}
@@ -944,7 +922,7 @@ const Kerst = () => {
                           <div className="text-primary text-[9px]">{totaalRegel.tot26Kg > 0 ? totaalRegel.tot26Kg.toFixed(0) : ''}</div>
                         </td>
                         <td className={cn(
-                          'px-0.5 py-1 text-center tabular-nums leading-tight',
+                          'px-0.5 py-1 text-center tabular-nums leading-tight border-l',
                           totaalRegel.tot26St - totaalRegel.verw26St >= 0 ? 'text-green-700' : 'text-red-600'
                         )}>
                           {fmtDiff(totaalRegel.tot26St - totaalRegel.verw26St, false)}
@@ -952,7 +930,6 @@ const Kerst = () => {
                         <td className={cn('px-0.5 py-1 text-center tabular-nums', indexColor(totaalRegel.tot26St, totaalRegel.verw26St))}>
                           {index(totaalRegel.tot26St, totaalRegel.verw26St)}
                         </td>
-                        <td />
                       </tr>
                     </tfoot>
                   )}
@@ -1030,7 +1007,7 @@ const Kerst = () => {
                             <td key={j} className={cn(cellCls(j), 'relative')}>
                               {fmtVal(getKerstW(j), popup.rij.isWeighed)}
                               {actieType !== 'none' && (
-                                <Megaphone className={cn('h-2 w-2 absolute top-0.5 right-0.5', actieIconColor[actieType])} />
+                                <Megaphone className={cn('h-3 w-3 absolute top-0.5 right-0.5', actieIconColor[actieType])} />
                               )}
                             </td>
                           );
