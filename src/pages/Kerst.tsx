@@ -322,13 +322,19 @@ type SortField =
   | 'extra25' | 'idx25' | 'extra26' | 'idx26'
   | `d25_${number}` | `d26_${number}`;
 
-/** Gemiddelde van 4 waarden waarbij de hoogste buiten beschouwing blijft. */
+/** Gemiddelde van 4 weken waarbij altijd precies de hoogste week buiten beschouwing blijft (gem. over 3 weken). */
 function gemZonderHoogste(waarden: number[]): number {
   if (waarden.length === 0) return 0;
-  const max = Math.max(...waarden);
-  const som = waarden.reduce((s, v) => s + v, 0);
-  const rest = waarden.length > 1 ? waarden.length - 1 : 1;
-  return (som - max) / rest;
+  const maxIdx = waarden.indexOf(Math.max(...waarden));
+  let som = 0;
+  let aantal = 0;
+  waarden.forEach((v, i) => {
+    if (i !== maxIdx) {
+      som += v;
+      aantal++;
+    }
+  });
+  return aantal > 0 ? som / aantal : 0;
 }
 
 function verzamelKerstRijen(): KerstRij[] {
@@ -985,35 +991,30 @@ const Kerst = () => {
               </button>
             </div>
             <div className="p-3 space-y-4">
-              {(popup.kolom === null
-                ? (popup.jaar === 2025 ? DAGEN_2025 : DAGEN_2026).map((cfg, j) => ({ cfg, j }))
-                : [{ cfg: (popup.jaar === 2025 ? DAGEN_2025 : DAGEN_2026)[popup.kolom], j: popup.kolom }]
-              ).map(({ cfg, j }) => {
+              {(popup.jaar === 2025 ? DAGEN_2025 : DAGEN_2026).map((cfg, j) => {
                 const refs = popup.jaar === 2025 ? popup.rij.dagRef25[j] : popup.rij.dagRef26[j];
                 const gem = popup.jaar === 2025 ? popup.rij.dagGem25[j] : popup.rij.dagGem26[j];
                 const kerstW = popup.jaar === 2025 ? popup.rij.dag2025[j] : popup.rij.dag2026[j];
-                const maxRef = Math.max(...refs, 0);
+                const maxIdx = refs.indexOf(Math.max(...refs, 0));
                 const verschil = kerstW - gem;
 
                 return (
-                  <div key={j}>
+                  <div key={j} className={cn(
+                    'rounded-md p-2',
+                    popup.kolom === j ? 'ring-1 ring-primary/40 bg-primary/5' : 'bg-muted/20'
+                  )}>
                     <p className="text-[11px] font-bold mb-1 flex items-center gap-1.5">
                       <TreePine className="h-3 w-3 text-primary" />
                       {dagDatumLabel(cfg.jaar, cfg.week, cfg.day)} {popup.jaar}
-                      {popup.kolom !== null && (
-                        <span className="text-[9px] font-normal text-muted-foreground">
-                          (dezelfde dag, 4 weken ervoor)
-                        </span>
-                      )}
                     </p>
                     <table className="w-full text-[10px]">
                       <tbody>
                         {refs.map((v, i) => (
-                          <tr key={i} className={cn('border-b', v === maxRef && maxRef > 0 && 'text-red-600 font-semibold')}>
+                          <tr key={i} className={cn('border-b', i === maxIdx && refs[maxIdx] > 0 && 'text-red-600 font-semibold')}>
                             <td className="py-0.5">{dagDatumLabel(cfg.jaar, cfg.week - 4 + i, cfg.day)}</td>
                             <td className="py-0.5 text-right tabular-nums">{fmtVal(v, popup.rij.isWeighed)}</td>
                             <td className="py-0.5 pl-2 text-right text-[9px] text-muted-foreground w-24">
-                              {v === maxRef && maxRef > 0 ? 'hoogste, niet meegeteld' : ''}
+                              {i === maxIdx && refs[maxIdx] > 0 ? 'hoogste, niet meegeteld' : ''}
                             </td>
                           </tr>
                         ))}
@@ -1037,11 +1038,9 @@ const Kerst = () => {
                   </div>
                 );
               })}
-              {popup.kolom === null && (
-                <p className="text-[9px] text-muted-foreground">
+              <p className="text-[9px] text-muted-foreground">
                   Extra = optelling van de verschillen van de 4 dagen (kerstdag minus gemiddelde zonder hoogste week).
                 </p>
-              )}
             </div>
           </div>
         </div>
