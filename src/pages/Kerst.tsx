@@ -534,7 +534,7 @@ const Kerst = () => {
     return sortDir === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
   };
 
-  const renderDagCel = (val: number, lift: number, isWeighed: boolean) => {
+  const renderDagCel = (val: number, lift: number, isWeighed: boolean, actieType?: ActieType) => {
     const formattedVal = val > 0 ? (isWeighed ? val.toFixed(1) : Math.round(val).toLocaleString('nl-NL')) : '-';
 
     let liftText = '';
@@ -550,7 +550,10 @@ const Kerst = () => {
     }
 
     return (
-      <div className="flex flex-col items-center justify-center leading-tight">
+      <div className="relative flex flex-col items-center justify-center leading-tight">
+        {actieType && actieType !== 'none' && (
+          <Megaphone className={cn('h-2 w-2 sm:h-2.5 sm:w-2.5 absolute -top-0.5 -right-0.5', actieIconColor[actieType])} />
+        )}
         <span className="tabular-nums">{formattedVal}</span>
         {liftText && (
           <span className={cn('text-[7.5px] sm:text-[8px] select-none tracking-tighter sm:tracking-tight', liftClass)}>
@@ -835,7 +838,7 @@ const Kerst = () => {
                           </td>
                           {row.dag2025.map((v, i) => (
                             <td key={`d25-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50')} onClick={() => setPopup({ rij: row, jaar: 2025, kolom: i })}>
-                              {renderDagCel(v, row.lift2025[i], row.isWeighed)}
+                              {renderDagCel(v, row.lift2025[i], row.isWeighed, getArtikelActieType(row.artikelNr, DAGEN_2025[i].jaar, DAGEN_2025[i].week))}
                             </td>
                           ))}
                           <td className="px-0.5 py-1 text-center border-l align-middle font-bold tabular-nums bg-sky-50/40">
@@ -861,7 +864,7 @@ const Kerst = () => {
                           </td>
                           {row.dag2026.map((v, i) => (
                             <td key={`d26-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle bg-emerald-50/20 cursor-pointer hover:bg-muted/50')} onClick={() => setPopup({ rij: row, jaar: 2026, kolom: i })}>
-                              {renderDagCel(v, row.lift2026[i], row.isWeighed)}
+                              {renderDagCel(v, row.lift2026[i], row.isWeighed, getArtikelActieType(row.artikelNr, DAGEN_2026[i].jaar, DAGEN_2026[i].week))}
                             </td>
                           ))}
                           <td className="px-0.5 py-1 text-center border-l align-middle font-bold tabular-nums bg-emerald-50/40">
@@ -988,19 +991,11 @@ const Kerst = () => {
                     <thead>
                       <tr className="border-b">
                         <th className="text-left py-0.5 font-normal text-muted-foreground w-12" />
-                        {dagen.map((cfg, j) => {
-                          const actieType = getArtikelActieType(popup.rij.artikelNr, cfg.jaar, cfg.week);
-                          return (
-                            <th key={j} className={cn('py-0.5 text-center font-bold px-1', j === popup.kolom && 'bg-primary/10 rounded-t')}>
-                              <span className="inline-flex items-center gap-0.5">
-                                {cfg.label.split(' ')[0]}
-                                {actieType !== 'none' && (
-                                  <Megaphone className={cn('h-2.5 w-2.5', actieIconColor[actieType])} />
-                                )}
-                              </span>
-                            </th>
-                          );
-                        })}
+                        {dagen.map((cfg, j) => (
+                          <th key={j} className={cn('py-0.5 text-center font-bold px-1', j === popup.kolom && 'bg-primary/10 rounded-t')}>
+                            {cfg.label.split(' ')[0]}
+                          </th>
+                        ))}
                       </tr>
                     </thead>
                     <tbody>
@@ -1028,13 +1023,18 @@ const Kerst = () => {
                         ))}
                       </tr>
                       <tr className="border-b font-bold">
-                        <td className="py-0.5">Kerstdag</td>
-                        {dagen.map((cfg, j) => (
-                          <td key={j} className={cellCls(j)}>
-                            {fmtVal(getKerstW(j), popup.rij.isWeighed)}
-                            <span className="ml-0.5 text-[8px] font-normal text-muted-foreground">W{cfg.week}</span>
-                          </td>
-                        ))}
+                        <td className="py-0.5">Kerstweek</td>
+                        {dagen.map((cfg, j) => {
+                          const actieType = getArtikelActieType(popup.rij.artikelNr, cfg.jaar, cfg.week);
+                          return (
+                            <td key={j} className={cn(cellCls(j), 'relative')}>
+                              {fmtVal(getKerstW(j), popup.rij.isWeighed)}
+                              {actieType !== 'none' && (
+                                <Megaphone className={cn('h-2 w-2 absolute top-0.5 right-0.5', actieIconColor[actieType])} />
+                              )}
+                            </td>
+                          );
+                        })}
                       </tr>
                       <tr>
                         <td className="py-0.5 text-muted-foreground">Extra</td>
@@ -1052,7 +1052,7 @@ const Kerst = () => {
                 );
               })()}
               <p className="text-[9px] text-muted-foreground mt-2">
-                Rood = hoogste week, niet meegeteld in het gemiddelde. Gem. = gemiddelde over 3 weken. Extra = kerstdag minus gem.
+                Rood = hoogste week, niet meegeteld in het gemiddelde. Gem. = gemiddelde over 3 weken. Extra = kerstdag minus gem. Toeter = artikel zat die week in de actie.
               </p>
             </div>
           </div>
