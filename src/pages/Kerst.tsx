@@ -4,13 +4,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { DAYS, DAY_LABELS, calcBesteding } from '@/lib/kpi-types';
+import { DAYS, calcBesteding } from '@/lib/kpi-types';
 import { getWeekData } from '@/lib/kpi-storage';
 import { getArticleWeekData } from '@/lib/article-storage';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { getArtikelActieType } from '@/lib/article-utils';
-import { SALE_DAYS } from '@/lib/article-types';
 import type { ActieType, ArticleRow, WeekArticleData } from '@/lib/article-types';
 import {
   TreePine, TrendingUp, TrendingDown, Users, ShoppingCart, CreditCard, Layers, ShoppingBasket,
@@ -31,28 +30,42 @@ const DAY_SHORT: Record<string, string> = {
   donderdag: 'Do', vrijdag: 'Vr', zaterdag: 'Za',
 };
 
+const DAY_INDEX: Record<string, number> = {
+  maandag: 0, dinsdag: 1, woensdag: 2,
+  donderdag: 3, vrijdag: 4, zaterdag: 5,
+};
+
+const MAAND_KORT = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+
+/** Label van een weekdag in een ISO-week, bijv. "Za 13 dec". */
+function dagDatumLabel(jaar: number, week: number, day: string): string {
+  const vierJan = new Date(jaar, 0, 4);
+  const dow = vierJan.getDay() || 7;
+  const d = new Date(jaar, 0, 4 - (dow - 1) + (week - 1) * 7 + DAY_INDEX[day]);
+  return `${DAY_SHORT[day]} ${d.getDate()} ${MAAND_KORT[d.getMonth()]}`;
+}
+
 interface DagKolom {
   day: string;
   label: string;
   jaar: number;
   week: number;      // week waar de dag vandaan komt
-  liftWeek: number;  // referentieweek voor het dagverschil
 }
 
 // De koopdagen vlak voor kerst (zondag gesloten; gesloten kerstdagen geen kolom):
 // 2025: za 20 dec (week 51) + ma 22, di 23, wo 24 (week 52). Do 25 + vr 26 gesloten.
 // 2026: ma 21 t/m do 24 (week 52). Vr 25 + za 26 gesloten.
 const DAGEN_2025: DagKolom[] = [
-  { day: 'zaterdag', label: 'Za 20', jaar: 2025, week: 51, liftWeek: 50 },
-  { day: 'maandag', label: 'Ma 22', jaar: 2025, week: 52, liftWeek: 51 },
-  { day: 'dinsdag', label: 'Di 23', jaar: 2025, week: 52, liftWeek: 51 },
-  { day: 'woensdag', label: 'Wo 24', jaar: 2025, week: 52, liftWeek: 51 },
+  { day: 'zaterdag', label: 'Za 20', jaar: 2025, week: 51 },
+  { day: 'maandag', label: 'Ma 22', jaar: 2025, week: 52 },
+  { day: 'dinsdag', label: 'Di 23', jaar: 2025, week: 52 },
+  { day: 'woensdag', label: 'Wo 24', jaar: 2025, week: 52 },
 ];
 const DAGEN_2026: DagKolom[] = [
-  { day: 'maandag', label: 'Ma 21', jaar: 2026, week: 52, liftWeek: 51 },
-  { day: 'dinsdag', label: 'Di 22', jaar: 2026, week: 52, liftWeek: 51 },
-  { day: 'woensdag', label: 'Wo 23', jaar: 2026, week: 52, liftWeek: 51 },
-  { day: 'donderdag', label: 'Do 24', jaar: 2026, week: 52, liftWeek: 51 },
+  { day: 'maandag', label: 'Ma 21', jaar: 2026, week: 52 },
+  { day: 'dinsdag', label: 'Di 22', jaar: 2026, week: 52 },
+  { day: 'woensdag', label: 'Wo 23', jaar: 2026, week: 52 },
+  { day: 'donderdag', label: 'Do 24', jaar: 2026, week: 52 },
 ];
 
 /* ============================ Hulpfuncties ============================ */
@@ -289,12 +302,14 @@ interface KerstRij {
   isWeighed: boolean;
   dag2025: number[];
   dag2026: number[];
+  dagRef25: number[][]; // per kolom de 4 referentieweken (oud -> nieuw)
+  dagRef26: number[][];
+  dagGem25: number[];   // gemiddelde per kolom (4 weken, hoogste buiten beschouwing)
+  dagGem26: number[];
   lift2025: number[];
   lift2026: number[];
   totaal25: number;
   totaal26: number;
-  gem51_25: number;
-  gem51_26: number;
   extra25: number;
   idx25: number;
   extra26: number;
@@ -304,67 +319,89 @@ interface KerstRij {
 
 type SortField =
   | 'artikelNr' | 'naam' | 'totaal25' | 'totaal26'
-  | 'gem51_25' | 'gem51_26'
   | 'extra25' | 'idx25' | 'extra26' | 'idx26'
   | `d25_${number}` | `d26_${number}`;
 
-function activeDaysCount(wk: WeekArticleData | null): number {
-  if (!wk) return SALE_DAYS.length;
-  const n = SALE_DAYS.filter(d => wk.articles.some(a => (a.dagen[d]?.aantal || 0) > 0)).length;
-  return n || SALE_DAYS.length;
+/** Gemiddelde van 4 waarden waarbij de hoogste buiten beschouwing blijft. */
+function gemZonderHoogste(waarden: number[]): number {
+  if (waarden.length === 0) return 0;
+  const max = Math.max(...waarden);
+  const som = waarden.reduce((s, v) => s + v, 0);
+  const rest = waarden.length > 1 ? waarden.length - 1 : 1;
+  return (som - max) / rest;
 }
 
 function verzamelKerstRijen(): KerstRij[] {
-  const wk25 = getArticleWeekData(KERST_2025.jaar, KERST_2025.week);
-  const wk26 = getArticleWeekData(KERST_2026.jaar, KERST_2026.week);
-  const v25 = getArticleWeekData(VOOR_2025.jaar, VOOR_2025.week);
-  const v26 = getArticleWeekData(VOOR_2026.jaar, VOOR_2026.week);
-  const z25 = getArticleWeekData(2025, 50); // zaterdagreferentie voor Za 20 dec
-
   const mapOf = (wk: WeekArticleData | null) => {
     const m = new Map<string, ArticleRow>();
     wk?.articles.forEach(a => m.set(a.artikelNr, a));
     return m;
   };
-  const m25 = mapOf(wk25);
-  const m26 = mapOf(wk26);
-  const mv25 = mapOf(v25);
-  const mv26 = mapOf(v26);
-  const mz25 = mapOf(z25);
 
-  const koopV25 = activeDaysCount(v25);
-  const koopV26 = activeDaysCount(v26);
+  // Weekdata per (jaar, week), lazy geladen en gecached
+  const weekCache = new Map<string, Map<string, ArticleRow>>();
+  const weekMap = (jaar: number, week: number) => {
+    const key = `${jaar}-${week}`;
+    if (!weekCache.has(key)) weekCache.set(key, mapOf(getArticleWeekData(jaar, week)));
+    return weekCache.get(key)!;
+  };
 
+  // Verzamel eerst alle artikelen uit de relevante weken
   const nrs = new Set<string>();
-  [m25, m26, mv25, mv26, mz25].forEach(m => m.forEach((_, nr) => nrs.add(nr)));
+  DAGEN_2025.forEach(d => {
+    for (let w = d.week - 4; w <= d.week; w++) weekMap(d.jaar, w).forEach((_, nr) => nrs.add(nr));
+  });
+  DAGEN_2026.forEach(d => {
+    for (let w = d.week - 4; w <= d.week; w++) weekMap(d.jaar, w).forEach((_, nr) => nrs.add(nr));
+  });
 
   const rijen: KerstRij[] = [];
   for (const nr of nrs) {
-    const a25 = m25.get(nr);
-    const a26 = m26.get(nr);
-    const av25 = mv25.get(nr);
-    const av26 = mv26.get(nr);
-    const az25 = mz25.get(nr);
-    const anyArt = a25 || a26 || av25 || av26 || az25;
+    const dag2025: number[] = [];
+    const dagRef25: number[][] = [];
+    const dagGem25: number[] = [];
+    const lift2025: number[] = [];
 
-    const dag2025 = DAGEN_2025.map(d => {
-      const src = d.week === VOOR_2025.week ? av25 : a25;
-      return src?.dagen[d.day]?.aantal || 0;
-    });
-    const lift2025 = DAGEN_2025.map((d, i) => {
-      const ref = d.liftWeek === 50 ? az25 : av25;
-      return dag2025[i] - (ref?.dagen[d.day]?.aantal || 0);
-    });
-    const dag2026 = DAGEN_2026.map(d => a26?.dagen[d.day]?.aantal || 0);
-    const lift2026 = DAGEN_2026.map((d, i) => dag2026[i] - (av26?.dagen[d.day]?.aantal || 0));
+    for (const d of DAGEN_2025) {
+      const kerstArt = weekMap(d.jaar, d.week).get(nr);
+      const waarde = kerstArt?.dagen[d.day]?.aantal || 0;
+      dag2025.push(waarde);
+
+      const refs: number[] = [];
+      for (let w = d.week - 4; w <= d.week - 1; w++) {
+        refs.push(weekMap(d.jaar, w).get(nr)?.dagen[d.day]?.aantal || 0);
+      }
+      dagRef25.push(refs);
+      const gem = gemZonderHoogste(refs);
+      dagGem25.push(gem);
+      lift2025.push(waarde - gem);
+    }
+
+    const dag2026: number[] = [];
+    const dagRef26: number[][] = [];
+    const dagGem26: number[] = [];
+    const lift2026: number[] = [];
+
+    for (const d of DAGEN_2026) {
+      const kerstArt = weekMap(d.jaar, d.week).get(nr);
+      const waarde = kerstArt?.dagen[d.day]?.aantal || 0;
+      dag2026.push(waarde);
+
+      const refs: number[] = [];
+      for (let w = d.week - 4; w <= d.week - 1; w++) {
+        refs.push(weekMap(d.jaar, w).get(nr)?.dagen[d.day]?.aantal || 0);
+      }
+      dagRef26.push(refs);
+      const gem = gemZonderHoogste(refs);
+      dagGem26.push(gem);
+      lift2026.push(waarde - gem);
+    }
 
     const totaal25 = dag2025.reduce((s, v) => s + v, 0);
     const totaal26 = dag2026.reduce((s, v) => s + v, 0);
-    const gem51_25 = (av25?.totaalAantal ?? 0) / koopV25;
-    const gem51_26 = (av26?.totaalAantal ?? 0) / koopV26;
 
-    const verwacht25 = gem51_25 * DAGEN_2025.length;
-    const verwacht26 = gem51_26 * DAGEN_2026.length;
+    const verwacht25 = dagGem25.reduce((s, v) => s + v, 0);
+    const verwacht26 = dagGem26.reduce((s, v) => s + v, 0);
     const extra25 = totaal25 - verwacht25;
     const extra26 = totaal26 - verwacht26;
     const idx25 = verwacht25 > 0 ? (totaal25 / verwacht25) * 100 : (totaal25 > 0 ? Infinity : 0);
@@ -372,9 +409,9 @@ function verzamelKerstRijen(): KerstRij[] {
 
     const acties: { jaar: number; week: number; type: ActieType }[] = [];
     const weekPairs: { jaar: number; week: number }[] = [
-      { jaar: VOOR_2025.jaar, week: VOOR_2025.week },
+      { jaar: KERST_2025.jaar, week: KERST_2025.week - 1 },
       { jaar: KERST_2025.jaar, week: KERST_2025.week },
-      { jaar: VOOR_2026.jaar, week: VOOR_2026.week },
+      { jaar: KERST_2026.jaar, week: KERST_2026.week - 1 },
       { jaar: KERST_2026.jaar, week: KERST_2026.week },
     ];
     for (const wp of weekPairs) {
@@ -382,13 +419,18 @@ function verzamelKerstRijen(): KerstRij[] {
       if (type !== 'none') acties.push({ ...wp, type });
     }
 
+    let anyArt: ArticleRow | undefined;
+    weekCache.forEach(m => {
+      if (!anyArt) anyArt = m.get(nr);
+    });
+
     rijen.push({
       artikelNr: nr,
-      omschrijving: (a25?.omschrijving || a26?.omschrijving || av25?.omschrijving || av26?.omschrijving || ''),
-      inhoud: (a25?.inhoud || a26?.inhoud || av25?.inhoud || av26?.inhoud || ''),
+      omschrijving: (anyArt?.omschrijving || ''),
+      inhoud: (anyArt?.inhoud || ''),
       isWeighed: anyArt?.isWeighed ?? false,
-      dag2025, dag2026, lift2025, lift2026,
-      totaal25, totaal26, gem51_25, gem51_26,
+      dag2025, dag2026, dagRef25, dagRef26, dagGem25, dagGem26, lift2025, lift2026,
+      totaal25, totaal26,
       extra25, idx25, extra26, idx26,
       acties,
     });
@@ -408,6 +450,7 @@ const Kerst = () => {
   const [detailSearch, setDetailSearch] = useState<string>('');
   const [sortField, setSortField] = useState<SortField>('artikelNr');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const [popup, setPopup] = useState<{ rij: KerstRij; jaar: 2025 | 2026; kolom: number | null } | null>(null);
 
   /* ---------- Cijfers tab (zoals Pinksteren) ---------- */
   const kerstRows = buildRows(KERST_2025.jaar, KERST_2025.week, KERST_2026.jaar, KERST_2026.week);
@@ -460,8 +503,6 @@ const Kerst = () => {
       else if (sortField === 'naam') { va = naamVan(a); vb = naamVan(b); }
       else if (sortField === 'totaal25') { va = a.totaal25; vb = b.totaal25; }
       else if (sortField === 'totaal26') { va = a.totaal26; vb = b.totaal26; }
-      else if (sortField === 'gem51_25') { va = a.gem51_25; vb = b.gem51_25; }
-      else if (sortField === 'gem51_26') { va = a.gem51_26; vb = b.gem51_26; }
       else if (sortField === 'extra25') { va = a.extra25; vb = b.extra25; }
       else if (sortField === 'idx25') { va = a.idx25; vb = b.idx25; }
       else if (sortField === 'extra26') { va = a.extra26; vb = b.extra26; }
@@ -535,7 +576,7 @@ const Kerst = () => {
     const dag26St = DAGEN_2026.map(() => 0);
     const dag26Kg = DAGEN_2026.map(() => 0);
     let tot25St = 0, tot25Kg = 0, tot26St = 0, tot26Kg = 0;
-    let v25St = 0, v25Kg = 0, v26St = 0, v26Kg = 0;
+    let verw25St = 0, verw25Kg = 0, verw26St = 0, verw26Kg = 0;
     for (const r of gesorteerdeRijen) {
       r.dag2025.forEach((v, i) => {
         if (r.isWeighed) dag25Kg[i] += v; else dag25St[i] += v;
@@ -543,14 +584,12 @@ const Kerst = () => {
       r.dag2026.forEach((v, i) => {
         if (r.isWeighed) dag26Kg[i] += v; else dag26St[i] += v;
       });
-      if (r.isWeighed) { tot25Kg += r.totaal25; tot26Kg += r.totaal26; v25Kg += r.gem51_25; v26Kg += r.gem51_26; }
-      else { tot25St += r.totaal25; tot26St += r.totaal26; v25St += r.gem51_25; v26St += r.gem51_26; }
+      const g25 = r.dagGem25.reduce((s, v) => s + v, 0);
+      const g26 = r.dagGem26.reduce((s, v) => s + v, 0);
+      if (r.isWeighed) { tot25Kg += r.totaal25; tot26Kg += r.totaal26; verw25Kg += g25; verw26Kg += g26; }
+      else { tot25St += r.totaal25; tot26St += r.totaal26; verw25St += g25; verw26St += g26; }
     }
-    const verw25St = v25St * DAGEN_2025.length; // 4 koopdagen vóór kerst 2025
-    const verw25Kg = v25Kg * 4;
-    const verw26St = v26St * DAGEN_2026.length; // 4 koopdagen vóór kerst 2026
-    const verw26Kg = v26Kg * 4;
-    return { dag25St, dag25Kg, dag26St, dag26Kg, tot25St, tot25Kg, tot26St, tot26Kg, v25St, v25Kg, v26St, v26Kg, verw25St, verw25Kg, verw26St, verw26Kg };
+    return { dag25St, dag25Kg, dag26St, dag26Kg, tot25St, tot25Kg, tot26St, tot26Kg, verw25St, verw25Kg, verw26St, verw26Kg };
   }, [gesorteerdeRijen]);
 
   return (
@@ -695,8 +734,8 @@ const Kerst = () => {
             </div>
 
             <p className="text-[10px] text-muted-foreground">
-              het kleine getal onder een dag is het verschil met dezelfde dag in de week ervoor (voor Za 20 dec: dezelfde dag in week 50).
-              Totaal = som van de 4 dagen voor kerst. Extra = totaal minus het verwachte aantal op basis van het gemiddelde per dag van de week ervoor (× 4 dagen).
+              het kleine getal onder een dag is het verschil met het gemiddelde van dezelfde dag in de 4 weken ervoor (de hoogste van die 4 telt niet mee).
+              Totaal = som van de 4 dagen voor kerst. Extra = totaal minus de som van die 4 daggemiddelden. Klik op een dag of op Extra voor de verkoop van de afgelopen weken.
               Actie-kolom: het artikel zat in week 51 of 52 in de actie; de extra verkoop is dan (deels) door de actie veroorzaakt.
             </p>
 
@@ -723,11 +762,8 @@ const Kerst = () => {
                       <th colSpan={DAGEN_2026.length + 1} className="px-1 py-1 text-center font-bold border-l bg-emerald-50/60 text-emerald-700">
                         Dagen voor kerst 2026
                       </th>
-                      <th colSpan={2} className="px-1 py-1 text-center font-bold border-l" title="Extra (stuks/kg) en index t.o.v. week ervoor">
+                      <th colSpan={2} className="px-1 py-1 text-center font-bold border-l" title="Extra (stuks/kg) en index t.o.v. het gemiddelde van dezelfde dag in de 4 weken ervoor">
                         Extra & Idx 2026
-                      </th>
-                      <th colSpan={2} className="px-1 py-1 text-center font-bold border-l" title="Gemiddelde verkoop per dag in de week ervoor">
-                        Week ervoor/dag
                       </th>
                       <th rowSpan={2} className="px-1 py-1 text-center font-bold w-10 border-l" title="Actie in week 51 of 52">
                         <Megaphone className="h-3 w-3 mx-auto opacity-60" />
@@ -780,16 +816,6 @@ const Kerst = () => {
                         onClick={() => toggleSort('idx26')}>
                         Idx
                       </th>
-                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
-                        onClick={() => toggleSort('gem51_25')}
-                        title="Gem. per dag W51 2025">
-                        W51/25
-                      </th>
-                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
-                        onClick={() => toggleSort('gem51_26')}
-                        title="Gem. per dag W51 2026">
-                        W51/26
-                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -817,7 +843,7 @@ const Kerst = () => {
                             </div>
                           </td>
                           {row.dag2025.map((v, i) => (
-                            <td key={`d25-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle')}>
+                            <td key={`d25-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50')} onClick={() => setPopup({ rij: row, jaar: 2025, kolom: i })}>
                               {renderDagCel(v, row.lift2025[i], row.isWeighed)}
                             </td>
                           ))}
@@ -825,9 +851,9 @@ const Kerst = () => {
                             {fmtVal(row.totaal25, row.isWeighed)}
                           </td>
                           <td className={cn(
-                            'px-0.5 py-1 text-center tabular-nums align-middle',
+                            'px-0.5 py-1 text-center tabular-nums align-middle cursor-pointer hover:bg-muted/50',
                             row.extra25 > 0 ? 'text-green-600' : row.extra25 < 0 ? 'text-red-600' : 'text-muted-foreground'
-                          )}>
+                          )} onClick={() => setPopup({ rij: row, jaar: 2025, kolom: null })}>
                             {row.extra25 === 0 ? '-' : fmtDiff(row.extra25, row.isWeighed)}
                           </td>
                           <td className={cn(
@@ -843,7 +869,7 @@ const Kerst = () => {
                             {!isFinite(row.idx25) ? '∞' : row.idx25 > 0 ? `${row.idx25.toFixed(1)}%` : '-'}
                           </td>
                           {row.dag2026.map((v, i) => (
-                            <td key={`d26-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle bg-emerald-50/20')}>
+                            <td key={`d26-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle bg-emerald-50/20 cursor-pointer hover:bg-muted/50')} onClick={() => setPopup({ rij: row, jaar: 2026, kolom: i })}>
                               {renderDagCel(v, row.lift2026[i], row.isWeighed)}
                             </td>
                           ))}
@@ -851,9 +877,9 @@ const Kerst = () => {
                             {fmtVal(row.totaal26, row.isWeighed)}
                           </td>
                           <td className={cn(
-                            'px-0.5 py-1 text-center tabular-nums align-middle',
+                            'px-0.5 py-1 text-center tabular-nums align-middle cursor-pointer hover:bg-muted/50',
                             row.extra26 > 0 ? 'text-green-600' : row.extra26 < 0 ? 'text-red-600' : 'text-muted-foreground'
-                          )}>
+                          )} onClick={() => setPopup({ rij: row, jaar: 2026, kolom: null })}>
                             {row.extra26 === 0 ? '-' : fmtDiff(row.extra26, row.isWeighed)}
                           </td>
                           <td className={cn(
@@ -867,12 +893,6 @@ const Kerst = () => {
                                   : 'text-muted-foreground'
                           )}>
                             {!isFinite(row.idx26) ? '∞' : row.idx26 > 0 ? `${row.idx26.toFixed(1)}%` : '-'}
-                          </td>
-                          <td className="px-0.5 py-1 text-center border-l align-middle tabular-nums text-muted-foreground">
-                            {fmtVal(row.gem51_25, row.isWeighed)}
-                          </td>
-                          <td className="px-0.5 py-1 text-center border-l align-middle tabular-nums text-muted-foreground">
-                            {fmtVal(row.gem51_26, row.isWeighed)}
                           </td>
                           <td className="px-0.5 py-1 text-center border-l align-middle">
                             {row.acties.length > 0 ? (
@@ -890,7 +910,7 @@ const Kerst = () => {
 
                     {gesorteerdeRijen.length === 0 && (
                       <tr>
-                        <td colSpan={19} className="text-center py-8 text-muted-foreground">
+                        <td colSpan={17} className="text-center py-8 text-muted-foreground">
                           Geen verkoopgegevens beschikbaar of gevonden voor dit filter.
                         </td>
                       </tr>
@@ -938,14 +958,6 @@ const Kerst = () => {
                         <td className={cn('px-0.5 py-1 text-center tabular-nums', indexColor(totaalRegel.tot26St, totaalRegel.verw26St))}>
                           {index(totaalRegel.tot26St, totaalRegel.verw26St)}
                         </td>
-                        <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight text-muted-foreground">
-                          <div>{Math.round(totaalRegel.v25St).toLocaleString('nl-NL')}</div>
-                          <div className="text-[9px]">{totaalRegel.v25Kg > 0 ? totaalRegel.v25Kg.toFixed(0) : ''}</div>
-                        </td>
-                        <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight text-muted-foreground">
-                          <div>{Math.round(totaalRegel.v26St).toLocaleString('nl-NL')}</div>
-                          <div className="text-[9px]">{totaalRegel.v26Kg > 0 ? totaalRegel.v26Kg.toFixed(0) : ''}</div>
-                        </td>
                         <td />
                       </tr>
                     </tfoot>
@@ -956,6 +968,84 @@ const Kerst = () => {
           </div>
         )}
       </main>
+
+      {/* Popup: verkoop van de afgelopen weken van die dag */}
+      {popup && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setPopup(null)}>
+          <div
+            className="bg-background border rounded-lg shadow-lg w-full max-w-sm max-h-[80vh] overflow-y-auto"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2 border-b px-3 py-2 sticky top-0 bg-background z-10">
+              <p className="text-xs font-bold leading-tight">
+                {popup.rij.artikelNr} — {metaFile.meta[popup.rij.artikelNr]?.naamOverride || popup.rij.omschrijving || 'Onbekend artikel'}
+              </p>
+              <button onClick={() => setPopup(null)} className="text-muted-foreground hover:text-foreground p-0.5">
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="p-3 space-y-4">
+              {(popup.kolom === null
+                ? (popup.jaar === 2025 ? DAGEN_2025 : DAGEN_2026).map((cfg, j) => ({ cfg, j }))
+                : [{ cfg: (popup.jaar === 2025 ? DAGEN_2025 : DAGEN_2026)[popup.kolom], j: popup.kolom }]
+              ).map(({ cfg, j }) => {
+                const refs = popup.jaar === 2025 ? popup.rij.dagRef25[j] : popup.rij.dagRef26[j];
+                const gem = popup.jaar === 2025 ? popup.rij.dagGem25[j] : popup.rij.dagGem26[j];
+                const kerstW = popup.jaar === 2025 ? popup.rij.dag2025[j] : popup.rij.dag2026[j];
+                const maxRef = Math.max(...refs, 0);
+                const verschil = kerstW - gem;
+
+                return (
+                  <div key={j}>
+                    <p className="text-[11px] font-bold mb-1 flex items-center gap-1.5">
+                      <TreePine className="h-3 w-3 text-primary" />
+                      {dagDatumLabel(cfg.jaar, cfg.week, cfg.day)} {popup.jaar}
+                      {popup.kolom !== null && (
+                        <span className="text-[9px] font-normal text-muted-foreground">
+                          (dezelfde dag, 4 weken ervoor)
+                        </span>
+                      )}
+                    </p>
+                    <table className="w-full text-[10px]">
+                      <tbody>
+                        {refs.map((v, i) => (
+                          <tr key={i} className={cn('border-b', v === maxRef && maxRef > 0 && 'text-red-600 font-semibold')}>
+                            <td className="py-0.5">{dagDatumLabel(cfg.jaar, cfg.week - 4 + i, cfg.day)}</td>
+                            <td className="py-0.5 text-right tabular-nums">{fmtVal(v, popup.rij.isWeighed)}</td>
+                            <td className="py-0.5 pl-2 text-right text-[9px] text-muted-foreground w-24">
+                              {v === maxRef && maxRef > 0 ? 'hoogste, niet meegeteld' : ''}
+                            </td>
+                          </tr>
+                        ))}
+                        <tr className="border-b bg-muted/40 font-semibold">
+                          <td className="py-0.5">Gemiddelde (3 van 4)</td>
+                          <td className="py-0.5 text-right tabular-nums">{fmtVal(gem, popup.rij.isWeighed)}</td>
+                          <td />
+                        </tr>
+                        <tr className="font-bold">
+                          <td className="py-0.5">Kerstdag</td>
+                          <td className="py-0.5 text-right tabular-nums">{fmtVal(kerstW, popup.rij.isWeighed)}</td>
+                          <td className={cn(
+                            'py-0.5 pl-2 text-right text-[9px]',
+                            verschil >= 0 ? 'text-green-600' : 'text-red-600'
+                          )}>
+                            {fmtDiff(verschil, popup.rij.isWeighed)}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                );
+              })}
+              {popup.kolom === null && (
+                <p className="text-[9px] text-muted-foreground">
+                  Extra = optelling van de verschillen van de 4 dagen (kerstdag minus gemiddelde zonder hoogste week).
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
