@@ -30,21 +30,6 @@ const DAY_SHORT: Record<string, string> = {
   donderdag: 'Do', vrijdag: 'Vr', zaterdag: 'Za',
 };
 
-const DAY_INDEX: Record<string, number> = {
-  maandag: 0, dinsdag: 1, woensdag: 2,
-  donderdag: 3, vrijdag: 4, zaterdag: 5,
-};
-
-const MAAND_KORT = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
-
-/** Label van een weekdag in een ISO-week, bijv. "Za 13 dec". */
-function dagDatumLabel(jaar: number, week: number, day: string): string {
-  const vierJan = new Date(jaar, 0, 4);
-  const dow = vierJan.getDay() || 7;
-  const d = new Date(jaar, 0, 4 - (dow - 1) + (week - 1) * 7 + DAY_INDEX[day]);
-  return `${DAY_SHORT[day]} ${d.getDate()} ${MAAND_KORT[d.getMonth()]}`;
-}
-
 interface DagKolom {
   day: string;
   label: string;
@@ -996,42 +981,46 @@ const Kerst = () => {
                 const getRefs = (j: number) => (popup.jaar === 2025 ? popup.rij.dagRef25[j] : popup.rij.dagRef26[j]);
                 const getGem = (j: number) => (popup.jaar === 2025 ? popup.rij.dagGem25[j] : popup.rij.dagGem26[j]);
                 const getKerstW = (j: number) => (popup.jaar === 2025 ? popup.rij.dag2025[j] : popup.rij.dag2026[j]);
-                const cellCls = (j: number) => cn('py-0.5 text-right tabular-nums px-1', j === popup.kolom && 'bg-primary/10');
+                const cellCls = (j: number) => cn('py-0.5 text-center tabular-nums px-1', j === popup.kolom && 'bg-primary/10');
 
                 return (
                   <table className="w-full text-[10px]">
                     <thead>
                       <tr className="border-b">
-                        <th className="text-left py-0.5 font-normal text-muted-foreground w-14" />
-                        {dagen.map((cfg, j) => (
-                          <th key={j} className={cn('py-0.5 text-right font-bold px-1', j === popup.kolom && 'bg-primary/10 rounded-t')}>
-                            {dagDatumLabel(cfg.jaar, cfg.week, cfg.day)}
-                          </th>
-                        ))}
+                        <th className="text-left py-0.5 font-normal text-muted-foreground w-12" />
+                        {dagen.map((cfg, j) => {
+                          const actieType = getArtikelActieType(popup.rij.artikelNr, cfg.jaar, cfg.week);
+                          return (
+                            <th key={j} className={cn('py-0.5 text-center font-bold px-1', j === popup.kolom && 'bg-primary/10 rounded-t')}>
+                              <span className="inline-flex items-center gap-0.5">
+                                {cfg.label.split(' ')[0]}
+                                {actieType !== 'none' && (
+                                  <Megaphone className={cn('h-2.5 w-2.5', actieIconColor[actieType])} />
+                                )}
+                              </span>
+                            </th>
+                          );
+                        })}
                       </tr>
                     </thead>
                     <tbody>
-                      {[0, 1, 2, 3].map(i => {
-                        const weekNr = dagen[0].week - 4 + i;
-                        return (
-                          <tr key={i} className="border-b">
-                            <td className="py-0.5 text-muted-foreground">W{weekNr}</td>
-                            {dagen.map((cfg, j) => {
-                              const refs = getRefs(j);
-                              const maxIdx = refs.indexOf(Math.max(...refs, 0));
-                              const isMax = i === maxIdx && refs[maxIdx] > 0;
-                              return (
-                                <td key={j} className={cellCls(j)}>
-                                  <span className={cn(isMax && 'text-red-600 font-semibold')}>
-                                    {fmtVal(refs[i], popup.rij.isWeighed)}
-                                  </span>
-                                  {isMax && <sup className="text-red-600">*</sup>}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        );
-                      })}
+                      {[0, 1, 2, 3].map(i => (
+                        <tr key={i} className="border-b">
+                          <td className="py-0.5 text-muted-foreground">{i === 3 ? '-1w' : `-${4 - i}w`}</td>
+                          {dagen.map((cfg, j) => {
+                            const refs = getRefs(j);
+                            const maxIdx = refs.indexOf(Math.max(...refs, 0));
+                            const isMax = i === maxIdx && refs[maxIdx] > 0;
+                            return (
+                              <td key={j} className={cellCls(j)}>
+                                <span className={cn(isMax && 'text-red-600 font-semibold')}>
+                                  {fmtVal(refs[i], popup.rij.isWeighed)}
+                                </span>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
                       <tr className="border-b bg-muted/40 font-semibold">
                         <td className="py-0.5">Gem.</td>
                         {dagen.map((_, j) => (
@@ -1040,8 +1029,11 @@ const Kerst = () => {
                       </tr>
                       <tr className="border-b font-bold">
                         <td className="py-0.5">Kerstdag</td>
-                        {dagen.map((_, j) => (
-                          <td key={j} className={cellCls(j)}>{fmtVal(getKerstW(j), popup.rij.isWeighed)}</td>
+                        {dagen.map((cfg, j) => (
+                          <td key={j} className={cellCls(j)}>
+                            {fmtVal(getKerstW(j), popup.rij.isWeighed)}
+                            <span className="ml-0.5 text-[8px] font-normal text-muted-foreground">W{cfg.week}</span>
+                          </td>
                         ))}
                       </tr>
                       <tr>
@@ -1060,7 +1052,7 @@ const Kerst = () => {
                 );
               })()}
               <p className="text-[9px] text-muted-foreground mt-2">
-                * = hoogste week, niet meegeteld in het gemiddelde. Gem. = gemiddelde over 3 weken. Extra = kerstdag minus gem.
+                Rood = hoogste week, niet meegeteld in het gemiddelde. Gem. = gemiddelde over 3 weken. Extra = kerstdag minus gem.
               </p>
             </div>
           </div>
