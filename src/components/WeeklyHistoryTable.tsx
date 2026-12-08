@@ -18,6 +18,8 @@ import { getTemperatureColor } from '@/lib/weather-colors-storage';
 import { DAYS } from '@/lib/kpi-types';
 import { saveArtikelActieOverride } from '@/lib/article-actie-storage';
 import { getArtikelActieType } from '@/lib/article-utils';
+import { OosIcon } from '@/components/oos-visuals';
+import { getOosRecord, oosStatusLabel } from '@/lib/oos-storage';
 import type { ActieType } from '@/lib/article-types';
 
 interface WeeklyHistoryTableProps {
@@ -195,9 +197,10 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
                     {SALE_DAYS.map(day => {
                                           const isWeekendDay = day === 'donderdag' || day === 'vrijdag' || day === 'zaterdag';
                                           const cellBg = isWeekendOnly(actieType) && !isWeekendDay ? 'bg-card' : '';
+const oosRec = getOosRecord(getDateFromWeekAndDay(year, week, day), articleNr);
                                           return (
                                             <td key={day} className={`px-1 py-0.5 text-right tabular-nums border-l border-r align-top ${cellBg}`}>
-                                              {fmtNum(row.dagen[day]?.aantal || 0, isWeighed)}
+                                              <div className="flex items-center justify-end gap-0.5">{oosRec && <OosIcon status={oosRec.status} label={oosStatusLabel(oosRec.status)} />}{fmtNum(row.dagen[day]?.aantal || 0, isWeighed)}</div>
                                             </td>
                                           );
                                         })}
