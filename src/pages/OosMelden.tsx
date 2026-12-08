@@ -5,13 +5,14 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
-  Search, Trash2, CalendarDays, PackageOpen, Sunrise, Sun, Moon, Ban,
+  Search, Trash2, CalendarDays, PackageOpen,
   ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getAvailableArticleWeeks, getArticleWeekData, initArticleStorage } from '@/lib/article-storage';
 import { BESTELGROEPEN } from '@/lib/article-meta-types';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
+import { OosIcon, OOS_STATUS_ICONS, OOS_STATUS_STYLES } from '@/components/oos-visuals';
 import {
   OosStatus, OosRecord, OOS_STATUSES, oosStatusLabel, oosStatusKort,
   getOosByDate, getOosByWeek, getOosRecord,
@@ -49,24 +50,11 @@ function allArticles() {
   return Array.from(map, ([artikelNr, details]) => ({ artikelNr, ...details })).sort((a, b) => a.artikelNr.localeCompare(b.artikelNr));
 }
 
-const STATUS_ICONS: Record<OosStatus, any> = {
-  'hele-dag': Ban,
-  vroeg: Sunrise,
-  middag: Sun,
-  avond: Moon,
-};
-
-const STATUS_STYLES: Record<OosStatus, { color: string; bg: string }> = {
-  'hele-dag': { color: 'text-red-600', bg: 'bg-red-50 dark:bg-red-950/30' },
-  vroeg: { color: 'text-orange-600', bg: 'bg-orange-50 dark:bg-orange-950/30' },
-  middag: { color: 'text-yellow-600', bg: 'bg-yellow-50 dark:bg-yellow-950/30' },
-  avond: { color: 'text-blue-600', bg: 'bg-blue-50 dark:bg-blue-950/30' },
-};
+const STATUS_ICONS = OOS_STATUS_ICONS;
+const STATUS_STYLES = OOS_STATUS_STYLES;
 
 function StatusIcon({ value }: { value: OosStatus }) {
-  const Icon = STATUS_ICONS[value] ?? Ban;
-  const style = STATUS_STYLES[value] ?? STATUS_STYLES['hele-dag'];
-  return <Icon aria-hidden="true" className={`size-4 ${style.color}`} />;
+  return <OosIcon status={value} className="size-4" />;
 }
 
 function StatusOption({ value, label }: { value: OosStatus; label: string }) {

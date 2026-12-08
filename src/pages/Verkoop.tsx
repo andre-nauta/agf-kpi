@@ -14,6 +14,8 @@ import { WeeklyHistoryTable } from '@/components/WeeklyHistoryTable';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { getArtikelActieType } from '@/lib/article-utils';
+import { OosIcon } from '@/components/oos-visuals';
+import { getOosRecord, oosStatusLabel } from '@/lib/oos-storage';
 import type { ActieType } from '@/lib/article-types';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import { cn } from '@/lib/utils';
@@ -581,9 +583,10 @@ export default function Verkoop() {
                                                       const isWeekendDay = day === 'donderdag' || day === 'vrijdag' || day === 'zaterdag';
                                                       // For weekend-only acties, Mon-Wad cells should have normal background
                                                       const cellBg = styling.weekendOnly && !isWeekendDay ? 'bg-card' : styling.rowBg;
+const oosRec = getOosRecord(getDateFromWeekAndDay(weekData.year, weekData.week, day), article.artikelNr);
                                                       return (
                                                         <td key={day} className={`px-1 py-0.5 text-center tabular-nums border-l ${cellBg}`}>
-                                                          <div className="font-semibold">{fmtNum(curVal, article.isWeighed)}</div>
+                                                          <div className="font-semibold flex items-center justify-center gap-0.5">{oosRec && <OosIcon status={oosRec.status} label={oosStatusLabel(oosRec.status)} />}{fmtNum(curVal, article.isWeighed)}</div>
                                                           {compareData && cmpVal > 0 && (
                                                             <div className="text-[8px] text-muted-foreground/60 leading-none">
                                                               {fmtNum(cmpVal, article.isWeighed)}
