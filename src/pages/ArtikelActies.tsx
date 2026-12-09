@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Search, Tag, Trash2, CalendarDays, Megaphone, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Tag, Trash2, CalendarDays, Megaphone, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { getAvailableArticleWeeks, getArticleWeekData, initArticleStorage } from '@/lib/article-storage';
 import { ActieType } from '@/lib/article-types';
@@ -142,6 +142,23 @@ export default function ArtikelActies() {
         <div>
           <div className="flex items-center gap-2 text-primary"><Tag className="size-5" /><h1 className="text-xl font-semibold">Artikel acties</h1></div>
           <p className="mt-1 text-sm text-muted-foreground">Koppel alvast acties aan artikelen voor een week.</p>
+          <div className="mt-2">
+            <Button variant="outline" size="sm" onClick={async () => {
+              await initArticleActies();
+              const acties = getAllArticleActies();
+              const count = Object.keys(acties).length;
+              if (!count) { toast.error('Geen acties om te exporteren.'); return; }
+              const blob = new Blob([JSON.stringify({ type: 'agf-acties', exportdatum: new Date().toISOString(), acties }, null, 2)], { type: 'application/json' });
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(blob);
+              a.download = 'agf-acties-' + new Date().toISOString().slice(0, 10) + '.json';
+              a.click();
+              URL.revokeObjectURL(a.href);
+              toast.success('Acties geexporteerd: ' + count + ' regels.');
+            }}>
+              <Download className="size-4" /> Exporteren voor SCS-extensie
+            </Button>
+          </div>
         </div>
 
         <Card>
