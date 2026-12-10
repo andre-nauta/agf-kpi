@@ -96,9 +96,9 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
   return (
     <Card className="border-primary/50 shadow-md mb-6 animate-in fade-in slide-in-from-top-4 duration-300">
       <CardHeader className="py-2 px-3 bg-primary/5 flex flex-row items-center justify-between">
-        <CardTitle className="text-sm font-bold text-primary flex items-center gap-2">
-          <History className="h-4 w-4" />
-          Historie: {omschrijving} <span className="text-[10px] font-sans font-normal text-muted-foreground">({articleNr})</span>
+        <CardTitle className="text-sm font-bold text-primary flex flex-col items-start gap-0">
+          <span className="flex items-center gap-2"><History className="h-4 w-4" /> Historie: {articleNr}</span>
+          <span className="text-[11px] font-sans font-normal text-muted-foreground">{omschrijving}</span>
         </CardTitle>
         <Button variant="ghost" size="icon" onClick={onClose} className="h-6 w-6">
           <X className="h-4 w-4" />
@@ -110,14 +110,14 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
             <thead>
               <tr className="bg-muted/50">
                 <th className="px-1 py-1 text-left font-semibold border-b border-r">Actie</th>
-                <th className="px-1 py-1 text-left font-semibold border-b border-r">Week / weer</th>
-                <th className="px-1 py-1 text-right font-bold border-b border-l border-r">Totaal</th>
-                <th className="px-1 py-1 text-right font-semibold border-b border-l border-r whitespace-nowrap">Gem. prijs</th>
-                <th className="px-1 py-1 text-right font-semibold border-b border-l border-r">Prijs</th>
+                <th className="px-1 py-1 text-left font-semibold border-b border-r">Week</th>
+                <th className="px-1 py-1 text-center font-bold border-b border-l border-r">Totaal</th>
+                <th className="px-1 py-1 text-center font-semibold border-b border-l border-r"><span className="leading-tight">Gem<br />prijs</span></th>
+                <th className="px-1 py-1 text-center font-semibold border-b border-l border-r">Prijs</th>
                 {SALE_DAYS.map(day => (
-                  <th key={day} className="px-1 py-1 text-right font-semibold border-b border-l border-r">{SALE_DAY_LABELS[day]}</th>
+                  <th key={day} className="px-1 py-1 text-center font-semibold border-b border-l border-r">{SALE_DAY_LABELS[day]}</th>
                 ))}
-                <th className="px-1 py-1 text-right font-semibold border-b border-l">Omzet</th>
+                <th className="px-1 py-1 text-left font-semibold border-b border-l">Omzet</th>
               </tr>
             </thead>
             <tbody>
@@ -182,16 +182,16 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
                         ))}
                       </div>
                     </td>
-                    <td className="px-1 py-0.5 text-right tabular-nums border-l border-r align-top font-bold">
+                    <td className="px-1 py-0.5 text-center tabular-nums border-l border-r align-top font-bold">
                       {fmtNum(row.totaalAantal, isWeighed)}
                     </td>
                     <td className={cn(
-                                          "px-1 py-0.5 text-right tabular-nums border-l border-r align-top",
+                                          "px-1 py-0.5 text-center tabular-nums border-l border-r align-top",
                                           actieType === 'week' ? "text-red-600 font-medium" : actieType === 'weekend' ? "text-orange-600 font-medium" : actieType === 'weekend-nieuwsbrief' ? "text-blue-600 font-medium" : actieType === 'eigen-actie' ? "text-purple-600 font-medium" : "text-muted-foreground"
                                         )}>
                       {gemPrijs > 0 ? fmtEuro(gemPrijs) : '-'}
                     </td>
-                    <td className="px-1 py-0.5 text-right tabular-nums text-muted-foreground border-l border-r align-top">
+                    <td className="px-1 py-0.5 text-center tabular-nums text-muted-foreground border-l border-r align-top">
                       {fmtEuro(row.prijs)}
                     </td>
                     {SALE_DAYS.map(day => {
@@ -199,12 +199,12 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
                                           const cellBg = isWeekendOnly(actieType) && !isWeekendDay ? 'bg-card' : '';
 const oosRec = getOosRecord(getDateFromWeekAndDay(year, week, day), articleNr);
                                           return (
-                                            <td key={day} className={`px-1 py-0.5 text-right tabular-nums border-l border-r align-top ${cellBg}`}>
-                                              <div className="flex items-center justify-end gap-0.5">{oosRec && <OosIcon status={oosRec.status} label={oosStatusLabel(oosRec.status)} />}{fmtNum(row.dagen[day]?.aantal || 0, isWeighed)}</div>
+                                            <td key={day} className={`px-1 py-0.5 text-center tabular-nums border-l border-r align-top ${cellBg}`}>
+                                              <div className="flex items-center justify-center gap-0.5">{oosRec && <OosIcon status={oosRec.status} label={oosStatusLabel(oosRec.status)} />}{fmtNum(row.dagen[day]?.aantal || 0, isWeighed)}</div>
                                             </td>
                                           );
                                         })}
-                    <td className="px-1 py-0.5 text-right tabular-nums font-medium border-l align-top">
+                    <td className="px-1 py-0.5 text-left tabular-nums font-medium border-l align-top">
                       {fmtEuro(row.totaalOmzet)}
                     </td>
                   </tr>
