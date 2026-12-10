@@ -18,6 +18,7 @@ import { getTemperatureColor } from '@/lib/weather-colors-storage';
 import { DAYS } from '@/lib/kpi-types';
 import { saveArtikelActieOverride } from '@/lib/article-actie-storage';
 import { getArtikelActieType } from '@/lib/article-utils';
+import { resolveArticleInfo } from '@/lib/article-meta-storage';
 import { OosIcon } from '@/components/oos-visuals';
 import { getOosRecord, oosStatusLabel } from '@/lib/oos-storage';
 import type { ActieType } from '@/lib/article-types';
@@ -67,6 +68,7 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
   if (!history.length) return null;
 
   const isWeighed = history[0].row.isWeighed;
+  const inhoud = resolveArticleInfo(articleNr, history[0].row).inhoud;
 
   // Force update for immediate visual feedback when actie changes
   const [, forceUpdate] = useReducer(x => x + 1, 0);
@@ -98,7 +100,7 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
       <CardHeader className="py-2 px-3 bg-primary/5 flex flex-row items-center justify-between">
         <CardTitle className="text-sm font-bold text-primary flex items-center gap-2">
           <History className="h-4 w-4" />
-          Historie: {omschrijving} <span className="text-[10px] font-sans font-normal text-muted-foreground">{articleNr}</span>
+          Historie: {omschrijving}{inhoud && <span className="ml-1 text-[10px] font-sans font-normal text-muted-foreground">{inhoud}</span>} <span className="text-[10px] font-sans font-normal text-muted-foreground">{articleNr}</span>
         </CardTitle>
         <Button variant="ghost" size="icon" onClick={onClose} className="h-6 w-6">
           <X className="h-4 w-4" />
@@ -169,7 +171,7 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
                       </DropdownMenu>
                     </td>
                     <td className="px-1 py-0.5 border-r align-top" style={{ borderLeftWidth: '1px', borderLeftColor: 'var(--border)' }}>
-                      <div className="font-mono font-semibold text-[9px] text-muted-foreground mb-px">{weekLabel}</div>
+                      <div className="font-semibold text-[9px] text-muted-foreground mb-px">{weekLabel}</div>
                       {/* Temperature barcode: 6 dagen (Ma t/m Za) */}
                       <div className="flex overflow-hidden rounded-[1px]">
                         {dayTemps.map((d, idx) => (
