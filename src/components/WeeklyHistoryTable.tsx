@@ -96,9 +96,9 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
   return (
     <Card className="border-primary/50 shadow-md mb-6 animate-in fade-in slide-in-from-top-4 duration-300">
       <CardHeader className="py-2 px-3 bg-primary/5 flex flex-row items-center justify-between">
-        <CardTitle className="text-sm font-bold text-primary flex flex-col items-start gap-0">
-          <span className="flex items-center gap-2"><History className="h-4 w-4" /> Historie: {articleNr}</span>
-          <span className="text-[11px] font-sans font-normal text-muted-foreground">{omschrijving}</span>
+        <CardTitle className="text-sm font-bold text-primary flex items-center gap-2">
+          <History className="h-4 w-4" />
+          Historie: {omschrijving} <span className="text-[10px] font-sans font-normal text-muted-foreground">{articleNr}</span>
         </CardTitle>
         <Button variant="ghost" size="icon" onClick={onClose} className="h-6 w-6">
           <X className="h-4 w-4" />
