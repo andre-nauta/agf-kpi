@@ -10,7 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { X, History, Megaphone, MegaphoneOff } from 'lucide-react';
+import { X, History, Megaphone, MegaphoneOff, Trash2, Check } from 'lucide-react';
 import { ArticleRow, SALE_DAYS, SALE_DAY_LABELS } from '@/lib/article-types';
 import { cn } from '@/lib/utils';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
@@ -21,7 +21,7 @@ import { saveArtikelActieOverride } from '@/lib/article-actie-storage';
 import { getArtikelActieType } from '@/lib/article-utils';
 import { resolveArticleInfo } from '@/lib/article-meta-storage';
 import { OosIcon } from '@/components/oos-visuals';
-import { getOosRecord, oosStatusLabel } from '@/lib/oos-storage';
+import { OosStatus, OOS_STATUSES, getOosRecord, oosStatusLabel, saveOosRecordAsync, clearOosRecordAsync } from '@/lib/oos-storage';
 import type { ActieType } from '@/lib/article-types';
 
 interface WeeklyHistoryTableProps {
@@ -78,6 +78,7 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, fullHisto
   // Alles weergeven: alle beschikbare weken (meerdere jaren) i.p.v. alleen het gekozen jaar.
   const bron = toonAlles && fullHistory && fullHistory.length ? fullHistory : history;
   // Filter: alleen weken met een actie (week, weekend, nieuwsbrief, eigen actie).
+  const actieCount = bron.filter(({ year, week }) => getArtikelActieType(articleNr, year, week) !== 'none').length;
   const rijen = alleenActie ? bron.filter(({ year, week }) => getArtikelActieType(articleNr, year, week) !== 'none') : bron;
 
   // Force update for immediate visual feedback when actie changes
@@ -110,6 +111,17 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, fullHisto
       forceUpdate();
     };
 
+  // OOS instellen/verwijderen via de dagcel; handmatige invoer wint van SCS.
+  const handleOosChange = async (datum: string, status: OosStatus) => {
+    await saveOosRecordAsync(articleNr, datum, status, 'hand');
+    forceUpdate();
+  };
+
+  const handleOosVerwijderen = async (datum: string) => {
+    await clearOosRecordAsync(datum, articleNr);
+    forceUpdate();
+  };
+
   return (
     <Card className="border-primary/50 shadow-md mb-6 animate-in fade-in slide-in-from-top-4 duration-300">
       <CardHeader className="py-2 px-3 bg-primary/5 flex flex-row items-center justify-between">
@@ -123,7 +135,7 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, fullHisto
       </CardHeader>
       <div className="flex items-center gap-2 px-3 py-1.5 bg-primary/5 border-b">
         <Switch id="alleen-actie-weken" checked={alleenActie} onCheckedChange={setAlleenActie} className="scale-75 -ml-1" />
-        <label htmlFor="alleen-actie-weken" className="text-[10px] font-medium text-muted-foreground cursor-pointer select-none">Alleen actie weken</label>
+        <label htmlFor="alleen-actie-weken" className="text-[10px] font-medium text-muted-foreground cursor-pointer select-none">Alleen actie weken ({actieCount})</label>
       </div>
       <CardContent className="p-0">
         <div className="overflow-x-auto">
@@ -218,10 +230,32 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, fullHisto
                     {SALE_DAYS.map(day => {
                                           const isWeekendDay = day === 'donderdag' || day === 'vrijdag' || day === 'zaterdag';
                                           const cellBg = isWeekendOnly(actieType) && !isWeekendDay ? 'bg-card' : '';
-const oosRec = getOosRecord(getDateFromWeekAndDay(year, week, day), articleNr);
+const dagDatum = getDateFromWeekAndDay(year, week, day);
+                                          const oosRec = getOosRecord(dagDatum, articleNr);
                                           return (
                                             <td key={day} className={`px-1 py-0.5 text-center tabular-nums border-l border-r align-top ${cellBg}`}>
-                                              <div className="flex items-center justify-center gap-0.5">{oosRec && <OosIcon status={oosRec.status} label={oosStatusLabel(oosRec.status)} />}{fmtNum(row.dagen[day]?.aantal || 0, isWeighed)}</div>
+                                              <DropdownMenu>
+                                              <DropdownMenuTrigger asChild>
+                                                <button className="flex w-full items-center justify-center gap-0.5 cursor-pointer focus:outline-none" title="OOS instellen">
+                                                  {oosRec && <OosIcon status={oosRec.status} label={oosStatusLabel(oosRec.status)} />}
+                                                  {fmtNum(row.dagen[day]?.aantal || 0, isWeighed)}
+                                                </button>
+                                              </DropdownMenuTrigger>
+                                              <DropdownMenuContent align="center" className="text-[10px]">
+                                                {OOS_STATUSES.map(item => (
+                                                  <DropdownMenuItem key={item.value} onClick={() => handleOosChange(dagDatum, item.value)}>
+                                                    <OosIcon status={item.value} className="h-3 w-3 mr-2" />
+                                                    {item.label}
+                                                    {oosRec?.status === item.value && <Check className="h-3 w-3 ml-2 text-primary" />}
+                                                  </DropdownMenuItem>
+                                                ))}
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem onClick={() => handleOosVerwijderen(dagDatum)} disabled={!oosRec}>
+                                                  <Trash2 className="h-3 w-3 mr-2 text-muted-foreground" />
+                                                  OOS verwijderen
+                                                </DropdownMenuItem>
+                                              </DropdownMenuContent>
+                                            </DropdownMenu>
                                             </td>
                                           );
                                         })}
