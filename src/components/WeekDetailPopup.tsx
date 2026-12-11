@@ -7,6 +7,9 @@ import { X, TrendingUp } from 'lucide-react';
 import { getArticleWeekData } from '@/lib/article-storage';
 import { SALE_DAYS, SALE_DAY_LABELS, SaleDay, ArticleRow } from '@/lib/article-types';
 import { cn } from '@/lib/utils';
+import { OosIcon } from '@/components/oos-visuals';
+import { getOosRecord, oosStatusLabel } from '@/lib/oos-storage';
+import { getDateFromWeekAndDay } from '@/lib/weather-service';
 
 interface WeekDetailPopupProps {
   artikelNr: string;
@@ -64,7 +67,7 @@ export const WeekDetailPopup = ({ artikelNr, year, week, isWeighed, onClose }: W
                   style={{ height: `${(d.aantal / maxVal) * 100}%` }}
                 ></div>
               </div>
-              <span className="text-[10px] font-bold mt-1 tabular-nums">{fmtNum(d.aantal)}</span>
+              <span className="text-[10px] font-bold mt-1 tabular-nums inline-flex items-center gap-0.5">{(() => { const rec = getOosRecord(getDateFromWeekAndDay(year, week, d.day), artikelNr); return rec ? <OosIcon status={rec.status} label={oosStatusLabel(rec.status)} /> : null; })()}{fmtNum(d.aantal)}</span>
               {/* Cumulative */}
               <div className="mt-1 pt-1 border-t border-dashed w-full">
                  <span className="text-[9px] text-primary font-medium">{fmtNum(d.cumulatief)}</span>

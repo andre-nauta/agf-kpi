@@ -7,7 +7,7 @@ export const ARTICLE_ACTIES_KEY = 'agf_article_acties';
 const DB_NAME = 'kpi-articles-db';
 const STORE_NAME = 'acties';
 // Keep this in sync with article-storage.ts: both stores share one database.
-const DB_VERSION = 6;
+const DB_VERSION = 7;
 
 let _cache: Record<string, ActieType> = {};
 let _initialized = false;
@@ -29,6 +29,9 @@ function getDB(): Promise<IDBDatabase> {
       }
       // Bestaande stores nooit wissen: ze bevatten gebruikersdata. Alleen aanmaken als ontbreekt.
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+      if (!db.objectStoreNames.contains('oos')) {
+        db.createObjectStore('oos', { keyPath: 'key' });
+      }
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
