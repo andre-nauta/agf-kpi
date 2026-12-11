@@ -2,6 +2,7 @@
 
 import React, { useMemo, useReducer, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -72,9 +73,12 @@ const isWeekendOnly = (actieType: ActieType): boolean => {
 
 export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, fullHistory, onClose }: WeeklyHistoryTableProps) => {
   const [toonAlles, setToonAlles] = useState(false);
+  const [alleenActie, setAlleenActie] = useState(false);
 
   // Alles weergeven: alle beschikbare weken (meerdere jaren) i.p.v. alleen het gekozen jaar.
   const bron = toonAlles && fullHistory && fullHistory.length ? fullHistory : history;
+  // Filter: alleen weken met een actie (week, weekend, nieuwsbrief, eigen actie).
+  const rijen = alleenActie ? bron.filter(({ year, week }) => getArtikelActieType(articleNr, year, week) !== 'none') : bron;
 
   // Force update for immediate visual feedback when actie changes
   const [, forceUpdate] = useReducer(x => x + 1, 0);
@@ -117,6 +121,10 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, fullHisto
           <X className="h-4 w-4" />
         </Button>
       </CardHeader>
+      <div className="flex items-center gap-2 px-3 py-1.5 bg-primary/5 border-b">
+        <Switch id="alleen-actie-weken" checked={alleenActie} onCheckedChange={setAlleenActie} className="scale-75 -ml-1" />
+        <label htmlFor="alleen-actie-weken" className="text-[10px] font-medium text-muted-foreground cursor-pointer select-none">Alleen actie weken</label>
+      </div>
       <CardContent className="p-0">
         <div className="overflow-x-auto">
           <table className="w-full text-[10px] border-collapse">
@@ -134,7 +142,7 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, fullHisto
               </tr>
             </thead>
             <tbody>
-              {bron.map(({ year, week, row }) => {
+              {rijen.map(({ year, week, row }) => {
                               const actieType = getArtikelActieType(articleNr, year, week);
                 const gemPrijs = row.totaalAantal > 0 ? row.totaalOmzet / row.totaalAantal : 0;
                 const isActie = actieType !== 'none';
@@ -223,6 +231,11 @@ const oosRec = getOosRecord(getDateFromWeekAndDay(year, week, day), articleNr);
                   </tr>
                 );
               })}
+              {!rijen.length && (
+                <tr>
+                  <td colSpan={11} className="px-2 py-3 text-center text-muted-foreground">Geen actie weken in deze weergave.</td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
