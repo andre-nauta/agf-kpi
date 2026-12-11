@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useReducer } from 'react';
+import React, { useMemo, useReducer, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -27,6 +27,12 @@ interface WeeklyHistoryTableProps {
   articleNr: string;
   omschrijving: string;
   history: Array<{
+    year: number;
+    week: number;
+    row: ArticleRow;
+  }>;
+  /** Alle beschikbare weken (eventueel meerdere jaren), nieuwste eerst. */
+  fullHistory?: Array<{
     year: number;
     week: number;
     row: ArticleRow;
@@ -64,11 +70,11 @@ const isWeekendOnly = (actieType: ActieType): boolean => {
   return actieType === 'weekend' || actieType === 'weekend-nieuwsbrief';
 };
 
-export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }: WeeklyHistoryTableProps) => {
-  if (!history.length) return null;
+export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, fullHistory, onClose }: WeeklyHistoryTableProps) => {
+  const [toonAlles, setToonAlles] = useState(false);
 
-  const isWeighed = history[0].row.isWeighed;
-  const inhoud = resolveArticleInfo(articleNr, history[0].row).inhoud;
+  // Alles weergeven: alle beschikbare weken (meerdere jaren) i.p.v. alleen het gekozen jaar.
+  const bron = toonAlles && fullHistory && fullHistory.length ? fullHistory : history;
 
   // Force update for immediate visual feedback when actie changes
   const [, forceUpdate] = useReducer(x => x + 1, 0);
@@ -76,7 +82,7 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
   // Compute per-day temperatures per week (Ma-Za) for barcode display
   const weekTempDays = useMemo(() => {
     const map = new Map<string, { day: string; color: string; temp: number | null }[]>();
-    history.forEach(({ year, week }) => {
+    bron.forEach(({ year, week }) => {
       const dayColors = DAYS.map(day => {
         const date = getDateFromWeekAndDay(year, week, day);
         const wData = date ? getWeatherForDate(date) : undefined;
@@ -87,7 +93,12 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
       map.set(`${year}-${week}`, dayColors);
     });
     return map;
-  }, [history]);
+  }, [bron]);
+
+  if (!bron.length) return null;
+
+  const isWeighed = bron[0].row.isWeighed;
+  const inhoud = resolveArticleInfo(articleNr, bron[0].row).inhoud;
 
   const handleActieChange = (artikelNr: string, year: number, week: number, type: ActieType) => {
       saveArtikelActieOverride(artikelNr, year, week, type);
@@ -123,7 +134,7 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, onClose }
               </tr>
             </thead>
             <tbody>
-              {history.map(({ year, week, row }) => {
+              {bron.map(({ year, week, row }) => {
                               const actieType = getArtikelActieType(articleNr, year, week);
                 const gemPrijs = row.totaalAantal > 0 ? row.totaalOmzet / row.totaalAantal : 0;
                 const isActie = actieType !== 'none';
@@ -215,6 +226,13 @@ const oosRec = getOosRecord(getDateFromWeekAndDay(year, week, day), articleNr);
             </tbody>
           </table>
         </div>
+        {fullHistory && fullHistory.length > history.length && (
+          <div className="flex justify-center border-t p-2">
+            <Button variant="outline" size="sm" onClick={() => setToonAlles(v => !v)}>
+              {toonAlles ? 'Alleen dit jaar weergeven' : 'Alle verkoopdata weergeven'}
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

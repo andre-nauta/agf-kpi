@@ -345,7 +345,14 @@ export default function Verkoop() {
       const art = data?.articles.find(a => a.artikelNr === selectedArticleNr);
       if (art) history.push({ year: weekData.year, week: w, row: art });
     }
-    return { artikelNr: currentArt.artikelNr, omschrijving: currentArt.omschrijving, data: history.reverse() };
+    // Alle beschikbare weken (eventueel meerdere jaren) voor "Alle verkoopdata weergeven".
+    const full: Array<{ year: number; week: number; row: ArticleRow }> = [];
+    for (const { year, week } of getAvailableArticleWeeks()) {
+      const art = getArticleWeekData(year, week)?.articles.find(a => a.artikelNr === selectedArticleNr);
+      if (art) full.push({ year, week, row: art });
+    }
+    full.sort((a, b) => (a.year !== b.year ? b.year - a.year : b.week - a.week));
+    return { artikelNr: currentArt.artikelNr, omschrijving: currentArt.omschrijving, data: history.reverse(), fullData: full };
   }, [selectedArticleNr, weekData, refreshTick]);
 
   // Weather data calculation for the selected week
@@ -482,7 +489,7 @@ export default function Verkoop() {
             </div>
 
             {selectedArticleHistory && (
-              <WeeklyHistoryTable articleNr={selectedArticleHistory.artikelNr} omschrijving={selectedArticleHistory.omschrijving} history={selectedArticleHistory.data} onClose={() => setSelectedArticleNr(null)} />
+              <WeeklyHistoryTable articleNr={selectedArticleHistory.artikelNr} omschrijving={selectedArticleHistory.omschrijving} history={selectedArticleHistory.data} fullHistory={selectedArticleHistory.fullData} onClose={() => setSelectedArticleNr(null)} />
             )}
 
             <Card>
