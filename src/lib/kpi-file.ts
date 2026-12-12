@@ -19,6 +19,7 @@ import {
 import { getAllEvents, replaceAllEvents } from './events-storage';
 import { EventItem } from './events-types';
 import { getAllArticleActies, clearAllArticleActies, saveArtikelActieOverrideAsync } from './article-actie-storage';
+import { getAllOos, clearAllOos, replaceAllOos } from './oos-storage';
 import { getArticleMetaFile, importArticleMeta, clearArticleMeta } from './article-meta-storage';
 import { syncArticleInfoFromWeeks } from './article-info-migrate';
 import { gzipAvailable, gzipString, gunzipToString, isGzip } from './gzip-file';
@@ -289,6 +290,13 @@ export function openFile(): Promise<{ filename: string; weekCount: number }> {
             } else {
               await clearAllArticleActies();
             }
+            // OOS-registraties (optioneel). Ontbreekt in oudere bestanden ⇒ leeg,
+            // zodat elk toestel exact de data uit het bestand heeft.
+            if (Array.isArray(parsed.oosData)) {
+              await replaceAllOos(parsed.oosData);
+            } else {
+              await clearAllOos();
+            }
             // Normalisatie (stap 4/6): vul meta aan vanuit de zojuist geladen weekdata.
             // Belangrijk voor oudere bestanden (v8) zonder artikelinfo in articleMeta;
             // bij v9 zijn de rigen al slank en levert dit een no-op op.
@@ -352,6 +360,7 @@ export async function saveFile(filename?: string, opts?: { gzip?: boolean }): Pr
   try { dervingData = JSON.parse(exportDervingData()); } catch {}
 
   const allActies = getAllArticleActies();
+  const allOos = getAllOos();
 
   const combined: any = {
     v: FILE_VERSION,
@@ -360,6 +369,7 @@ export async function saveFile(filename?: string, opts?: { gzip?: boolean }): Pr
     dervingData: encodeDervingData(dervingData),
     weatherData: exportWeatherCompact(),
     actieData: Object.keys(allActies).length > 0 ? allActies : undefined,
+    oosData: allOos.length > 0 ? allOos : undefined,
   };
   if (articleMeta.meta) combined.articleMeta = articleMeta;
   const events = getAllEvents();
@@ -403,6 +413,7 @@ export function closeFile(): void {
   // Wis IDB data
   clearAllArticleData();
   clearAllArticleActies();
+  clearAllOos();
   clearArticleMeta();
   replaceAllDervingData({});
   clearAllWeather();
@@ -416,6 +427,7 @@ export function newFile(): void {
   clearArticleMeta();
   clearAllArticleData();
   clearAllArticleActies();
+  clearAllOos();
   replaceAllDervingData({});
   clearAllWeather();
   replaceAllEvents([]);

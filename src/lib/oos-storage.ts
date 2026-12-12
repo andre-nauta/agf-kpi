@@ -186,6 +186,40 @@ export async function clearOosRecordAsync(datum: string, artikelNr: string): Pro
   });
 }
 
+/** Vervang alle OOS-data door een lijst (bij het inladen van een bestand).
+ *  Records zonder geldig artikelNr/datum/status worden overgeslagen. */
+export async function replaceAllOos(records: any[]): Promise<void> {
+  const statussen: OosStatus[] = ['hele-dag', 'vroeg', 'middag', 'avond'];
+  const geldig: OosRecord[] = [];
+  for (const rec of records || []) {
+    if (!rec || typeof rec !== 'object') continue;
+    const { artikelNr, datum, status } = rec;
+    if (typeof artikelNr !== 'string' || !artikelNr) continue;
+    if (typeof datum !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(datum)) continue;
+    if (!statussen.includes(status)) continue;
+    geldig.push({
+      key: makeOosKey(datum, artikelNr),
+      artikelNr,
+      datum,
+      status,
+      bron: rec.bron === 'scs' ? 'scs' : 'hand',
+      gewijzigdOp: typeof rec.gewijzigdOp === 'string' ? rec.gewijzigdOp : new Date().toISOString(),
+      ...(typeof rec.tijdstip === 'string' && rec.tijdstip ? { tijdstip: rec.tijdstip } : {}),
+    });
+  }
+  const db = await getDB();
+  const transaction = db.transaction(STORE_NAME, 'readwrite');
+  const store = transaction.objectStore(STORE_NAME);
+  store.clear();
+  for (const rec of geldig) store.put(rec);
+  await new Promise<void>((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+  });
+  _cache = {};
+  for (const rec of geldig) _cache[rec.key] = rec;
+}
+
 /** Wis alle OOS-data (cache + IDB). */
 export async function clearAllOos(): Promise<void> {
   _cache = {};
