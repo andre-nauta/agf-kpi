@@ -16,6 +16,9 @@ import {
   Search, ArrowUpDown, ArrowUp, ArrowDown, X, Megaphone,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { getDateFromWeekAndDay } from '@/lib/weather-service';
+import { OosIcon } from '@/components/oos-visuals';
+import { getOosRecord, oosStatusLabel, type OosRecord } from '@/lib/oos-storage';
 
 /* ============================ Configuratie ============================ */
 
@@ -526,7 +529,7 @@ const Kerst = () => {
     return sortDir === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
   };
 
-  const renderDagCel = (val: number, lift: number, isWeighed: boolean, actieType?: ActieType) => {
+  const renderDagCel = (val: number, lift: number, isWeighed: boolean, actieType?: ActieType, oosRec?: OosRecord) => {
     const formattedVal = val > 0 ? (isWeighed ? val.toFixed(1) : Math.round(val).toLocaleString('nl-NL')) : '-';
 
     let liftText = '';
@@ -545,6 +548,9 @@ const Kerst = () => {
       <div className="relative flex flex-col items-center justify-center leading-tight">
         {actieType && actieType !== 'none' && (
           <Megaphone className={cn('h-2 w-2 sm:h-2.5 sm:w-2.5 absolute -top-0.5 -right-0.5', actieIconColor[actieType])} />
+        )}
+        {oosRec && (
+          <OosIcon status={oosRec.status} className="h-2 w-2 sm:h-2.5 sm:w-2.5 absolute -bottom-0.5 -right-0.5" label={oosStatusLabel(oosRec.status)} />
         )}
         <span className="tabular-nums">{formattedVal}</span>
         {liftText && (
@@ -826,7 +832,7 @@ const Kerst = () => {
                           </td>
                           {row.dag2025.map((v, i) => (
                             <td key={`d25-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50')} onClick={() => setPopup({ rij: row, jaar: 2025, kolom: i })}>
-                              {renderDagCel(v, row.lift2025[i], row.isWeighed, getArtikelActieType(row.artikelNr, DAGEN_2025[i].jaar, DAGEN_2025[i].week))}
+                              {renderDagCel(v, row.lift2025[i], row.isWeighed, getArtikelActieType(row.artikelNr, DAGEN_2025[i].jaar, DAGEN_2025[i].week), getOosRecord(getDateFromWeekAndDay(DAGEN_2025[i].jaar, DAGEN_2025[i].week, DAGEN_2025[i].day), row.artikelNr))}
                             </td>
                           ))}
                           <td className="px-0.5 py-1 text-center border-l align-middle font-bold tabular-nums bg-sky-50/40">
@@ -852,7 +858,7 @@ const Kerst = () => {
                           </td>
                           {row.dag2026.map((v, i) => (
                             <td key={`d26-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle bg-emerald-50/20 cursor-pointer hover:bg-muted/50')} onClick={() => setPopup({ rij: row, jaar: 2026, kolom: i })}>
-                              {renderDagCel(v, row.lift2026[i], row.isWeighed, getArtikelActieType(row.artikelNr, DAGEN_2026[i].jaar, DAGEN_2026[i].week))}
+                              {renderDagCel(v, row.lift2026[i], row.isWeighed, getArtikelActieType(row.artikelNr, DAGEN_2026[i].jaar, DAGEN_2026[i].week), getOosRecord(getDateFromWeekAndDay(DAGEN_2026[i].jaar, DAGEN_2026[i].week, DAGEN_2026[i].day), row.artikelNr))}
                             </td>
                           ))}
                           <td className="px-0.5 py-1 text-center border-l align-middle font-bold tabular-nums bg-emerald-50/40">
