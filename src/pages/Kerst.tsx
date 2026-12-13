@@ -547,12 +547,12 @@ const Kerst = () => {
     return (
       <div className="relative flex flex-col items-center justify-center leading-tight">
         {actieType && actieType !== 'none' && (
-          <Megaphone className={cn('h-2 w-2 sm:h-2.5 sm:w-2.5 absolute -top-0.5 -right-0.5', actieIconColor[actieType])} />
+          <Megaphone className={cn('h-2 w-2 sm:h-2.5 sm:w-2.5 absolute -left-0.5 top-1/2 -translate-y-1/2', actieIconColor[actieType])} />
         )}
         {oosRec && (
           <OosIcon status={oosRec.status} className="h-2 w-2 sm:h-2.5 sm:w-2.5 absolute -bottom-0.5 -right-0.5" label={oosStatusLabel(oosRec.status)} />
         )}
-        <span className="tabular-nums">{formattedVal}</span>
+        <span className={cn('tabular-nums', oosRec && 'font-bold')}>{formattedVal}</span>
         {liftText && (
           <span className={cn('text-[7.5px] sm:text-[8px] select-none tracking-tighter sm:tracking-tight', liftClass)}>
             {liftText}
@@ -830,11 +830,15 @@ const Kerst = () => {
                               )}
                             </div>
                           </td>
-                          {row.dag2025.map((v, i) => (
-                            <td key={`d25-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50')} onClick={() => setPopup({ rij: row, jaar: 2025, kolom: i })}>
-                              {renderDagCel(v, row.lift2025[i], row.isWeighed, getArtikelActieType(row.artikelNr, DAGEN_2025[i].jaar, DAGEN_2025[i].week), getOosRecord(getDateFromWeekAndDay(DAGEN_2025[i].jaar, DAGEN_2025[i].week, DAGEN_2025[i].day), row.artikelNr))}
-                            </td>
-                          ))}
+                          {row.dag2025.map((v, i) => {
+                            const kolom = DAGEN_2025[i];
+                            const oosRec = getOosRecord(getDateFromWeekAndDay(kolom.jaar, kolom.week, kolom.day), row.artikelNr);
+                            return (
+                              <td key={`d25-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50', oosRec ? 'bg-red-50 dark:bg-red-950/30' : '')} onClick={() => setPopup({ rij: row, jaar: 2025, kolom: i })}>
+                                {renderDagCel(v, row.lift2025[i], row.isWeighed, getArtikelActieType(row.artikelNr, kolom.jaar, kolom.week), oosRec)}
+                              </td>
+                            );
+                          })}
                           <td className="px-0.5 py-1 text-center border-l align-middle font-bold tabular-nums bg-sky-50/40">
                             {fmtVal(row.totaal25, row.isWeighed)}
                           </td>
@@ -854,13 +858,17 @@ const Kerst = () => {
                                   ? 'text-red-600'
                                   : 'text-muted-foreground'
                           )}>
-                            {!isFinite(row.idx25) ? '∞' : row.idx25 > 0 ? `${row.idx25.toFixed(1)}%` : '-'}
+                            {!isFinite(row.idx25) ? '∞' : row.idx25 > 0 ? Math.round(row.idx25).toString() : '-'}
                           </td>
-                          {row.dag2026.map((v, i) => (
-                            <td key={`d26-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle bg-emerald-50/20 cursor-pointer hover:bg-muted/50')} onClick={() => setPopup({ rij: row, jaar: 2026, kolom: i })}>
-                              {renderDagCel(v, row.lift2026[i], row.isWeighed, getArtikelActieType(row.artikelNr, DAGEN_2026[i].jaar, DAGEN_2026[i].week), getOosRecord(getDateFromWeekAndDay(DAGEN_2026[i].jaar, DAGEN_2026[i].week, DAGEN_2026[i].day), row.artikelNr))}
-                            </td>
-                          ))}
+                          {row.dag2026.map((v, i) => {
+                            const kolom = DAGEN_2026[i];
+                            const oosRec = getOosRecord(getDateFromWeekAndDay(kolom.jaar, kolom.week, kolom.day), row.artikelNr);
+                            return (
+                              <td key={`d26-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50', oosRec ? 'bg-red-50 dark:bg-red-950/30' : 'bg-emerald-50/20')} onClick={() => setPopup({ rij: row, jaar: 2026, kolom: i })}>
+                                {renderDagCel(v, row.lift2026[i], row.isWeighed, getArtikelActieType(row.artikelNr, kolom.jaar, kolom.week), oosRec)}
+                              </td>
+                            );
+                          })}
                           <td className="px-0.5 py-1 text-center border-l align-middle font-bold tabular-nums bg-emerald-50/40">
                             {fmtVal(row.totaal26, row.isWeighed)}
                           </td>
@@ -880,7 +888,7 @@ const Kerst = () => {
                                   ? 'text-red-600'
                                   : 'text-muted-foreground'
                           )}>
-                            {!isFinite(row.idx26) ? '∞' : row.idx26 > 0 ? `${row.idx26.toFixed(1)}%` : '-'}
+                            {!isFinite(row.idx26) ? '∞' : row.idx26 > 0 ? Math.round(row.idx26).toString() : '-'}
                           </td>
                         </tr>
                       );
