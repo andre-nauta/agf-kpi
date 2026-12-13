@@ -111,6 +111,15 @@ const actieIconColor: Record<ActieType, string> = {
   'eigen-actie': 'text-purple-600',
 };
 
+// Celachtergrond per actietype (zelfde kleuren als de verkooppagina)
+const actieBgClass: Record<ActieType, string> = {
+  none: '',
+  week: 'bg-red-50 dark:bg-red-950/30',
+  weekend: 'bg-amber-50 dark:bg-amber-950/30',
+  'weekend-nieuwsbrief': 'bg-blue-50 dark:bg-blue-950/30',
+  'eigen-actie': 'bg-purple-50 dark:bg-purple-950/30',
+};
+
 /* ============================ Cijfers: vergelijkingstabellen ============================ */
 
 interface WeekCompRow {
@@ -550,7 +559,7 @@ const Kerst = () => {
           <Megaphone className={cn('h-2 w-2 sm:h-2.5 sm:w-2.5 absolute -left-0.5 top-1/2 -translate-y-1/2', actieIconColor[actieType])} />
         )}
         {oosRec && (
-          <OosIcon status={oosRec.status} className="h-2 w-2 sm:h-2.5 sm:w-2.5 absolute -bottom-0.5 -right-0.5" label={oosStatusLabel(oosRec.status)} />
+          <OosIcon status={oosRec.status} className="h-2 w-2 sm:h-2.5 sm:w-2.5 absolute right-0 top-1/2 -translate-y-1/2" label={oosStatusLabel(oosRec.status)} />
         )}
         <span className={cn('tabular-nums', oosRec && 'font-bold')}>{formattedVal}</span>
         {liftText && (
@@ -833,9 +842,10 @@ const Kerst = () => {
                           {row.dag2025.map((v, i) => {
                             const kolom = DAGEN_2025[i];
                             const oosRec = getOosRecord(getDateFromWeekAndDay(kolom.jaar, kolom.week, kolom.day), row.artikelNr);
+                            const actieType = getArtikelActieType(row.artikelNr, kolom.jaar, kolom.week);
                             return (
-                              <td key={`d25-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50', oosRec ? 'bg-red-50 dark:bg-red-950/30' : '')} onClick={() => setPopup({ rij: row, jaar: 2025, kolom: i })}>
-                                {renderDagCel(v, row.lift2025[i], row.isWeighed, getArtikelActieType(row.artikelNr, kolom.jaar, kolom.week), oosRec)}
+                              <td key={`d25-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50', actieType !== 'none' ? actieBgClass[actieType] : '')} onClick={() => setPopup({ rij: row, jaar: 2025, kolom: i })}>
+                                {renderDagCel(v, row.lift2025[i], row.isWeighed, actieType, oosRec)}
                               </td>
                             );
                           })}
@@ -863,9 +873,10 @@ const Kerst = () => {
                           {row.dag2026.map((v, i) => {
                             const kolom = DAGEN_2026[i];
                             const oosRec = getOosRecord(getDateFromWeekAndDay(kolom.jaar, kolom.week, kolom.day), row.artikelNr);
+                            const actieType = getArtikelActieType(row.artikelNr, kolom.jaar, kolom.week);
                             return (
-                              <td key={`d26-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50', oosRec ? 'bg-red-50 dark:bg-red-950/30' : 'bg-emerald-50/20')} onClick={() => setPopup({ rij: row, jaar: 2026, kolom: i })}>
-                                {renderDagCel(v, row.lift2026[i], row.isWeighed, getArtikelActieType(row.artikelNr, kolom.jaar, kolom.week), oosRec)}
+                              <td key={`d26-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50', actieType !== 'none' ? actieBgClass[actieType] : 'bg-emerald-50/20')} onClick={() => setPopup({ rij: row, jaar: 2026, kolom: i })}>
+                                {renderDagCel(v, row.lift2026[i], row.isWeighed, actieType, oosRec)}
                               </td>
                             );
                           })}
@@ -1018,11 +1029,13 @@ const Kerst = () => {
                         {dagen.map((cfg, j) => {
                           const actieType = getArtikelActieType(popup.rij.artikelNr, cfg.jaar, cfg.week);
                           return (
-                            <td key={j} className={cn(cellCls(j), 'relative')}>
-                              {fmtVal(getKerstW(j), popup.rij.isWeighed)}
-                              {actieType !== 'none' && (
-                                <Megaphone className={cn('h-3 w-3 absolute top-0.5 right-0.5', actieIconColor[actieType])} />
-                              )}
+                            <td key={j} className={cn(cellCls(j), actieType !== 'none' && actieBgClass[actieType])}>
+                              <span className="inline-flex items-center justify-center gap-0.5">
+                                {actieType !== 'none' && (
+                                  <Megaphone className={cn('h-3 w-3 shrink-0', actieIconColor[actieType])} />
+                                )}
+                                {fmtVal(getKerstW(j), popup.rij.isWeighed)}
+                              </span>
                             </td>
                           );
                         })}
@@ -1043,7 +1056,7 @@ const Kerst = () => {
                 );
               })()}
               <p className="text-[9px] text-muted-foreground mt-2">
-                Rood = hoogste week, niet meegeteld in het gemiddelde. Gem. = gemiddelde over 3 weken. Extra = kerstdag minus gem. Toeter = artikel zat die week in de actie.
+                Rood = hoogste week, niet meegeteld in het gemiddelde. Gem. = gemiddelde over 3 weken. Extra = kerstdag minus gem. Toeter = artikel zat die week in de actie; de celkleur hoort bij het actietype (rood = weekactie, oranje = weekendactie, blauw = nieuwsbrief, paars = eigen actie).
               </p>
             </div>
           </div>
