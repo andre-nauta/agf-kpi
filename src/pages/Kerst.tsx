@@ -844,7 +844,7 @@ const Kerst = () => {
                             const oosRec = getOosRecord(getDateFromWeekAndDay(kolom.jaar, kolom.week, kolom.day), row.artikelNr);
                             const actieType = getArtikelActieType(row.artikelNr, kolom.jaar, kolom.week);
                             return (
-                              <td key={`d25-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50', actieType !== 'none' ? actieBgClass[actieType] : '')} onClick={() => setPopup({ rij: row, jaar: 2025, kolom: i })}>
+                              <td key={`d25-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50', actieType !== 'none' ? actieBgClass[actieType] : '', oosRec && 'ring-1 ring-inset ring-black')} onClick={() => setPopup({ rij: row, jaar: 2025, kolom: i })}>
                                 {renderDagCel(v, row.lift2025[i], row.isWeighed, actieType, oosRec)}
                               </td>
                             );
@@ -875,7 +875,7 @@ const Kerst = () => {
                             const oosRec = getOosRecord(getDateFromWeekAndDay(kolom.jaar, kolom.week, kolom.day), row.artikelNr);
                             const actieType = getArtikelActieType(row.artikelNr, kolom.jaar, kolom.week);
                             return (
-                              <td key={`d26-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50', actieType !== 'none' ? actieBgClass[actieType] : 'bg-emerald-50/20')} onClick={() => setPopup({ rij: row, jaar: 2026, kolom: i })}>
+                              <td key={`d26-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50', actieType !== 'none' ? actieBgClass[actieType] : 'bg-emerald-50/20', oosRec && 'ring-1 ring-inset ring-black')} onClick={() => setPopup({ rij: row, jaar: 2026, kolom: i })}>
                                 {renderDagCel(v, row.lift2026[i], row.isWeighed, actieType, oosRec)}
                               </td>
                             );
