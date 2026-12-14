@@ -34,6 +34,8 @@ export interface ArticleMeta extends ArticleInfo {
   tags?: string[];
   /** Custom productnaam, overschrijft de PDF-omschrijving in tabellen */
   naamOverride?: string;
+  /** Dit artikelnummer is opgegaan in dit (nieuwere) nummer: zelfde product. */
+  opvolgdDoor?: string;
 }
 
 export interface ArticleMetaFile {

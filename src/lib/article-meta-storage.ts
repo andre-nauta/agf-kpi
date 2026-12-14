@@ -193,6 +193,27 @@ export function setNaamOverride(artikelNr: string, naam: string | null) {
   writeFile(file);
 }
 
+/** Koppel een oud artikelnummer aan zijn opvolger (zelfde product, nieuw
+ *  nummer). Met null loskoppelen. Geeft false bij een ketenlus. */
+export function setOpvolgdDoor(artikelNr: string, opvolger: string | null): boolean {
+  const file = readFile();
+  const cur = file.meta[artikelNr] || { artikelNr };
+  if (opvolger && opvolger !== artikelNr) {
+    // Lus-controle: volg de keten vanaf de opvolger; die mag niet terugkomen bij artikelNr.
+    let nxt: string | undefined = opvolger;
+    for (let i = 0; i < 10 && nxt; i++) {
+      if (nxt === artikelNr) return false;
+      nxt = file.meta[nxt]?.opvolgdDoor;
+    }
+    cur.opvolgdDoor = opvolger;
+  } else {
+    delete cur.opvolgdDoor;
+  }
+  file.meta[artikelNr] = cur;
+  writeFile(file);
+  return true;
+}
+
 export function bulkSetBestelgroep(artikelNrs: string[], bg: Bestelgroep | null) {
   const file = readFile();
   for (const nr of artikelNrs) {

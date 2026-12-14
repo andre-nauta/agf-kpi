@@ -5,6 +5,8 @@
  *  Handmatige invoer (bron 'hand') wint altijd van een latere SCS-import
  *  (bron 'scs'): een save met bron 'hand' overschrijft elk bestaand record. */
 
+import { getArtikelGroep } from './article-links';
+
 export type OosStatus = 'hele-dag' | 'vroeg' | 'middag' | 'avond';
 export type OosBron = 'hand' | 'scs';
 
@@ -125,7 +127,23 @@ export async function initOosStorage(): Promise<void> {
 }
 
 export function getOosRecord(datum: string, artikelNr: string): OosRecord | undefined {
-  return _cache[makeOosKey(datum, artikelNr)];
+  const direct = _cache[makeOosKey(datum, artikelNr)];
+  if (direct) return direct;
+  // Zoek ook in gekoppelde oude artikelnummers: een OOS die op het oude
+  // nummer is gemeld, telt mee voor het nieuwe nummer. Hand wint van SCS.
+  try {
+    let fallback: OosRecord | undefined;
+    for (const nr of getArtikelGroep(artikelNr)) {
+      if (nr === artikelNr) continue;
+      const rec = _cache[makeOosKey(datum, nr)];
+      if (rec && (!fallback || (rec.bron === 'hand' && fallback.bron !== 'hand'))) {
+        fallback = rec;
+      }
+    }
+    return fallback;
+  } catch {
+    return direct;
+  }
 }
 
 export function getAllOos(): OosRecord[] {

@@ -21,6 +21,7 @@ import { DAYS } from '@/lib/kpi-types';
 import { saveArtikelActieOverride } from '@/lib/article-actie-storage';
 import { getArtikelActieType } from '@/lib/article-utils';
 import { resolveArticleInfo } from '@/lib/article-meta-storage';
+import { getArtikelGroep } from '@/lib/article-links';
 import { OosIcon } from '@/components/oos-visuals';
 import { OosStatus, OOS_STATUSES, getOosRecord, oosStatusLabel, saveOosRecordAsync, clearOosRecordAsync } from '@/lib/oos-storage';
 import type { ActieType } from '@/lib/article-types';
@@ -105,6 +106,14 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, fullHisto
 
   const isWeighed = bron[0].row.isWeighed;
   const inhoud = resolveArticleInfo(articleNr, bron[0].row).inhoud;
+  // Gekoppelde oude artikelnummers (zelfde product) in de kop tonen.
+  const rootInhoud = inhoud;
+  const voorgangers = getArtikelGroep(articleNr)
+    .filter(nr => nr !== articleNr)
+    .map(nr => {
+      const i = resolveArticleInfo(nr).inhoud;
+      return i && i !== rootInhoud ? `${nr} (${i})` : nr;
+    });
 
   const handleActieChange = (artikelNr: string, year: number, week: number, type: ActieType) => {
       saveArtikelActieOverride(artikelNr, year, week, type);
@@ -118,8 +127,10 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, fullHisto
     forceUpdate();
   };
 
-  const handleOosVerwijderen = async (datum: string) => {
-    await clearOosRecordAsync(datum, articleNr);
+  const handleOosVerwijderen = async (datum: string, oosArtikelNr?: string) => {
+    // Verwijder het record onder het nummer waarop het gevonden is
+    // (kan een gekoppeld oud artikelnummer zijn).
+    await clearOosRecordAsync(datum, oosArtikelNr || articleNr);
     forceUpdate();
   };
 
@@ -128,7 +139,7 @@ export const WeeklyHistoryTable = ({ articleNr, omschrijving, history, fullHisto
       <CardHeader className="py-2 px-3 bg-primary/5 flex flex-row items-center justify-between">
         <CardTitle className="text-sm font-bold text-primary">
           <History className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden="true" />
-          Historie: {omschrijving}{inhoud ? ` • ${inhoud}` : ''} • {articleNr}
+          Historie: {omschrijving}{inhoud ? ` • ${inhoud}` : ''} • {articleNr}{voorgangers.length > 0 && ` • ook als ${voorgangers.join(', ')}`}
         </CardTitle>
         <Button variant="ghost" size="icon" onClick={onClose} className="h-6 w-6">
           <X className="h-4 w-4" />
@@ -251,7 +262,7 @@ const dagDatum = getDateFromWeekAndDay(year, week, day);
                                                   </DropdownMenuItem>
                                                 ))}
                                                 <DropdownMenuSeparator />
-                                                <DropdownMenuItem onClick={() => handleOosVerwijderen(dagDatum)} disabled={!oosRec}>
+                                                <DropdownMenuItem onClick={() => handleOosVerwijderen(dagDatum, oosRec?.artikelNr)} disabled={!oosRec}>
                                                   <Trash2 className="h-3 w-3 mr-2 text-muted-foreground" />
                                                   OOS verwijderen
                                                 </DropdownMenuItem>
