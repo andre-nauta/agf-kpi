@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { DAYS, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
 import { getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
+import { getMergedWeekArticleData, findMergedArticleRow } from '@/lib/article-links';
 import { ArticleRow } from '@/lib/article-types';
 import { Search, Package, Calendar, BarChart3, ArrowUpDown, ArrowUp, ArrowDown, Filter, X, GitCompare, TrendingUp, TrendingDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -134,7 +135,7 @@ export default function ArtikelenJaar() {
       const map = new Map<string, AggregatedArticle>();
 
       for (let w = 1; w <= weeksInYear; w++) {
-        const data = getArticleWeekData(year, w);
+        const data = getMergedWeekArticleData(year, w);
         if (!data) continue;
 
         for (const art of data.articles) {
@@ -172,7 +173,7 @@ export default function ArtikelenJaar() {
     const weeks = getWeeksInYear(compareYear);
     const map: Record<string, PrevArticle> = {};
     for (let w = 1; w <= weeks; w++) {
-      const data = getArticleWeekData(compareYear, w);
+      const data = getMergedWeekArticleData(compareYear, w);
       if (!data) continue;
       for (const art of data.articles) {
         if (!map[art.artikelNr]) {
@@ -371,8 +372,7 @@ export default function ArtikelenJaar() {
         };
   
         if (compare && selectedArticleNr) {
-          const cmpData = getArticleWeekData(compareYear, w);
-          const cmpArt = cmpData?.articles.find(a => a.artikelNr === selectedArticleNr);
+          const cmpArt = findMergedArticleRow(compareYear, w, selectedArticleNr);
           if (cmpArt) {
             entry.compareAantal = cmpArt.totaalAantal;
             const cmpPrice = cmpArt.totaalAantal > 0 ? cmpArt.totaalOmzet / cmpArt.totaalAantal : 0;
@@ -395,14 +395,13 @@ export default function ArtikelenJaar() {
     if (!currentArt) return null;
     const history: Array<{ year: number; week: number; row: ArticleRow }> = [];
     for (let w = 1; w <= weeksInYear; w++) {
-      const data = getArticleWeekData(year, w);
-      const art = data?.articles.find(a => a.artikelNr === selectedArticleNr);
+      const art = findMergedArticleRow(year, w, selectedArticleNr);
       if (art) history.push({ year, week: w, row: art });
     }
     // Alle beschikbare weken (eventueel meerdere jaren) voor "Alle verkoopdata weergeven".
     const full: Array<{ year: number; week: number; row: ArticleRow }> = [];
     for (const { year: fy, week: fw } of getAvailableArticleWeeks()) {
-      const art = getArticleWeekData(fy, fw)?.articles.find(a => a.artikelNr === selectedArticleNr);
+      const art = findMergedArticleRow(fy, fw, selectedArticleNr);
       if (art) full.push({ year: fy, week: fw, row: art });
     }
     full.sort((a, b) => (a.year !== b.year ? b.year - a.year : b.week - a.week));

@@ -15,6 +15,7 @@ import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { getArtikelActieType } from '@/lib/article-utils';
 import { OosIcon } from '@/components/oos-visuals';
+import { getMergedWeekArticleData, findMergedArticleRow, getArtikelGroep } from '@/lib/article-links';
 import { getOosRecord, oosStatusLabel } from '@/lib/oos-storage';
 import type { ActieType } from '@/lib/article-types';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Legend } from 'recharts';
@@ -146,21 +147,21 @@ export default function Verkoop() {
       const last = weeks[weeks.length - 1];
       const key = `${last.year}-W${String(last.week).padStart(2, '0')}`;
       setSelectedWeek(key);
-      setWeekData(getArticleWeekData(last.year, last.week));
+      setWeekData(getMergedWeekArticleData(last.year, last.week));
     }
   }, []);
 
   const handleSelectWeek = (key: string) => {
     setSelectedWeek(key);
     const [yearStr, weekStr] = key.split('-W');
-    setWeekData(getArticleWeekData(parseInt(yearStr), parseInt(weekStr)));
+    setWeekData(getMergedWeekArticleData(parseInt(yearStr), parseInt(weekStr)));
   };
 
   const handleSelectCompare = (key: string) => {
     if (key === 'none') { setCompareWeek(''); setCompareData(null); return; }
     setCompareWeek(key);
     const [yearStr, weekStr] = key.split('-W');
-    setCompareData(getArticleWeekData(parseInt(yearStr), parseInt(weekStr)));
+    setCompareData(getMergedWeekArticleData(parseInt(yearStr), parseInt(weekStr)));
   };
 
   const toggleSort = (field: SortField) => {
@@ -341,14 +342,13 @@ export default function Verkoop() {
     if (!currentArt) return null;
     const history: Array<{ year: number; week: number; row: ArticleRow }> = [];
     for (let w = 1; w <= getWeeksInYear(weekData.year); w++) {
-      const data = getArticleWeekData(weekData.year, w);
-      const art = data?.articles.find(a => a.artikelNr === selectedArticleNr);
+      const art = findMergedArticleRow(weekData.year, w, selectedArticleNr);
       if (art) history.push({ year: weekData.year, week: w, row: art });
     }
     // Alle beschikbare weken (eventueel meerdere jaren) voor "Alle verkoopdata weergeven".
     const full: Array<{ year: number; week: number; row: ArticleRow }> = [];
     for (const { year, week } of getAvailableArticleWeeks()) {
-      const art = getArticleWeekData(year, week)?.articles.find(a => a.artikelNr === selectedArticleNr);
+      const art = findMergedArticleRow(year, week, selectedArticleNr);
       if (art) full.push({ year, week, row: art });
     }
     full.sort((a, b) => (a.year !== b.year ? b.year - a.year : b.week - a.week));
@@ -543,7 +543,15 @@ export default function Verkoop() {
                       const styling = getActieStyling(actieType);
                       return (
                         <tr key={article.artikelNr} className={`border-b hover:bg-muted/30 cursor-pointer ${styling.rowBg} ${selectedArticleNr === article.artikelNr ? 'ring-1 ring-primary ring-inset' : ''}`} onClick={() => setSelectedArticleNr(article.artikelNr === selectedArticleNr ? null : article.artikelNr)}>
-                          <td className="px-1 py-0.5 text-muted-foreground font-sans">{article.artikelNr}</td>
+                          <td className="px-1 py-0.5 text-muted-foreground font-sans">
+                            {article.artikelNr}
+                            {(() => {
+                              const oud = getArtikelGroep(article.artikelNr).filter(n => n !== article.artikelNr);
+                              return oud.length > 0 ? (
+                                <div className="text-[8px] leading-tight text-muted-foreground/70">ook als {oud.join(', ')}</div>
+                              ) : null;
+                            })()}
+                          </td>
                           <td className="px-1 py-0.5"><div className="leading-tight font-medium">{article.omschrijving} <span className="text-[9px] text-muted-foreground font-normal">{article.inhoud}</span></div></td>
                           <td className="px-1 py-0.5 text-center tabular-nums border-l">
                             <div className="font-bold">{fmtNum(article.totaalAantal, article.isWeighed)}</div>
