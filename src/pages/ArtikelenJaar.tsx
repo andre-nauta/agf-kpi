@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { DAYS, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
-import { getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
+import { getAvailableArticleWeeks } from '@/lib/article-storage';
 import { getMergedWeekArticleData, findMergedArticleRow } from '@/lib/article-links';
 import { ArticleRow } from '@/lib/article-types';
 import { Search, Package, Calendar, BarChart3, ArrowUpDown, ArrowUp, ArrowDown, Filter, X, GitCompare, TrendingUp, TrendingDown } from 'lucide-react';

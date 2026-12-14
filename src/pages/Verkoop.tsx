@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowUpDown, ArrowUp, ArrowDown, BarChart3, Package, Weight, TrendingUp, TrendingDown, Flame, Euro, ChevronDown, ChevronUp, ShoppingCart } from 'lucide-react';
-import { getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
+import { getAvailableArticleWeeks } from '@/lib/article-storage';
 import { WeekArticleData, ArticleRow, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
 import { getWeeksInYear } from '@/lib/kpi-types';
 import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
