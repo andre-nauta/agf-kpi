@@ -13,12 +13,13 @@ import { getArtikelActieType } from '@/lib/article-utils';
 import type { ActieType, ArticleRow, WeekArticleData } from '@/lib/article-types';
 import {
   TreePine, TrendingUp, TrendingDown, Users, ShoppingCart, CreditCard, Layers, ShoppingBasket,
-  Search, ArrowUpDown, ArrowUp, ArrowDown, X, Megaphone,
+  Search, ArrowUpDown, ArrowUp, ArrowDown, X, Megaphone, Link2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { OosIcon } from '@/components/oos-visuals';
 import { getOosRecord, oosStatusLabel, type OosRecord } from '@/lib/oos-storage';
+import { resolveArtikelNr, getArtikelGroep } from '@/lib/article-links';
 
 /* ============================ Configuratie ============================ */
 
@@ -304,6 +305,10 @@ interface KerstRij {
   extra26: number;
   idx26: number;
   acties: { jaar: number; week: number; type: ActieType }[];
+  /** Leden van de koppelingsgroep (oudste eerst) bij samengevoegde weergave. */
+  groepNrs?: string[];
+  /** Gezet als deze rij een los nummer is van een uitgesplitste groep. */
+  isDeelVan?: string;
 }
 
 type SortField =
@@ -326,7 +331,22 @@ function gemZonderHoogste(waarden: number[]): number {
   return aantal > 0 ? som / aantal : 0;
 }
 
-function verzamelKerstRijen(): KerstRij[] {
+/** Ruwe kerstrij: alleen dagwaarden en referentieweken. De afgeleide waarden
+ *  (gemiddelden, lift, totalen, extra, idx) worden pas bij de weergave berekend,
+ *  zodat gekoppelde artikelnummers eerst samengevoegd kunnen worden. */
+interface RuweKerstRij {
+  artikelNr: string;
+  omschrijving: string;
+  inhoud: string;
+  isWeighed: boolean;
+  dag2025: number[];
+  dagRef25: number[][];
+  dag2026: number[];
+  dagRef26: number[][];
+  acties: { jaar: number; week: number; type: ActieType }[];
+}
+
+function verzamelRuweKerstRijen(): RuweKerstRij[] {
   const mapOf = (wk: WeekArticleData | null) => {
     const m = new Map<string, ArticleRow>();
     wk?.articles.forEach(a => m.set(a.artikelNr, a));
@@ -350,57 +370,31 @@ function verzamelKerstRijen(): KerstRij[] {
     for (let w = d.week - 4; w <= d.week; w++) weekMap(d.jaar, w).forEach((_, nr) => nrs.add(nr));
   });
 
-  const rijen: KerstRij[] = [];
+  const rijen: RuweKerstRij[] = [];
   for (const nr of nrs) {
     const dag2025: number[] = [];
     const dagRef25: number[][] = [];
-    const dagGem25: number[] = [];
-    const lift2025: number[] = [];
-
     for (const d of DAGEN_2025) {
       const kerstArt = weekMap(d.jaar, d.week).get(nr);
-      const waarde = kerstArt?.dagen[d.day]?.aantal || 0;
-      dag2025.push(waarde);
-
+      dag2025.push(kerstArt?.dagen[d.day]?.aantal || 0);
       const refs: number[] = [];
       for (let w = d.week - 4; w <= d.week - 1; w++) {
         refs.push(weekMap(d.jaar, w).get(nr)?.dagen[d.day]?.aantal || 0);
       }
       dagRef25.push(refs);
-      const gem = gemZonderHoogste(refs);
-      dagGem25.push(gem);
-      lift2025.push(waarde - gem);
     }
 
     const dag2026: number[] = [];
     const dagRef26: number[][] = [];
-    const dagGem26: number[] = [];
-    const lift2026: number[] = [];
-
     for (const d of DAGEN_2026) {
       const kerstArt = weekMap(d.jaar, d.week).get(nr);
-      const waarde = kerstArt?.dagen[d.day]?.aantal || 0;
-      dag2026.push(waarde);
-
+      dag2026.push(kerstArt?.dagen[d.day]?.aantal || 0);
       const refs: number[] = [];
       for (let w = d.week - 4; w <= d.week - 1; w++) {
         refs.push(weekMap(d.jaar, w).get(nr)?.dagen[d.day]?.aantal || 0);
       }
       dagRef26.push(refs);
-      const gem = gemZonderHoogste(refs);
-      dagGem26.push(gem);
-      lift2026.push(waarde - gem);
     }
-
-    const totaal25 = dag2025.reduce((s, v) => s + v, 0);
-    const totaal26 = dag2026.reduce((s, v) => s + v, 0);
-
-    const verwacht25 = dagGem25.reduce((s, v) => s + v, 0);
-    const verwacht26 = dagGem26.reduce((s, v) => s + v, 0);
-    const extra25 = totaal25 - verwacht25;
-    const extra26 = totaal26 - verwacht26;
-    const idx25 = verwacht25 > 0 ? (totaal25 / verwacht25) * 100 : (totaal25 > 0 ? Infinity : 0);
-    const idx26 = verwacht26 > 0 ? (totaal26 / verwacht26) * 100 : (totaal26 > 0 ? Infinity : 0);
 
     const acties: { jaar: number; week: number; type: ActieType }[] = [];
     const weekPairs: { jaar: number; week: number }[] = [
@@ -424,13 +418,57 @@ function verzamelKerstRijen(): KerstRij[] {
       omschrijving: (anyArt?.omschrijving || ''),
       inhoud: (anyArt?.inhoud || ''),
       isWeighed: anyArt?.isWeighed ?? false,
-      dag2025, dag2026, dagRef25, dagRef26, dagGem25, dagGem26, lift2025, lift2026,
-      totaal25, totaal26,
-      extra25, idx25, extra26, idx26,
+      dag2025, dagRef25, dag2026, dagRef26,
       acties,
     });
   }
   return rijen;
+}
+
+/** Afgeleide waarden (gemiddelde zonder hoogste week, lift, totalen, extra, idx). */
+function maakKerstRij(ruw: RuweKerstRij & { groepNrs?: string[]; isDeelVan?: string }): KerstRij {
+  const dagGem25 = ruw.dagRef25.map(refs => gemZonderHoogste(refs));
+  const dagGem26 = ruw.dagRef26.map(refs => gemZonderHoogste(refs));
+  const lift2025 = ruw.dag2025.map((v, i) => v - dagGem25[i]);
+  const lift2026 = ruw.dag2026.map((v, i) => v - dagGem26[i]);
+  const totaal25 = ruw.dag2025.reduce((s, v) => s + v, 0);
+  const totaal26 = ruw.dag2026.reduce((s, v) => s + v, 0);
+  const verwacht25 = dagGem25.reduce((s, v) => s + v, 0);
+  const verwacht26 = dagGem26.reduce((s, v) => s + v, 0);
+  const extra25 = totaal25 - verwacht25;
+  const extra26 = totaal26 - verwacht26;
+  const idx25 = verwacht25 > 0 ? (totaal25 / verwacht25) * 100 : (totaal25 > 0 ? Infinity : 0);
+  const idx26 = verwacht26 > 0 ? (totaal26 / verwacht26) * 100 : (totaal26 > 0 ? Infinity : 0);
+  return {
+    ...ruw,
+    dagGem25, dagGem26, lift2025, lift2026,
+    totaal25, totaal26,
+    extra25, idx25, extra26, idx26,
+  };
+}
+
+/** Meerdere ruwe rijen (gekoppelde nummers, zelfde product) samenvoegen tot één
+ *  rij onder het hoofdartikelnummer. Referenties worden per dag opgeteld; de
+ *  gemiddelden en de index worden daarna over de som berekend. */
+function mergeRuweKerstRijen(leden: RuweKerstRij[], rootNr: string): RuweKerstRij {
+  const som = (waarden: number[]) => waarden.reduce((s, v) => s + v, 0);
+  const dag2025 = DAGEN_2025.map((_, i) => som(leden.map(r => r.dag2025[i] ?? 0)));
+  const dagRef25 = DAGEN_2025.map((_, i) => [0, 1, 2, 3].map(j => som(leden.map(r => r.dagRef25[i]?.[j] ?? 0))));
+  const dag2026 = DAGEN_2026.map((_, i) => som(leden.map(r => r.dag2026[i] ?? 0)));
+  const dagRef26 = DAGEN_2026.map((_, i) => [0, 1, 2, 3].map(j => som(leden.map(r => r.dagRef26[i]?.[j] ?? 0))));
+  const hoofd = leden.find(r => r.artikelNr === rootNr) ?? leden[0];
+  const actiesMap = new Map<string, { jaar: number; week: number; type: ActieType }>();
+  for (const r of leden) {
+    for (const a of r.acties) actiesMap.set(`${a.jaar}-${a.week}`, a);
+  }
+  return {
+    artikelNr: rootNr,
+    omschrijving: hoofd.omschrijving,
+    inhoud: hoofd.inhoud,
+    isWeighed: hoofd.isWeighed,
+    dag2025, dagRef25, dag2026, dagRef26,
+    acties: Array.from(actiesMap.values()),
+  };
 }
 
 /* ============================ Pagina ============================ */
@@ -446,6 +484,18 @@ const Kerst = () => {
   const [sortField, setSortField] = useState<SortField>('artikelNr');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [popup, setPopup] = useState<{ rij: KerstRij; jaar: 2025 | 2026; kolom: number | null } | null>(null);
+  // Hoofdartikelen waarvan de gekoppelde nummers tijdelijk los worden getoond.
+  const [uitgesplitstKerst, setUitgesplitstKerst] = useState<Set<string>>(new Set());
+
+  // Klik op het link-icoontje: gekoppelde nummers los tonen of weer samenvoegen.
+  const toggleUitsplitsing = (root: string) => {
+    setPopup(null);
+    setUitgesplitstKerst(prev => {
+      const next = new Set(prev);
+      if (next.has(root)) next.delete(root); else next.add(root);
+      return next;
+    });
+  };
 
   /* ---------- Cijfers tab (zoals Pinksteren) ---------- */
   const kerstRows = buildRows(KERST_2025.jaar, KERST_2025.week, KERST_2026.jaar, KERST_2026.week);
@@ -464,7 +514,33 @@ const Kerst = () => {
   const besteding2 = calcBesteding(kerstTotals.omzet2, kerstTotals.klanten2);
 
   /* ---------- Bestelhulp tab ---------- */
-  const alleRijen = useMemo(() => verzamelKerstRijen(), []);
+  const ruweRijen = useMemo(() => verzamelRuweKerstRijen(), []);
+
+  // Gekoppelde nummers vormen standaard één rij onder het hoofdartikelnummer;
+  // via het link-icoontje is een groep tijdelijk uit te splitsen.
+  const alleRijen = useMemo(() => {
+    const rawMap = new Map(ruweRijen.map(r => [r.artikelNr, r]));
+    const groepen = new Map<string, string[]>();
+    for (const r of ruweRijen) {
+      const root = resolveArtikelNr(r.artikelNr);
+      const lijst = groepen.get(root);
+      if (lijst) lijst.push(r.artikelNr); else groepen.set(root, [r.artikelNr]);
+    }
+    const resultaat: KerstRij[] = [];
+    for (const [root, members] of groepen) {
+      const keten = getArtikelGroep(root).filter(m => members.includes(m));
+      const leden = keten.length ? [...keten, ...members.filter(m => !keten.includes(m))] : members;
+      if (leden.length === 1 || uitgesplitstKerst.has(root)) {
+        for (const m of leden) {
+          const r = rawMap.get(m)!;
+          resultaat.push(maakKerstRij({ ...r, groepNrs: [m], ...(leden.length > 1 ? { isDeelVan: root } : {}) }));
+        }
+      } else {
+        resultaat.push(maakKerstRij({ ...mergeRuweKerstRijen(leden, root), groepNrs: leden }));
+      }
+    }
+    return resultaat;
+  }, [ruweRijen, uitgesplitstKerst, metaFile]);
 
   const gefilterdeRijen = useMemo(() => {
     let list = alleRijen;
@@ -486,7 +562,7 @@ const Kerst = () => {
       });
     }
     return list;
-  }, [bgFilter, tagFilter, actieFilter, detailSearch, metaFile]);
+  }, [alleRijen, bgFilter, tagFilter, actieFilter, detailSearch, metaFile]);
 
   const gesorteerdeRijen = useMemo(() => {
     const list = [...gefilterdeRijen];
@@ -825,7 +901,22 @@ const Kerst = () => {
                           className="border-b hover:bg-muted/30 transition-colors text-[8px] sm:text-[11px]"
                         >
                           <td className="px-1 py-1 text-muted-foreground whitespace-nowrap align-middle border-r">
-                            {row.artikelNr}
+                            <span className="inline-flex items-center gap-0.5">
+                              {row.isDeelVan && <span className="text-muted-foreground/50">↳</span>}
+                              {row.artikelNr}
+                              {((row.groepNrs?.length ?? 1) > 1 || !!row.isDeelVan) && (
+                                <button
+                                  type="button"
+                                  className="p-0.5 rounded hover:bg-muted"
+                                  title={row.isDeelVan
+                                    ? `Deel van gekoppeld product ${row.isDeelVan} — klik om weer samen te voegen`
+                                    : `Gekoppeld: ${(row.groepNrs ?? []).join(' → ')} — klik voor aparte weergave per nummer`}
+                                  onClick={(e) => { e.stopPropagation(); toggleUitsplitsing(row.isDeelVan ?? row.artikelNr); }}
+                                >
+                                  <Link2 className={cn('h-2.5 w-2.5 sm:h-3 sm:w-3', (row.isDeelVan || uitgesplitstKerst.has(row.isDeelVan ?? row.artikelNr)) ? 'text-primary' : 'text-muted-foreground/60')} />
+                                </button>
+                              )}
+                            </span>
                           </td>
                           <td className="px-1 py-1 font-medium align-middle border-r">
                             <div className="flex flex-col leading-none">
