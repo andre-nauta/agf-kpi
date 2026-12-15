@@ -93,6 +93,7 @@ interface KoppelStats {
   laatste: string;   // laatste week met verkoop
   totaal: number;    // totale verkoop (stuks of kg)
   eK: number; lK: number; // sorteersleutels voor eerste/laatste
+  weken: Set<string>; // alle weeklabels met verkoop (voor suggesties)
 }
 
 function KoppelingenTab({ articles, metaFile }: { articles: ArticleEntry[]; metaFile: ArticleMetaFile }) {
@@ -112,11 +113,12 @@ function KoppelingenTab({ articles, metaFile }: { articles: ArticleEntry[]; meta
       for (const a of data.articles) {
         const cur = map.get(a.artikelNr);
         if (!cur) {
-          map.set(a.artikelNr, { eerste: label, laatste: label, totaal: a.totaalAantal, eK: key, lK: key });
+          map.set(a.artikelNr, { eerste: label, laatste: label, totaal: a.totaalAantal, eK: key, lK: key, weken: new Set([label]) });
         } else {
           if (key < cur.eK) { cur.eerste = label; cur.eK = key; }
           if (key > cur.lK) { cur.laatste = label; cur.lK = key; }
           cur.totaal += a.totaalAantal;
+          cur.weken.add(label);
         }
       }
     }
@@ -147,21 +149,98 @@ function KoppelingenTab({ articles, metaFile }: { articles: ArticleEntry[]; meta
   const inhoudVerschil = !!oudEntry && !!nieuwEntry && !!oudEntry.inhoud && oudEntry.inhoud !== nieuwEntry.inhoud;
   const kanKoppelen = !!oud && !!nieuw && !isWeighedConflict && !zouLusMaken;
 
-  const handleKoppelen = () => {
-    if (!kanKoppelen) return;
-    const ok = setOpvolgdDoor(oud, nieuw);
+  const koppel = (oudNr: string, nieuwNr: string) => {
+    const oE = articles.find(a => a.artikelNr === oudNr);
+    const nE = articles.find(a => a.artikelNr === nieuwNr);
+    if (resolveArtikelNr(nieuwNr) === oudNr) {
+      toast.error('Kan niet: deze koppeling zou een lus in de keten veroorzaken');
+      return;
+    }
+    if (oE && nE && oE.isWeighed !== nE.isWeighed) {
+      toast.error('Kan niet: het ene artikel wordt per stuk verkocht en het andere op gewicht');
+      return;
+    }
+    const ok = setOpvolgdDoor(oudNr, nieuwNr);
     if (ok) {
-      toast.success(`Artikel ${oud} gekoppeld aan ${nieuw}`);
-      setOud('');
-      setOudTerm('');
+      toast.success(`Artikel ${oudNr} gekoppeld aan ${nieuwNr}`);
+      if (oudNr === oud) { setOud(''); setOudTerm(''); }
+      if (nieuwNr === nieuw) { setNieuw(''); setNieuwTerm(''); }
     } else {
       toast.error('Koppeling zou een lus in de keten veroorzaken');
     }
   };
 
+  const handleKoppelen = () => {
+    if (!kanKoppelen) return;
+    koppel(oud, nieuw);
+  };
+
+  const bekijkSuggestie = (oudNr: string, nieuwNr: string) => {
+    const naam = (nr: string) => articles.find(a => a.artikelNr === nr)?.omschrijving || 'Zonder naam';
+    setOud(oudNr);
+    setOudTerm(`${naam(oudNr)} · ${oudNr}`);
+    setNieuw(nieuwNr);
+    setNieuwTerm(`${naam(nieuwNr)} · ${nieuwNr}`);
+  };
+
   const koppelingen = Object.entries(metaFile.meta)
     .filter(([, m]) => !!m.opvolgdDoor)
     .sort((a, b) => a[0].localeCompare(b[0], 'nl', { numeric: true }));
+
+  // Mogelijke koppelingen: gelijknamige artikelen (op cijfers na) die nooit in
+  // dezelfde week verkocht zijn en waarvan het ene nummer stopt vlak voordat
+  // het andere begint. Sterkste signalen staan bovenaan.
+  const suggesties = useMemo(() => {
+    type Suggestie = {
+      oud: string; nieuw: string;
+      naam: string;
+      oudLaatste: string; nieuwEerste: string;
+      zelfdeInhoud: boolean; naadloos: boolean;
+    };
+    const normaliseer = (s: string) => (s || '').toLowerCase().replace(/[^a-z]+/g, ' ').trim();
+    const naamGroepen = new Map<string, ArticleEntry[]>();
+    for (const a of articles) {
+      const k = normaliseer(a.omschrijving);
+      if (!k) continue;
+      const lijst = naamGroepen.get(k);
+      if (lijst) lijst.push(a); else naamGroepen.set(k, [a]);
+    }
+    const uit: Suggestie[] = [];
+    for (const leden of naamGroepen.values()) {
+      if (leden.length < 2 || leden.length > 12) continue;
+      for (const a of leden) {
+        for (const b of leden) {
+          if (a.artikelNr >= b.artikelNr) continue;
+          const sa = stats.get(a.artikelNr);
+          const sb = stats.get(b.artikelNr);
+          if (!sa || !sb) continue;
+          if (resolveArtikelNr(a.artikelNr) === resolveArtikelNr(b.artikelNr)) continue;
+          const [oudE, nieuwE, so, sn] = sa.lK <= sb.eK ? [a, b, sa, sb] : [b, a, sb, sa];
+          if (so.lK > sn.eK) continue;          // periodes overlappen
+          if (sn.eK - so.lK > 5) continue;      // tussenruimte te groot
+          let samen = false;
+          for (const w of so.weken) { if (sn.weken.has(w)) { samen = true; break; } }
+          if (samen) continue;                  // toch dezelfde week verkocht
+          if (metaFile.meta[oudE.artikelNr]?.opvolgdDoor) continue; // oud is al gekoppeld
+          if (a.isWeighed !== b.isWeighed) continue;
+          uit.push({
+            oud: oudE.artikelNr,
+            nieuw: nieuwE.artikelNr,
+            naam: oudE.omschrijving || nieuwE.omschrijving,
+            oudLaatste: so.laatste,
+            nieuwEerste: sn.eerste,
+            zelfdeInhoud: !!oudE.inhoud && oudE.inhoud === nieuwE.inhoud,
+            naadloos: sn.eK - so.lK <= 2,
+          });
+        }
+      }
+    }
+    uit.sort((x, y) =>
+      (Number(y.zelfdeInhoud) - Number(x.zelfdeInhoud)) ||
+      (Number(y.naadloos) - Number(x.naadloos)) ||
+      x.oud.localeCompare(y.oud, 'nl', { numeric: true }));
+    return uit.slice(0, 15);
+  }, [articles, stats, metaFile]);
 
   // Ketenweergave van het gekozen artikel
   const ketenRoot = nieuw ? resolveArtikelNr(nieuw) : oud ? resolveArtikelNr(oud) : null;
@@ -311,6 +390,53 @@ function KoppelingenTab({ articles, metaFile }: { articles: ArticleEntry[]; meta
           </CardContent>
         </Card>
       )}
+
+      {/* Mogelijke koppelingen (suggesties) */}
+      <Card>
+        <CardHeader className="py-2 px-3">
+          <CardTitle className="text-xs flex items-center gap-1.5">
+            <Link2 className="h-3.5 w-3.5 text-primary" /> Mogelijke koppelingen
+            <Badge variant="secondary" className="text-[9px]">{suggesties.length}</Badge>
+          </CardTitle>
+          <p className="text-[10px] text-muted-foreground">
+            Artikelen met dezelfde naam die nooit in dezelfde week verkocht zijn en waarvan het ene nummer stopt vlak voordat het andere begint. Check altijd even met "Bekijken" of het echt hetzelfde product is.
+          </p>
+        </CardHeader>
+        <CardContent className="p-3 pt-0">
+          {suggesties.length ? (
+            <div className="space-y-1">
+              {suggesties.map(s => (
+                <div key={`${s.oud}-${s.nieuw}`} className="flex items-center gap-2 rounded-md border px-2 py-1.5 text-xs">
+                  <Link2 className="h-3 w-3 shrink-0 text-muted-foreground" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate">
+                      <span className="font-mono text-[10px]">{s.oud}</span>
+                      <span className="mx-1 text-muted-foreground">→</span>
+                      <span className="font-mono text-[10px] font-semibold">{s.nieuw}</span>
+                      <span className="ml-2 text-[10px] text-muted-foreground">{s.naam}</span>
+                    </p>
+                    <div className="mt-0.5 flex flex-wrap gap-1">
+                      <Badge variant="outline" className="text-[9px] h-4">{s.oudLaatste} → {s.nieuwEerste}</Badge>
+                      {s.zelfdeInhoud && <Badge variant="secondary" className="text-[9px] h-4">zelfde inhoud</Badge>}
+                      {s.naadloos && <Badge variant="secondary" className="text-[9px] h-4">sluit naadloos aan</Badge>}
+                    </div>
+                  </div>
+                  <Button size="sm" variant="outline" className="h-7 shrink-0 text-[10px]" onClick={() => bekijkSuggestie(s.oud, s.nieuw)}>
+                    Bekijken
+                  </Button>
+                  <Button size="sm" className="h-7 shrink-0 text-[10px]" onClick={() => koppel(s.oud, s.nieuw)}>
+                    Koppelen
+                  </Button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="py-2 text-center text-xs text-muted-foreground">
+              Geen suggesties gevonden. De app zoekt naar gelijknamige artikelen die nooit tegelijk verkocht zijn en na elkaar in de tijd liggen.
+            </p>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Bestaande koppelingen */}
       <Card>
