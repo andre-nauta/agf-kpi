@@ -254,7 +254,7 @@ export default function ArtikelenJaar() {
           }
           if (aantal > 0 || omzet > 0) weeks[w] = { aantal, avgPrice: aantal > 0 ? omzet / aantal : 0 };
         }
-        const hoofdRaw = rawMap.get(root) ?? leden.map(m => rawMap.get(m)).find(Boolean)!;
+        const hoofdRaw = rawMap.get(root) ?? leden.map(m => rawMap.get(m)).find(Boolean);
         let basePrice = 0;
         for (const m of [...leden].reverse()) {
           const bp = rawMap.get(m)?.basePrice ?? 0;
@@ -262,10 +262,10 @@ export default function ArtikelenJaar() {
         }
         result.push({
           artikelNr: root,
-          omschrijving: hoofdRaw.omschrijving,
-          inhoud: hoofdRaw.inhoud,
-          isWeighed: hoofdRaw.isWeighed,
-          basePrice: basePrice || hoofdRaw.basePrice,
+          omschrijving: hoofdRaw?.omschrijving || '',
+          inhoud: hoofdRaw?.inhoud || '',
+          isWeighed: hoofdRaw?.isWeighed ?? false,
+          basePrice: basePrice || hoofdRaw?.basePrice || 0,
           weeks,
           groepNrs: leden,
         });
