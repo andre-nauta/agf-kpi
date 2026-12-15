@@ -5,8 +5,8 @@ import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowUpDown, ArrowUp, ArrowDown, BarChart3, Package, Weight, TrendingUp, TrendingDown, Flame, Euro, ChevronDown, ChevronUp, ShoppingCart } from 'lucide-react';
-import { getAvailableArticleWeeks } from '@/lib/article-storage';
+import { ArrowUpDown, ArrowUp, ArrowDown, BarChart3, Package, Weight, TrendingUp, TrendingDown, Flame, Euro, ChevronDown, ChevronUp, ShoppingCart, Link2 } from 'lucide-react';
+import { getAvailableArticleWeeks, getArticleWeekData } from '@/lib/article-storage';
 import { WeekArticleData, ArticleRow, SALE_DAYS, SALE_DAY_LABELS, SaleDay } from '@/lib/article-types';
 import { getWeeksInYear } from '@/lib/kpi-types';
 import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
@@ -15,7 +15,7 @@ import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { getArtikelActieType } from '@/lib/article-utils';
 import { OosIcon } from '@/components/oos-visuals';
-import { getMergedWeekArticleData, findMergedArticleRow, getArtikelGroep } from '@/lib/article-links';
+import { getMergedWeekArticleData, findMergedArticleRow, findExactArticleRow, getArtikelGroep, resolveArtikelNr } from '@/lib/article-links';
 import { getOosRecord, oosStatusLabel } from '@/lib/oos-storage';
 import type { ActieType } from '@/lib/article-types';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Legend } from 'recharts';
@@ -132,6 +132,8 @@ export default function Verkoop() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedArticleNr, setSelectedArticleNr] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
+  // Hoofdartikelen waarvan de gekoppelde nummers tijdelijk los worden getoond.
+  const [uitgesplitst, setUitgesplitst] = useState<Set<string>>(new Set());
   const [bgFilter, setBgFilter] = useState('');
   const [tagFilter, setTagFilter] = useState('');
   const [showCharts, setShowCharts] = useState(true);
@@ -183,7 +185,22 @@ export default function Verkoop() {
 
   const sortedArticles = useMemo(() => {
     if (!weekData) return [];
-    let arr = [...weekData.articles];
+    // Gekoppelde nummers: standaard één samengevoegde rij; na klik op het
+    // link-icoontje worden de losse artikelnummers getoond.
+    let arr: (ArticleRow & { isDeelVan?: string })[] = [];
+    for (const a of weekData.articles) {
+      const root = resolveArtikelNr(a.artikelNr);
+      const leden = getArtikelGroep(a.artikelNr).filter(n => n !== a.artikelNr);
+      if (leden.length > 0 && uitgesplitst.has(root)) {
+        const exact = getArticleWeekData(weekData.year, weekData.week)?.articles
+          .filter(x => resolveArtikelNr(x.artikelNr) === root) ?? [];
+        if (exact.length) {
+          for (const x of exact) arr.push({ ...x, isDeelVan: root });
+          continue;
+        }
+      }
+      arr.push(a);
+    }
     // naam-override
     arr = arr.map(a => {
       const ov = metaFile.meta[a.artikelNr]?.naamOverride;
@@ -230,7 +247,7 @@ export default function Verkoop() {
       return sortDir === 'asc' ? va - vb : vb - va;
     });
     return arr;
-  }, [weekData, sortField, sortDir, metric, actieFilter, searchTerm, bgFilter, tagFilter, metaFile, compareMap]);
+  }, [weekData, sortField, sortDir, metric, actieFilter, searchTerm, bgFilter, tagFilter, metaFile, compareMap, uitgesplitst]);
 
   const globalTotals = useMemo(() => {
     if (!weekData) return { stuks: 0, gewicht: 0, actieStuks: 0, actieGewicht: 0, omzet: 0 };
@@ -338,22 +355,25 @@ export default function Verkoop() {
 
   const selectedArticleHistory = useMemo(() => {
     if (!selectedArticleNr || !weekData) return null;
-    const currentArt = weekData.articles.find(a => a.artikelNr === selectedArticleNr);
+    const currentArt = weekData.articles.find(a => a.artikelNr === selectedArticleNr)
+      ?? findExactArticleRow(weekData.year, weekData.week, selectedArticleNr);
     if (!currentArt) return null;
+    // Uitgesplitst: losse rij van precies dit nummer; anders de samengevoegde groep.
+    const zoekRij = uitgesplitst.has(resolveArtikelNr(selectedArticleNr)) ? findExactArticleRow : findMergedArticleRow;
     const history: Array<{ year: number; week: number; row: ArticleRow }> = [];
     for (let w = 1; w <= getWeeksInYear(weekData.year); w++) {
-      const art = findMergedArticleRow(weekData.year, w, selectedArticleNr);
+      const art = zoekRij(weekData.year, w, selectedArticleNr);
       if (art) history.push({ year: weekData.year, week: w, row: art });
     }
     // Alle beschikbare weken (eventueel meerdere jaren) voor "Alle verkoopdata weergeven".
     const full: Array<{ year: number; week: number; row: ArticleRow }> = [];
     for (const { year, week } of getAvailableArticleWeeks()) {
-      const art = findMergedArticleRow(year, week, selectedArticleNr);
+      const art = zoekRij(year, week, selectedArticleNr);
       if (art) full.push({ year, week, row: art });
     }
     full.sort((a, b) => (a.year !== b.year ? b.year - a.year : b.week - a.week));
     return { artikelNr: currentArt.artikelNr, omschrijving: currentArt.omschrijving, data: history.reverse(), fullData: full };
-  }, [selectedArticleNr, weekData, refreshTick]);
+  }, [selectedArticleNr, weekData, refreshTick, uitgesplitst]);
 
   // Weather data calculation for the selected week
   const weekWeatherData = useMemo(() => {
@@ -547,9 +567,29 @@ export default function Verkoop() {
                             {article.artikelNr}
                             {(() => {
                               const oud = getArtikelGroep(article.artikelNr).filter(n => n !== article.artikelNr);
-                              return oud.length > 0 ? (
-                                <div className="text-[8px] leading-tight text-muted-foreground/70">ook als {oud.join(', ')}</div>
-                              ) : null;
+                              const root = article.isDeelVan ?? resolveArtikelNr(article.artikelNr);
+                              if (!oud.length && !article.isDeelVan) return null;
+                              const isLos = !!article.isDeelVan;
+                              return (
+                                <button
+                                  type="button"
+                                  className="mt-0.5 flex items-center gap-0.5 text-[8px] leading-tight text-muted-foreground/70 hover:text-foreground"
+                                  title={isLos
+                                    ? `Deel van gekoppeld product ${root} — klik om weer samen te voegen`
+                                    : `Gekoppeld: ${oud.join(' → ')} → ${article.artikelNr} — klik voor aparte weergave`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setUitgesplitst(prev => {
+                                      const next = new Set(prev);
+                                      if (next.has(root)) next.delete(root); else next.add(root);
+                                      return next;
+                                    });
+                                  }}
+                                >
+                                  <Link2 className={cn('h-2.5 w-2.5', (isLos || uitgesplitst.has(root)) && 'text-primary')} />
+                                  {isLos ? `deel van ${root}` : `ook als ${oud.join(', ')}`}
+                                </button>
+                              );
                             })()}
                           </td>
                           <td className="px-1 py-0.5"><div className="leading-tight font-medium">{article.omschrijving} <span className="text-[9px] text-muted-foreground font-normal">{article.inhoud}</span></div></td>

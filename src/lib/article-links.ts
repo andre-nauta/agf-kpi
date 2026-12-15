@@ -125,6 +125,13 @@ export function getMergedWeekArticleData(year: number, week: number): WeekArticl
   return { ...wk, articles };
 }
 
+/** Zoekt de losse verkooprij van precies dit artikelnummer (zonder koppelingen),
+ *  voor de uitgesplitste weergave. */
+export function findExactArticleRow(year: number, week: number, artikelNr: string): ArticleRow | null {
+  const wk = getArticleWeekData(year, week);
+  return wk?.articles.find(a => a.artikelNr === artikelNr) ?? null;
+}
+
 /** Zoekt in een week de (samengevoegde) verkooprij van een productgroep. */
 export function findMergedArticleRow(year: number, week: number, artikelNr: string): ArticleRow | null {
   const wk = getArticleWeekData(year, week);
