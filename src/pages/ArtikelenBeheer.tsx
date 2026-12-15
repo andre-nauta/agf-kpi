@@ -431,9 +431,6 @@ function KoppelingenTab({ articles, metaFile }: { articles: ArticleEntry[]; meta
           )}
         </CardContent>
       </Card>
-    </div>
-  );
-}
 
       {/* Mogelijke koppelingen (suggesties) */}
       <Card>
@@ -481,7 +478,9 @@ function KoppelingenTab({ articles, metaFile }: { articles: ArticleEntry[]; meta
           )}
         </CardContent>
       </Card>
-
+    </div>
+  );
+}
 
 export default function ArtikelenBeheer() {
   const metaFile = useArticleMetaFile();
