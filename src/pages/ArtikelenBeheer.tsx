@@ -391,6 +391,50 @@ function KoppelingenTab({ articles, metaFile }: { articles: ArticleEntry[]; meta
         </Card>
       )}
 
+      {/* Bestaande koppelingen */}
+      <Card>
+        <CardHeader className="py-2 px-3">
+          <CardTitle className="text-xs flex items-center gap-1.5">
+            <Link2 className="h-3.5 w-3.5 text-primary" /> Bestaande koppelingen
+            <Badge variant="secondary" className="text-[9px]">{koppelingen.length}</Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-3 pt-0">
+          {koppelingen.length ? (
+            <div className="space-y-1">
+              {koppelingen.map(([oudNr, m]) => {
+                const root = resolveArtikelNr(m.opvolgdDoor!);
+                return (
+                  <div key={oudNr} className="flex items-center gap-2 rounded-md border px-2 py-1.5 text-xs">
+                    <Link2 className="h-3 w-3 shrink-0 text-muted-foreground" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate">
+                        <span className="font-mono text-[10px]">{oudNr}</span>
+                        <span className="mx-1 text-muted-foreground">→</span>
+                        <span className="font-mono text-[10px] font-semibold">{m.opvolgdDoor}</span>
+                        {root !== m.opvolgdDoor && <span className="ml-1 text-[9px] text-muted-foreground">(keten t/m {root})</span>}
+                      </p>
+                      <p className="truncate text-[10px] text-muted-foreground">{naamVan(oudNr) || naamVan(m.opvolgdDoor!)}</p>
+                    </div>
+                    <Button size="icon" variant="ghost" className="h-6 w-6 shrink-0" title="Loskoppelen"
+                      onClick={() => { setOpvolgdDoor(oudNr, null); toast.success(`Koppeling van ${oudNr} verwijderd`); }}>
+                      <Unlink className="h-3 w-3" />
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="py-2 text-center text-xs text-muted-foreground">
+              Nog geen koppelingen. Zoek hierboven een oud en een nieuw artikelnummer en koppel ze aan elkaar.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
       {/* Mogelijke koppelingen (suggesties) */}
       <Card>
         <CardHeader className="py-2 px-3">
@@ -438,49 +482,6 @@ function KoppelingenTab({ articles, metaFile }: { articles: ArticleEntry[]; meta
         </CardContent>
       </Card>
 
-      {/* Bestaande koppelingen */}
-      <Card>
-        <CardHeader className="py-2 px-3">
-          <CardTitle className="text-xs flex items-center gap-1.5">
-            <Link2 className="h-3.5 w-3.5 text-primary" /> Bestaande koppelingen
-            <Badge variant="secondary" className="text-[9px]">{koppelingen.length}</Badge>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-3 pt-0">
-          {koppelingen.length ? (
-            <div className="space-y-1">
-              {koppelingen.map(([oudNr, m]) => {
-                const root = resolveArtikelNr(m.opvolgdDoor!);
-                return (
-                  <div key={oudNr} className="flex items-center gap-2 rounded-md border px-2 py-1.5 text-xs">
-                    <Link2 className="h-3 w-3 shrink-0 text-muted-foreground" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate">
-                        <span className="font-mono text-[10px]">{oudNr}</span>
-                        <span className="mx-1 text-muted-foreground">→</span>
-                        <span className="font-mono text-[10px] font-semibold">{m.opvolgdDoor}</span>
-                        {root !== m.opvolgdDoor && <span className="ml-1 text-[9px] text-muted-foreground">(keten t/m {root})</span>}
-                      </p>
-                      <p className="truncate text-[10px] text-muted-foreground">{naamVan(oudNr) || naamVan(m.opvolgdDoor!)}</p>
-                    </div>
-                    <Button size="icon" variant="ghost" className="h-6 w-6 shrink-0" title="Loskoppelen"
-                      onClick={() => { setOpvolgdDoor(oudNr, null); toast.success(`Koppeling van ${oudNr} verwijderd`); }}>
-                      <Unlink className="h-3 w-3" />
-                    </Button>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="py-2 text-center text-xs text-muted-foreground">
-              Nog geen koppelingen. Zoek hierboven een oud en een nieuw artikelnummer en koppel ze aan elkaar.
-            </p>
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
 
 export default function ArtikelenBeheer() {
   const metaFile = useArticleMetaFile();
