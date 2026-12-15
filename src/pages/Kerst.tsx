@@ -536,7 +536,10 @@ const Kerst = () => {
           resultaat.push(maakKerstRij({ ...r, groepNrs: [m], ...(leden.length > 1 ? { isDeelVan: root } : {}) }));
         }
       } else {
-        resultaat.push(maakKerstRij({ ...mergeRuweKerstRijen(leden, root), groepNrs: leden }));
+        const ledenRijen = leden
+          .map(m => rawMap.get(m))
+          .filter((r): r is RuweKerstRij => !!r);
+        resultaat.push(maakKerstRij({ ...mergeRuweKerstRijen(ledenRijen, root), groepNrs: leden }));
       }
     }
     return resultaat;
