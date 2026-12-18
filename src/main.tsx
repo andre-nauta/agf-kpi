@@ -8,6 +8,7 @@ import { initArticleMetaStorage } from "./lib/article-meta-storage";
 import { initOosStorage } from "./lib/oos-storage";
 import { migrateArticleInfoToMeta, slimStoredWeekRowsOnce } from "./lib/article-info-migrate";
 
+
 const root = createRoot(document.getElementById("root")!);
 
 Promise.all([initArticleStorage(), initDervingStorage(), initArticleActies(), initArticleMetaStorage(), initOosStorage()])

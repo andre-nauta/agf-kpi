@@ -9,8 +9,9 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { DAYS, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
 import { getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
+import { findMergedArticleRow, findExactArticleRow, resolveArtikelNr, getArtikelGroep } from '@/lib/article-links';
 import { ArticleRow } from '@/lib/article-types';
-import { Search, Package, Calendar, BarChart3, ArrowUpDown, ArrowUp, ArrowDown, Filter, X, GitCompare, TrendingUp, TrendingDown } from 'lucide-react';
+import { Search, Package, Calendar, BarChart3, ArrowUpDown, ArrowUp, ArrowDown, Filter, X, GitCompare, TrendingUp, TrendingDown, Link2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
 import { WeeklyHistoryTable } from '@/components/WeeklyHistoryTable';
@@ -33,6 +34,10 @@ interface AggregatedArticle {
   isWeighed: boolean;
   basePrice: number;
   weeks: Record<number, { aantal: number, avgPrice: number }>;
+  /** Leden van de koppelingsgroep (oudste eerst) bij samengevoegde weergave. */
+  groepNrs?: string[];
+  /** Gezet als deze rij een los nummer is van een uitgesplitste groep. */
+  isDeelVan?: string;
 }
 
 interface PrevArticle {
@@ -80,6 +85,8 @@ export default function ArtikelenJaar() {
     const [bgFilter, setBgFilter] = useState('');
     const [tagFilter, setTagFilter] = useState('');
     const [actieFilter, setActieFilter] = useState<'all' | 'only' | 'exclude'>('all');
+    // Hoofdartikelen waarvan de gekoppelde nummers tijdelijk los worden getoond.
+    const [uitgesplitst, setUitgesplitst] = useState<Set<string>>(new Set());
     const metaFile = useArticleMetaFile();
 
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
@@ -166,6 +173,107 @@ export default function ArtikelenJaar() {
     return () => clearTimeout(timer);
   }, [year, weeksInYear]);
 
+  // Klik op het link-icoontje: groep tijdelijk uitsplitsen of weer samenvoegen.
+  const toggleUitsplitsing = (root: string) => {
+    setUitgesplitst(prev => {
+      const next = new Set(prev);
+      if (next.has(root)) {
+        next.delete(root);
+        // Was een los nummer geselecteerd? Spring terug naar het hoofdartikel.
+        const leden = getArtikelGroep(root);
+        if (selectedArticleNr && leden.includes(selectedArticleNr) && selectedArticleNr !== root) {
+          setSelectedArticleNr(root);
+        }
+      } else {
+        next.add(root);
+      }
+      return next;
+    });
+  };
+
+  // Weergavelijst: gekoppelde nummers vormen standaard één regel onder het
+  // hoofdartikelnummer; uitgesplitste groepen tonen losse nummers.
+  const weergaveLijst = useMemo(() => {
+    const rawMap = new Map(articleData.map(a => [a.artikelNr, a]));
+    const groepen = new Map<string, string[]>();
+    const nrs = new Set<string>([
+      ...articleData.map(a => a.artikelNr),
+      ...(compare ? Object.keys(prevData) : []),
+    ]);
+    for (const nr of nrs) {
+      const root = resolveArtikelNr(nr);
+      const lijst = groepen.get(root);
+      if (lijst) lijst.push(nr); else groepen.set(root, [nr]);
+    }
+
+    const result: AggregatedArticle[] = [];
+    for (const [root, members] of groepen) {
+      const hasRaw = members.some(m => rawMap.has(m));
+      const prevSom = compare ? members.reduce((s, m) => {
+        const p = prevData[m];
+        if (!p) return s;
+        let t = 0;
+        for (const v of Object.values(p.weeks)) if (v > 0) t += v;
+        return s + t;
+      }, 0) : 0;
+      if (!hasRaw && prevSom <= 0) continue;
+
+      // Ketenvolgorde: oudste nummer eerst
+      const keten = getArtikelGroep(root).filter(m => members.includes(m));
+      const leden = keten.length ? [...keten, ...members.filter(m => !keten.includes(m))] : members;
+
+      if (leden.length === 1 || uitgesplitst.has(root)) {
+        for (const m of leden) {
+          const raw = rawMap.get(m);
+          if (raw) {
+            result.push({ ...raw, groepNrs: [m], ...(leden.length > 1 ? { isDeelVan: root } : {}) });
+          } else {
+            // Alleen vorig jaar verkocht
+            const p = prevData[m];
+            result.push({
+              artikelNr: m,
+              omschrijving: p?.omschrijving || '',
+              inhoud: p?.inhoud || '',
+              isWeighed: p?.isWeighed ?? false,
+              basePrice: 0,
+              weeks: {},
+              groepNrs: [m],
+              ...(leden.length > 1 ? { isDeelVan: root } : {}),
+            });
+          }
+        }
+      } else {
+        // Samengevoegde regel: verkoop van alle leden per week optellen
+        const weeks: Record<number, { aantal: number, avgPrice: number }> = {};
+        for (let w = 1; w <= weeksInYear; w++) {
+          let aantal = 0;
+          let omzet = 0;
+          for (const m of leden) {
+            const d = rawMap.get(m)?.weeks[w];
+            if (d) { aantal += d.aantal; omzet += d.aantal * d.avgPrice; }
+          }
+          if (aantal > 0 || omzet > 0) weeks[w] = { aantal, avgPrice: aantal > 0 ? omzet / aantal : 0 };
+        }
+        const hoofdRaw = rawMap.get(root) ?? leden.map(m => rawMap.get(m)).find(Boolean);
+        let basePrice = 0;
+        for (const m of [...leden].reverse()) {
+          const bp = rawMap.get(m)?.basePrice ?? 0;
+          if (bp > 0) { basePrice = bp; break; }
+        }
+        result.push({
+          artikelNr: root,
+          omschrijving: hoofdRaw?.omschrijving || '',
+          inhoud: hoofdRaw?.inhoud || '',
+          isWeighed: hoofdRaw?.isWeighed ?? false,
+          basePrice: basePrice || hoofdRaw?.basePrice || 0,
+          weeks,
+          groepNrs: leden,
+        });
+      }
+    }
+    return result;
+  }, [articleData, prevData, compare, uitgesplitst, metaFile, weeksInYear]);
+
   // Load comparison year (aantal per week per artikel)
   useEffect(() => {
     if (!compare) { setPrevData({}); return; }
@@ -230,17 +338,19 @@ export default function ArtikelenJaar() {
   const processedArticles = useMemo(() => {
       const inRange = (w: number) => w >= activeWFrom && w <= activeWTo;
 
-    const sumPrev = (nr: string) => {
-      const p = prevData[nr];
-      if (!p) return 0;
+    const sumPrev = (nrs: string[]) => {
       let s = 0;
-      for (const [k, v] of Object.entries(p.weeks)) {
-        if (inRange(Number(k)) && v > 0) s += v;
+      for (const nr of nrs) {
+        const p = prevData[nr];
+        if (!p) continue;
+        for (const [k, v] of Object.entries(p.weeks)) {
+          if (inRange(Number(k)) && v > 0) s += v;
+        }
       }
       return s;
     };
 
-    let result = articleData.map(art => {
+    let result = weergaveLijst.map(art => {
       const weekEntries = Object.entries(art.weeks)
         .filter(([w, d]) => inRange(Number(w)) && d.aantal > 0)
         .map(([, d]) => d);
@@ -248,35 +358,11 @@ export default function ArtikelenJaar() {
       const activeWeeks = weekEntries.length;
       const avgWeek = activeWeeks > 0 ? totalYear / activeWeeks : 0;
       const ov = metaFile.meta[art.artikelNr]?.naamOverride;
-      const prevTotal = compare ? sumPrev(art.artikelNr) : 0;
+      const prevTotal = compare ? sumPrev(art.groepNrs ?? [art.artikelNr]) : 0;
       const diff = totalYear - prevTotal;
       const index = prevTotal > 0 ? (totalYear / prevTotal) * 100 : (totalYear > 0 ? Infinity : 0);
       return { ...art, omschrijving: ov || art.omschrijving, totalYear, activeWeeks, avgWeek, prevTotal, diff, index };
     });
-
-    // In vergelijkmodus: artikelen die alleen vorig jaar verkocht werden ook tonen
-    if (compare) {
-      const known = new Set(articleData.map(a => a.artikelNr));
-      for (const [nr, p] of Object.entries(prevData)) {
-        if (known.has(nr)) continue;
-        const prevTotal = sumPrev(nr);
-        if (prevTotal <= 0) continue;
-        result.push({
-          artikelNr: nr,
-          omschrijving: metaFile.meta[nr]?.naamOverride || p.omschrijving,
-          inhoud: p.inhoud,
-          isWeighed: p.isWeighed,
-          basePrice: 0,
-          weeks: {},
-          totalYear: 0,
-          activeWeeks: 0,
-          avgWeek: 0,
-          prevTotal,
-          diff: -prevTotal,
-          index: 0,
-        });
-      }
-    }
 
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
@@ -319,7 +405,7 @@ export default function ArtikelenJaar() {
     });
 
     return result;
-  }, [articleData, prevData, compare, activeWFrom, activeWTo, searchTerm, sortField, sortDir, bgFilter, tagFilter, metaFile, actieFilter]);
+  }, [weergaveLijst, prevData, compare, activeWFrom, activeWTo, searchTerm, sortField, sortDir, bgFilter, tagFilter, metaFile, actieFilter]);
 
 
   const totals = useMemo(() => {
@@ -348,8 +434,8 @@ export default function ArtikelenJaar() {
 
 
   const selectedArticle = useMemo(() => {
-    return articleData.find(a => a.artikelNr === selectedArticleNr) || null;
-  }, [articleData, selectedArticleNr]);
+    return weergaveLijst.find(a => a.artikelNr === selectedArticleNr) || null;
+  }, [weergaveLijst, selectedArticleNr]);
 
   const chartData = useMemo(() => {
       if (!selectedArticle) return [];
@@ -371,8 +457,9 @@ export default function ArtikelenJaar() {
         };
   
         if (compare && selectedArticleNr) {
-          const cmpData = getArticleWeekData(compareYear, w);
-          const cmpArt = cmpData?.articles.find(a => a.artikelNr === selectedArticleNr);
+          const cmpArt = selectedArticle?.isDeelVan
+            ? findExactArticleRow(compareYear, w, selectedArticleNr)
+            : findMergedArticleRow(compareYear, w, selectedArticleNr);
           if (cmpArt) {
             entry.compareAantal = cmpArt.totaalAantal;
             const cmpPrice = cmpArt.totaalAantal > 0 ? cmpArt.totaalOmzet / cmpArt.totaalAantal : 0;
@@ -391,18 +478,19 @@ export default function ArtikelenJaar() {
 
   const selectedArticleHistory = useMemo(() => {
     if (!selectedArticleNr) return null;
-    const currentArt = articleData.find(a => a.artikelNr === selectedArticleNr);
+    const currentArt = weergaveLijst.find(a => a.artikelNr === selectedArticleNr);
     if (!currentArt) return null;
+    // Uitgesplitst: losse rij van precies dit nummer; anders de samengevoegde groep.
+    const zoekRij = currentArt.isDeelVan ? findExactArticleRow : findMergedArticleRow;
     const history: Array<{ year: number; week: number; row: ArticleRow }> = [];
     for (let w = 1; w <= weeksInYear; w++) {
-      const data = getArticleWeekData(year, w);
-      const art = data?.articles.find(a => a.artikelNr === selectedArticleNr);
+      const art = zoekRij(year, w, selectedArticleNr);
       if (art) history.push({ year, week: w, row: art });
     }
     // Alle beschikbare weken (eventueel meerdere jaren) voor "Alle verkoopdata weergeven".
     const full: Array<{ year: number; week: number; row: ArticleRow }> = [];
     for (const { year: fy, week: fw } of getAvailableArticleWeeks()) {
-      const art = getArticleWeekData(fy, fw)?.articles.find(a => a.artikelNr === selectedArticleNr);
+      const art = zoekRij(fy, fw, selectedArticleNr);
       if (art) full.push({ year: fy, week: fw, row: art });
     }
     full.sort((a, b) => (a.year !== b.year ? b.year - a.year : b.week - a.week));
@@ -412,7 +500,7 @@ export default function ArtikelenJaar() {
       data: history.reverse(),
       fullData: full,
     };
-  }, [selectedArticleNr, articleData, year, weeksInYear, metaFile]);
+  }, [selectedArticleNr, weergaveLijst, year, weeksInYear, metaFile]);
 
   const indexBg = (idx: number) => {
     if (!isFinite(idx)) return 'bg-primary text-primary-foreground';
@@ -858,7 +946,22 @@ export default function ArtikelenJaar() {
                           isSelected ? "bg-primary/10" : "bg-card"
                         )}
                       >
-                        {art.artikelNr}
+                        <span className="inline-flex items-center gap-0.5">
+                          {art.isDeelVan && <span className="text-muted-foreground/50">↳</span>}
+                          {art.artikelNr}
+                          {((art.groepNrs?.length ?? 1) > 1 || !!art.isDeelVan) && (
+                            <button
+                              type="button"
+                              className="p-0.5 rounded hover:bg-muted"
+                              title={art.isDeelVan
+                                ? `Deel van gekoppeld product ${art.isDeelVan} — klik om weer samen te voegen`
+                                : `Gekoppeld: ${(art.groepNrs ?? []).join(' → ')} — klik voor aparte weergave per nummer`}
+                              onClick={(e) => { e.stopPropagation(); toggleUitsplitsing(art.isDeelVan ?? art.artikelNr); }}
+                            >
+                              <Link2 className={cn('h-3 w-3', (art.isDeelVan || uitgesplitst.has(art.isDeelVan ?? art.artikelNr)) ? 'text-primary' : 'text-muted-foreground/60')} />
+                            </button>
+                          )}
+                        </span>
                       </td>
                       {/* 2. Product */}
                       <td 

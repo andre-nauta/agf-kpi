@@ -13,17 +13,18 @@ import {
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Settings2, Tags, Plus, Trash2, AlertTriangle, Search, X, Save, Pencil, List } from 'lucide-react';
+import { Settings2, Tags, Plus, Trash2, AlertTriangle, Search, X, Save, Pencil, List, Link2, Unlink } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { getAvailableArticleWeeks, getArticleWeekData } from '@/lib/article-storage';
 import { getAvailableDervingWeeks, getDervingWeek } from '@/lib/derving-storage';
-import { BESTELGROEPEN, Bestelgroep } from '@/lib/article-meta-types';
+import { BESTELGROEPEN, Bestelgroep, ArticleMetaFile } from '@/lib/article-meta-types';
 import {
   getAllMeta, getAllTags, addTag, deleteTag, renameTag,
-  setBestelgroep, setTags, setNaamOverride,
+  setBestelgroep, setTags, setNaamOverride, setOpvolgdDoor,
   bulkSetBestelgroep, bulkAddTag, bulkRemoveTag,
 } from '@/lib/article-meta-storage';
+import { resolveArtikelNr, getArtikelGroep } from '@/lib/article-links';
 import { useArticleMetaFile } from '@/lib/use-article-meta';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { matchesArticleFilter } from '@/lib/use-article-meta';
@@ -33,6 +34,7 @@ interface ArticleEntry {
   artikelNr: string;
   omschrijving: string;
   inhoud: string;
+  isWeighed: boolean;
   source: 'verkoop' | 'derving' | 'beide';
 }
 
@@ -50,6 +52,7 @@ function gatherAllArticles(): ArticleEntry[] {
           artikelNr: a.artikelNr,
           omschrijving: a.omschrijving,
           inhoud: a.inhoud || '',
+          isWeighed: !!a.isWeighed,
           source: 'verkoop',
         });
       } else if (a.omschrijving) {
@@ -70,6 +73,7 @@ function gatherAllArticles(): ArticleEntry[] {
           artikelNr: a.artikelNr,
           omschrijving: '',
           inhoud: '',
+          isWeighed: false,
           source: 'derving',
         });
       } else if (cur.source === 'verkoop') {
@@ -80,6 +84,402 @@ function gatherAllArticles(): ArticleEntry[] {
 
   return Array.from(map.values()).sort((a, b) =>
     a.artikelNr.localeCompare(b.artikelNr));
+}
+
+/* ============================ Tab: Koppelingen ============================ */
+
+interface KoppelStats {
+  eerste: string;    // eerste week met verkoop, bijv. "2025-W03"
+  laatste: string;   // laatste week met verkoop
+  totaal: number;    // totale verkoop (stuks of kg)
+  eK: number; lK: number; // sorteersleutels voor eerste/laatste
+  weken: Set<string>; // alle weeklabels met verkoop (voor suggesties)
+}
+
+function KoppelingenTab({ articles, metaFile }: { articles: ArticleEntry[]; metaFile: ArticleMetaFile }) {
+  const [oudTerm, setOudTerm] = useState('');
+  const [nieuwTerm, setNieuwTerm] = useState('');
+  const [oud, setOud] = useState('');
+  const [nieuw, setNieuw] = useState('');
+
+  // Verkoopperiode en totaal verkoop per artikelnummer over alle beschikbare weken
+  const stats = useMemo(() => {
+    const map = new Map<string, KoppelStats>();
+    for (const w of getAvailableArticleWeeks()) {
+      const data = getArticleWeekData(w.year, w.week);
+      if (!data) continue;
+      const label = `${w.year}-W${String(w.week).padStart(2, '0')}`;
+      const key = w.year * 53 + w.week;
+      for (const a of data.articles) {
+        const cur = map.get(a.artikelNr);
+        if (!cur) {
+          map.set(a.artikelNr, { eerste: label, laatste: label, totaal: a.totaalAantal, eK: key, lK: key, weken: new Set([label]) });
+        } else {
+          if (key < cur.eK) { cur.eerste = label; cur.eK = key; }
+          if (key > cur.lK) { cur.laatste = label; cur.lK = key; }
+          cur.totaal += a.totaalAantal;
+          cur.weken.add(label);
+        }
+      }
+    }
+    return map;
+  }, []);
+
+  const zoek = (term: string, exclude: string): ArticleEntry[] => {
+    const t = term.toLowerCase().trim();
+    if (!t) return [];
+    return articles
+      .filter(a => a.artikelNr !== exclude)
+      .filter(a => a.artikelNr.toLowerCase().includes(t) || (a.omschrijving || '').toLowerCase().includes(t))
+      .slice(0, 12);
+  };
+
+  const oudResultaten = useMemo(() => zoek(oudTerm, nieuw), [oudTerm, nieuw, articles]);
+  const nieuwResultaten = useMemo(() => zoek(nieuwTerm, oud), [nieuwTerm, oud, articles]);
+
+  const oudEntry = articles.find(a => a.artikelNr === oud);
+  const nieuwEntry = articles.find(a => a.artikelNr === nieuw);
+  const oudStats = stats.get(oud);
+  const nieuwStats = stats.get(nieuw);
+  const oudMeta = metaFile.meta[oud];
+
+  const isWeighedConflict = !!oudEntry && !!nieuwEntry && oudEntry.isWeighed !== nieuwEntry.isWeighed;
+  const zouLusMaken = !!oud && !!nieuw && resolveArtikelNr(nieuw) === oud;
+  const alGekoppeld = !!oudMeta?.opvolgdDoor && oudMeta.opvolgdDoor !== nieuw;
+  const inhoudVerschil = !!oudEntry && !!nieuwEntry && !!oudEntry.inhoud && oudEntry.inhoud !== nieuwEntry.inhoud;
+  const kanKoppelen = !!oud && !!nieuw && !isWeighedConflict && !zouLusMaken;
+
+  const koppel = (oudNr: string, nieuwNr: string) => {
+    const oE = articles.find(a => a.artikelNr === oudNr);
+    const nE = articles.find(a => a.artikelNr === nieuwNr);
+    if (resolveArtikelNr(nieuwNr) === oudNr) {
+      toast.error('Kan niet: deze koppeling zou een lus in de keten veroorzaken');
+      return;
+    }
+    if (oE && nE && oE.isWeighed !== nE.isWeighed) {
+      toast.error('Kan niet: het ene artikel wordt per stuk verkocht en het andere op gewicht');
+      return;
+    }
+    const ok = setOpvolgdDoor(oudNr, nieuwNr);
+    if (ok) {
+      toast.success(`Artikel ${oudNr} gekoppeld aan ${nieuwNr}`);
+      if (oudNr === oud) { setOud(''); setOudTerm(''); }
+      if (nieuwNr === nieuw) { setNieuw(''); setNieuwTerm(''); }
+    } else {
+      toast.error('Koppeling zou een lus in de keten veroorzaken');
+    }
+  };
+
+  const handleKoppelen = () => {
+    if (!kanKoppelen) return;
+    koppel(oud, nieuw);
+  };
+
+  const bekijkSuggestie = (oudNr: string, nieuwNr: string) => {
+    const naam = (nr: string) => articles.find(a => a.artikelNr === nr)?.omschrijving || 'Zonder naam';
+    setOud(oudNr);
+    setOudTerm(`${naam(oudNr)} · ${oudNr}`);
+    setNieuw(nieuwNr);
+    setNieuwTerm(`${naam(nieuwNr)} · ${nieuwNr}`);
+  };
+
+  const koppelingen = Object.entries(metaFile.meta)
+    .filter(([, m]) => !!m.opvolgdDoor)
+    .sort((a, b) => a[0].localeCompare(b[0], 'nl', { numeric: true }));
+
+  // Mogelijke koppelingen: gelijknamige artikelen (op cijfers na) die nooit in
+  // dezelfde week verkocht zijn en waarvan het ene nummer stopt vlak voordat
+  // het andere begint. Sterkste signalen staan bovenaan.
+  const suggesties = useMemo(() => {
+    type Suggestie = {
+      oud: string; nieuw: string;
+      naam: string;
+      oudLaatste: string; nieuwEerste: string;
+      zelfdeInhoud: boolean; naadloos: boolean;
+    };
+    const normaliseer = (s: string) => (s || '').toLowerCase().replace(/[^a-z]+/g, ' ').trim();
+    const naamGroepen = new Map<string, ArticleEntry[]>();
+    for (const a of articles) {
+      const k = normaliseer(a.omschrijving);
+      if (!k) continue;
+      const lijst = naamGroepen.get(k);
+      if (lijst) lijst.push(a); else naamGroepen.set(k, [a]);
+    }
+    const uit: Suggestie[] = [];
+    for (const leden of naamGroepen.values()) {
+      if (leden.length < 2 || leden.length > 12) continue;
+      for (const a of leden) {
+        for (const b of leden) {
+          if (a.artikelNr >= b.artikelNr) continue;
+          const sa = stats.get(a.artikelNr);
+          const sb = stats.get(b.artikelNr);
+          if (!sa || !sb) continue;
+          if (resolveArtikelNr(a.artikelNr) === resolveArtikelNr(b.artikelNr)) continue;
+          const [oudE, nieuwE, so, sn] = sa.lK <= sb.eK ? [a, b, sa, sb] : [b, a, sb, sa];
+          if (so.lK > sn.eK) continue;          // periodes overlappen
+          if (sn.eK - so.lK > 5) continue;      // tussenruimte te groot
+          let samen = false;
+          for (const w of so.weken) { if (sn.weken.has(w)) { samen = true; break; } }
+          if (samen) continue;                  // toch dezelfde week verkocht
+          if (metaFile.meta[oudE.artikelNr]?.opvolgdDoor) continue; // oud is al gekoppeld
+          if (a.isWeighed !== b.isWeighed) continue;
+          uit.push({
+            oud: oudE.artikelNr,
+            nieuw: nieuwE.artikelNr,
+            naam: oudE.omschrijving || nieuwE.omschrijving,
+            oudLaatste: so.laatste,
+            nieuwEerste: sn.eerste,
+            zelfdeInhoud: !!oudE.inhoud && oudE.inhoud === nieuwE.inhoud,
+            naadloos: sn.eK - so.lK <= 2,
+          });
+        }
+      }
+    }
+    uit.sort((x, y) =>
+      (Number(y.zelfdeInhoud) - Number(x.zelfdeInhoud)) ||
+      (Number(y.naadloos) - Number(x.naadloos)) ||
+      x.oud.localeCompare(y.oud, 'nl', { numeric: true }));
+    return uit.slice(0, 15);
+  }, [articles, stats, metaFile]);
+
+  // Ketenweergave van het gekozen artikel
+  const ketenRoot = nieuw ? resolveArtikelNr(nieuw) : oud ? resolveArtikelNr(oud) : null;
+  const keten = ketenRoot ? getArtikelGroep(ketenRoot) : [];
+
+  const naamVan = (nr: string) => {
+    const m = metaFile.meta[nr];
+    const entry = articles.find(a => a.artikelNr === nr);
+    return m?.naamOverride || entry?.omschrijving || m?.omschrijving || '';
+  };
+  const inhoudVan = (nr: string) => metaFile.meta[nr]?.inhoud || articles.find(a => a.artikelNr === nr)?.inhoud || '';
+
+  return (
+    <div className="space-y-3">
+      {/* Nieuwe koppeling */}
+      <Card>
+        <CardHeader className="py-2 px-3">
+          <CardTitle className="text-xs flex items-center gap-1.5">
+            <Link2 className="h-3.5 w-3.5 text-primary" /> Artikelen koppelen
+          </CardTitle>
+          <p className="text-[10px] text-muted-foreground">
+            Koppel een oud artikelnummer aan het nieuwe nummer. De verkopen van beide nummers worden daarna samen weergegeven en OOS-registraties tellen voor beide mee.
+          </p>
+        </CardHeader>
+        <CardContent className="p-3 pt-0 space-y-3">
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-muted-foreground">Oud artikelnummer (eerdere nummer)</label>
+            <div className="relative">
+              <Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" />
+              <Input value={oudTerm} onChange={e => { setOudTerm(e.target.value); setOud(''); }} placeholder="Zoek op nummer of naam…" className="h-7 pl-7 text-xs" />
+            </div>
+            {oudTerm.trim() && !oud && (
+              <div className="max-h-40 overflow-auto rounded-md border">
+                {oudResultaten.length ? oudResultaten.map(a => (
+                  <button key={a.artikelNr} type="button" className="w-full border-b px-2 py-1.5 text-left last:border-0 hover:bg-muted"
+                    onClick={() => { setOud(a.artikelNr); setOudTerm(`${a.omschrijving || 'Zonder naam'} · ${a.artikelNr}`); }}>
+                    <span className="text-xs font-medium">{a.omschrijving || 'Zonder naam'}</span>
+                    {a.inhoud && <span className="ml-1 text-[10px] text-muted-foreground">{a.inhoud}</span>}
+                    <span className="ml-2 text-[10px] text-muted-foreground">{a.artikelNr}</span>
+                  </button>
+                )) : <p className="p-2 text-xs text-muted-foreground">Geen artikelen gevonden.</p>}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-muted-foreground">Nieuw artikelnummer (hoofdartikel)</label>
+            <div className="relative">
+              <Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" />
+              <Input value={nieuwTerm} onChange={e => { setNieuwTerm(e.target.value); setNieuw(''); }} placeholder="Zoek op nummer of naam…" className="h-7 pl-7 text-xs" />
+            </div>
+            {nieuwTerm.trim() && !nieuw && (
+              <div className="max-h-40 overflow-auto rounded-md border">
+                {nieuwResultaten.length ? nieuwResultaten.map(a => (
+                  <button key={a.artikelNr} type="button" className="w-full border-b px-2 py-1.5 text-left last:border-0 hover:bg-muted"
+                    onClick={() => { setNieuw(a.artikelNr); setNieuwTerm(`${a.omschrijving || 'Zonder naam'} · ${a.artikelNr}`); }}>
+                    <span className="text-xs font-medium">{a.omschrijving || 'Zonder naam'}</span>
+                    {a.inhoud && <span className="ml-1 text-[10px] text-muted-foreground">{a.inhoud}</span>}
+                    <span className="ml-2 text-[10px] text-muted-foreground">{a.artikelNr}</span>
+                  </button>
+                )) : <p className="p-2 text-xs text-muted-foreground">Geen artikelen gevonden.</p>}
+              </div>
+            )}
+          </div>
+
+          {oud && nieuw && (
+            <div className="rounded-md border bg-muted/20 p-2 space-y-2">
+              <div className="grid grid-cols-2 gap-2 text-[11px]">
+                <div>
+                  <p className="text-[10px] font-semibold text-muted-foreground mb-0.5">Oud: {oud}</p>
+                  <p className="font-medium leading-tight">{oudEntry?.omschrijving || 'Zonder naam'}</p>
+                  <p className="text-muted-foreground">{oudEntry?.inhoud || 'inhoud onbekend'}</p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {oudStats ? `${oudStats.eerste} t/m ${oudStats.laatste} · ${oudStats.totaal.toLocaleString('nl-NL')} totaal` : 'geen verkoop'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-semibold text-muted-foreground mb-0.5">Nieuw (hoofd): {nieuw}</p>
+                  <p className="font-medium leading-tight">{nieuwEntry?.omschrijving || 'Zonder naam'}</p>
+                  <p className="text-muted-foreground">{nieuwEntry?.inhoud || 'inhoud onbekend'}</p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {nieuwStats ? `${nieuwStats.eerste} t/m ${nieuwStats.laatste} · ${nieuwStats.totaal.toLocaleString('nl-NL')} totaal` : 'geen verkoop'}
+                  </p>
+                </div>
+              </div>
+              <ul className="space-y-0.5 text-[11px]">
+                {zouLusMaken && <li className="text-destructive">Kan niet: {nieuw} volgt via een keten al op {oud}.</li>}
+                {isWeighedConflict && <li className="text-destructive">Kan niet: het ene artikel wordt per stuk verkocht en het andere op gewicht.</li>}
+                {alGekoppeld && <li className="text-orange-600">Let op: {oud} is nu gekoppeld aan {oudMeta?.opvolgdDoor}; opslaan vervangt dat.</li>}
+                {inhoudVerschil && <li className="text-muted-foreground">Let op: inhoud verschilt ({oudEntry?.inhoud} vs {nieuwEntry?.inhoud}). Dat mag, de inhoud blijft per nummer zichtbaar in de historie.</li>}
+              </ul>
+              <Button size="sm" className="w-full h-8 text-xs" disabled={!kanKoppelen} onClick={handleKoppelen}>
+                <Link2 className="h-3.5 w-3.5 mr-1" /> Koppelen
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Ketenweergave */}
+      {keten.length > 1 && ketenRoot && (
+        <Card>
+          <CardHeader className="py-2 px-3">
+            <CardTitle className="text-xs flex items-center gap-1.5">
+              <Link2 className="h-3.5 w-3.5 text-primary" /> Keten van {ketenRoot}
+            </CardTitle>
+            <p className="text-[10px] text-muted-foreground">Alle nummers die hetzelfde product zijn, van oud naar nieuw.</p>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full text-[11px]">
+                <thead>
+                  <tr className="border-b bg-muted/40 text-left">
+                    <th className="px-2 py-1 font-semibold">Nummer</th>
+                    <th className="px-2 py-1 font-semibold">Naam</th>
+                    <th className="px-2 py-1 font-semibold">Inhoud</th>
+                    <th className="px-2 py-1 font-semibold">Periode</th>
+                    <th className="px-2 py-1 text-right font-semibold">Totaal</th>
+                    <th className="w-8" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {keten.map(nr => {
+                    const s = stats.get(nr);
+                    const isRoot = nr === ketenRoot;
+                    return (
+                      <tr key={nr} className={cn('border-b', isRoot && 'bg-primary/5')}>
+                        <td className="px-2 py-1 font-mono text-[10px]">{nr}{isRoot && <span className="ml-1 font-sans text-[9px] text-primary">hoofd</span>}</td>
+                        <td className="px-2 py-1">{naamVan(nr) || '-'}</td>
+                        <td className="px-2 py-1 text-muted-foreground">{inhoudVan(nr) || '-'}</td>
+                        <td className="px-2 py-1 text-[10px] text-muted-foreground">{s ? `${s.eerste} t/m ${s.laatste}` : '-'}</td>
+                        <td className="px-2 py-1 text-right tabular-nums">{s ? s.totaal.toLocaleString('nl-NL') : '-'}</td>
+                        <td className="px-2 py-1">
+                          {!isRoot && (
+                            <Button size="icon" variant="ghost" className="h-6 w-6" title="Koppeling verwijderen"
+                              onClick={() => { setOpvolgdDoor(nr, null); toast.success(`Koppeling van ${nr} verwijderd`); }}>
+                              <Unlink className="h-3 w-3" />
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Bestaande koppelingen */}
+      <Card>
+        <CardHeader className="py-2 px-3">
+          <CardTitle className="text-xs flex items-center gap-1.5">
+            <Link2 className="h-3.5 w-3.5 text-primary" /> Bestaande koppelingen
+            <Badge variant="secondary" className="text-[9px]">{koppelingen.length}</Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-3 pt-0">
+          {koppelingen.length ? (
+            <div className="space-y-1">
+              {koppelingen.map(([oudNr, m]) => {
+                const root = resolveArtikelNr(m.opvolgdDoor!);
+                return (
+                  <div key={oudNr} className="flex items-center gap-2 rounded-md border px-2 py-1.5 text-xs">
+                    <Link2 className="h-3 w-3 shrink-0 text-muted-foreground" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate">
+                        <span className="font-mono text-[10px]">{oudNr}</span>
+                        <span className="mx-1 text-muted-foreground">→</span>
+                        <span className="font-mono text-[10px] font-semibold">{m.opvolgdDoor}</span>
+                        {root !== m.opvolgdDoor && <span className="ml-1 text-[9px] text-muted-foreground">(keten t/m {root})</span>}
+                      </p>
+                      <p className="truncate text-[10px] text-muted-foreground">{naamVan(oudNr) || naamVan(m.opvolgdDoor!)}</p>
+                    </div>
+                    <Button size="icon" variant="ghost" className="h-6 w-6 shrink-0" title="Loskoppelen"
+                      onClick={() => { setOpvolgdDoor(oudNr, null); toast.success(`Koppeling van ${oudNr} verwijderd`); }}>
+                      <Unlink className="h-3 w-3" />
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="py-2 text-center text-xs text-muted-foreground">
+              Nog geen koppelingen. Zoek hierboven een oud en een nieuw artikelnummer en koppel ze aan elkaar.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Mogelijke koppelingen (suggesties) */}
+      <Card>
+        <CardHeader className="py-2 px-3">
+          <CardTitle className="text-xs flex items-center gap-1.5">
+            <Link2 className="h-3.5 w-3.5 text-primary" /> Mogelijke koppelingen
+            <Badge variant="secondary" className="text-[9px]">{suggesties.length}</Badge>
+          </CardTitle>
+          <p className="text-[10px] text-muted-foreground">
+            Artikelen met dezelfde naam die nooit in dezelfde week verkocht zijn en waarvan het ene nummer stopt vlak voordat het andere begint. Check altijd even met "Bekijken" of het echt hetzelfde product is.
+          </p>
+        </CardHeader>
+        <CardContent className="p-3 pt-0">
+          {suggesties.length ? (
+            <div className="space-y-1">
+              {suggesties.map(s => (
+                <div key={`${s.oud}-${s.nieuw}`} className="flex items-center gap-2 rounded-md border px-2 py-1.5 text-xs">
+                  <Link2 className="h-3 w-3 shrink-0 text-muted-foreground" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate">
+                      <span className="font-mono text-[10px]">{s.oud}</span>
+                      <span className="mx-1 text-muted-foreground">→</span>
+                      <span className="font-mono text-[10px] font-semibold">{s.nieuw}</span>
+                      <span className="ml-2 text-[10px] text-muted-foreground">{s.naam}</span>
+                    </p>
+                    <div className="mt-0.5 flex flex-wrap gap-1">
+                      <Badge variant="outline" className="text-[9px] h-4">{s.oudLaatste} → {s.nieuwEerste}</Badge>
+                      {s.zelfdeInhoud && <Badge variant="secondary" className="text-[9px] h-4">zelfde inhoud</Badge>}
+                      {s.naadloos && <Badge variant="secondary" className="text-[9px] h-4">sluit naadloos aan</Badge>}
+                    </div>
+                  </div>
+                  <Button size="sm" variant="outline" className="h-7 shrink-0 text-[10px]" onClick={() => bekijkSuggestie(s.oud, s.nieuw)}>
+                    Bekijken
+                  </Button>
+                  <Button size="sm" className="h-7 shrink-0 text-[10px]" onClick={() => koppel(s.oud, s.nieuw)}>
+                    Koppelen
+                  </Button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="py-2 text-center text-xs text-muted-foreground">
+              Geen suggesties gevonden. De app zoekt naar gelijknamige artikelen die nooit tegelijk verkocht zijn en na elkaar in de tijd liggen.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
 }
 
 export default function ArtikelenBeheer() {
@@ -237,12 +637,15 @@ export default function ArtikelenBeheer() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid grid-cols-2 w-full max-w-md h-9 p-1">
+          <TabsList className="grid grid-cols-3 w-full max-w-md h-9 p-1">
             <TabsTrigger value="articles" className="text-xs font-bold gap-2">
               <List className="h-3.5 w-3.5" /> Artikelen beheren
             </TabsTrigger>
             <TabsTrigger value="tags" className="text-xs font-bold gap-2">
               <Tags className="h-3.5 w-3.5" /> Tags beheren
+            </TabsTrigger>
+            <TabsTrigger value="koppelingen" className="text-xs font-bold gap-2">
+              <Link2 className="h-3.5 w-3.5" /> Koppelingen
             </TabsTrigger>
           </TabsList>
 
@@ -647,6 +1050,10 @@ export default function ArtikelenBeheer() {
                 </div>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="koppelingen" className="space-y-3 animate-in fade-in duration-200">
+            <KoppelingenTab articles={articles} metaFile={metaFile} />
           </TabsContent>
         </Tabs>
       </main>
