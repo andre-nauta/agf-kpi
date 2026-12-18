@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -471,6 +471,158 @@ function mergeRuweKerstRijen(leden: RuweKerstRij[], rootNr: string): RuweKerstRi
   };
 }
 
+function renderDagCel(val: number, lift: number, isWeighed: boolean, actieType?: ActieType, oosRec?: OosRecord) {
+    const formattedVal = val > 0 ? (isWeighed ? val.toFixed(1) : Math.round(val).toLocaleString('nl-NL')) : '-';
+
+    let liftText = '';
+    let liftClass = 'text-muted-foreground/40';
+    if (lift > 0.05) {
+    liftText = `+${isWeighed ? lift.toFixed(1) : Math.round(lift)}`;
+    liftClass = 'text-green-600 font-bold';
+    } else if (lift < -0.05) {
+    liftText = `${isWeighed ? lift.toFixed(1) : Math.round(lift)}`;
+    liftClass = 'text-red-500 font-bold';
+    } else if (val > 0) {
+    liftText = '0';
+    }
+
+    return (
+    <div className="relative flex flex-col items-center justify-center leading-tight">
+      {actieType && actieType !== 'none' && (
+        <Megaphone className={cn('h-2 w-2 sm:h-2.5 sm:w-2.5 absolute -left-0.5 top-1/2 -translate-y-1/2', actieIconColor[actieType])} />
+      )}
+      {oosRec && (
+        <OosIcon status={oosRec.status} className="h-2 w-2 sm:h-2.5 sm:w-2.5 absolute right-0 top-1/2 -translate-y-1/2" label={oosStatusLabel(oosRec.status)} />
+      )}
+      <span className={cn('tabular-nums', oosRec && 'font-bold')}>{formattedVal}</span>
+      {liftText && (
+        <span className={cn('text-[7.5px] sm:text-[8px] select-none tracking-tighter sm:tracking-tight', liftClass)}>
+          {liftText}
+        </span>
+      )}
+    </div>
+    );
+  };
+
+/* ---------------- Bestelhulp: één tabelrij (React.memo) ----------------
+ * OOS- en actie-info per dagkolom zijn per rij constant; die worden hier
+ * één keer berekend in plaats van bij elke render van elke cel. Samen met
+ * React.memo zorgen ze dat filteren, sorteren en tab-wisselen goedkoop zijn. */
+const KerstTableRow = React.memo(function KerstTableRow({
+  row, naamOverride, isUitgesplitst, onPopup, onToggle,
+}: {
+  row: KerstRij;
+  naamOverride?: string;
+  isUitgesplitst: boolean;
+  onPopup: (p: { rij: KerstRij; jaar: 2025 | 2026; kolom: number | null }) => void;
+  onToggle: (root: string) => void;
+}) {
+  const info25 = useMemo(() => DAGEN_2025.map(k => ({
+    oos: getOosRecord(getDateFromWeekAndDay(k.jaar, k.week, k.day), row.artikelNr),
+    actie: getArtikelActieType(row.artikelNr, k.jaar, k.week),
+  })), [row]);
+  const info26 = useMemo(() => DAGEN_2026.map(k => ({
+    oos: getOosRecord(getDateFromWeekAndDay(k.jaar, k.week, k.day), row.artikelNr),
+    actie: getArtikelActieType(row.artikelNr, k.jaar, k.week),
+  })), [row]);
+  const finalName = naamOverride || row.omschrijving;
+
+  return (
+    <tr className="border-b hover:bg-muted/30 transition-colors text-[8px] sm:text-[11px]">
+      <td className="px-1 py-1 text-muted-foreground whitespace-nowrap align-middle border-r">
+        <span className="inline-flex items-center gap-0.5">
+          {row.isDeelVan && <span className="text-muted-foreground/50">↳</span>}
+          {row.artikelNr}
+          {((row.groepNrs?.length ?? 1) > 1 || !!row.isDeelVan) && (
+            <button
+              type="button"
+              className="p-0.5 rounded hover:bg-muted"
+              title={row.isDeelVan
+                ? `Deel van gekoppeld product ${row.isDeelVan} — klik om weer samen te voegen`
+                : `Gekoppeld: ${(row.groepNrs ?? []).join(' → ')} — klik voor aparte weergave per nummer`}
+              onClick={(e) => { e.stopPropagation(); onToggle(row.isDeelVan ?? row.artikelNr); }}
+            >
+              <Link2 className={cn('h-2.5 w-2.5 sm:h-3 sm:w-3', (row.isDeelVan || isUitgesplitst) ? 'text-primary' : 'text-muted-foreground/60')} />
+            </button>
+          )}
+        </span>
+      </td>
+      <td className="px-1 py-1 font-medium align-middle border-r">
+        <div className="flex flex-col leading-none">
+          <span className="truncate max-w-[90px] sm:max-w-xs text-[8px] sm:text-[10px] font-bold text-foreground">
+            {finalName}
+          </span>
+          {row.inhoud && (
+            <span className="text-[6.5px] sm:text-[8px] text-muted-foreground font-normal mt-0.5">
+              {row.inhoud}
+            </span>
+          )}
+        </div>
+      </td>
+      {row.dag2025.map((v, i) => {
+        const kolom = DAGEN_2025[i];
+        const { oos: oosRec, actie: actieType } = info25[i];
+        return (
+          <td key={`d25-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50', actieType !== 'none' ? actieBgClass[actieType] : '', oosRec && 'ring-1 ring-inset ring-black')} onClick={() => onPopup({ rij: row, jaar: 2025, kolom: i })}>
+            {renderDagCel(v, row.lift2025[i], row.isWeighed, actieType, oosRec)}
+          </td>
+        );
+      })}
+      <td className="px-0.5 py-1 text-center border-l align-middle font-bold tabular-nums bg-sky-50/40">
+        {fmtVal(row.totaal25, row.isWeighed)}
+      </td>
+      <td className={cn(
+        'px-0.5 py-1 text-center tabular-nums align-middle cursor-pointer hover:bg-muted/50 border-l',
+        row.extra25 > 0 ? 'text-green-600' : row.extra25 < 0 ? 'text-red-600' : 'text-muted-foreground'
+      )} onClick={() => onPopup({ rij: row, jaar: 2025, kolom: null })}>
+        {row.extra25 === 0 ? '-' : fmtDiff(row.extra25, row.isWeighed)}
+      </td>
+      <td className={cn(
+        'px-0.5 py-1 text-center tabular-nums align-middle',
+        !isFinite(row.idx25)
+          ? 'text-primary'
+          : row.idx25 > 100
+            ? 'text-green-600'
+            : row.idx25 > 0
+              ? 'text-red-600'
+              : 'text-muted-foreground'
+      )}>
+        {!isFinite(row.idx25) ? '∞' : row.idx25 > 0 ? Math.round(row.idx25).toString() : '-'}
+      </td>
+      {row.dag2026.map((v, i) => {
+        const kolom = DAGEN_2026[i];
+        const { oos: oosRec, actie: actieType } = info26[i];
+        return (
+          <td key={`d26-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50', actieType !== 'none' ? actieBgClass[actieType] : 'bg-emerald-50/20', oosRec && 'ring-1 ring-inset ring-black')} onClick={() => onPopup({ rij: row, jaar: 2026, kolom: i })}>
+            {renderDagCel(v, row.lift2026[i], row.isWeighed, actieType, oosRec)}
+          </td>
+        );
+      })}
+      <td className="px-0.5 py-1 text-center border-l align-middle font-bold tabular-nums bg-emerald-50/40">
+        {fmtVal(row.totaal26, row.isWeighed)}
+      </td>
+      <td className={cn(
+        'px-0.5 py-1 text-center tabular-nums align-middle cursor-pointer hover:bg-muted/50 border-l',
+        row.extra26 > 0 ? 'text-green-600' : row.extra26 < 0 ? 'text-red-600' : 'text-muted-foreground'
+      )} onClick={() => onPopup({ rij: row, jaar: 2026, kolom: null })}>
+        {row.extra26 === 0 ? '-' : fmtDiff(row.extra26, row.isWeighed)}
+      </td>
+      <td className={cn(
+        'px-0.5 py-1 text-center tabular-nums align-middle',
+        !isFinite(row.idx26)
+          ? 'text-primary'
+          : row.idx26 > 100
+            ? 'text-green-600'
+            : row.idx26 > 0
+              ? 'text-red-600'
+              : 'text-muted-foreground'
+      )}>
+        {!isFinite(row.idx26) ? '∞' : row.idx26 > 0 ? Math.round(row.idx26).toString() : '-'}
+      </td>
+    </tr>
+  );
+});
+
 /* ============================ Pagina ============================ */
 
 const Kerst = () => {
@@ -488,19 +640,19 @@ const Kerst = () => {
   const [uitgesplitstKerst, setUitgesplitstKerst] = useState<Set<string>>(new Set());
 
   // Klik op het link-icoontje: gekoppelde nummers los tonen of weer samenvoegen.
-  const toggleUitsplitsing = (root: string) => {
+  const toggleUitsplitsing = useCallback((root: string) => {
     setPopup(null);
     setUitgesplitstKerst(prev => {
       const next = new Set(prev);
       if (next.has(root)) next.delete(root); else next.add(root);
       return next;
     });
-  };
+  }, []);
 
   /* ---------- Cijfers tab (zoals Pinksteren) ---------- */
-  const kerstRows = buildRows(KERST_2025.jaar, KERST_2025.week, KERST_2026.jaar, KERST_2026.week);
-  const pre2026Rows = buildRows(VOOR_2026.jaar, VOOR_2026.week, KERST_2026.jaar, KERST_2026.week);
-  const pre2025Rows = buildRows(VOOR_2025.jaar, VOOR_2025.week, KERST_2025.jaar, KERST_2025.week);
+  const kerstRows = useMemo(() => buildRows(KERST_2025.jaar, KERST_2025.week, KERST_2026.jaar, KERST_2026.week), []);
+  const pre2026Rows = useMemo(() => buildRows(VOOR_2026.jaar, VOOR_2026.week, KERST_2026.jaar, KERST_2026.week), []);
+  const pre2025Rows = useMemo(() => buildRows(VOOR_2025.jaar, VOOR_2025.week, KERST_2025.jaar, KERST_2025.week), []);
 
   const activeDays = kerstRows.filter(r => r.omzet2 > 0 || r.klanten2 > 0);
   const kerstTotals = activeDays.reduce(
@@ -615,39 +767,6 @@ const Kerst = () => {
   const SortIcon = ({ field }: { field: SortField }) => {
     if (sortField !== field) return <ArrowUpDown className="h-3 w-3 opacity-30" />;
     return sortDir === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
-  };
-
-  const renderDagCel = (val: number, lift: number, isWeighed: boolean, actieType?: ActieType, oosRec?: OosRecord) => {
-    const formattedVal = val > 0 ? (isWeighed ? val.toFixed(1) : Math.round(val).toLocaleString('nl-NL')) : '-';
-
-    let liftText = '';
-    let liftClass = 'text-muted-foreground/40';
-    if (lift > 0.05) {
-      liftText = `+${isWeighed ? lift.toFixed(1) : Math.round(lift)}`;
-      liftClass = 'text-green-600 font-bold';
-    } else if (lift < -0.05) {
-      liftText = `${isWeighed ? lift.toFixed(1) : Math.round(lift)}`;
-      liftClass = 'text-red-500 font-bold';
-    } else if (val > 0) {
-      liftText = '0';
-    }
-
-    return (
-      <div className="relative flex flex-col items-center justify-center leading-tight">
-        {actieType && actieType !== 'none' && (
-          <Megaphone className={cn('h-2 w-2 sm:h-2.5 sm:w-2.5 absolute -left-0.5 top-1/2 -translate-y-1/2', actieIconColor[actieType])} />
-        )}
-        {oosRec && (
-          <OosIcon status={oosRec.status} className="h-2 w-2 sm:h-2.5 sm:w-2.5 absolute right-0 top-1/2 -translate-y-1/2" label={oosStatusLabel(oosRec.status)} />
-        )}
-        <span className={cn('tabular-nums', oosRec && 'font-bold')}>{formattedVal}</span>
-        {liftText && (
-          <span className={cn('text-[7.5px] sm:text-[8px] select-none tracking-tighter sm:tracking-tight', liftClass)}>
-            {liftText}
-          </span>
-        )}
-      </div>
-    );
   };
 
   const totaalRegel = useMemo(() => {
@@ -895,109 +1014,16 @@ const Kerst = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {gesorteerdeRijen.map(row => {
-                      const finalName = metaFile.meta[row.artikelNr]?.naamOverride || row.omschrijving;
-
-                      return (
-                        <tr
-                          key={row.artikelNr}
-                          className="border-b hover:bg-muted/30 transition-colors text-[8px] sm:text-[11px]"
-                        >
-                          <td className="px-1 py-1 text-muted-foreground whitespace-nowrap align-middle border-r">
-                            <span className="inline-flex items-center gap-0.5">
-                              {row.isDeelVan && <span className="text-muted-foreground/50">↳</span>}
-                              {row.artikelNr}
-                              {((row.groepNrs?.length ?? 1) > 1 || !!row.isDeelVan) && (
-                                <button
-                                  type="button"
-                                  className="p-0.5 rounded hover:bg-muted"
-                                  title={row.isDeelVan
-                                    ? `Deel van gekoppeld product ${row.isDeelVan} — klik om weer samen te voegen`
-                                    : `Gekoppeld: ${(row.groepNrs ?? []).join(' → ')} — klik voor aparte weergave per nummer`}
-                                  onClick={(e) => { e.stopPropagation(); toggleUitsplitsing(row.isDeelVan ?? row.artikelNr); }}
-                                >
-                                  <Link2 className={cn('h-2.5 w-2.5 sm:h-3 sm:w-3', (row.isDeelVan || uitgesplitstKerst.has(row.isDeelVan ?? row.artikelNr)) ? 'text-primary' : 'text-muted-foreground/60')} />
-                                </button>
-                              )}
-                            </span>
-                          </td>
-                          <td className="px-1 py-1 font-medium align-middle border-r">
-                            <div className="flex flex-col leading-none">
-                              <span className="truncate max-w-[90px] sm:max-w-xs text-[8px] sm:text-[10px] font-bold text-foreground">
-                                {finalName}
-                              </span>
-                              {row.inhoud && (
-                                <span className="text-[6.5px] sm:text-[8px] text-muted-foreground font-normal mt-0.5">
-                                  {row.inhoud}
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          {row.dag2025.map((v, i) => {
-                            const kolom = DAGEN_2025[i];
-                            const oosRec = getOosRecord(getDateFromWeekAndDay(kolom.jaar, kolom.week, kolom.day), row.artikelNr);
-                            const actieType = getArtikelActieType(row.artikelNr, kolom.jaar, kolom.week);
-                            return (
-                              <td key={`d25-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50', actieType !== 'none' ? actieBgClass[actieType] : '', oosRec && 'ring-1 ring-inset ring-black')} onClick={() => setPopup({ rij: row, jaar: 2025, kolom: i })}>
-                                {renderDagCel(v, row.lift2025[i], row.isWeighed, actieType, oosRec)}
-                              </td>
-                            );
-                          })}
-                          <td className="px-0.5 py-1 text-center border-l align-middle font-bold tabular-nums bg-sky-50/40">
-                            {fmtVal(row.totaal25, row.isWeighed)}
-                          </td>
-                          <td className={cn(
-                            'px-0.5 py-1 text-center tabular-nums align-middle cursor-pointer hover:bg-muted/50 border-l',
-                            row.extra25 > 0 ? 'text-green-600' : row.extra25 < 0 ? 'text-red-600' : 'text-muted-foreground'
-                          )} onClick={() => setPopup({ rij: row, jaar: 2025, kolom: null })}>
-                            {row.extra25 === 0 ? '-' : fmtDiff(row.extra25, row.isWeighed)}
-                          </td>
-                          <td className={cn(
-                            'px-0.5 py-1 text-center tabular-nums align-middle',
-                            !isFinite(row.idx25)
-                              ? 'text-primary'
-                              : row.idx25 > 100
-                                ? 'text-green-600'
-                                : row.idx25 > 0
-                                  ? 'text-red-600'
-                                  : 'text-muted-foreground'
-                          )}>
-                            {!isFinite(row.idx25) ? '∞' : row.idx25 > 0 ? Math.round(row.idx25).toString() : '-'}
-                          </td>
-                          {row.dag2026.map((v, i) => {
-                            const kolom = DAGEN_2026[i];
-                            const oosRec = getOosRecord(getDateFromWeekAndDay(kolom.jaar, kolom.week, kolom.day), row.artikelNr);
-                            const actieType = getArtikelActieType(row.artikelNr, kolom.jaar, kolom.week);
-                            return (
-                              <td key={`d26-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50', actieType !== 'none' ? actieBgClass[actieType] : 'bg-emerald-50/20', oosRec && 'ring-1 ring-inset ring-black')} onClick={() => setPopup({ rij: row, jaar: 2026, kolom: i })}>
-                                {renderDagCel(v, row.lift2026[i], row.isWeighed, actieType, oosRec)}
-                              </td>
-                            );
-                          })}
-                          <td className="px-0.5 py-1 text-center border-l align-middle font-bold tabular-nums bg-emerald-50/40">
-                            {fmtVal(row.totaal26, row.isWeighed)}
-                          </td>
-                          <td className={cn(
-                            'px-0.5 py-1 text-center tabular-nums align-middle cursor-pointer hover:bg-muted/50 border-l',
-                            row.extra26 > 0 ? 'text-green-600' : row.extra26 < 0 ? 'text-red-600' : 'text-muted-foreground'
-                          )} onClick={() => setPopup({ rij: row, jaar: 2026, kolom: null })}>
-                            {row.extra26 === 0 ? '-' : fmtDiff(row.extra26, row.isWeighed)}
-                          </td>
-                          <td className={cn(
-                            'px-0.5 py-1 text-center tabular-nums align-middle',
-                            !isFinite(row.idx26)
-                              ? 'text-primary'
-                              : row.idx26 > 100
-                                ? 'text-green-600'
-                                : row.idx26 > 0
-                                  ? 'text-red-600'
-                                  : 'text-muted-foreground'
-                          )}>
-                            {!isFinite(row.idx26) ? '∞' : row.idx26 > 0 ? Math.round(row.idx26).toString() : '-'}
-                          </td>
-                        </tr>
-                      );
-                    })}
+                    {gesorteerdeRijen.map(row => (
+                      <KerstTableRow
+                        key={row.artikelNr}
+                        row={row}
+                        naamOverride={metaFile.meta[row.artikelNr]?.naamOverride ?? undefined}
+                        isUitgesplitst={uitgesplitstKerst.has(row.isDeelVan ?? row.artikelNr)}
+                        onPopup={setPopup}
+                        onToggle={toggleUitsplitsing}
+                      />
+                    ))}
 
                     {gesorteerdeRijen.length === 0 && (
                       <tr>
