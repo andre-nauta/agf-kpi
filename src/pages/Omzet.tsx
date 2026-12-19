@@ -582,17 +582,17 @@ const Omzet = () => {
                                 />
                               </div>
                             </CardHeader>
-                            <CardContent>
+                            <CardContent className="px-3 pb-1 pt-0">
                               <div className="h-72 w-full">
                                 <ChartContainer config={chartConfig} className="h-full w-full">
-                                  <ComposedChart margin={{ top: 10, right: 10, bottom: 20, left: 10 }}>
+                                  <ComposedChart margin={{ top: 10, right: 10, bottom: 20, left: 0 }}>
                                     <CartesianGrid horizontal={true} vertical={true} strokeDasharray="3 3" />
                                     <XAxis dataKey="week" type="number" domain={[1, 53]}
                                       ticks={[1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53]}
                                       tick={{ fontSize: 10 }}
                                       label={{ value: 'Week', position: 'bottom', fontSize: 10, offset: 0 }} />
                                     <YAxis dataKey="value" type="number" domain={effectiveDomain}
-                                                                          ticks={yTicks} tick={{ fontSize: 10 }} width={50} allowDataOverflow={true}
+                                                                          ticks={yTicks} tick={{ fontSize: 10 }} width={44} allowDataOverflow={true}
                                                                           tickFormatter={formatOmzet} />
                                     <ChartTooltip content={renderDayTooltip} />
                                     <Line name={String(year - 1)} data={prevData} type="linear" dataKey="value"
@@ -605,7 +605,7 @@ const Omzet = () => {
                               </div>
                             </CardContent>
                             {showChartCompare && (
-                              <div className="mt-3">
+                              <div className="mt-1">
                                 <DayYearComparisonChart
                                   day={DAY_FULL_LABELS[day]}
                                   currentData={currentData.map(d => ({ week: d.week, value: d.value }))}
