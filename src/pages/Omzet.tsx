@@ -596,10 +596,10 @@ const Omzet = () => {
                                                                           tickFormatter={formatOmzet} />
                                     <ChartTooltip content={renderDayTooltip} />
                                     <Line name={String(year - 1)} data={prevData} type="linear" dataKey="value"
-                                      stroke="hsl(var(--muted-foreground))" strokeWidth={2} opacity={0.7} dot={false} />
+                                      stroke="#cbd5e1" strokeWidth={1.5} dot={false} isAnimationActive={false} />
                                     <Line name={String(year)} data={currentData} type="linear" dataKey="value"
-                                      stroke="hsl(var(--primary))" strokeWidth={1}
-                                      dot={{ r: 3, fill: 'hsl(var(--primary))', strokeWidth: 0 }} />
+                                      stroke="hsl(var(--primary))" strokeWidth={2}
+                                      dot={{ r: 2 }} isAnimationActive={false} />
                                   </ComposedChart>
                                 </ChartContainer>
                               </div>

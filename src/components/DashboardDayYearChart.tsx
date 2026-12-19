@@ -133,7 +133,7 @@ export function DashboardDayYearChart({ year }: DashboardDayYearChartProps) {
               name="Klanten"
               stroke="hsl(var(--chart-customers))"
               strokeWidth={2}
-              dot={false}
+              dot={{ r: 2 }}
               activeDot={{ r: 3 }}
               connectNulls={false}
               isAnimationActive={false}

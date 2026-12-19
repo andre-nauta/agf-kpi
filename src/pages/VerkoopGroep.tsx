@@ -450,10 +450,10 @@ export default function VerkoopGroep() {
                     <Tooltip formatter={(v: number) => [`${v.toFixed(1)}%`, 'Aandeel']} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />
                     <Legend onClick={handleLegendClick} formatter={legendFormatter} wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
                     {groupNames.map(g => (
-                      <Line key={g} type="monotone" dataKey={`${g}_pct`} stroke={colorFor(g)} strokeWidth={2} dot={false} name={g} hide={hiddenGroups.has(g)} isAnimationActive={false} />
+                      <Line key={g} type="monotone" dataKey={`${g}_pct`} stroke={colorFor(g)} strokeWidth={2} dot={{ r: 2 }} name={g} hide={hiddenGroups.has(g)} isAnimationActive={false} />
                     ))}
                     {compareLY && groupNames.map(g => (
-                      <Line key={`${g}_ly`} type="monotone" dataKey={`${g}_lypct`} stroke={colorFor(g)} strokeOpacity={0.4} strokeWidth={1.5} dot={false} name={`${g} (${year - 1})`} hide={hiddenGroups.has(g)} isAnimationActive={false} legendType="none" />
+                      <Line key={`${g}_ly`} type="monotone" dataKey={`${g}_lypct`} stroke="#cbd5e1" strokeWidth={1.5} dot={false} name={`${g} (${year - 1})`} hide={hiddenGroups.has(g)} isAnimationActive={false} legendType="none" />
                     ))}
                   </LineChart>
                 )}

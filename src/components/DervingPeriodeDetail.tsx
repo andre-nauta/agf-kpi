@@ -245,8 +245,8 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
                   }}
                 />
                 <Bar yAxisId="left" dataKey="omzet" fill="#3b82f6" opacity={0.5} radius={[2, 2, 0, 0]} name="omzet" />
-                <Line yAxisId="left" type="monotone" dataKey="derving" stroke="#ef4444" strokeWidth={2} dot={{ r: 3, fill: '#ef4444' }} name="derving" isAnimationActive={false} />
-                <Line yAxisId="right" type="monotone" dataKey="pct" stroke="#f97316" strokeWidth={1.5} strokeDasharray="3 3" dot={false} name="pct" isAnimationActive={false} />
+                <Line yAxisId="left" type="monotone" dataKey="derving" stroke="#ef4444" strokeWidth={2} dot={{ r: 2 }} name="derving" isAnimationActive={false} />
+                <Line yAxisId="right" type="monotone" dataKey="pct" stroke="#f97316" strokeWidth={2} strokeDasharray="3 3" dot={{ r: 2 }} name="pct" isAnimationActive={false} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>

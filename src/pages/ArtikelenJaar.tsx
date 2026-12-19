@@ -583,9 +583,9 @@ export default function ArtikelenJaar() {
                                 {compare && (
                                   <Bar yAxisId="left" dataKey="compareAantal" fill="hsl(210 20% 55%)" radius={[3, 3, 0, 0]} opacity={0.6} />
                                 )}
-                                <Line yAxisId="right" type="monotone" dataKey="avgPrice" stroke="hsl(var(--accent))" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
+                                <Line yAxisId="right" type="monotone" dataKey="avgPrice" stroke="hsl(var(--accent))" strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
                                 {compare && (
-                                  <Line yAxisId="right" type="monotone" dataKey="compareAvgPrice" stroke="hsl(210 20% 55%)" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
+                                  <Line yAxisId="right" type="monotone" dataKey="compareAvgPrice" stroke="#cbd5e1" strokeWidth={1.5} dot={false} connectNulls isAnimationActive={false} />
                                 )}
                               </ComposedChart>
                             </ChartContainer>

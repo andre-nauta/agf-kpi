@@ -277,7 +277,7 @@ export default function DervingJaar() {
                   <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}%`} />
                   <ChartTooltip content={<ChartTooltipContent />} />
                   <Bar yAxisId="left" dataKey={mode === 'pct' ? 'stuks' : mode} fill="hsl(var(--destructive))" radius={[3, 3, 0, 0]} opacity={0.7} />
-                  <Line yAxisId="right" type="monotone" dataKey="pct" stroke="hsl(var(--primary))" strokeWidth={1.5} dot={{ r: 2 }} />
+                  <Line yAxisId="right" type="monotone" dataKey="pct" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
                 </ComposedChart>
               </ChartContainer>
             </CardContent>

@@ -1127,10 +1127,10 @@ export default function DervingAnalyse() {
                   <Cell key={`bar-${i}`} fill="hsl(var(--destructive))" fillOpacity={d.isRecent ? 0.3 : 0.12} />
                 ))}
               </Bar>
-              <Line yAxisId="euro" type="linear" dataKey="salesPrior" stroke="hsl(var(--primary))" strokeOpacity={0.35} strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
-              <Line yAxisId="euro" type="linear" dataKey="salesRecent" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
-              <Line yAxisId="pct" type="linear" dataKey="percPrior" stroke="#f97316" strokeOpacity={0.35} strokeWidth={1.5} strokeDasharray="4 3" dot={false} connectNulls={false} isAnimationActive={false} />
-              <Line yAxisId="pct" type="linear" dataKey="percRecent" stroke="#f97316" strokeWidth={1.5} strokeDasharray="4 3" dot={false} connectNulls={false} isAnimationActive={false} />
+              <Line yAxisId="euro" type="linear" dataKey="salesPrior" stroke="#cbd5e1" strokeWidth={1.5} dot={false} connectNulls={false} isAnimationActive={false} />
+              <Line yAxisId="euro" type="linear" dataKey="salesRecent" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 2 }} connectNulls={false} isAnimationActive={false} />
+              <Line yAxisId="pct" type="linear" dataKey="percPrior" stroke="#cbd5e1" strokeWidth={1.5} strokeDasharray="4 3" dot={false} connectNulls={false} isAnimationActive={false} />
+              <Line yAxisId="pct" type="linear" dataKey="percRecent" stroke="#f97316" strokeWidth={2} strokeDasharray="4 3" dot={{ r: 2 }} connectNulls={false} isAnimationActive={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -1585,7 +1585,7 @@ export default function DervingAnalyse() {
                           <Cell key={'pareto-cell-' + i} fill="hsl(var(--destructive))" fillOpacity={i < analyzedData.insight.pareto80Aantal ? 0.8 : 0.25} />
                         ))}
                       </Bar>
-                      <Line yAxisId="pct" type="monotone" dataKey="cum" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} isAnimationActive={false} />
+                      <Line yAxisId="pct" type="monotone" dataKey="cum" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
                     </ComposedChart>
                   </ResponsiveContainer>
                 </div>
