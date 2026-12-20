@@ -544,7 +544,7 @@ export default function Verkoop() {
                       <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />
                       <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />
                       <YAxis yAxisId="right" orientation="right" width={44} tickMargin={2} tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} tickFormatter={(v) => `€${v.toFixed(2)}`} />
-                      <ChartTooltip content={<ChartTooltipContent isAnimationActive={false} />} />
+                      <ChartTooltip content={<ChartTooltipContent />} isAnimationActive={false} />
                       <Bar yAxisId="left" dataKey="aantal" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} opacity={0.8} isAnimationActive={false} />
                       <Line yAxisId="right" type="monotone" dataKey="avgPrice" stroke="hsl(var(--accent))" strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
                     </ComposedChart>

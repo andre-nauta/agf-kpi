@@ -578,7 +578,7 @@ export default function ArtikelenJaar() {
                                 <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />
                                 <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />
                                 <YAxis yAxisId="right" orientation="right" width={44} tickMargin={2} tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} tickFormatter={(v) => `€${v.toFixed(2)}`} />
-                                <ChartTooltip content={<ChartTooltipContent isAnimationActive={false} />} />
+                                <ChartTooltip content={<ChartTooltipContent />} isAnimationActive={false} />
                                 <Bar yAxisId="left" dataKey="aantal" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} opacity={0.8} isAnimationActive={false} />
                                 {compare && (
                                   <Bar yAxisId="left" dataKey="compareAantal" fill="hsl(210 20% 55%)" radius={[3, 3, 0, 0]} opacity={0.6} isAnimationActive={false} />
