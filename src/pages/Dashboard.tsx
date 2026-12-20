@@ -19,6 +19,7 @@ import { DashboardWeekStackChart } from '@/components/DashboardWeekStackChart';
 import { DashboardWeekShareChart } from '@/components/DashboardWeekShareChart';
 import DervingTop5Card from '@/components/DervingTop5Card';
 import DervingSharePieChart from '@/components/DervingSharePieChart';
+import DervingGroupSparkCards from '@/components/DervingGroupSparkCards';
 import { getDervingWeek } from '@/lib/derving-storage';
 import { YAxisSliderPopover } from '@/components/YAxisSliderPopover';
 
@@ -418,6 +419,8 @@ const Dashboard = () => {
 
         {/* Dervingsaandeel per bestelgroep (pie chart) */}
                 <DervingSharePieChart year={year} week={selectedWeek} />
+                {/* Historische derving per bestelgroep, laatste 8 weken */}
+                <DervingGroupSparkCards year={year} week={selectedWeek} />
        
                 {/* Derving top 5 per groep (incl. Extern en geen bestelgroep) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
