@@ -18,7 +18,8 @@ import { OosIcon } from '@/components/oos-visuals';
 import { getMergedWeekArticleData, findMergedArticleRow, findExactArticleRow, getArtikelGroep, resolveArtikelNr } from '@/lib/article-links';
 import { getOosRecord, oosStatusLabel } from '@/lib/oos-storage';
 import type { ActieType } from '@/lib/article-types';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Legend } from 'recharts';
+import { BarChart, Bar, ComposedChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Legend } from 'recharts';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { cn } from '@/lib/utils';
 
 // Import weather utilities
@@ -372,8 +373,28 @@ export default function Verkoop() {
       if (art) full.push({ year, week, row: art });
     }
     full.sort((a, b) => (a.year !== b.year ? b.year - a.year : b.week - a.week));
-    return { artikelNr: currentArt.artikelNr, omschrijving: currentArt.omschrijving, data: history.reverse(), fullData: full };
+    return { artikelNr: currentArt.artikelNr, omschrijving: currentArt.omschrijving, isWeighed: currentArt.isWeighed, data: history.reverse(), fullData: full };
   }, [selectedArticleNr, weekData, refreshTick, uitgesplitst]);
+
+  const selectedArticleChartData = useMemo(() => {
+    if (!selectedArticleHistory || !weekData) return [];
+    const rowsByWeek = new Map(selectedArticleHistory.data.map(item => [item.week, item.row]));
+    return Array.from({ length: getWeeksInYear(weekData.year) }, (_, index) => {
+      const week = index + 1;
+      const row = rowsByWeek.get(week);
+      const avgPrice = row && row.totaalAantal > 0 ? row.totaalOmzet / row.totaalAantal : 0;
+      return {
+        week: `W${week}`,
+        aantal: row?.totaalAantal ?? 0,
+        avgPrice: avgPrice > 0 ? parseFloat(avgPrice.toFixed(2)) : null,
+      };
+    });
+  }, [selectedArticleHistory, weekData]);
+
+  const selectedArticleChartConfig = {
+    aantal: { label: selectedArticleHistory?.isWeighed ? 'Gewicht (kg)' : 'Aantal (st)', color: 'hsl(var(--primary))' },
+    avgPrice: { label: 'Gem. Prijs (€)', color: 'hsl(var(--accent))' },
+  };
 
   // Weather data calculation for the selected week
   const weekWeatherData = useMemo(() => {
@@ -507,6 +528,30 @@ export default function Verkoop() {
             <div className="relative">
               <input type="text" placeholder="Zoek op productnaam of artikelnummer..." className="w-full h-8 px-3 text-xs rounded-md border border-input bg-background focus:outline-none focus:ring-1 focus:ring-ring" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
             </div>
+
+            {selectedArticleHistory && selectedArticleChartData.length > 0 && (
+              <Card className="animate-in fade-in slide-in-from-bottom-2 duration-500 overflow-hidden">
+                <CardHeader className="py-2 px-3 flex flex-row items-center justify-between border-b bg-muted/5">
+                  <CardTitle className="text-xs font-semibold flex items-center gap-2">
+                    <BarChart3 className="h-4 w-4 text-primary" />
+                    Trends: {selectedArticleHistory.omschrijving}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <ChartContainer config={selectedArticleChartConfig} className="h-[250px] w-full">
+                    <ComposedChart data={selectedArticleChartData} margin={{ top: 10, right: 0, left: -20, bottom: 0 }} barGap="0">
+                      <CartesianGrid horizontal={true} vertical={false} stroke="#e2e8f0" strokeDasharray="4 4" strokeOpacity={1} />
+                      <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />
+                      <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />
+                      <YAxis yAxisId="right" orientation="right" width={44} tickMargin={2} tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} tickFormatter={(v) => `€${v.toFixed(2)}`} />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <Bar yAxisId="left" dataKey="aantal" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} opacity={0.8} />
+                      <Line yAxisId="right" type="monotone" dataKey="avgPrice" stroke="hsl(var(--accent))" strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
+                    </ComposedChart>
+                  </ChartContainer>
+                </CardContent>
+              </Card>
+            )}
 
             {selectedArticleHistory && (
               <WeeklyHistoryTable articleNr={selectedArticleHistory.artikelNr} omschrijving={selectedArticleHistory.omschrijving} history={selectedArticleHistory.data} fullHistory={selectedArticleHistory.fullData} onClose={() => setSelectedArticleNr(null)} />
