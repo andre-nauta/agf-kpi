@@ -12,6 +12,7 @@ import { getWeeksInYear } from '@/lib/kpi-types';
 import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
 import { WeeklyHistoryTable } from '@/components/WeeklyHistoryTable';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
+import { ArticleMoversCard } from '@/components/ArticleMoversCard';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { getArtikelActieType } from '@/lib/article-utils';
 import { OosIcon } from '@/components/oos-visuals';
@@ -476,6 +477,14 @@ export default function Verkoop() {
               <KpiCard label="Actie" icon={Flame} value={kpiTotals.actieStuks} compareValue={kpiCompare?.actieStuks} unit="st" active={metric === 'all' && actieFilter === 'only'} onClick={() => setActieFilter(f => f === 'only' ? 'all' : 'only')} isFiltered={!!bgFilter || !!tagFilter} sharePercentage={globalTotals.stuks > 0 ? (kpiTotals.actieStuks / globalTotals.stuks) * 100 : 0} />
               <KpiCard label="Kg" icon={Weight} value={kpiTotals.gewicht} compareValue={kpiCompare?.gewicht} unit="kg" active={metric === 'gewicht'} onClick={() => setMetric(f => f === 'gewicht' ? 'all' : 'gewicht')} isFiltered={!!bgFilter || !!tagFilter} sharePercentage={globalTotals.gewicht > 0 ? (kpiTotals.gewicht / globalTotals.gewicht) * 100 : 0} />
             </div>
+
+            <ArticleMoversCard
+              weekData={weekData}
+              compareData={compareData}
+              bgFilter={bgFilter}
+              tagFilter={tagFilter}
+              onSelectArticle={nr => setSelectedArticleNr(nr)}
+            />
 
             <div className="flex items-center justify-between py-1">
               <Button variant="ghost" size="sm" className="text-[10px] h-6 gap-1 text-muted-foreground" onClick={() => setShowCharts(!showCharts)}>
