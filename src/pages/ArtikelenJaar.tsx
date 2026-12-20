@@ -573,11 +573,11 @@ export default function ArtikelenJaar() {
             </CardHeader>
             <CardContent className="p-0">
               <ChartContainer config={chartConfig} className="h-[250px] w-full">
-                                            <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }} barGap="0">
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
-                                <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
-                                <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
-                                <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} tickFormatter={(v) => `€${v.toFixed(2)}`} />
+                                            <ComposedChart data={chartData} margin={{ top: 10, right: 0, left: -20, bottom: 0 }} barGap="0">
+                                <CartesianGrid horizontal={true} vertical={false} stroke="#e2e8f0" strokeDasharray="4 4" strokeOpacity={1} />
+                                <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />
+                                <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />
+                                <YAxis yAxisId="right" orientation="right" width={44} tickMargin={2} tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} tickFormatter={(v) => `€${v.toFixed(2)}`} />
                                 <ChartTooltip content={<ChartTooltipContent />} />
                                 <Bar yAxisId="left" dataKey="aantal" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} opacity={0.8} />
                                 {compare && (
