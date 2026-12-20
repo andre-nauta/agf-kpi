@@ -530,7 +530,7 @@ export default function Verkoop() {
             </div>
 
             {selectedArticleHistory && selectedArticleChartData.length > 0 && (
-              <Card className="animate-in fade-in slide-in-from-bottom-2 duration-500 overflow-hidden">
+              <Card className="overflow-hidden">
                 <CardHeader className="py-2 px-3 flex flex-row items-center justify-between border-b bg-muted/5">
                   <CardTitle className="text-xs font-semibold flex items-center gap-2">
                     <BarChart3 className="h-4 w-4 text-primary" />
@@ -544,8 +544,8 @@ export default function Verkoop() {
                       <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />
                       <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />
                       <YAxis yAxisId="right" orientation="right" width={44} tickMargin={2} tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} tickFormatter={(v) => `€${v.toFixed(2)}`} />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Bar yAxisId="left" dataKey="aantal" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} opacity={0.8} />
+                      <ChartTooltip content={<ChartTooltipContent isAnimationActive={false} />} />
+                      <Bar yAxisId="left" dataKey="aantal" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} opacity={0.8} isAnimationActive={false} />
                       <Line yAxisId="right" type="monotone" dataKey="avgPrice" stroke="hsl(var(--accent))" strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
                     </ComposedChart>
                   </ChartContainer>
