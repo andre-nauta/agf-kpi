@@ -28,7 +28,7 @@ const formatEuro = (value: number) => {
   return `€ ${value.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
 };
 
-export function DayYearComparisonChart({ day, currentData, prevData }: DayYearComparisonChartProps) {
+export function DayYearComparisonChart({ currentData, prevData }: DayYearComparisonChartProps) {
   const chartData = useMemo(() => {
     const combinedWeeks = Array.from(new Set([...currentData.map(d => d.week), ...prevData.map(d => d.week)])).sort((a, b) => a - b);
     return combinedWeeks.map(week => {
@@ -64,7 +64,6 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
 
   return (
     <div className="px-3 pb-2">
-      <div className="text-xs font-medium mb-1 text-muted-foreground truncate" title={day}>Vergelijking {day}</div>
       <ResponsiveContainer width="100%" height={160}>
         <BarChart
           data={chartData}
@@ -72,7 +71,7 @@ export function DayYearComparisonChart({ day, currentData, prevData }: DayYearCo
           layout="horizontal"
           barSize={24}
         >
-          <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
+          <CartesianGrid horizontal={true} vertical={false} stroke="#e2e8f0" strokeDasharray="4 4" />
                       <XAxis
                                     dataKey="week"
                                     fontSize={10}
