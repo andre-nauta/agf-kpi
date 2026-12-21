@@ -59,3 +59,14 @@ export function importAllData(json: string): number {
   invalidate();
   return Object.keys(parsed).length;
 }
+
+/** Jaartallen met daadwerkelijk opgeslagen omzetdata (minstens één week met omzet > 0). */
+export function getAvailableYears(): number[] {
+  const years = new Set<number>();
+  for (const value of Object.values(getAllData())) {
+    const dayValues = value.days ? Object.values(value.days) : [];
+    const hasOmzet = (value.weekOmzet ?? 0) > 0 || dayValues.some(d => (d?.omzet ?? 0) > 0);
+    if (hasOmzet && typeof value.year === 'number') years.add(value.year);
+  }
+  return [...years].sort((a, b) => a - b);
+}

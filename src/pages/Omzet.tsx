@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Header } from '@/components/Header';
 import { DAYS, DAY_LABELS, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
-import { getWeekData } from '@/lib/kpi-storage';
+import { getWeekData, getAvailableYears } from '@/lib/kpi-storage';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
@@ -33,6 +33,9 @@ const Omzet = () => {
   const [showCompare, setShowCompare] = useState(false);
     const [showChartCompare, setShowChartCompare] = useState(true);
   const weeksInYear = getWeeksInYear(year);
+  // Alleen jaren tonen in de jaarkiezer waar ook omzetdata van bestaat.
+  const availableYears = getAvailableYears();
+  const yearOptions = availableYears.length > 0 ? availableYears : [now.getFullYear()];
   const [yDomains, setYDomains] = useState<Record<string, [number, number]>>({});
 
   const getYearWeeklyData = (y: number, maxWeek?: number) => {
@@ -190,7 +193,7 @@ const Omzet = () => {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {[year - 2, year - 1, year, year + 1].map(y => (
+                {yearOptions.map(y => (
                   <SelectItem key={y} value={String(y)}>{y}</SelectItem>
                 ))}
               </SelectContent>
