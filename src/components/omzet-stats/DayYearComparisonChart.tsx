@@ -16,6 +16,8 @@ interface DayYearComparisonChartProps {
   day: string;
   currentData: Array<{ week: number; value: number }>;
   prevData: Array<{ week: number; value: number }>;
+  /** Optionele waarde-formattering; standaard de euro-notatie. */
+  formatValue?: (value: number) => string;
 }
 
 const formatEuro = (value: number) => {
@@ -28,7 +30,7 @@ const formatEuro = (value: number) => {
   return `€ ${value.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
 };
 
-export function DayYearComparisonChart({ currentData, prevData }: DayYearComparisonChartProps) {
+export function DayYearComparisonChart({ currentData, prevData, formatValue }: DayYearComparisonChartProps) {
   const chartData = useMemo(() => {
     const combinedWeeks = Array.from(new Set([...currentData.map(d => d.week), ...prevData.map(d => d.week)])).sort((a, b) => a - b);
     return combinedWeeks.map(week => {
@@ -57,9 +59,10 @@ export function DayYearComparisonChart({ currentData, prevData }: DayYearCompari
   const range = maxDiff - minDiff;
   const effectiveDomain = range > 0 ? [minDiff, maxDiff] : [0, 100];
 
+  const fmt = (value: number) => (formatValue ?? formatEuro)(value);
   const formatTicks = (value: number) => {
-    if (value >= 0) return `+${formatEuro(value)}`;
-    return formatEuro(value);
+    if (value >= 0) return `+${fmt(value)}`;
+    return fmt(value);
   };
 
   return (
@@ -95,8 +98,8 @@ export function DayYearComparisonChart({ currentData, prevData }: DayYearCompari
                         contentStyle={{ fontSize: 11, borderRadius: 8, borderColor: 'hsl(var(--border))', backgroundColor: 'hsl(var(--popover))' }}
                         formatter={(value: number, name: string) => {
                           if (name === 'Verschil') return [formatTicks(value), 'Verschil'];
-                          if (name === 'Huidig') return [formatEuro(value), 'Huidig'];
-                          if (name === 'Vorig jaar') return [formatEuro(value), 'Vorig jaar'];
+                          if (name === 'Huidig') return [fmt(value), 'Huidig'];
+                          if (name === 'Vorig jaar') return [fmt(value), 'Vorig jaar'];
                           return [value, name];
                         }}
                       />
