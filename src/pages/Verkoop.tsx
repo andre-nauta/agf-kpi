@@ -478,62 +478,6 @@ export default function Verkoop() {
               <KpiCard label="Kg" icon={Weight} value={kpiTotals.gewicht} compareValue={kpiCompare?.gewicht} unit="kg" active={metric === 'gewicht'} onClick={() => setMetric(f => f === 'gewicht' ? 'all' : 'gewicht')} isFiltered={!!bgFilter || !!tagFilter} sharePercentage={globalTotals.gewicht > 0 ? (kpiTotals.gewicht / globalTotals.gewicht) * 100 : 0} />
             </div>
 
-            <ArticleMoversCard
-              weekData={weekData}
-              compareData={compareData}
-              bgFilter={bgFilter}
-              tagFilter={tagFilter}
-              onSelectArticle={nr => setSelectedArticleNr(nr)}
-            />
-
-            <div className="flex items-center justify-between py-1">
-              <Button variant="ghost" size="sm" className="text-[10px] h-6 gap-1 text-muted-foreground" onClick={() => setShowCharts(!showCharts)}>
-                {showCharts ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                {showCharts ? 'Grafieken verbergen' : 'Grafieken tonen'}
-              </Button>
-            </div>
-
-            {showCharts && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Card>
-                  <CardHeader className="py-2 px-3">
-                    <CardTitle className="text-xs font-semibold">Stuks per dag</CardTitle>
-                  </CardHeader>
-                  <CardContent className="h-48 px-1 pb-2">
-                    <ResponsiveContainer>
-                      <BarChart data={dayChartData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
-                        <XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} />
-                        <YAxis fontSize={10} tickLine={false} axisLine={false} />
-                        <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} formatter={(val: number) => [Math.round(val), 'Stuks']} />
-                        <Legend verticalAlign="top" height={24} iconType="circle" wrapperStyle={{ fontSize: '9px' }} />
-                        <Bar dataKey="stuks" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name="Huidige week" />
-                        {compareData && <Bar dataKey="compareStuks" fill="hsl(var(--muted-foreground))" radius={[4, 4, 0, 0]} name="Vergelijkingsweek" />}
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardHeader className="py-2 px-3">
-                    <CardTitle className="text-xs font-semibold">Kg per dag</CardTitle>
-                  </CardHeader>
-                  <CardContent className="h-48 px-1 pb-2">
-                    <ResponsiveContainer>
-                      <BarChart data={dayChartData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
-                        <XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} />
-                        <YAxis fontSize={10} tickLine={false} axisLine={false} />
-                        <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} formatter={(val: number) => [val.toFixed(1), 'kg']} />
-                        <Legend verticalAlign="top" height={24} iconType="circle" wrapperStyle={{ fontSize: '9px' }} />
-                        <Bar dataKey="gewicht" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} name="Huidige week" />
-                        {compareData && <Bar dataKey="compareGewicht" fill="hsl(var(--muted-foreground))" radius={[4, 4, 0, 0]} name="Vergelijkingsweek" />}
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </CardContent>
-                </Card>
-              </div>
-            )}
-
             <div className="relative">
               <input type="text" placeholder="Zoek op productnaam of artikelnummer..." className="w-full h-8 px-3 text-xs rounded-md border border-input bg-background focus:outline-none focus:ring-1 focus:ring-ring" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
             </div>
@@ -803,6 +747,63 @@ const oosRec = getOosRecord(getDateFromWeekAndDay(weekData.year, weekData.week, 
                 </table>
               </CardContent>
             </Card>
+
+            <ArticleMoversCard
+              weekData={weekData}
+              compareData={compareData}
+              bgFilter={bgFilter}
+              tagFilter={tagFilter}
+              onSelectArticle={nr => setSelectedArticleNr(nr)}
+            />
+
+            <div className="flex items-center justify-between py-1">
+              <Button variant="ghost" size="sm" className="text-[10px] h-6 gap-1 text-muted-foreground" onClick={() => setShowCharts(!showCharts)}>
+                {showCharts ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                {showCharts ? 'Grafieken verbergen' : 'Grafieken tonen'}
+              </Button>
+            </div>
+
+            {showCharts && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Card>
+                  <CardHeader className="py-2 px-3">
+                    <CardTitle className="text-xs font-semibold">Stuks per dag</CardTitle>
+                  </CardHeader>
+                  <CardContent className="h-48 px-1 pb-2">
+                    <ResponsiveContainer>
+                      <BarChart data={dayChartData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
+                        <XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} />
+                        <YAxis fontSize={10} tickLine={false} axisLine={false} />
+                        <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} formatter={(val: number) => [Math.round(val), 'Stuks']} />
+                        <Legend verticalAlign="top" height={24} iconType="circle" wrapperStyle={{ fontSize: '9px' }} />
+                        <Bar dataKey="stuks" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name="Huidige week" />
+                        {compareData && <Bar dataKey="compareStuks" fill="hsl(var(--muted-foreground))" radius={[4, 4, 0, 0]} name="Vergelijkingsweek" />}
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader className="py-2 px-3">
+                    <CardTitle className="text-xs font-semibold">Kg per dag</CardTitle>
+                  </CardHeader>
+                  <CardContent className="h-48 px-1 pb-2">
+                    <ResponsiveContainer>
+                      <BarChart data={dayChartData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
+                        <XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} />
+                        <YAxis fontSize={10} tickLine={false} axisLine={false} />
+                        <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} formatter={(val: number) => [val.toFixed(1), 'kg']} />
+                        <Legend verticalAlign="top" height={24} iconType="circle" wrapperStyle={{ fontSize: '9px' }} />
+                        <Bar dataKey="gewicht" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} name="Huidige week" />
+                        {compareData && <Bar dataKey="compareGewicht" fill="hsl(var(--muted-foreground))" radius={[4, 4, 0, 0]} name="Vergelijkingsweek" />}
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
           </>
         )}
       </main>
