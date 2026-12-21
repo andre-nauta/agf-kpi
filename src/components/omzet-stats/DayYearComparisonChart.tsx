@@ -111,7 +111,7 @@ export function DayYearComparisonChart({ currentData, prevData }: DayYearCompari
                             key={`cell-${index}`}
                             fill={
                               entry.diff > 0
-                                ? 'hsl(var(--chart-revenue))'
+                                ? 'hsl(var(--chart-customers))'
                                 : entry.diff < 0
                                   ? 'hsl(var(--destructive))'
                                   : 'hsl(var(--muted-foreground))'
