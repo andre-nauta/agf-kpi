@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/components/ui/dropdown-menu';
-import { Menu, PenLine, CalendarDays, Upload as UploadIcon, Download, FolderOpen, FilePlus, FileJson, GitCompareArrows, Egg, Flame, TreePine, Settings2, Cloud, Thermometer, Sparkles, Tag, Database, Table2, PackageOpen } from 'lucide-react';
+import { Menu, PenLine, CalendarDays, Upload as UploadIcon, Download, FolderOpen, FilePlus, FileJson, GitCompareArrows, Egg, Flame, TreePine, PartyPopper, Settings2, Cloud, Thermometer, Sparkles, Tag, Database, Table2, PackageOpen } from 'lucide-react';
 import { openFile, saveFileAs, saveFilePlainAs, newFile } from '@/lib/kpi-file';
 import { toast } from 'sonner';
 
@@ -110,6 +110,11 @@ export function AppMenu() {
             <TreePine className="h-3.5 w-3.5" /> Kerst
           </Link>
         </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/oud-en-nieuw" className="flex items-center gap-2">
+            <PartyPopper className="h-3.5 w-3.5" /> Oud &amp; Nieuw
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link to="/artikelen-beheer" className="flex items-center gap-2">
@@ -128,7 +133,7 @@ export function AppMenu() {
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to="/events" className="flex items-center gap-2">
-            <Sparkles className="h-3.5 w-3.5" /> Events & Notities
+            <Sparkles className="h-3.5 w-3.5" /> Events &amp; Notities
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
