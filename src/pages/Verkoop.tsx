@@ -12,7 +12,7 @@ import { getWeeksInYear } from '@/lib/kpi-types';
 import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
 import { WeeklyHistoryTable } from '@/components/WeeklyHistoryTable';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
-import { ArticleMoversCard } from '@/components/ArticleMoversCard';
+import ArticleMoversCard from '@/components/ArticleMoversCard';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { getArtikelActieType } from '@/lib/article-utils';
 import { OosIcon } from '@/components/oos-visuals';
