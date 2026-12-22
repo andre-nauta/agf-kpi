@@ -3,8 +3,8 @@ import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
-import { BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid } from 'recharts';
-import { Citrus, Calendar, CalendarDays, Droplets } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { Citrus, Calendar, CalendarDays, Calculator, Droplets } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SALE_DAYS, SALE_DAY_LABELS, type SaleDay } from '@/lib/article-types';
 import { initArticleStorage, getAvailableArticleWeeks, getArticleWeekData } from '@/lib/article-storage';
@@ -166,9 +166,29 @@ const Sinaasappelsap = () => {
   }, [weekRijen]);
 
   const chartData = useMemo(
-    () => weekRijen.map(r => ({ week: r.week, sap: r.sap, uitschieter: r.uitschieter })),
+    () => weekRijen.map(r => ({ week: r.week, sap: r.sap })),
     [weekRijen],
   );
+
+  /** Schatting liters per doos op basis van de verkoop in normale weken. */
+  const doosSchatting = useMemo(() => {
+    const normaleWeken = weekRijen.filter(r => r.sap > 0 && !r.uitschieter);
+    const maDo: SaleDay[] = ['maandag', 'dinsdag', 'woensdag', 'donderdag'];
+    const dagWaarden: number[] = [];
+    for (const r of normaleWeken) {
+      for (const d of maDo) dagWaarden.push(r.dagen[d].sap);
+    }
+    const gemDag = dagWaarden.length > 0 ? dagWaarden.reduce((s, v) => s + v, 0) / dagWaarden.length : 0;
+    const gemWeek = normaleWeken.length > 0
+      ? normaleWeken.reduce((s, r) => s + r.sap, 0) / normaleWeken.length : 0;
+    return {
+      gemDag,
+      perDag: gemDag > 0 ? gemDag / 8 : 0,
+      gemWeek,
+      perWeek: gemWeek > 0 ? gemWeek / 54 : 0,
+      weken: normaleWeken.length,
+    };
+  }, [weekRijen]);
 
   /** Min/gem/max voor de heatmapkleuren. */
   const weekStats = useMemo(() => {
@@ -224,6 +244,8 @@ const Sinaasappelsap = () => {
       </div>
     );
   };
+
+  const fmtSchatting = (v: number) => `≈ ${v.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} L per doos`;
 
   const renderKpi = (label: string, waarde: string, extra?: string) => (
     <Card className="relative overflow-hidden">
@@ -291,7 +313,7 @@ const Sinaasappelsap = () => {
               <CardContent className="pb-2 pt-3">
                 <div className="h-56 w-full">
                   <ChartContainer config={chartConfig} className="h-full w-full">
-                    <BarChart data={chartData} margin={{ top: 5, right: 10, bottom: 15, left: 5 }} onClick={(e: any) => {
+                    <BarChart data={chartData} margin={{ top: 5, right: 60, bottom: 15, left: 60 }} onClick={(e: any) => {
                       const wk = e?.activePayload?.[0]?.payload?.week;
                       if (typeof wk === 'number') setWeek(wk);
                     }}>
@@ -302,17 +324,49 @@ const Sinaasappelsap = () => {
                         label={{ value: 'Week', position: 'bottom', fontSize: 10, offset: 0 }} />
                       <YAxis tick={{ fontSize: 10 }} width={55} tickFormatter={(v: number) => `${v} L`} />
                       <ChartTooltip content={renderTooltip} />
-                      <Bar dataKey="sap" radius={[3, 3, 0, 0]} cursor="pointer">
-                        {chartData.map((d, i) => (
-                          <Cell key={i} fill={d.uitschieter ? 'hsl(38 92% 50%)' : 'hsl(var(--primary))'} />
-                        ))}
-                      </Bar>
+                      <Bar dataKey="sap" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} cursor="pointer" />
                     </BarChart>
                   </ChartContainer>
                 </div>
                 <p className="text-[9px] text-muted-foreground mt-1">
-                  Oranje staven zijn uitschieters (≥30% boven het jaargemiddelde), denk aan Pasen, Kerst en weekendacties. Klik op een staaf of tabelrij voor het dagoverzicht.
+                  Klik op een staaf of tabelrij voor het dagoverzicht. Uitschieters (Pasen, Kerst, weekendacties) zijn oranje gemarkeerd in de tabellen.
                 </p>
+              </CardContent>
+            </Card>
+
+            {/* Schatting: liters per doos */}
+            <Card className="border shadow-sm">
+              <CardHeader className="py-2 px-3 bg-muted/5 border-b">
+                <CardTitle className="text-xs font-bold flex items-center gap-1.5 uppercase tracking-wider">
+                  <Calculator className="h-3.5 w-3.5 text-primary" /> Schatting: liters per doos
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-3">
+                {doosSchatting.weken === 0 ? (
+                  <p className="text-xs text-muted-foreground">Nog geen normale weken met sapverkoop om een schatting te maken.</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="rounded-md border bg-muted/5 px-3 py-2">
+                      <p className="text-[9px] font-bold uppercase text-muted-foreground">Via dagen (ma t/m do)</p>
+                      <p className="text-sm font-black">{fmtSchatting(doosSchatting.perDag)}</p>
+                      <p className="text-[9px] text-muted-foreground mt-0.5">
+                        Gem. {doosSchatting.gemDag.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} L per dag ÷ 8 dozen
+                      </p>
+                    </div>
+                    <div className="rounded-md border bg-muted/5 px-3 py-2">
+                      <p className="text-[9px] font-bold uppercase text-muted-foreground">Via week</p>
+                      <p className="text-sm font-black">{fmtSchatting(doosSchatting.perWeek)}</p>
+                      <p className="text-[9px] text-muted-foreground mt-0.5">
+                        Gem. {doosSchatting.gemWeek.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} L per week ÷ 54 dozen
+                      </p>
+                    </div>
+                  </div>
+                )}
+                {doosSchatting.weken > 0 && (
+                  <p className="text-[9px] text-muted-foreground mt-2">
+                    Gebaseerd op {doosSchatting.weken} normale week{doosSchatting.weken === 1 ? '' : 'ken'} (zonder uitschieters zoals Pasen en Kerst). Hoe meer weekdata, hoe betrouwbaader de schatting.
+                  </p>
+                )}
               </CardContent>
             </Card>
 
