@@ -240,16 +240,16 @@ const Jaar = () => {
           </div>
 
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as KpiType)} className="w-full sm:w-auto">
-            <TabsList className="grid grid-cols-5 h-8 p-1 w-full sm:w-auto">
+            <TabsList className="flex h-8 p-0.5 w-full sm:w-auto">
               {(Object.keys(TAB_CONFIG) as KpiType[]).map((k) => {
                 const Icon = TAB_CONFIG[k].icon;
                 return (
                   <TabsTrigger
                     key={k}
                     value={k}
-                    className="text-[11px] font-bold uppercase gap-1 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                    className="flex-1 text-[10px] sm:text-[11px] font-bold uppercase gap-1 px-1 sm:px-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                   >
-                    <Icon className="h-3.5 w-3.5" /> {TAB_CONFIG[k].label}
+                    <Icon className="h-3.5 w-3.5 shrink-0" /> {TAB_CONFIG[k].label}
                   </TabsTrigger>
                 );
               })}
