@@ -370,7 +370,7 @@ const ActieOverzicht = () => {
                       <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer w-12" onClick={() => toggleSort('artikelNr')}>
                         Art.nr <SortIcon veld="artikelNr" />
                       </th>
-                      <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer" onClick={() => toggleSort('omschrijving')}>
+                      <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer w-[170px] min-w-[170px] whitespace-nowrap" onClick={() => toggleSort('omschrijving')}>
                         Artikelnaam <SortIcon veld="omschrijving" />
                       </th>
                       <th className="bg-card px-1 py-1 text-center font-semibold cursor-pointer w-12 border-l" onClick={() => toggleSort('prijs')}>
