@@ -459,7 +459,7 @@ const Jaar = () => {
 
       <main className="container mx-auto px-2 sm:px-4 py-4 space-y-4">
         {/* Titel + jaarselectie */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <GitCompareArrows className="h-5 w-5 text-primary" />
             <h1 className="text-base font-black">Jaarvergelijking</h1>
@@ -481,9 +481,10 @@ const Jaar = () => {
           </div>
         </div>
 
-        {/* Tabs boven de KPI-cards */}
+        {/* Menu met tapjes + KPI-cards als één geheel */}
+        <div>
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as KpiType)} className="w-full">
-          <TabsList className="flex h-8 p-0.5 w-full gap-1 sm:gap-2">
+          <TabsList className="flex h-8 p-0.5 w-full gap-1 sm:gap-2 rounded-b-none">
             {(Object.keys(TAB_CONFIG) as KpiType[]).map((k) => {
               const Icon = TAB_CONFIG[k].icon;
               return (
@@ -506,6 +507,7 @@ const Jaar = () => {
           <KpiSummaryCard label="Besteding" icon={ShoppingCart} prev={totals.prevBesteding} curr={totals.currBesteding} type="besteding" prevLabel={String(year - 1)} active={activeTab === 'besteding'} onClick={() => setActiveTab('besteding')} />
           <KpiSummaryCard label="Derving €" icon={AlertTriangle} prev={totals.prevDervingEuro} curr={totals.currDervingEuro} type="dervingEuro" inverted prevLabel={String(year - 1)} active={activeTab === 'dervingEuro'} onClick={() => setActiveTab('dervingEuro')} />
           <KpiSummaryCard label="Derving %" icon={Percent} prev={totals.prevDervingPct} curr={totals.currDervingPct} type="dervingPct" inverted prevLabel={String(year - 1)} active={activeTab === 'dervingPct'} onClick={() => setActiveTab('dervingPct')} />
+        </div>
         </div>
 
         {/* Weekgrafiek */}
