@@ -81,8 +81,9 @@ const getCellColor = (value: number, s: { min: number; max: number; avg: number 
   return '';
 };
 
-function KpiSummaryCard({ label, icon: Icon, prev, curr, type, inverted, prevLabel }: {
+function KpiSummaryCard({ label, icon: Icon, prev, curr, type, inverted, prevLabel, active, onClick }: {
   label: string; icon: typeof Euro; prev: number; curr: number; type: KpiType; inverted?: boolean; prevLabel: string;
+  active?: boolean; onClick?: () => void;
 }) {
   const idx = prev === 0 ? 0 : (curr / prev) * 100;
   const isUp = idx >= 100;
@@ -93,11 +94,20 @@ function KpiSummaryCard({ label, icon: Icon, prev, curr, type, inverted, prevLab
   const d = curr - prev;
 
   return (
-    <Card className={`relative overflow-hidden ${bgClass}`}>
+    <Card
+      onClick={onClick}
+      title={`Bekijk ${label} per week`}
+      className={`relative overflow-hidden cursor-pointer select-none transition-all ${bgClass} ${
+        active ? 'border-primary ring-2 ring-primary/50 shadow-md' : 'hover:border-primary/40'
+      }`}
+    >
       <CardContent className="p-1.5 sm:p-2">
         <div className="flex items-center gap-1">
           <Icon className="h-2.5 w-2.5 shrink-0 text-muted-foreground" />
-          <p className="text-[8px] sm:text-[9px] font-medium uppercase tracking-wide text-muted-foreground truncate">{label}</p>
+          <p className={cn(
+            "text-[8px] sm:text-[9px] font-medium uppercase tracking-wide text-muted-foreground truncate",
+            active && 'text-primary font-bold'
+          )}>{label}</p>
           <TrendIcon className={`h-2.5 w-2.5 sm:h-3 sm:w-3 ml-auto shrink-0 ${trendColor}`} />
         </div>
         <p
@@ -471,16 +481,7 @@ const Jaar = () => {
           </div>
         </div>
 
-        {/* KPI-cards: jaar vs vorig jaar */}
-        <div className="grid grid-cols-5 gap-1 sm:gap-2">
-          <KpiSummaryCard label="Omzet" icon={Euro} prev={totals.prevOmzet} curr={totals.currOmzet} type="omzet" prevLabel={String(year - 1)} />
-          <KpiSummaryCard label="Klanten" icon={Users} prev={totals.prevKlanten} curr={totals.currKlanten} type="klanten" prevLabel={String(year - 1)} />
-          <KpiSummaryCard label="Besteding" icon={ShoppingCart} prev={totals.prevBesteding} curr={totals.currBesteding} type="besteding" prevLabel={String(year - 1)} />
-          <KpiSummaryCard label="Derving €" icon={AlertTriangle} prev={totals.prevDervingEuro} curr={totals.currDervingEuro} type="dervingEuro" inverted prevLabel={String(year - 1)} />
-          <KpiSummaryCard label="Derving %" icon={Percent} prev={totals.prevDervingPct} curr={totals.currDervingPct} type="dervingPct" inverted prevLabel={String(year - 1)} />
-        </div>
-
-        {/* Tabs: één op één onder de KPI-cards */}
+        {/* Tabs boven de KPI-cards */}
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as KpiType)} className="w-full">
           <TabsList className="flex h-8 p-0.5 w-full gap-1 sm:gap-2">
             {(Object.keys(TAB_CONFIG) as KpiType[]).map((k) => {
@@ -497,6 +498,15 @@ const Jaar = () => {
             })}
           </TabsList>
         </Tabs>
+
+        {/* KPI-cards: jaar vs vorig jaar, klikbaar als snelkoppeling */}
+        <div className="grid grid-cols-5 gap-1 sm:gap-2">
+          <KpiSummaryCard label="Omzet" icon={Euro} prev={totals.prevOmzet} curr={totals.currOmzet} type="omzet" prevLabel={String(year - 1)} active={activeTab === 'omzet'} onClick={() => setActiveTab('omzet')} />
+          <KpiSummaryCard label="Klanten" icon={Users} prev={totals.prevKlanten} curr={totals.currKlanten} type="klanten" prevLabel={String(year - 1)} active={activeTab === 'klanten'} onClick={() => setActiveTab('klanten')} />
+          <KpiSummaryCard label="Besteding" icon={ShoppingCart} prev={totals.prevBesteding} curr={totals.currBesteding} type="besteding" prevLabel={String(year - 1)} active={activeTab === 'besteding'} onClick={() => setActiveTab('besteding')} />
+          <KpiSummaryCard label="Derving €" icon={AlertTriangle} prev={totals.prevDervingEuro} curr={totals.currDervingEuro} type="dervingEuro" inverted prevLabel={String(year - 1)} active={activeTab === 'dervingEuro'} onClick={() => setActiveTab('dervingEuro')} />
+          <KpiSummaryCard label="Derving %" icon={Percent} prev={totals.prevDervingPct} curr={totals.currDervingPct} type="dervingPct" inverted prevLabel={String(year - 1)} active={activeTab === 'dervingPct'} onClick={() => setActiveTab('dervingPct')} />
+        </div>
 
         {/* Weekgrafiek */}
         {renderChart(activeTab)}
