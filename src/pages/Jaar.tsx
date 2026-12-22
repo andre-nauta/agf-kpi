@@ -448,34 +448,14 @@ const Jaar = () => {
       <Header />
 
       <main className="container mx-auto px-2 sm:px-4 py-4 space-y-4">
-        {/* Titel + tabs */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-2">
+        {/* Titel + jaarselectie */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
           <div className="flex items-center gap-2">
             <GitCompareArrows className="h-5 w-5 text-primary" />
             <h1 className="text-base font-black">Jaarvergelijking</h1>
           </div>
 
-          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as KpiType)} className="w-full sm:w-auto">
-            <TabsList className="flex h-8 p-0.5 w-full sm:w-auto">
-              {(Object.keys(TAB_CONFIG) as KpiType[]).map((k) => {
-                const Icon = TAB_CONFIG[k].icon;
-                return (
-                  <TabsTrigger
-                    key={k}
-                    value={k}
-                    className="flex-1 text-[10px] sm:text-[11px] font-bold uppercase gap-1 px-1 sm:px-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-                  >
-                    <Icon className="h-3.5 w-3.5 shrink-0" /> {TAB_CONFIG[k].label}
-                  </TabsTrigger>
-                );
-              })}
-            </TabsList>
-          </Tabs>
-        </div>
-
-        {/* Controlebalk zoals /omzet */}
-        <div className="flex flex-wrap items-center gap-6 px-1">
-          <div className="flex items-center gap-2 bg-white px-3 py-1 rounded-md border shadow-sm h-[34px]">
+          <div className="flex items-center gap-2 bg-white px-3 py-1 rounded-md border shadow-sm h-[30px]">
             <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
             <span className="text-[10px] font-bold uppercase text-muted-foreground mr-1">Jaar:</span>
             <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
@@ -489,7 +469,6 @@ const Jaar = () => {
               </SelectContent>
             </Select>
           </div>
-          <div className="text-xs text-muted-foreground">Weekcijfers van {year} naast {year - 1}</div>
         </div>
 
         {/* KPI-cards: jaar vs vorig jaar */}
@@ -500,6 +479,24 @@ const Jaar = () => {
           <KpiSummaryCard label="Derving €" icon={AlertTriangle} prev={totals.prevDervingEuro} curr={totals.currDervingEuro} type="dervingEuro" inverted prevLabel={String(year - 1)} />
           <KpiSummaryCard label="Derving %" icon={Percent} prev={totals.prevDervingPct} curr={totals.currDervingPct} type="dervingPct" inverted prevLabel={String(year - 1)} />
         </div>
+
+        {/* Tabs: één op één onder de KPI-cards */}
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as KpiType)} className="w-full">
+          <TabsList className="flex h-8 p-0.5 w-full gap-1 sm:gap-2">
+            {(Object.keys(TAB_CONFIG) as KpiType[]).map((k) => {
+              const Icon = TAB_CONFIG[k].icon;
+              return (
+                <TabsTrigger
+                  key={k}
+                  value={k}
+                  className="flex-1 text-[10px] sm:text-[11px] font-bold uppercase gap-1 px-1 sm:px-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" /> {TAB_CONFIG[k].label}
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+        </Tabs>
 
         {/* Weekgrafiek */}
         {renderChart(activeTab)}
