@@ -217,10 +217,11 @@ const ActieOverzicht = () => {
     ).slice(0, 20);
   }, [search, selectedArtikel, uniekeArtikelen]);
 
-  const rows = useMemo(() => {
+  // Filterstap vóór de actietype-schakelaars: hierop zijn ook de
+  // aantallen per soort in de schakelknoppen gebaseerd.
+  const gefilterd = useMemo(() => {
     let r = allRows;
     if (jaarFilter !== 'alle') r = r.filter(x => x.year === Number(jaarFilter));
-    r = r.filter(x => types[x.type]);
     if (selectedArtikel) {
       r = r.filter(x => x.artikelNr === selectedArtikel);
     } else {
@@ -234,6 +235,17 @@ const ActieOverzicht = () => {
       }
     }
     r = r.filter(x => matchesArticleFilter(x.artikelNr, metaFile.meta, bestelgroep, tag));
+    return r;
+  }, [allRows, jaarFilter, search, selectedArtikel, bestelgroep, tag, metaFile.meta]);
+
+  const typeCounts = useMemo(() => {
+    const c: Record<ActieSoort, number> = { week: 0, weekend: 0, 'weekend-nieuwsbrief': 0, 'eigen-actie': 0 };
+    for (const r of gefilterd) c[r.type]++;
+    return c;
+  }, [gefilterd]);
+
+  const rows = useMemo(() => {
+    let r = gefilterd.filter(x => types[x.type]);
 
     const dir = sortAsc ? 1 : -1;
     const cmp = (a: ActieRij, b: ActieRij): number => {
@@ -257,20 +269,10 @@ const ActieOverzicht = () => {
       }
     };
     return [...r].sort(cmp);
-  }, [allRows, jaarFilter, types, search, selectedArtikel, bestelgroep, tag, sortVeld, sortAsc, metaFile.meta]);
+  }, [gefilterd, types, sortVeld, sortAsc]);
 
   // Bij gewijzigde filters of sortering opnieuw beginnen met de eerste rijen
   useEffect(() => { setZichtbaar(AANTAL_INITIEEL); }, [rows]);
-
-  const stats = useMemo(() => {
-    const uniek = new Set(rows.map(r => r.artikelNr));
-    const omzet = rows.reduce((s, r) => s + r.totaalOmzet, 0);
-    const verkocht = rows.reduce((s, r) => s + r.totaalAantal, 0);
-    const metKorting = rows.filter(r => r.normPrijs > 0);
-    const gemKorting = metKorting.length > 0
-      ? metKorting.reduce((s, r) => s + r.kortingPct, 0) / metKorting.length : 0;
-    return { aantal: rows.length, artikelen: uniek.size, omzet, verkocht, gemKorting };
-  }, [rows]);
 
   const toggleSort = (veld: SortVeld) => {
     if (veld === sortVeld) {
@@ -287,15 +289,6 @@ const ActieOverzicht = () => {
     </span>
   );
 
-  const renderKpi = (label: string, waarde: string, extra?: string) => (
-    <Card className="relative overflow-hidden">
-      <CardContent className="p-1.5 sm:p-2">
-        <p className="text-[8px] sm:text-[9px] font-medium uppercase tracking-wide text-muted-foreground truncate">{label}</p>
-        <p className="text-[11px] sm:text-sm font-bold leading-tight mt-1 truncate">{waarde}</p>
-        {extra && <p className="text-[8px] sm:text-[10px] text-muted-foreground truncate">{extra}</p>}
-      </CardContent>
-    </Card>
-  );
 
   return (
     <div className="min-h-screen bg-background">
@@ -328,15 +321,15 @@ const ActieOverzicht = () => {
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               value={search}
               onChange={(e) => { setSearch(e.target.value); setSelectedArtikel(''); }}
               placeholder="Zoek artikel, nr of merk..."
-              className="h-8 pl-7 text-xs w-[180px] bg-white"
+              className="h-9 pl-8 text-sm w-[280px] bg-white"
             />
             {suggesties.length > 0 && (
-              <div className="absolute z-30 mt-1 w-[240px] max-h-48 overflow-auto rounded-md border bg-background shadow-md">
+              <div className="absolute z-30 mt-1 w-[300px] max-h-48 overflow-auto rounded-md border bg-background shadow-md">
                 {suggesties.map(a => (
                   <button
                     key={a.artikelNr}
@@ -380,37 +373,34 @@ const ActieOverzicht = () => {
               type="button"
               onClick={() => setTypes(t => ({ ...t, [soort]: !t[soort] }))}
               className={cn(
-                'flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-md border shadow-sm text-xs font-bold select-none transition-colors',
+                'flex items-center gap-2 bg-white px-3.5 py-2 rounded-lg border shadow-sm text-sm font-bold select-none transition-colors',
                 types[soort] ? 'border-primary/40 text-foreground' : 'opacity-50 text-muted-foreground'
               )}
             >
               <span className={cn(
-                'inline-flex h-3.5 w-3.5 items-center justify-center rounded-[3px] border text-[9px] leading-none',
+                'inline-flex h-4 w-4 items-center justify-center rounded-[4px] border text-[10px] leading-none',
                 types[soort] ? 'bg-primary border-primary text-primary-foreground' : 'bg-white border-muted-foreground/40'
               )}>
                 {types[soort] ? '✓' : ''}
               </span>
-              <Megaphone className={cn('h-3.5 w-3.5 shrink-0', ACTIE_META[soort].icon)} />
+              <Megaphone className={cn('h-4 w-4 shrink-0', ACTIE_META[soort].icon)} />
               <span className="hidden sm:inline">{ACTIE_META[soort].label}</span>
               <span className="sm:hidden">{ACTIE_META[soort].short}</span>
+              <span className={cn(
+                'rounded-full px-2 py-0.5 text-xs font-bold tabular-nums',
+                types[soort] ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
+              )}>
+                {typeCounts[soort]}
+              </span>
             </button>
           ))}
-        </div>
-
-        {/* KPI-cards */}
-        <div className="grid grid-cols-5 gap-1 sm:gap-2">
-          {renderKpi('Acties', String(stats.aantal))}
-          {renderKpi('Artikelen', String(stats.artikelen))}
-          {renderKpi('Verkocht', fmtAantal(stats.verkocht, false))}
-          {renderKpi('Omzet', fmtCompact(stats.omzet))}
-          {renderKpi('Gem. korting', stats.gemKorting > 0 ? `${stats.gemKorting.toFixed(0)}%` : '-')}
         </div>
 
         {/* Tabel */}
         <Card className="border shadow-sm overflow-hidden">
           <CardHeader className="py-2 px-3 bg-muted/5 border-b">
             <CardTitle className="text-xs font-bold flex items-center gap-1.5 uppercase tracking-wider">
-              <Megaphone className="h-3.5 w-3.5 text-primary" /> Alle acties — {stats.aantal} resultaten
+              <Megaphone className="h-3.5 w-3.5 text-primary" /> Alle acties — {rows.length} resultaten
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
@@ -438,13 +428,13 @@ const ActieOverzicht = () => {
                       >
                         Wk <SortIcon veld="week" />
                       </th>
-                      <th className="bg-card px-1 py-1 text-center font-semibold cursor-pointer w-10" onClick={() => toggleSort('type')}>
+                      <th className="bg-card px-1 py-1 text-center font-semibold cursor-pointer w-10 border-l" onClick={() => toggleSort('type')}>
                         Type <SortIcon veld="type" />
                       </th>
-                      <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer w-12" onClick={() => toggleSort('artikelNr')}>
+                      <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer w-12 border-l" onClick={() => toggleSort('artikelNr')}>
                         Art.nr <SortIcon veld="artikelNr" />
                       </th>
-                      <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer w-[170px] min-w-[170px] whitespace-nowrap" onClick={() => toggleSort('omschrijving')}>
+                      <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer w-[170px] min-w-[170px] whitespace-nowrap border-l" onClick={() => toggleSort('omschrijving')}>
                         Artikelnaam <SortIcon veld="omschrijving" />
                       </th>
                       <th className="bg-card px-1 py-1 text-center font-semibold cursor-pointer w-12 border-l" onClick={() => toggleSort('prijs')}>
@@ -502,11 +492,11 @@ const ActieOverzicht = () => {
                               </div>
                             )}
                           </td>
-                          <td className="px-1 text-center" title={meta.label}>
+                          <td className="px-1 text-center border-l" title={meta.label}>
                             <Megaphone className={cn('h-3.5 w-3.5 mx-auto', meta.icon)} />
                           </td>
-                          <td className="px-1 text-left tabular-nums">{r.artikelNr}</td>
-                          <td className="px-1 text-left truncate" title={`${r.omschrijving} ${r.inhoud}`}>
+                          <td className="px-1 text-left tabular-nums border-l">{r.artikelNr}</td>
+                          <td className="px-1 text-left truncate border-l" title={`${r.omschrijving} ${r.inhoud}`}>
                             <div className="leading-tight font-medium truncate">{r.omschrijving} <span className="text-[9px] text-muted-foreground font-normal">{r.inhoud}</span></div>
                           </td>
                           <td className="px-1 text-center tabular-nums border-l">{fmtPrijs(r.gemPrijs)}</td>
