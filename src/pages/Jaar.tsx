@@ -1,11 +1,11 @@
 import { useState, useMemo } from 'react';
 import { getWeeksInYear, weekTotals, calcBesteding, DAYS } from '@/lib/kpi-types';
-import { getWeekData } from '@/lib/kpi-storage';
+import { getWeekData, getAvailableYears } from '@/lib/kpi-storage';
 import { Header } from '@/components/Header';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, Euro, Users, ShoppingCart, AlertTriangle, Percent } from 'lucide-react';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { GitCompareArrows, Calendar, Euro, Users, ShoppingCart, AlertTriangle, Percent } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
@@ -13,9 +13,22 @@ import { getTemperatureColor } from '@/lib/weather-colors-storage';
 
 type KpiType = 'omzet' | 'klanten' | 'besteding' | 'dervingEuro' | 'dervingPct';
 
+const TAB_CONFIG: Record<KpiType, { label: string; icon: typeof Euro }> = {
+  omzet: { label: 'Omzet', icon: Euro },
+  klanten: { label: 'Klanten', icon: Users },
+  besteding: { label: 'Best.', icon: ShoppingCart },
+  dervingEuro: { label: 'Derv. €', icon: AlertTriangle },
+  dervingPct: { label: 'Derv. %', icon: Percent },
+};
+
 const Jaar = () => {
   const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
+  const availableYears = getAvailableYears();
+  const yearOptions = availableYears.length > 0 ? availableYears : [now.getFullYear()];
+  const [year, setYear] = useState(
+    yearOptions.includes(now.getFullYear()) ? now.getFullYear() : yearOptions[yearOptions.length - 1]
+  );
+  const [activeTab, setActiveTab] = useState<KpiType>('omzet');
 
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   const weeksInPrevYear = useMemo(() => getWeeksInYear(year - 1), [year]);
@@ -106,141 +119,164 @@ const Jaar = () => {
     return temps;
   };
 
-  const renderTable = (type: KpiType) => {
-      const t = getTotals(type);
-      const totalDiff = t.curr - t.prev;
-      const totalIndex = t.prev !== 0 ? (t.curr / t.prev) * 100 : 0;
-      const isWaste = type === 'dervingEuro' || type === 'dervingPct';
-
-      return (
-        <div className="overflow-visible">
-          <Table className="table-fixed w-full text-[10px]">
-            <TableHeader className="sticky top-0 bg-background z-10">
-              <TableRow className="h-[20px]">
-                <TableHead className="w-10 text-center py-0 px-0.5 font-bold border-r">Wk</TableHead>
-                <TableHead className="text-right py-0 px-0.5 font-bold w-16">{year - 1}</TableHead>
-                <TableHead className="text-right py-0 px-0.5 font-bold w-16">{year}</TableHead>
-                <TableHead className="text-right py-0 px-0.5 font-bold w-16">Verschil</TableHead>
-                <TableHead className="text-right py-0 px-0.5 font-bold w-14">Index</TableHead>
-                <TableHead className="text-center py-0 px-0.5 font-bold w-[32px]">Weer {year - 1}</TableHead>
-                <TableHead className="text-center py-0 px-0.5 font-bold w-[32px]">Weer</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => {
-                const { prev, curr } = getValues(row, type);
-                const diff = curr - prev;
-                const index = prev !== 0 ? (curr / prev) * 100 : 0;
-                const hasData = prev !== 0 || curr !== 0;
-                const dayWeathers = getWeatherBar(year, row.week);
-                const prevDayWeathers = getWeatherBar(year - 1, row.week);
-
-                return (
-                  <TableRow key={row.week} className="h-[12px]">
-                    <TableCell className="text-center font-medium py-0 px-0.5 border-r tabular-nums leading-[12px]">{row.week}</TableCell>
-                    <TableCell className="text-right py-0 px-0.5 leading-[12px] bg-muted/20">{hasData ? fmt(prev, type) : '-'}</TableCell>
-                    <TableCell className="text-right py-0 px-0.5 leading-[12px] bg-muted/20">{hasData ? fmt(curr, type) : '-'}</TableCell>
-                    <TableCell className={cn(
-                      "text-right py-0 px-0.5 leading-[12px]",
-                      isWaste
-                        ? (diff > 0 ? 'text-red-600' : diff < 0 ? 'text-green-600' : '')
-                        : (diff > 0 ? 'text-green-600' : diff < 0 ? 'text-red-600' : '')
-                    )}>
-                      {hasData ? (diff > 0 ? '+' : '') + fmt(diff, type) : '-'}
-                    </TableCell>
-                    <TableCell className={cn(
-                      "text-right py-0 px-0.5 leading-[12px]",
-                      isWaste
-                        ? (index > 100 ? 'text-red-600' : index > 0 && index < 100 ? 'text-green-600' : '')
-                        : (index > 100 ? 'text-green-600' : index > 0 && index < 100 ? 'text-red-600' : '')
-                    )}>
-                      {hasData && prev !== 0 ? index.toFixed(1) : '-'}
-                    </TableCell>
-                    <TableCell className="py-0 px-0.5">
-                                          <div className="flex items-stretch h-[12px] gap-0 overflow-hidden">
-                                            {prevDayWeathers.map((temp, idx) => {
-                                              const color = temp !== null ? getTemperatureColor(temp) : 'rgba(0,0,0,0.06)';
-                                              return (
-                                                <div key={idx} className="w-[5px] h-full" style={{ backgroundColor: color }} />
-                                              );
-                                            })}
-                                          </div>
-                                        </TableCell>
-                    <TableCell className="py-0 px-0.5">
-                                          <div className="flex items-stretch h-[12px] gap-0 overflow-hidden">
-                                            {dayWeathers.map((temp, idx) => {
-                                              const color = temp !== null ? getTemperatureColor(temp) : 'rgba(0,0,0,0.06)';
-                                              return (
-                                                <div key={idx} className="w-[5px] h-full" style={{ backgroundColor: color }} />
-                                              );
-                                            })}
-                                          </div>
-                                        </TableCell>
-                  </TableRow>
-                );
-              })}
-              <TableRow className="font-bold border-t h-[12px]">
-                <TableCell className="text-center py-0 px-0.5 border-r leading-[12px]">Totaal</TableCell>
-                <TableCell className="text-right py-0 px-0.5 leading-[12px] bg-muted/20">{fmt(t.prev, type)}</TableCell>
-                <TableCell className="text-right py-0 px-0.5 leading-[12px] bg-muted/20">{fmt(t.curr, type)}</TableCell>
-                <TableCell className={cn(
-                  "text-right py-0 px-0.5 leading-[12px]",
-                  isWaste
-                    ? (totalDiff > 0 ? 'text-red-600' : totalDiff < 0 ? 'text-green-600' : '')
-                    : (totalDiff > 0 ? 'text-green-600' : totalDiff < 0 ? 'text-red-600' : '')
-                )}>
-                  {(totalDiff > 0 ? '+' : '') + fmt(totalDiff, type)}
-                </TableCell>
-                <TableCell className={cn(
-                  "text-right py-0 px-0.5 leading-[12px]",
-                  isWaste
-                    ? (totalIndex > 100 ? 'text-red-600' : totalIndex > 0 && totalIndex < 100 ? 'text-green-600' : '')
-                    : (totalIndex > 100 ? 'text-green-600' : totalIndex > 0 && totalIndex < 100 ? 'text-red-600' : '')
-                )}>
-                  {t.prev !== 0 ? totalIndex.toFixed(1) : '-'}
-                </TableCell>
-                <TableCell className="py-0 px-0.5"></TableCell>
-                <TableCell className="py-0 px-0.5"></TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
+  const renderWeatherCell = (yr: number, wk: number) => {
+    const temps = getWeatherBar(yr, wk);
+    return (
+      <td className="py-0 px-0.5">
+        <div className="flex items-stretch h-[12px] w-[26px] mx-auto gap-0 overflow-hidden">
+          {temps.map((temp, idx) => {
+            const color = temp !== null ? getTemperatureColor(temp) : 'rgba(0,0,0,0.06)';
+            return (
+              <div key={idx} className="w-[5px] h-full" style={{ backgroundColor: color }} />
+            );
+          })}
         </div>
-      );
-    };
+      </td>
+    );
+  };
+
+  const renderTable = (type: KpiType) => {
+    const t = getTotals(type);
+    const totalDiff = t.curr - t.prev;
+    const totalIndex = t.prev !== 0 ? (t.curr / t.prev) * 100 : 0;
+    const isWaste = type === 'dervingEuro' || type === 'dervingPct';
+    const TabIcon = TAB_CONFIG[type].icon;
+
+    return (
+      <Card className="border shadow-sm overflow-hidden">
+        <CardHeader className="py-2 px-3 bg-muted/5 border-b">
+          <CardTitle className="text-xs font-bold flex items-center gap-1.5 uppercase tracking-wider">
+            <TabIcon className="h-3.5 w-3.5 text-primary" /> {TAB_CONFIG[type].label} {year} vs {year - 1}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full text-[10px] font-sans border-collapse table-fixed" style={{ borderSpacing: 0 }}>
+              <thead>
+                <tr className="border-b bg-muted/50 h-[24px]">
+                  <th className="px-1 text-center font-bold border-r w-8">Wk</th>
+                  <th className="px-1 text-right font-semibold w-16">{year - 1}</th>
+                  <th className="px-1 text-right font-semibold w-16">{year}</th>
+                  <th className="px-1 text-right font-semibold w-16">Verschil</th>
+                  <th className="px-1 text-right font-semibold w-14">Index</th>
+                  <th className="px-0.5 text-center font-semibold w-[32px]" title={`Weersomstandigheden ${year - 1} (Ma t/m Za)`}>W. {String(year - 1).slice(2)}</th>
+                  <th className="px-0.5 text-center font-semibold w-[32px]" title="Weersomstandigheden (Ma t/m Za)">Weer</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => {
+                  const { prev, curr } = getValues(row, type);
+                  const diff = curr - prev;
+                  const index = prev !== 0 ? (curr / prev) * 100 : 0;
+                  const hasData = prev !== 0 || curr !== 0;
+
+                  return (
+                    <tr key={row.week} className="border-b h-[12px]">
+                      <td className="px-1 text-center font-bold border-r tabular-nums leading-[12px]">{row.week}</td>
+                      <td className="px-1 text-right leading-[12px] text-muted-foreground">{hasData ? fmt(prev, type) : '-'}</td>
+                      <td className="px-1 text-right leading-[12px] font-medium">{hasData ? fmt(curr, type) : '-'}</td>
+                      <td className={cn(
+                        "px-1 text-right leading-[12px] font-semibold",
+                        isWaste
+                          ? (diff > 0 ? 'text-red-600' : diff < 0 ? 'text-emerald-600' : '')
+                          : (diff > 0 ? 'text-emerald-600' : diff < 0 ? 'text-red-600' : '')
+                      )}>
+                        {hasData ? (diff > 0 ? '+' : '') + fmt(diff, type) : '-'}
+                      </td>
+                      <td className={cn(
+                        "px-1 text-right leading-[12px]",
+                        isWaste
+                          ? (index > 100 ? 'text-red-600' : index > 0 && index < 100 ? 'text-emerald-600' : '')
+                          : (index > 100 ? 'text-emerald-600' : index > 0 && index < 100 ? 'text-red-600' : '')
+                      )}>
+                        {hasData && prev !== 0 ? index.toFixed(1) : '-'}
+                      </td>
+                      {renderWeatherCell(year - 1, row.week)}
+                      {renderWeatherCell(year, row.week)}
+                    </tr>
+                  );
+                })}
+                <tr className="border-t-2 bg-muted/50 font-bold h-[24px]">
+                  <td className="px-1 text-center border-r leading-[24px]">Totaal</td>
+                  <td className="px-1 text-right leading-[24px]">{fmt(t.prev, type)}</td>
+                  <td className="px-1 text-right leading-[24px]">{fmt(t.curr, type)}</td>
+                  <td className={cn(
+                    "px-1 text-right leading-[24px]",
+                    isWaste
+                      ? (totalDiff > 0 ? 'text-red-600' : totalDiff < 0 ? 'text-emerald-600' : '')
+                      : (totalDiff > 0 ? 'text-emerald-600' : totalDiff < 0 ? 'text-red-600' : '')
+                  )}>
+                    {(totalDiff > 0 ? '+' : '') + fmt(totalDiff, type)}
+                  </td>
+                  <td className={cn(
+                    "px-1 text-right leading-[24px]",
+                    isWaste
+                      ? (totalIndex > 100 ? 'text-red-600' : totalIndex > 0 && totalIndex < 100 ? 'text-emerald-600' : '')
+                      : (totalIndex > 100 ? 'text-emerald-600' : totalIndex > 0 && totalIndex < 100 ? 'text-red-600' : '')
+                  )}>
+                    {t.prev !== 0 ? totalIndex.toFixed(1) : '-'}
+                  </td>
+                  <td></td>
+                  <td></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-background">
       <Header />
 
-      <main className="container mx-auto px-4 py-4">
-        <Tabs defaultValue="omzet">
-          <TabsList className="flex-1 h-8">
-            <TabsTrigger value="omzet" className="flex-1 text-xs px-2"><Euro className="h-3 w-3 mr-1" />Omzet</TabsTrigger>
-            <TabsTrigger value="klanten" className="flex-1 text-xs px-2"><Users className="h-3 w-3 mr-1" />Klanten</TabsTrigger>
-            <TabsTrigger value="besteding" className="flex-1 text-xs px-2"><ShoppingCart className="h-3 w-3 mr-1" />Best.</TabsTrigger>
-            <TabsTrigger value="dervingEuro" className="flex-1 text-xs px-2"><AlertTriangle className="h-3 w-3 mr-1" />Derv.€</TabsTrigger>
-            <TabsTrigger value="dervingPct" className="flex-1 text-xs px-2"><Percent className="h-3 w-3 mr-1" />Derv.%</TabsTrigger>
-          </TabsList>
-          <div className="flex items-center gap-2 mt-1">
-            <div className="flex items-center gap-0.5">
-              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setYear(y => y - 1)}>
-                <ChevronLeft className="h-3.5 w-3.5" />
-              </Button>
-              <span className="text-xs font-medium min-w-[2.5rem] text-center">{year}</span>
-              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setYear(y => y + 1)}>
-                <ChevronRight className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-            <div className="flex-1" />
-            {/* Filter placeholder for future use */}
-            <div className="w-32 h-6" />
+      <main className="container mx-auto px-2 sm:px-4 py-4 space-y-4">
+        {/* Titel + tabs */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-2">
+          <div className="flex items-center gap-2">
+            <GitCompareArrows className="h-5 w-5 text-primary" />
+            <h1 className="text-base font-black">Jaarvergelijking</h1>
           </div>
-          <TabsContent value="omzet">{renderTable('omzet')}</TabsContent>
-          <TabsContent value="klanten">{renderTable('klanten')}</TabsContent>
-          <TabsContent value="besteding">{renderTable('besteding')}</TabsContent>
-          <TabsContent value="dervingEuro">{renderTable('dervingEuro')}</TabsContent>
-          <TabsContent value="dervingPct">{renderTable('dervingPct')}</TabsContent>
-        </Tabs>
+
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as KpiType)} className="w-full sm:w-auto">
+            <TabsList className="grid grid-cols-5 h-8 p-1 w-full sm:w-auto">
+              {(Object.keys(TAB_CONFIG) as KpiType[]).map((k) => {
+                const Icon = TAB_CONFIG[k].icon;
+                return (
+                  <TabsTrigger
+                    key={k}
+                    value={k}
+                    className="text-[11px] font-bold uppercase gap-1 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                  >
+                    <Icon className="h-3.5 w-3.5" /> {TAB_CONFIG[k].label}
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
+          </Tabs>
+        </div>
+
+        {/* Controlebalk zoals /omzet */}
+        <div className="flex flex-wrap items-center gap-6 px-1">
+          <div className="flex items-center gap-2 bg-white px-3 py-1 rounded-md border shadow-sm h-[34px]">
+            <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+            <span className="text-[10px] font-bold uppercase text-muted-foreground mr-1">Jaar:</span>
+            <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
+              <SelectTrigger className="h-7 w-[70px] text-xs font-bold border-none shadow-none focus:ring-0">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {yearOptions.map((y) => (
+                  <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="text-xs text-muted-foreground">Weekcijfers van {year} naast {year - 1}</div>
+        </div>
+
+        {renderTable(activeTab)}
       </main>
     </div>
   );
