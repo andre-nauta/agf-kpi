@@ -4,9 +4,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
 import { BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid } from 'recharts';
-import { Citrus, Calendar, Droplets } from 'lucide-react';
+import { Citrus, Calendar, CalendarDays, Droplets } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { SALE_DAYS, type SaleDay } from '@/lib/article-types';
+import { SALE_DAYS, SALE_DAY_LABELS, type SaleDay } from '@/lib/article-types';
 import { initArticleStorage, getAvailableArticleWeeks, getArticleWeekData } from '@/lib/article-storage';
 
 /** De drie verkoopartikelen van vers geperste sinaasappelsap. */
@@ -35,6 +35,23 @@ const fmtCompact = (v: number) => {
   const abs = Math.abs(v);
   if (abs >= 1000) return `${v < 0 ? '-' : ''}€${(abs / 1000).toLocaleString('nl-NL', { maximumFractionDigits: 1 })}k`;
   return `${v < 0 ? '-' : ''}€${Math.round(abs)}`;
+};
+
+/** Heatmap-kleur: onder het gemiddelde rood, erboven groen (zelfde stijl als /jaar). */
+const getCellColor = (value: number, s: { min: number; max: number; avg: number }) => {
+  if (!s || value <= 0 || s.avg === 0) return '';
+  if (value < s.avg) {
+    const range = s.avg - s.min;
+    const intensity = range > 0 ? (s.avg - value) / range : 0;
+    const gb = Math.round(255 - 135 * intensity);
+    return `rgb(255, ${gb}, ${gb})`;
+  } else if (value > s.avg) {
+    const range = s.max - s.avg;
+    const intensity = range > 0 ? (value - s.avg) / range : 0;
+    const rb = Math.round(255 - 135 * intensity);
+    return `rgb(${rb}, 255, ${rb})`;
+  }
+  return '';
 };
 
 interface DagRij {
@@ -153,6 +170,30 @@ const Sinaasappelsap = () => {
     [weekRijen],
   );
 
+  /** Min/gem/max voor de heatmapkleuren. */
+  const weekStats = useMemo(() => {
+    const values = weekRijen.map(r => r.sap).filter(v => v > 0);
+    return {
+      min: values.length ? Math.min(...values) : 0,
+      max: values.length ? Math.max(...values) : 0,
+      avg: values.length ? values.reduce((s, v) => s + v, 0) / values.length : 0,
+    };
+  }, [weekRijen]);
+
+  const dagStats = useMemo(() => {
+    const values: number[] = [];
+    for (const r of weekRijen) {
+      for (const d of SALE_DAYS) {
+        if (r.dagen[d].sap > 0) values.push(r.dagen[d].sap);
+      }
+    }
+    return {
+      min: values.length ? Math.min(...values) : 0,
+      max: values.length ? Math.max(...values) : 0,
+      avg: values.length ? values.reduce((s, v) => s + v, 0) / values.length : 0,
+    };
+  }, [weekRijen]);
+
   const renderTooltip = ({ active, payload, label }: { active?: boolean; payload?: Array<{ value?: number }>; label?: number }) => {
     if (!active || payload === undefined || !label) return null;
     const rij = weekRijen.find(r => r.week === label);
@@ -250,7 +291,7 @@ const Sinaasappelsap = () => {
               <CardContent className="pb-2 pt-3">
                 <div className="h-56 w-full">
                   <ChartContainer config={chartConfig} className="h-full w-full">
-                    <BarChart margin={{ top: 5, right: 10, bottom: 15, left: 5 }} onClick={(e: any) => {
+                    <BarChart data={chartData} margin={{ top: 5, right: 10, bottom: 15, left: 5 }} onClick={(e: any) => {
                       const wk = e?.activePayload?.[0]?.payload?.week;
                       if (typeof wk === 'number') setWeek(wk);
                     }}>
@@ -315,10 +356,14 @@ const Sinaasappelsap = () => {
                                   {r.aantal[a.artikelNr] ? fmtAantal(r.aantal[a.artikelNr], r.weighed[a.artikelNr] ?? false) : '-'}
                                 </td>
                               ))}
-                              <td className={cn(
-                                'px-1 text-center font-bold tabular-nums border-l',
-                                r.uitschieter && 'text-amber-600'
-                              )} title={r.uitschieter ? 'Uitschieter' : undefined}>
+                              <td
+                                className={cn(
+                                  'px-1 text-center font-bold tabular-nums border-l',
+                                  r.uitschieter && 'text-amber-600'
+                                )}
+                                style={{ backgroundColor: r.sap > 0 ? getCellColor(r.sap, weekStats) : '' }}
+                                title={r.uitschieter ? 'Uitschieter' : undefined}
+                              >
                                 {r.sap > 0 ? fmtLiter(r.sap) : '-'}
                               </td>
                               <td className="px-1 text-center tabular-nums border-l">{r.omzetTotaal > 0 ? fmtCompact(r.omzetTotaal) : '-'}</td>
@@ -400,6 +445,69 @@ const Sinaasappelsap = () => {
                 </CardContent>
               </Card>
             </div>
+
+            {/* Sap per week per dag (heatmap) */}
+            <Card className="border shadow-sm overflow-hidden">
+              <CardHeader className="py-2 px-3 bg-muted/5 border-b">
+                <CardTitle className="text-xs font-bold flex items-center gap-1.5 uppercase tracking-wider">
+                  <CalendarDays className="h-3.5 w-3.5 text-primary" /> Sap per week per dag — {jaar} (liters)
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="overflow-auto max-h-[50vh]">
+                  <table className="w-full text-[10px] border-collapse table-fixed">
+                    <thead>
+                      <tr className="bg-muted/50 sticky top-0 z-20 border-b">
+                        <th className="bg-card px-1 py-1 text-center font-semibold w-10">Wk</th>
+                        {SALE_DAYS.map(d => (
+                          <th key={d} className="bg-card px-1 py-1 text-center font-semibold border-l">{SALE_DAY_LABELS[d]}</th>
+                        ))}
+                        <th className="bg-card px-1 py-1 text-center font-semibold border-l w-14">Totaal</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {weekRijen.map(r => {
+                        const geselecteerd = geselecteerdeWeek?.week === r.week;
+                        return (
+                          <tr
+                            key={r.week}
+                            onClick={() => setWeek(r.week)}
+                            className={cn('border-b cursor-pointer hover:bg-muted/10', geselecteerd && 'bg-primary/10')}
+                          >
+                            <td className="px-1 text-center font-bold tabular-nums">{r.week}</td>
+                            {SALE_DAYS.map(d => {
+                              const sap = r.dagen[d].sap;
+                              return (
+                                <td
+                                  key={d}
+                                  className="px-1 text-center tabular-nums border-l"
+                                  style={{ backgroundColor: sap > 0 ? getCellColor(sap, dagStats) : '' }}
+                                >
+                                  {sap > 0 ? sap.toLocaleString('nl-NL', { maximumFractionDigits: 1 }) : '-'}
+                                </td>
+                              );
+                            })}
+                            <td
+                              className={cn(
+                                'px-1 text-center font-bold tabular-nums border-l',
+                                r.uitschieter && 'text-amber-600'
+                              )}
+                              style={{ backgroundColor: r.sap > 0 ? getCellColor(r.sap, weekStats) : '' }}
+                              title={r.uitschieter ? 'Uitschieter' : undefined}
+                            >
+                              {r.sap > 0 ? r.sap.toLocaleString('nl-NL', { maximumFractionDigits: 1 }) : '-'}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="text-[9px] text-muted-foreground px-3 py-1.5">
+                  Achtergrondkleur is een heatmap t.o.v. het dag- respectievelijk weekgemiddelde: rood = onder gemiddelde, groen = boven gemiddelde.
+                </p>
+              </CardContent>
+            </Card>
           </>
         )}
       </main>
