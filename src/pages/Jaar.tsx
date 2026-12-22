@@ -15,6 +15,8 @@ import { cn } from '@/lib/utils';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor } from '@/lib/weather-colors-storage';
+import { getEventsForWeek } from '@/lib/events-storage';
+import { EventBadges } from '@/components/EventBadges';
 
 type KpiType = 'omzet' | 'klanten' | 'besteding' | 'dervingEuro' | 'dervingPct';
 
@@ -32,6 +34,18 @@ const fmt = (v: number, type: KpiType) => {
   if (type === 'dervingEuro') return `€${Math.round(v).toLocaleString('nl-NL')}`;
   if (type === 'dervingPct') return `${v.toFixed(2)}%`;
   return v.toLocaleString('nl-NL');
+};
+
+const fmtCompact = (v: number, type: KpiType) => {
+  const sign = v < 0 ? '-' : '';
+  const abs = Math.abs(v);
+  if (type === 'omzet' || type === 'dervingEuro') {
+    if (abs >= 1000) return `${sign}€${(abs / 1000).toLocaleString('nl-NL', { maximumFractionDigits: 1 })}k`;
+    return `${sign}€${Math.round(abs)}`;
+  }
+  if (type === 'besteding') return `${sign}€${abs.toFixed(2)}`;
+  if (type === 'dervingPct') return `${v.toFixed(1)}%`;
+  return Math.round(abs).toLocaleString('nl-NL');
 };
 
 const fmtTick = (v: number, type: KpiType) => {
@@ -80,33 +94,23 @@ function KpiSummaryCard({ label, icon: Icon, prev, curr, type, inverted, prevLab
 
   return (
     <Card className={`relative overflow-hidden ${bgClass}`}>
-      <CardContent className="p-3">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-1">
-            <Icon className="h-3 w-3 text-muted-foreground" />
-            <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
-          </div>
-          <TrendIcon className={`h-3.5 w-3.5 ${trendColor}`} />
+      <CardContent className="p-1.5 sm:p-2">
+        <div className="flex items-center gap-1">
+          <Icon className="h-2.5 w-2.5 shrink-0 text-muted-foreground" />
+          <p className="text-[8px] sm:text-[9px] font-medium uppercase tracking-wide text-muted-foreground truncate">{label}</p>
+          <TrendIcon className={`h-2.5 w-2.5 sm:h-3 sm:w-3 ml-auto shrink-0 ${trendColor}`} />
         </div>
-        <div className="flex items-center gap-1.5">
-          <p className="text-lg font-bold leading-tight">{fmt(curr, type)}</p>
-        </div>
-        <div className="mt-2 space-y-1 border-t pt-2">
-          <div className="flex justify-between items-center">
-            <span className="text-[10px] text-muted-foreground">Verschil</span>
-            <span className={`text-xs font-semibold ${trendColor}`}>{(d >= 0 ? '+' : '') + fmt(d, type)}</span>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-[10px] text-muted-foreground">{prevLabel}</span>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs">{fmt(prev, type)}</span>
-              <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
-                good ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
-              }`}>
-                {idx.toFixed(1)}
-              </span>
-            </div>
-          </div>
+        <p
+          className="text-[11px] sm:text-sm font-bold leading-tight mt-1 truncate"
+          title={`${fmt(curr, type)} (${prevLabel}: ${fmt(prev, type)})`}
+        >
+          {fmtCompact(curr, type)}
+        </p>
+        <div className="flex items-center justify-between border-t mt-1 pt-0.5 sm:pt-1 gap-1">
+          <span className={`text-[8px] sm:text-[10px] font-semibold truncate ${trendColor}`} title={`Verschil t.o.v. ${prevLabel}: ${(d >= 0 ? '+' : '') + fmt(d, type)}`}>
+            {(d >= 0 ? '+' : '') + fmtCompact(d, type)}
+          </span>
+          <span className="text-[8px] sm:text-[10px] text-muted-foreground shrink-0">{idx > 0 ? idx.toFixed(0) : '-'}</span>
         </div>
       </CardContent>
     </Card>
@@ -336,20 +340,32 @@ const Jaar = () => {
                   const diff = curr - prev;
                   const index = prev !== 0 ? (curr / prev) * 100 : 0;
                   const hasData = prev !== 0 || curr !== 0;
+                  const prevWeekEvents = getEventsForWeek(year - 1, row.week);
+                  const currWeekEvents = getEventsForWeek(year, row.week);
 
                   return (
                     <tr key={row.week} className="border-b h-[12px]">
                       <td className="px-1 text-center font-bold border-r tabular-nums leading-[12px]">{row.week}</td>
-                      <td className="px-1 text-right leading-[12px] text-muted-foreground"
+                      <td className="relative px-1 text-right leading-[12px] text-muted-foreground"
                         style={{ backgroundColor: prev > 0 ? getCellColor(prev, prevStats) : '' }}>
+                        {prevWeekEvents.length > 0 && (
+                          <span className="absolute left-0 top-0 h-full flex items-center pointer-events-auto">
+                            <EventBadges events={prevWeekEvents} size="xs" />
+                          </span>
+                        )}
                         {hasData ? fmt(prev, type) : '-'}
                       </td>
                       <td className={cn(
-                        "px-1 text-right leading-[12px] font-medium",
+                        "relative px-1 text-right leading-[12px] font-medium",
                         curr > 0 && curr === currStats.min ? (isWaste ? 'text-green-700 font-bold' : 'text-red-700 font-bold') : '',
                         curr > 0 && curr === currStats.max ? (isWaste ? 'text-red-700 font-bold' : 'text-green-700 font-bold') : ''
                       )}
                         style={{ backgroundColor: curr > 0 ? getCellColor(curr, currStats) : '' }}>
+                        {currWeekEvents.length > 0 && (
+                          <span className="absolute left-0 top-0 h-full flex items-center pointer-events-auto">
+                            <EventBadges events={currWeekEvents} size="xs" />
+                          </span>
+                        )}
                         {hasData ? fmt(curr, type) : '-'}
                       </td>
                       <td className={cn(
@@ -477,7 +493,7 @@ const Jaar = () => {
         </div>
 
         {/* KPI-cards: jaar vs vorig jaar */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+        <div className="grid grid-cols-5 gap-1 sm:gap-2">
           <KpiSummaryCard label="Omzet" icon={Euro} prev={totals.prevOmzet} curr={totals.currOmzet} type="omzet" prevLabel={String(year - 1)} />
           <KpiSummaryCard label="Klanten" icon={Users} prev={totals.prevKlanten} curr={totals.currKlanten} type="klanten" prevLabel={String(year - 1)} />
           <KpiSummaryCard label="Besteding" icon={ShoppingCart} prev={totals.prevBesteding} curr={totals.currBesteding} type="besteding" prevLabel={String(year - 1)} />
