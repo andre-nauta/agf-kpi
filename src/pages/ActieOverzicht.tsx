@@ -1,0 +1,443 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Header } from '@/components/Header';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ArticleFilterBar } from '@/components/ArticleFilterBar';
+import { Megaphone, Search, Tag } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import {
+  SALE_DAYS, SALE_DAY_LABELS,
+  type ActieType, type SaleDay,
+} from '@/lib/article-types';
+import { initArticleStorage, getAvailableArticleWeeks, getArticleWeekData } from '@/lib/article-storage';
+import { initArticleActies } from '@/lib/article-actie-storage';
+import { getArtikelActieType } from '@/lib/article-utils';
+import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
+import { getWeekData } from '@/lib/kpi-storage';
+
+type ActieSoort = Exclude<ActieType, 'none'>;
+
+const ACTIE_META: Record<ActieSoort, { label: string; short: string; dot: string; badge: string }> = {
+  week: {
+    label: 'Week actie', short: 'Week',
+    dot: 'bg-red-500',
+    badge: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/30 dark:text-red-400 dark:border-red-900',
+  },
+  weekend: {
+    label: 'Weekend actie', short: 'Weekend',
+    dot: 'bg-amber-500',
+    badge: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:border-amber-900',
+  },
+  'weekend-nieuwsbrief': {
+    label: 'Weekend nieuwsbrief', short: 'Nieuwsbr.',
+    dot: 'bg-blue-500',
+    badge: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-900',
+  },
+  'eigen-actie': {
+    label: 'Eigen actie', short: 'Eigen',
+    dot: 'bg-purple-500',
+    badge: 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/30 dark:text-purple-400 dark:border-purple-900',
+  },
+};
+
+const ACTIE_SOORTEN: ActieSoort[] = ['week', 'weekend', 'weekend-nieuwsbrief', 'eigen-actie'];
+
+interface ActieRij {
+  year: number;
+  week: number;
+  artikelNr: string;
+  merk: string;
+  omschrijving: string;
+  inhoud: string;
+  isWeighed: boolean;
+  type: ActieSoort;
+  gemPrijs: number;
+  normPrijs: number;
+  kortingPct: number;
+  liftPct: number;
+  dagen: Record<SaleDay, number>;
+  klantPct: Record<SaleDay, number | null>;
+  totaalAantal: number;
+  totaalOmzet: number;
+}
+
+type SortVeld =
+  | 'week' | 'type' | 'artikelNr' | 'omschrijving' | 'prijs' | 'normPrijs'
+  | 'korting' | 'lift' | 'totaal' | 'omzet' | `dag_${SaleDay}`;
+
+const TEKST_VELDEN: SortVeld[] = ['artikelNr', 'omschrijving', 'type'];
+
+const fmtAantal = (v: number, weighed: boolean) =>
+  v.toLocaleString('nl-NL', { maximumFractionDigits: weighed ? 2 : 0 });
+
+const fmtPrijs = (v: number) => `€${v.toFixed(2)}`;
+
+const fmtCompact = (v: number) => {
+  const abs = Math.abs(v);
+  if (abs >= 1000) return `${v < 0 ? '-' : ''}€${(abs / 1000).toLocaleString('nl-NL', { maximumFractionDigits: 1 })}k`;
+  return `${v < 0 ? '-' : ''}€${Math.round(abs)}`;
+};
+
+const ActieOverzicht = () => {
+  const [ready, setReady] = useState(false);
+  const [search, setSearch] = useState('');
+  const [bestelgroep, setBestelgroep] = useState('');
+  const [tag, setTag] = useState('');
+  const [jaarFilter, setJaarFilter] = useState('alle');
+  const [types, setTypes] = useState<Record<ActieSoort, boolean>>({
+    week: true, weekend: true, 'weekend-nieuwsbrief': true, 'eigen-actie': true,
+  });
+  const [sortVeld, setSortVeld] = useState<SortVeld>('week');
+  const [sortAsc, setSortAsc] = useState(false);
+
+  const metaFile = useArticleMetaFile();
+
+  useEffect(() => {
+    initArticleStorage()
+      .then(() => initArticleActies())
+      .then(() => setReady(true))
+      .catch(() => setReady(true));
+  }, []);
+
+  const alleWeken = useMemo(() => {
+    if (!ready) return [] as Array<{ year: number; week: number }>;
+    return getAvailableArticleWeeks().sort((a, b) => (a.year - b.year) || (a.week - b.week));
+  }, [ready]);
+
+  const beschikbareJaren = useMemo(() => {
+    const set = new Set(alleWeken.map(w => w.year));
+    return [...set].sort((a, b) => b - a);
+  }, [alleWeken]);
+
+  const allRows = useMemo(() => {
+    if (!ready) return [] as ActieRij[];
+    // Historie per artikel: gem. prijs en aantal van de laatste (max 4) voorgaande weken
+    const hist = new Map<string, { prijzen: number[]; aantallen: number[] }>();
+    const rows: ActieRij[] = [];
+
+    for (const { year, week } of alleWeken) {
+      const data = getArticleWeekData(year, week);
+      if (!data) continue;
+      const wd = getWeekData(year, week);
+
+      for (const a of data.articles) {
+        if (a.totaalAantal <= 0) continue;
+        const gemPrijs = a.totaalOmzet / a.totaalAantal;
+
+        const h = hist.get(a.artikelNr);
+        const normPrijs = h && h.prijzen.length > 0
+          ? h.prijzen.reduce((s, v) => s + v, 0) / h.prijzen.length : 0;
+        const normAantal = h && h.aantallen.length > 0
+          ? h.aantallen.reduce((s, v) => s + v, 0) / h.aantallen.length : 0;
+
+        // Historie bijwerken met de huidige week (vóór de volgende week)
+        if (!h) hist.set(a.artikelNr, { prijzen: [], aantallen: [] });
+        const hh = hist.get(a.artikelNr)!;
+        hh.prijzen.push(gemPrijs);
+        hh.aantallen.push(a.totaalAantal);
+        if (hh.prijzen.length > 4) { hh.prijzen.shift(); hh.aantallen.shift(); }
+
+        const type = getArtikelActieType(a.artikelNr, year, week);
+        if (type === 'none') continue;
+
+        const dagen = {} as Record<SaleDay, number>;
+        const klantPct = {} as Record<SaleDay, number | null>;
+        for (const d of SALE_DAYS) {
+          dagen[d] = a.dagen[d]?.aantal ?? 0;
+          const klanten = wd?.days?.[d]?.klanten ?? 0;
+          klantPct[d] = dagen[d] > 0 && klanten > 0 ? (dagen[d] / klanten) * 100 : null;
+        }
+
+        rows.push({
+          year, week,
+          artikelNr: a.artikelNr, merk: a.merk || '', omschrijving: a.omschrijving || '',
+          inhoud: a.inhoud || '', isWeighed: a.isWeighed,
+          type,
+          gemPrijs,
+          normPrijs,
+          kortingPct: normPrijs > 0 ? ((normPrijs - gemPrijs) / normPrijs) * 100 : 0,
+          liftPct: normAantal > 0 ? ((a.totaalAantal - normAantal) / normAantal) * 100 : 0,
+          dagen, klantPct,
+          totaalAantal: a.totaalAantal,
+          totaalOmzet: a.totaalOmzet,
+        });
+      }
+    }
+    return rows;
+  }, [alleWeken, ready]);
+
+  const rows = useMemo(() => {
+    let r = allRows;
+    if (jaarFilter !== 'alle') r = r.filter(x => x.year === Number(jaarFilter));
+    r = r.filter(x => types[x.type]);
+    const q = search.trim().toLowerCase();
+    if (q) {
+      r = r.filter(x =>
+        x.artikelNr.toLowerCase().includes(q) ||
+        x.omschrijving.toLowerCase().includes(q) ||
+        x.merk.toLowerCase().includes(q)
+      );
+    }
+    r = r.filter(x => matchesArticleFilter(x.artikelNr, metaFile.meta, bestelgroep, tag));
+
+    const dir = sortAsc ? 1 : -1;
+    const cmp = (a: ActieRij, b: ActieRij): number => {
+      switch (sortVeld) {
+        case 'type': return a.type.localeCompare(b.type) * dir;
+        case 'artikelNr': return a.artikelNr.localeCompare(b.artikelNr, 'nl', { numeric: true }) * dir;
+        case 'omschrijving': return (a.omschrijving || '').localeCompare(b.omschrijving || '') * dir;
+        case 'prijs': return (a.gemPrijs - b.gemPrijs) * dir;
+        case 'normPrijs': return (a.normPrijs - b.normPrijs) * dir;
+        case 'korting': return (a.kortingPct - b.kortingPct) * dir;
+        case 'lift': return (a.liftPct - b.liftPct) * dir;
+        case 'totaal': return (a.totaalAantal - b.totaalAantal) * dir;
+        case 'omzet': return (a.totaalOmzet - b.totaalOmzet) * dir;
+        default: {
+          if (sortVeld.startsWith('dag_')) {
+            const d = sortVeld.slice(4) as SaleDay;
+            return (a.dagen[d] - b.dagen[d]) * dir;
+          }
+          return ((a.year - b.year) || (a.week - b.week)) * dir;
+        }
+      }
+    };
+    return [...r].sort(cmp);
+  }, [allRows, jaarFilter, types, search, bestelgroep, tag, sortVeld, sortAsc, metaFile.meta]);
+
+  const stats = useMemo(() => {
+    const uniek = new Set(rows.map(r => r.artikelNr));
+    const omzet = rows.reduce((s, r) => s + r.totaalOmzet, 0);
+    const verkocht = rows.reduce((s, r) => s + r.totaalAantal, 0);
+    const metKorting = rows.filter(r => r.normPrijs > 0);
+    const gemKorting = metKorting.length > 0
+      ? metKorting.reduce((s, r) => s + r.kortingPct, 0) / metKorting.length : 0;
+    return { aantal: rows.length, artikelen: uniek.size, omzet, verkocht, gemKorting };
+  }, [rows]);
+
+  const toggleSort = (veld: SortVeld) => {
+    if (veld === sortVeld) {
+      setSortAsc(!sortAsc);
+    } else {
+      setSortVeld(veld);
+      setSortAsc(TEKST_VELDEN.includes(veld));
+    }
+  };
+
+  const SortIcon = ({ veld }: { veld: SortVeld }) => (
+    <span className="inline-block ml-0.5 text-[8px] align-middle">
+      {sortVeld === veld ? (sortAsc ? '▲' : '▼') : '↕'}
+    </span>
+  );
+
+  const renderKpi = (label: string, waarde: string, extra?: string) => (
+    <Card className="relative overflow-hidden">
+      <CardContent className="p-1.5 sm:p-2">
+        <p className="text-[8px] sm:text-[9px] font-medium uppercase tracking-wide text-muted-foreground truncate">{label}</p>
+        <p className="text-[11px] sm:text-sm font-bold leading-tight mt-1 truncate">{waarde}</p>
+        {extra && <p className="text-[8px] sm:text-[10px] text-muted-foreground truncate">{extra}</p>}
+      </CardContent>
+    </Card>
+  );
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+
+      <main className="container mx-auto px-2 sm:px-4 py-4 space-y-4">
+        {/* Titel */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Megaphone className="h-5 w-5 text-primary" />
+            <h1 className="text-base font-black">Actie Overzicht</h1>
+          </div>
+          <div className="flex items-center gap-2 bg-white px-3 py-1 rounded-md border shadow-sm h-[30px]">
+            <Tag className="h-3.5 w-3.5 text-muted-foreground" />
+            <span className="text-[10px] font-bold uppercase text-muted-foreground mr-1">Jaar:</span>
+            <Select value={jaarFilter} onValueChange={setJaarFilter}>
+              <SelectTrigger className="h-7 w-[90px] text-xs font-bold border-none shadow-none focus:ring-0">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="alle">Alle jaren</SelectItem>
+                {beschikbareJaren.map(j => (
+                  <SelectItem key={j} value={String(j)}>{j}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Zoek artikel, nr of merk..."
+              className="h-8 pl-7 text-xs w-[180px] bg-white"
+            />
+          </div>
+
+          <ArticleFilterBar
+            bestelgroep={bestelgroep}
+            tag={tag}
+            onChange={(next) => {
+              setBestelgroep(next.bestelgroep ?? bestelgroep);
+              setTag(next.tag ?? tag);
+            }}
+          />
+
+          {ACTIE_SOORTEN.map((soort) => (
+            <button
+              key={soort}
+              type="button"
+              onClick={() => setTypes(t => ({ ...t, [soort]: !t[soort] }))}
+              className={cn(
+                'flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-md border shadow-sm text-xs font-bold select-none transition-colors',
+                types[soort] ? 'border-primary/40 text-foreground' : 'opacity-50 text-muted-foreground'
+              )}
+            >
+              <span className={cn(
+                'inline-flex h-3.5 w-3.5 items-center justify-center rounded-[3px] border text-[9px] leading-none',
+                types[soort] ? 'bg-primary border-primary text-primary-foreground' : 'bg-white border-muted-foreground/40'
+              )}>
+                {types[soort] ? '✓' : ''}
+              </span>
+              <span className={cn('inline-block w-2 h-2 rounded-full', ACTIE_META[soort].dot)} />
+              <span className="hidden sm:inline">{ACTIE_META[soort].label}</span>
+              <span className="sm:hidden">{ACTIE_META[soort].short}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* KPI-cards */}
+        <div className="grid grid-cols-5 gap-1 sm:gap-2">
+          {renderKpi('Acties', String(stats.aantal))}
+          {renderKpi('Artikelen', String(stats.artikelen))}
+          {renderKpi('Verkocht', fmtAantal(stats.verkocht, false))}
+          {renderKpi('Omzet', fmtCompact(stats.omzet))}
+          {renderKpi('Gem. korting', stats.gemKorting > 0 ? `${stats.gemKorting.toFixed(0)}%` : '-')}
+        </div>
+
+        {/* Tabel */}
+        <Card className="border shadow-sm overflow-hidden">
+          <CardHeader className="py-2 px-3 bg-muted/5 border-b">
+            <CardTitle className="text-xs font-bold flex items-center gap-1.5 uppercase tracking-wider">
+              <Megaphone className="h-3.5 w-3.5 text-primary" /> Alle acties — {stats.aantal} resultaten
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            {!ready ? (
+              <div className="text-center text-xs text-muted-foreground py-8">Gegevens laden...</div>
+            ) : rows.length === 0 ? (
+              <div className="text-center text-xs text-muted-foreground py-8">Geen acties gevonden met deze filters.</div>
+            ) : (
+              <div className="overflow-auto max-h-[65vh]">
+                <table className="w-full text-[10px] border-collapse table-fixed">
+                  <thead>
+                    <tr className="bg-muted/50 sticky top-0 z-20 border-b">
+                      <th className="bg-card px-1 py-1 text-center font-semibold cursor-pointer w-8" onClick={() => toggleSort('week')}>
+                        Wk <SortIcon veld="week" />
+                      </th>
+                      <th className="bg-card px-1 py-1 text-center font-semibold cursor-pointer w-10" onClick={() => toggleSort('type')}>
+                        Type <SortIcon veld="type" />
+                      </th>
+                      <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer w-12" onClick={() => toggleSort('artikelNr')}>
+                        Art.nr <SortIcon veld="artikelNr" />
+                      </th>
+                      <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer" onClick={() => toggleSort('omschrijving')}>
+                        Product <SortIcon veld="omschrijving" />
+                      </th>
+                      <th className="bg-card px-1 py-1 text-center font-semibold cursor-pointer w-12 border-l" onClick={() => toggleSort('prijs')}>
+                        Prijs <SortIcon veld="prijs" />
+                      </th>
+                      <th className="bg-card px-1 py-1 text-center font-semibold cursor-pointer w-12 border-l" onClick={() => toggleSort('normPrijs')}>
+                        Norm. <SortIcon veld="normPrijs" />
+                      </th>
+                      <th className="bg-card px-1 py-1 text-center font-semibold cursor-pointer w-12 border-l" onClick={() => toggleSort('korting')}>
+                        Korting <SortIcon veld="korting" />
+                      </th>
+                      <th className="bg-card px-1 py-1 text-center font-semibold cursor-pointer w-12 border-l" onClick={() => toggleSort('lift')}>
+                        Lift <SortIcon veld="lift" />
+                      </th>
+                      {SALE_DAYS.map(day => (
+                        <th
+                          key={day}
+                          className="bg-card px-1 py-1 text-center font-semibold cursor-pointer border-l w-12"
+                          title="Verkocht (onder: % van het aantal klanten die dag)"
+                          onClick={() => toggleSort(`dag_${day}` as SortVeld)}
+                        >
+                          {SALE_DAY_LABELS[day]} <SortIcon veld={`dag_${day}` as SortVeld} />
+                        </th>
+                      ))}
+                      <th className="bg-card px-1 py-1 text-center font-semibold cursor-pointer border-l w-12" onClick={() => toggleSort('totaal')}>
+                        Totaal <SortIcon veld="totaal" />
+                      </th>
+                      <th className="bg-card px-1 py-1 text-center font-semibold cursor-pointer border-l w-14" onClick={() => toggleSort('omzet')}>
+                        Omzet <SortIcon veld="omzet" />
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => {
+                      const meta = ACTIE_META[r.type];
+                      return (
+                        <tr key={`${r.year}-${r.week}-${r.artikelNr}`} className="border-b hover:bg-muted/10">
+                          <td className="px-1 text-center font-bold tabular-nums whitespace-nowrap">
+                            {r.week}<span className="font-normal text-muted-foreground">/{String(r.year).slice(2)}</span>
+                          </td>
+                          <td className="px-1 text-center">
+                            <span className={cn('inline-flex items-center gap-0.5 px-1 rounded border text-[8px] font-bold', meta.badge)}>
+                              <span className={cn('w-1.5 h-1.5 rounded-full', meta.dot)} />
+                              {meta.short}
+                            </span>
+                          </td>
+                          <td className="px-1 text-left tabular-nums">{r.artikelNr}</td>
+                          <td className="px-1 text-left truncate" title={`${r.merk} ${r.omschrijving} ${r.inhoud}`}>
+                            {r.merk && <span className="font-semibold">{r.merk} </span>}{r.omschrijving}
+                          </td>
+                          <td className="px-1 text-center tabular-nums border-l">{fmtPrijs(r.gemPrijs)}</td>
+                          <td className="px-1 text-center tabular-nums text-muted-foreground border-l">
+                            {r.normPrijs > 0 ? fmtPrijs(r.normPrijs) : '-'}
+                          </td>
+                          <td className={cn(
+                            'px-1 text-center tabular-nums border-l font-semibold',
+                            r.normPrijs > 0 ? (r.kortingPct > 0 ? 'text-green-600' : r.kortingPct < 0 ? 'text-red-600' : '') : 'text-muted-foreground'
+                          )}>
+                            {r.normPrijs > 0 ? `${r.kortingPct.toFixed(0)}%` : '-'}
+                          </td>
+                          <td className={cn(
+                            'px-1 text-center tabular-nums border-l',
+                            r.liftPct > 0 ? 'text-emerald-600' : r.liftPct < 0 ? 'text-red-600' : ''
+                          )}>
+                            {r.liftPct !== 0 ? `${r.liftPct > 0 ? '+' : ''}${r.liftPct.toFixed(0)}%` : '-'}
+                          </td>
+                          {SALE_DAYS.map(day => (
+                            <td key={day} className="px-1 text-center border-l leading-tight">
+                              <div className="tabular-nums">{r.dagen[day] > 0 ? fmtAantal(r.dagen[day], r.isWeighed) : '-'}</div>
+                              {r.klantPct[day] !== null && (
+                                <div className="text-[8px] text-muted-foreground tabular-nums" title="Aandeel van het aantal klanten die dag">
+                                  {r.klantPct[day]!.toFixed(0)}%
+                                </div>
+                              )}
+                            </td>
+                          ))}
+                          <td className="px-1 text-center font-bold tabular-nums border-l">{fmtAantal(r.totaalAantal, r.isWeighed)}</td>
+                          <td className="px-1 text-center font-semibold tabular-nums border-l">{fmtCompact(r.totaalOmzet)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </main>
+    </div>
+  );
+};
+
+export default ActieOverzicht;
