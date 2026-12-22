@@ -15,6 +15,9 @@ import { initArticleActies } from '@/lib/article-actie-storage';
 import { getArtikelActieType } from '@/lib/article-utils';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { getWeekData } from '@/lib/kpi-storage';
+import { getDateFromWeekAndDay } from '@/lib/weather-service';
+import { getWeatherForDate } from '@/lib/weather-storage';
+import { getTemperatureColor } from '@/lib/weather-colors-storage';
 
 type ActieSoort = Exclude<ActieType, 'none'>;
 
@@ -58,6 +61,9 @@ interface ActieRij {
   liftPct: number;
   dagen: Record<SaleDay, number>;
   klantPct: Record<SaleDay, number | null>;
+  opbouw: Record<SaleDay, number | null>;
+  weer: Array<number | null>;
+  gemTemp: number | null;
   totaalAantal: number;
   totaalOmzet: number;
 }
@@ -143,11 +149,22 @@ const ActieOverzicht = () => {
 
         const dagen = {} as Record<SaleDay, number>;
         const klantPct = {} as Record<SaleDay, number | null>;
+        const opbouw = {} as Record<SaleDay, number | null>;
+        const weer: Array<number | null> = [];
+        let cumSom = 0;
         for (const d of SALE_DAYS) {
           dagen[d] = a.dagen[d]?.aantal ?? 0;
           const klanten = wd?.days?.[d]?.klanten ?? 0;
           klantPct[d] = dagen[d] > 0 && klanten > 0 ? (dagen[d] / klanten) * 100 : null;
+          cumSom += dagen[d];
+          opbouw[d] = dagen[d] > 0 && a.totaalAantal > 0 ? (cumSom / a.totaalAantal) * 100 : null;
+          const date = getDateFromWeekAndDay(year, week, d);
+          const w = getWeatherForDate(date);
+          weer.push(w && !isNaN(w.maxTemp) ? w.maxTemp : null);
         }
+        const tempMetingen = weer.filter((t): t is number => t !== null);
+        const gemTemp = tempMetingen.length > 0
+          ? tempMetingen.reduce((s, t) => s + t, 0) / tempMetingen.length : null;
 
         rows.push({
           year, week,
@@ -158,7 +175,7 @@ const ActieOverzicht = () => {
           normPrijs,
           kortingPct: normPrijs > 0 ? ((normPrijs - gemPrijs) / normPrijs) * 100 : 0,
           liftPct: normAantal > 0 ? ((a.totaalAantal - normAantal) / normAantal) * 100 : 0,
-          dagen, klantPct,
+          dagen, klantPct, opbouw, weer, gemTemp,
           totaalAantal: a.totaalAantal,
           totaalOmzet: a.totaalOmzet,
         });
@@ -344,11 +361,17 @@ const ActieOverzicht = () => {
                       <th className="bg-card px-1 py-1 text-center font-semibold cursor-pointer w-10" onClick={() => toggleSort('type')}>
                         Type <SortIcon veld="type" />
                       </th>
+                      <th
+                        className="bg-card px-0.5 py-1 text-center font-semibold w-[32px]"
+                        title="Weersomstandigheden per dag (Ma t/m Za), daaronder de gemiddelde temperatuur"
+                      >
+                        Weer
+                      </th>
                       <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer w-12" onClick={() => toggleSort('artikelNr')}>
                         Art.nr <SortIcon veld="artikelNr" />
                       </th>
                       <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer" onClick={() => toggleSort('omschrijving')}>
-                        Product <SortIcon veld="omschrijving" />
+                        Artikelnaam <SortIcon veld="omschrijving" />
                       </th>
                       <th className="bg-card px-1 py-1 text-center font-semibold cursor-pointer w-12 border-l" onClick={() => toggleSort('prijs')}>
                         Prijs <SortIcon veld="prijs" />
@@ -394,9 +417,25 @@ const ActieOverzicht = () => {
                               {meta.short}
                             </span>
                           </td>
+                          <td className="px-0.5 text-center">
+                            <div className="flex items-stretch h-[12px] w-[26px] mx-auto gap-0 overflow-hidden">
+                              {r.weer.map((temp, idx) => (
+                                <div
+                                  key={idx}
+                                  className="w-[5px] h-full"
+                                  style={{ backgroundColor: temp !== null ? getTemperatureColor(temp) : 'rgba(0,0,0,0.06)' }}
+                                />
+                              ))}
+                            </div>
+                            {r.gemTemp !== null && (
+                              <div className="text-[8px] text-muted-foreground tabular-nums" title="Gemiddelde maximumtemperatuur van de actiedagen">
+                                {r.gemTemp.toFixed(0)}°
+                              </div>
+                            )}
+                          </td>
                           <td className="px-1 text-left tabular-nums">{r.artikelNr}</td>
                           <td className="px-1 text-left truncate" title={`${r.merk} ${r.omschrijving} ${r.inhoud}`}>
-                            {r.merk && <span className="font-semibold">{r.merk} </span>}{r.omschrijving}
+                            {r.merk && <span className="text-muted-foreground">{r.merk} </span>}{r.omschrijving}
                           </td>
                           <td className="px-1 text-center tabular-nums border-l">{fmtPrijs(r.gemPrijs)}</td>
                           <td className="px-1 text-center tabular-nums text-muted-foreground border-l">
@@ -417,9 +456,18 @@ const ActieOverzicht = () => {
                           {SALE_DAYS.map(day => (
                             <td key={day} className="px-1 text-center border-l leading-tight">
                               <div className="tabular-nums">{r.dagen[day] > 0 ? fmtAantal(r.dagen[day], r.isWeighed) : '-'}</div>
-                              {r.klantPct[day] !== null && (
-                                <div className="text-[8px] text-muted-foreground tabular-nums" title="Aandeel van het aantal klanten die dag">
-                                  {r.klantPct[day]!.toFixed(0)}%
+                              {(r.klantPct[day] !== null || r.opbouw[day] !== null) && (
+                                <div className="flex justify-between gap-1 text-[8px] tabular-nums">
+                                  {r.klantPct[day] !== null ? (
+                                    <span className="text-muted-foreground" title="Aandeel van het aantal klanten die dag">
+                                      {r.klantPct[day]!.toFixed(0)}%
+                                    </span>
+                                  ) : <span />}
+                                  {r.opbouw[day] !== null && (
+                                    <span className="text-primary/70 font-semibold" title="Opbouw: cumulatief aandeel in de totale verkoop van de actie">
+                                      {r.opbouw[day]!.toFixed(0)}%
+                                    </span>
+                                  )}
                                 </div>
                               )}
                             </td>
