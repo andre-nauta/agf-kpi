@@ -43,21 +43,17 @@ export async function initArticleActies(): Promise<void> {
     const db = await getDB();
     const transaction = db.transaction(STORE_NAME, 'readonly');
     const store = transaction.objectStore(STORE_NAME);
-    const keys = await new Promise<string[]>((resolve, reject) => {
-      const req = store.getAllKeys();
-      req.onsuccess = () => resolve(req.result as string[]);
+    // Prestatie: alles in één getAll() ophalen i.p.v. per key een aparte round-trip.
+    const rows = await new Promise<{ key: string; value: ActieType }[]>((resolve, reject) => {
+      const req = store.getAll();
+      req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
     });
     // Clear existing cache and repopulate from IndexedDB
     _cache = {};
-    for (const k of keys) {
-      const stored = await new Promise<{ key: string; value: ActieType } | undefined>((resolve, reject) => {
-        const req = store.get(k);
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-      if (stored && stored.value !== undefined) {
-        _cache[k] = stored.value;
+    for (const row of rows) {
+      if (row && row.key && row.value !== undefined) {
+        _cache[row.key] = row.value;
       }
     }
   } catch (e) {

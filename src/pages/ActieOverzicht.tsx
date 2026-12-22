@@ -21,30 +21,30 @@ import { getTemperatureColor } from '@/lib/weather-colors-storage';
 
 type ActieSoort = Exclude<ActieType, 'none'>;
 
-const ACTIE_META: Record<ActieSoort, { label: string; short: string; dot: string; badge: string }> = {
+const ACTIE_META: Record<ActieSoort, { label: string; short: string; icon: string }> = {
   week: {
     label: 'Week actie', short: 'Week',
-    dot: 'bg-red-500',
-    badge: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/30 dark:text-red-400 dark:border-red-900',
+    icon: 'text-red-500 dark:text-red-400',
   },
   weekend: {
     label: 'Weekend actie', short: 'Weekend',
-    dot: 'bg-amber-500',
-    badge: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:border-amber-900',
+    icon: 'text-amber-500 dark:text-amber-400',
   },
   'weekend-nieuwsbrief': {
     label: 'Weekend nieuwsbrief', short: 'Nieuwsbr.',
-    dot: 'bg-blue-500',
-    badge: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-900',
+    icon: 'text-blue-500 dark:text-blue-400',
   },
   'eigen-actie': {
     label: 'Eigen actie', short: 'Eigen',
-    dot: 'bg-purple-500',
-    badge: 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/30 dark:text-purple-400 dark:border-purple-900',
+    icon: 'text-purple-500 dark:text-purple-400',
   },
 };
 
 const ACTIE_SOORTEN: ActieSoort[] = ['week', 'weekend', 'weekend-nieuwsbrief', 'eigen-actie'];
+
+/** Prestatie: alleen de eerste rijen direct renderen, de rest laadt bij het scrollen. */
+const AANTAL_INITIEEL = 60;
+const AANTAL_PER_KEER = 150;
 
 interface ActieRij {
   year: number;
@@ -97,6 +97,7 @@ const ActieOverzicht = () => {
   });
   const [sortVeld, setSortVeld] = useState<SortVeld>('week');
   const [sortAsc, setSortAsc] = useState(false);
+  const [zichtbaar, setZichtbaar] = useState(AANTAL_INITIEEL);
 
   const metaFile = useArticleMetaFile();
 
@@ -128,6 +129,21 @@ const ActieOverzicht = () => {
       if (!data) continue;
       const wd = getWeekData(year, week);
 
+      // Weer is voor elke rij in dezelfde week gelijk: maximaal één keer berekenen.
+      let weerInfo: { weer: Array<number | null>; gemTemp: number | null } | null = null;
+      const berekenWeer = () => {
+        const weer: Array<number | null> = [];
+        for (const d of SALE_DAYS) {
+          const date = getDateFromWeekAndDay(year, week, d);
+          const w = getWeatherForDate(date);
+          weer.push(w && !isNaN(w.maxTemp) ? w.maxTemp : null);
+        }
+        const tempMetingen = weer.filter((t): t is number => t !== null);
+        const gemTemp = tempMetingen.length > 0
+          ? tempMetingen.reduce((s, t) => s + t, 0) / tempMetingen.length : null;
+        return { weer, gemTemp };
+      };
+
       for (const a of data.articles) {
         if (a.totaalAantal <= 0) continue;
         const gemPrijs = a.totaalOmzet / a.totaalAantal;
@@ -151,7 +167,6 @@ const ActieOverzicht = () => {
         const dagen = {} as Record<SaleDay, number>;
         const klantPct = {} as Record<SaleDay, number | null>;
         const opbouw = {} as Record<SaleDay, number | null>;
-        const weer: Array<number | null> = [];
         let cumSom = 0;
         for (const d of SALE_DAYS) {
           dagen[d] = a.dagen[d]?.aantal ?? 0;
@@ -159,13 +174,8 @@ const ActieOverzicht = () => {
           klantPct[d] = dagen[d] > 0 && klanten > 0 ? (dagen[d] / klanten) * 100 : null;
           cumSom += dagen[d];
           opbouw[d] = dagen[d] > 0 && a.totaalAantal > 0 ? (cumSom / a.totaalAantal) * 100 : null;
-          const date = getDateFromWeekAndDay(year, week, d);
-          const w = getWeatherForDate(date);
-          weer.push(w && !isNaN(w.maxTemp) ? w.maxTemp : null);
         }
-        const tempMetingen = weer.filter((t): t is number => t !== null);
-        const gemTemp = tempMetingen.length > 0
-          ? tempMetingen.reduce((s, t) => s + t, 0) / tempMetingen.length : null;
+        if (!weerInfo) weerInfo = berekenWeer();
 
         rows.push({
           year, week,
@@ -176,7 +186,8 @@ const ActieOverzicht = () => {
           normPrijs,
           kortingPct: normPrijs > 0 ? ((normPrijs - gemPrijs) / normPrijs) * 100 : 0,
           liftPct: normAantal > 0 ? ((a.totaalAantal - normAantal) / normAantal) * 100 : 0,
-          dagen, klantPct, opbouw, weer, gemTemp,
+          dagen, klantPct, opbouw,
+          weer: weerInfo.weer, gemTemp: weerInfo.gemTemp,
           totaalAantal: a.totaalAantal,
           totaalOmzet: a.totaalOmzet,
         });
@@ -247,6 +258,9 @@ const ActieOverzicht = () => {
     };
     return [...r].sort(cmp);
   }, [allRows, jaarFilter, types, search, selectedArtikel, bestelgroep, tag, sortVeld, sortAsc, metaFile.meta]);
+
+  // Bij gewijzigde filters of sortering opnieuw beginnen met de eerste rijen
+  useEffect(() => { setZichtbaar(AANTAL_INITIEEL); }, [rows]);
 
   const stats = useMemo(() => {
     const uniek = new Set(rows.map(r => r.artikelNr));
@@ -376,7 +390,7 @@ const ActieOverzicht = () => {
               )}>
                 {types[soort] ? '✓' : ''}
               </span>
-              <span className={cn('inline-block w-2 h-2 rounded-full', ACTIE_META[soort].dot)} />
+              <Megaphone className={cn('h-3.5 w-3.5 shrink-0', ACTIE_META[soort].icon)} />
               <span className="hidden sm:inline">{ACTIE_META[soort].label}</span>
               <span className="sm:hidden">{ACTIE_META[soort].short}</span>
             </button>
@@ -405,7 +419,15 @@ const ActieOverzicht = () => {
             ) : rows.length === 0 ? (
               <div className="text-center text-xs text-muted-foreground py-8">Geen acties gevonden met deze filters.</div>
             ) : (
-              <div className="overflow-auto max-h-[65vh]">
+              <div
+                className="overflow-auto max-h-[65vh]"
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  if (zichtbaar < rows.length && el.scrollHeight - el.scrollTop - el.clientHeight < 400) {
+                    setZichtbaar((z) => Math.min(z + AANTAL_PER_KEER, rows.length));
+                  }
+                }}
+              >
                 <table className="w-full text-[10px] border-collapse table-fixed">
                   <thead>
                     <tr className="bg-muted/50 sticky top-0 z-20 border-b">
@@ -456,7 +478,7 @@ const ActieOverzicht = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {rows.map((r) => {
+                    {rows.slice(0, zichtbaar).map((r) => {
                       const meta = ACTIE_META[r.type];
                       return (
                         <tr key={`${r.year}-${r.week}-${r.artikelNr}`} className="border-b hover:bg-muted/10">
@@ -480,11 +502,8 @@ const ActieOverzicht = () => {
                               </div>
                             )}
                           </td>
-                          <td className="px-1 text-center">
-                            <span className={cn('inline-flex items-center gap-0.5 px-1 rounded border text-[8px] font-bold', meta.badge)}>
-                              <span className={cn('w-1.5 h-1.5 rounded-full', meta.dot)} />
-                              {meta.short}
-                            </span>
+                          <td className="px-1 text-center" title={meta.label}>
+                            <Megaphone className={cn('h-3.5 w-3.5 mx-auto', meta.icon)} />
                           </td>
                           <td className="px-1 text-left tabular-nums">{r.artikelNr}</td>
                           <td className="px-1 text-left truncate" title={`${r.omschrijving} ${r.inhoud}`}>
@@ -530,6 +549,16 @@ const ActieOverzicht = () => {
                         </tr>
                       );
                     })}
+                    {zichtbaar < rows.length && (
+                      <tr className="border-b">
+                        <td colSpan={16} className="py-2 text-center text-muted-foreground">
+                          <span className="inline-flex items-center gap-1 text-[10px]">
+                            <Megaphone className="h-3 w-3 animate-pulse" />
+                            Scroll voor meer ({zichtbaar} van {rows.length})
+                          </span>
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
