@@ -16,6 +16,7 @@ import {
   SlidersHorizontal,
   Activity,
   Megaphone,
+  Citrus,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getLoadedFilename } from '@/lib/kpi-file';
@@ -39,6 +40,7 @@ const verkoopItems: SubItem[] = [
   { label: 'Verkoop per groep', path: '/verkoop-groep', icon: Columns },
   { label: 'Verkoop jaar', path: '/verkoop-jaar', icon: LayoutList },
   { label: 'Actie overzicht', path: '/actie-overzicht', icon: Megaphone },
+  { label: 'Sinaasappelsap', path: '/sinaasappelsap', icon: Citrus },
   { label: 'Verkoop Statistieken', path: '/verkoop-statistieken', icon: BarChart3 },
 ];
 
