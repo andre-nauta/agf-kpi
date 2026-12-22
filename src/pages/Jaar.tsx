@@ -5,7 +5,12 @@ import { Header } from '@/components/Header';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { GitCompareArrows, Calendar, Euro, Users, ShoppingCart, AlertTriangle, Percent } from 'lucide-react';
+import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
+import { ComposedChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts';
+import {
+  GitCompareArrows, Calendar, Euro, Users, ShoppingCart, AlertTriangle, Percent,
+  TrendingUp, TrendingDown,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
@@ -20,6 +25,93 @@ const TAB_CONFIG: Record<KpiType, { label: string; icon: typeof Euro }> = {
   dervingEuro: { label: 'Derv. €', icon: AlertTriangle },
   dervingPct: { label: 'Derv. %', icon: Percent },
 };
+
+const fmt = (v: number, type: KpiType) => {
+  if (type === 'besteding') return `€${v.toFixed(2)}`;
+  if (type === 'omzet') return `€${v.toLocaleString('nl-NL', { minimumFractionDigits: 0 })}`;
+  if (type === 'dervingEuro') return `€${Math.round(v).toLocaleString('nl-NL')}`;
+  if (type === 'dervingPct') return `${v.toFixed(2)}%`;
+  return v.toLocaleString('nl-NL');
+};
+
+const fmtTick = (v: number, type: KpiType) => {
+  if (type === 'omzet' || type === 'dervingEuro') {
+    const abs = Math.abs(v);
+    return abs >= 1000 ? `€${(abs / 1000).toLocaleString('nl-NL', { maximumFractionDigits: 1 })}k` : `€${abs}`;
+  }
+  if (type === 'besteding') return `€${v.toFixed(0)}`;
+  if (type === 'dervingPct') return `${v.toFixed(1)}%`;
+  return String(v);
+};
+
+const getStats = (values: number[]) => {
+  const vs = values.filter((v) => v > 0);
+  if (vs.length === 0) return { min: 0, max: 0, avg: 0 };
+  const sum = vs.reduce((a, b) => a + b, 0);
+  return { min: Math.min(...vs), max: Math.max(...vs), avg: sum / vs.length };
+};
+
+const getCellColor = (value: number, s: { min: number; max: number; avg: number }) => {
+  if (!s || value <= 0 || s.avg === 0) return '';
+  if (value < s.avg) {
+    const range = s.avg - s.min;
+    const intensity = range > 0 ? (s.avg - value) / range : 0;
+    const gb = Math.round(255 - 135 * intensity);
+    return `rgb(255, ${gb}, ${gb})`;
+  } else if (value > s.avg) {
+    const range = s.max - s.avg;
+    const intensity = range > 0 ? (value - s.avg) / range : 0;
+    const rb = Math.round(255 - 135 * intensity);
+    return `rgb(${rb}, 255, ${rb})`;
+  }
+  return '';
+};
+
+function KpiSummaryCard({ label, icon: Icon, prev, curr, type, inverted, prevLabel }: {
+  label: string; icon: typeof Euro; prev: number; curr: number; type: KpiType; inverted?: boolean; prevLabel: string;
+}) {
+  const idx = prev === 0 ? 0 : (curr / prev) * 100;
+  const isUp = idx >= 100;
+  const good = inverted ? !isUp : isUp;
+  const TrendIcon = isUp ? TrendingUp : TrendingDown;
+  const trendColor = good ? 'text-accent' : 'text-destructive';
+  const bgClass = good ? 'bg-accent/5 border-accent/20' : 'bg-destructive/5 border-destructive/20';
+  const d = curr - prev;
+
+  return (
+    <Card className={`relative overflow-hidden ${bgClass}`}>
+      <CardContent className="p-3">
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-1">
+            <Icon className="h-3 w-3 text-muted-foreground" />
+            <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
+          </div>
+          <TrendIcon className={`h-3.5 w-3.5 ${trendColor}`} />
+        </div>
+        <div className="flex items-center gap-1.5">
+          <p className="text-lg font-bold leading-tight">{fmt(curr, type)}</p>
+        </div>
+        <div className="mt-2 space-y-1 border-t pt-2">
+          <div className="flex justify-between items-center">
+            <span className="text-[10px] text-muted-foreground">Verschil</span>
+            <span className={`text-xs font-semibold ${trendColor}`}>{(d >= 0 ? '+' : '') + fmt(d, type)}</span>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-[10px] text-muted-foreground">{prevLabel}</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs">{fmt(prev, type)}</span>
+              <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                good ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
+              }`}>
+                {idx.toFixed(1)}
+              </span>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 const Jaar = () => {
   const now = new Date();
@@ -84,14 +176,6 @@ const Jaar = () => {
     };
   }, [rows]);
 
-  const fmt = (v: number, type: KpiType) => {
-    if (type === 'besteding') return `€${v.toFixed(2)}`;
-    if (type === 'omzet') return `€${v.toLocaleString('nl-NL', { minimumFractionDigits: 0 })}`;
-    if (type === 'dervingEuro') return `€${Math.round(v).toLocaleString('nl-NL')}`;
-    if (type === 'dervingPct') return `${v.toFixed(2)}%`;
-    return v.toLocaleString('nl-NL');
-  };
-
   const getValues = (row: typeof rows[0], type: KpiType) => {
     if (type === 'omzet') return { prev: row.prevOmzet, curr: row.currOmzet };
     if (type === 'klanten') return { prev: row.prevKlanten, curr: row.currKlanten };
@@ -135,12 +219,95 @@ const Jaar = () => {
     );
   };
 
+  const renderWeekTooltip = ({ active, payload, label }: { active?: boolean; payload?: Array<{ dataKey?: string; value?: number }>; label?: number }) => {
+    if (!active || !payload || payload.length === 0) return null;
+    const cur = payload.find((p) => p.dataKey === 'curr')?.value;
+    const prev = payload.find((p) => p.dataKey === 'prev')?.value;
+    const type = activeTab;
+    const diff = cur !== undefined && prev !== undefined ? cur - prev : undefined;
+    const pct = diff !== undefined && prev && prev > 0 ? Math.round((diff / prev) * 100) : undefined;
+    return (
+      <div className="rounded-lg border bg-background px-2.5 py-1.5 text-xs shadow-md min-w-[150px]">
+        <div className="font-semibold mb-1">Week {label}</div>
+        {cur !== undefined && (
+          <div className="flex justify-between gap-4">
+            <span className="text-muted-foreground">{year}</span>
+            <span className="font-medium tabular-nums">{fmt(cur, type)}</span>
+          </div>
+        )}
+        {prev !== undefined && (
+          <div className="flex justify-between gap-4">
+            <span className="text-muted-foreground">{year - 1}</span>
+            <span className="font-medium tabular-nums">{fmt(prev, type)}</span>
+          </div>
+        )}
+        {diff !== undefined && (cur !== 0 || prev !== 0) && (
+          <div className={cn(
+            "flex justify-between gap-4 border-t mt-1 pt-1 font-semibold tabular-nums",
+            diff > 0 ? "text-emerald-600" : diff < 0 ? "text-red-600" : "text-muted-foreground"
+          )}>
+            <span>Verschil</span>
+            <span>
+              {(diff > 0 ? '+' : '') + fmt(diff, type)}
+              {pct !== undefined && ` (${pct > 0 ? '+' : ''}${pct}%)`}
+            </span>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderChart = (type: KpiType) => {
+    const data = rows.map((r) => {
+      const { prev, curr } = getValues(r, type);
+      return { week: r.week, prev, curr };
+    });
+    const chartConfig = {
+      curr: { label: String(year), color: 'hsl(var(--primary))' },
+      prev: { label: String(year - 1), color: 'hsl(var(--muted-foreground))' },
+    };
+
+    return (
+      <Card className="border shadow-sm">
+        <CardHeader className="py-2 px-3 bg-muted/5 border-b">
+          <CardTitle className="text-xs font-bold flex items-center gap-1.5 uppercase tracking-wider">
+            <GitCompareArrows className="h-3.5 w-3.5 text-primary" /> {TAB_CONFIG[type].label} per week — {year} vs {year - 1}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pb-2 pt-3">
+          <div className="h-48 w-full">
+            <ChartContainer config={chartConfig} className="h-full w-full">
+              <ComposedChart margin={{ top: 5, right: 10, bottom: 15, left: 5 }}>
+                <CartesianGrid horizontal vertical strokeDasharray="3 3" />
+                <XAxis dataKey="week" type="number" domain={[1, 53]}
+                  ticks={[1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53]}
+                  tick={{ fontSize: 10 }}
+                  label={{ value: 'Week', position: 'bottom', fontSize: 10, offset: 0 }} />
+                <YAxis tick={{ fontSize: 10 }} width={55} tickFormatter={(v: number) => fmtTick(v, type)} />
+                <ChartTooltip content={renderWeekTooltip} />
+                <Line name={String(year - 1)} data={data} dataKey="prev" type="linear"
+                  stroke="hsl(var(--muted-foreground))" strokeWidth={2} opacity={0.7} dot={false} />
+                <Line name={String(year)} data={data} dataKey="curr" type="linear"
+                  stroke="hsl(var(--primary))" strokeWidth={1.5} dot={false} />
+              </ComposedChart>
+            </ChartContainer>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  };
+
   const renderTable = (type: KpiType) => {
     const t = getTotals(type);
     const totalDiff = t.curr - t.prev;
     const totalIndex = t.prev !== 0 ? (t.curr / t.prev) * 100 : 0;
     const isWaste = type === 'dervingEuro' || type === 'dervingPct';
     const TabIcon = TAB_CONFIG[type].icon;
+
+    const prevStats = getStats(rows.map((r) => getValues(r, type).prev));
+    const currStats = getStats(rows.map((r) => getValues(r, type).curr));
+    const gemDiff = currStats.avg - prevStats.avg;
+    const gemIndex = prevStats.avg !== 0 ? (currStats.avg / prevStats.avg) * 100 : 0;
 
     return (
       <Card className="border shadow-sm overflow-hidden">
@@ -173,8 +340,18 @@ const Jaar = () => {
                   return (
                     <tr key={row.week} className="border-b h-[12px]">
                       <td className="px-1 text-center font-bold border-r tabular-nums leading-[12px]">{row.week}</td>
-                      <td className="px-1 text-right leading-[12px] text-muted-foreground">{hasData ? fmt(prev, type) : '-'}</td>
-                      <td className="px-1 text-right leading-[12px] font-medium">{hasData ? fmt(curr, type) : '-'}</td>
+                      <td className="px-1 text-right leading-[12px] text-muted-foreground"
+                        style={{ backgroundColor: prev > 0 ? getCellColor(prev, prevStats) : '' }}>
+                        {hasData ? fmt(prev, type) : '-'}
+                      </td>
+                      <td className={cn(
+                        "px-1 text-right leading-[12px] font-medium",
+                        curr > 0 && curr === currStats.min ? (isWaste ? 'text-green-700 font-bold' : 'text-red-700 font-bold') : '',
+                        curr > 0 && curr === currStats.max ? (isWaste ? 'text-red-700 font-bold' : 'text-green-700 font-bold') : ''
+                      )}
+                        style={{ backgroundColor: curr > 0 ? getCellColor(curr, currStats) : '' }}>
+                        {hasData ? fmt(curr, type) : '-'}
+                      </td>
                       <td className={cn(
                         "px-1 text-right leading-[12px] font-semibold",
                         isWaste
@@ -196,6 +373,29 @@ const Jaar = () => {
                     </tr>
                   );
                 })}
+                <tr className="border-t bg-muted/30 font-semibold h-[20px]">
+                  <td className="px-1 text-center border-r leading-[20px]">Gem.</td>
+                  <td className="px-1 text-right leading-[20px]">{prevStats.avg > 0 ? fmt(prevStats.avg, type) : '-'}</td>
+                  <td className="px-1 text-right leading-[20px]">{currStats.avg > 0 ? fmt(currStats.avg, type) : '-'}</td>
+                  <td className={cn(
+                    "px-1 text-right leading-[20px]",
+                    isWaste
+                      ? (gemDiff > 0 ? 'text-red-600' : gemDiff < 0 ? 'text-emerald-600' : '')
+                      : (gemDiff > 0 ? 'text-emerald-600' : gemDiff < 0 ? 'text-red-600' : '')
+                  )}>
+                    {(gemDiff > 0 ? '+' : '') + fmt(gemDiff, type)}
+                  </td>
+                  <td className={cn(
+                    "px-1 text-right leading-[20px]",
+                    isWaste
+                      ? (gemIndex > 100 ? 'text-red-600' : gemIndex > 0 && gemIndex < 100 ? 'text-emerald-600' : '')
+                      : (gemIndex > 100 ? 'text-emerald-600' : gemIndex > 0 && gemIndex < 100 ? 'text-red-600' : '')
+                  )}>
+                    {prevStats.avg > 0 ? gemIndex.toFixed(1) : '-'}
+                  </td>
+                  <td></td>
+                  <td></td>
+                </tr>
                 <tr className="border-t-2 bg-muted/50 font-bold h-[24px]">
                   <td className="px-1 text-center border-r leading-[24px]">Totaal</td>
                   <td className="px-1 text-right leading-[24px]">{fmt(t.prev, type)}</td>
@@ -276,6 +476,19 @@ const Jaar = () => {
           <div className="text-xs text-muted-foreground">Weekcijfers van {year} naast {year - 1}</div>
         </div>
 
+        {/* KPI-cards: jaar vs vorig jaar */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+          <KpiSummaryCard label="Omzet" icon={Euro} prev={totals.prevOmzet} curr={totals.currOmzet} type="omzet" prevLabel={String(year - 1)} />
+          <KpiSummaryCard label="Klanten" icon={Users} prev={totals.prevKlanten} curr={totals.currKlanten} type="klanten" prevLabel={String(year - 1)} />
+          <KpiSummaryCard label="Besteding" icon={ShoppingCart} prev={totals.prevBesteding} curr={totals.currBesteding} type="besteding" prevLabel={String(year - 1)} />
+          <KpiSummaryCard label="Derving €" icon={AlertTriangle} prev={totals.prevDervingEuro} curr={totals.currDervingEuro} type="dervingEuro" inverted prevLabel={String(year - 1)} />
+          <KpiSummaryCard label="Derving %" icon={Percent} prev={totals.prevDervingPct} curr={totals.currDervingPct} type="dervingPct" inverted prevLabel={String(year - 1)} />
+        </div>
+
+        {/* Weekgrafiek */}
+        {renderChart(activeTab)}
+
+        {/* Tabel */}
         {renderTable(activeTab)}
       </main>
     </div>
