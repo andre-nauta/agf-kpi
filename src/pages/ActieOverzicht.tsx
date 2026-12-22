@@ -21,7 +21,7 @@ import { getTemperatureColor } from '@/lib/weather-colors-storage';
 
 type ActieSoort = Exclude<ActieType, 'none'>;
 
-const ACTIE_META: Record<ActieSoort, { label: string; short: string; icon: string }> = {
+const ACTIE_META: Record<ActieSoort, { label: string; short: string; icon: string; dagBg?: string }> = {
   week: {
     label: 'Week actie', short: 'Week',
     icon: 'text-red-500 dark:text-red-400',
@@ -29,10 +29,12 @@ const ACTIE_META: Record<ActieSoort, { label: string; short: string; icon: strin
   weekend: {
     label: 'Weekend actie', short: 'Weekend',
     icon: 'text-amber-500 dark:text-amber-400',
+    dagBg: 'bg-amber-50 dark:bg-amber-950/30',
   },
   'weekend-nieuwsbrief': {
     label: 'Weekend nieuwsbrief', short: 'Nieuwsbr.',
     icon: 'text-blue-500 dark:text-blue-400',
+    dagBg: 'bg-blue-50 dark:bg-blue-950/30',
   },
   'eigen-actie': {
     label: 'Eigen actie', short: 'Eigen',
@@ -41,6 +43,9 @@ const ACTIE_META: Record<ActieSoort, { label: string; short: string; icon: strin
 };
 
 const ACTIE_SOORTEN: ActieSoort[] = ['week', 'weekend', 'weekend-nieuwsbrief', 'eigen-actie'];
+
+/** Dagen die bij weekendacties en nieuwsbriefacties een gekleurde achtergrond krijgen. */
+const WEEKEND_DAGEN: SaleDay[] = ['donderdag', 'vrijdag', 'zaterdag'];
 
 /** Prestatie: alleen de eerste rijen direct renderen, de rest laadt bij het scrollen. */
 const AANTAL_INITIEEL = 60;
@@ -516,7 +521,14 @@ const ActieOverzicht = () => {
                             {r.liftPct !== 0 ? `${r.liftPct > 0 ? '+' : ''}${r.liftPct.toFixed(0)}%` : '-'}
                           </td>
                           {SALE_DAYS.map(day => (
-                            <td key={day} className="px-1 text-center border-l leading-tight">
+                            <td
+                              key={day}
+                              className={cn(
+                                'px-1 text-center border-l leading-tight',
+                                WEEKEND_DAGEN.includes(day) && meta.dagBg ? meta.dagBg : ''
+                              )}
+                              title={WEEKEND_DAGEN.includes(day) && meta.dagBg ? 'Weekenddag van deze actie' : undefined}
+                            >
                               <div className="tabular-nums">{r.dagen[day] > 0 ? fmtAantal(r.dagen[day], r.isWeighed) : '-'}</div>
                               {(r.klantPct[day] !== null || r.opbouw[day] !== null) && (
                                 <div className="flex justify-between gap-1 text-[8px] tabular-nums">
