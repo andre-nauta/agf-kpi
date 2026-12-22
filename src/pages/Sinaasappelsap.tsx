@@ -299,7 +299,7 @@ const Sinaasappelsap = () => {
               {renderKpi('Sap (jaar)', fmtLiter(totals.sap))}
               {renderKpi('Gem. / week', fmtLiter(totals.gemWeek))}
               {renderKpi('Beste week', totals.beste ? `Wk ${totals.beste.week}` : '-', totals.beste ? fmtLiter(totals.beste.sap) : undefined)}
-              {renderKpi('Flessen', fmtAantal(totals.flessen))}
+              {renderKpi('Dozen (5 L)', `± ${Math.round(totals.sap / 5)}`, `${fmtAantal(totals.flessen)} flessen`)}
               {renderKpi('Omzet', fmtCompact(totals.omzet))}
             </div>
 
@@ -313,7 +313,7 @@ const Sinaasappelsap = () => {
               <CardContent className="pb-2 pt-3">
                 <div className="h-56 w-full">
                   <ChartContainer config={chartConfig} className="h-full w-full">
-                    <BarChart data={chartData} margin={{ top: 5, right: 60, bottom: 15, left: 60 }} onClick={(e: any) => {
+                    <BarChart data={chartData} margin={{ top: 5, right: 5, bottom: 15, left: 0 }} onClick={(e: any) => {
                       const wk = e?.activePayload?.[0]?.payload?.week;
                       if (typeof wk === 'number') setWeek(wk);
                     }}>
@@ -322,7 +322,7 @@ const Sinaasappelsap = () => {
                         ticks={[1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53]}
                         tick={{ fontSize: 10 }}
                         label={{ value: 'Week', position: 'bottom', fontSize: 10, offset: 0 }} />
-                      <YAxis tick={{ fontSize: 10 }} width={55} tickFormatter={(v: number) => `${v} L`} />
+                      <YAxis tick={{ fontSize: 10 }} width={45} tickFormatter={(v: number) => `${v} L`} />
                       <ChartTooltip content={renderTooltip} />
                       <Bar dataKey="sap" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} cursor="pointer" />
                     </BarChart>
@@ -364,7 +364,7 @@ const Sinaasappelsap = () => {
                 )}
                 {doosSchatting.weken > 0 && (
                   <p className="text-[9px] text-muted-foreground mt-2">
-                    Gebaseerd op {doosSchatting.weken} normale week{doosSchatting.weken === 1 ? '' : 'ken'} (zonder uitschieters zoals Pasen en Kerst). Hoe meer weekdata, hoe betrouwbaader de schatting.
+                    Gebaseerd op {doosSchatting.weken} normale week{doosSchatting.weken === 1 ? '' : 'ken'} (zonder uitschieters zoals Pasen en Kerst). Hoe meer weekdata, hoe betrouwbaarder de schatting. Uitgangspunt voor de dooskolommen op de rest van de pagina: 1 doos = 5 liter, dus gemiddeld ± {Math.round(doosSchatting.gemWeek / 5)} dozen per week (jouw bestelling: ~54).
                   </p>
                 )}
               </CardContent>
@@ -389,6 +389,7 @@ const Sinaasappelsap = () => {
                             <th key={a.artikelNr} className="bg-card px-1 py-1 text-center font-semibold border-l w-12">{a.short}</th>
                           ))}
                           <th className="bg-card px-1 py-1 text-center font-semibold border-l w-14">Sap</th>
+                          <th className="bg-card px-1 py-1 text-center font-semibold border-l w-12">Dozen</th>
                           <th className="bg-card px-1 py-1 text-center font-semibold border-l w-14">Omzet</th>
                         </tr>
                       </thead>
@@ -419,6 +420,9 @@ const Sinaasappelsap = () => {
                                 title={r.uitschieter ? 'Uitschieter' : undefined}
                               >
                                 {r.sap > 0 ? fmtLiter(r.sap) : '-'}
+                              </td>
+                              <td className="px-1 text-center font-semibold tabular-nums border-l">
+                                {r.sap > 0 ? `± ${Math.round(r.sap / 5)}` : '-'}
                               </td>
                               <td className="px-1 text-center tabular-nums border-l">{r.omzetTotaal > 0 ? fmtCompact(r.omzetTotaal) : '-'}</td>
                             </tr>
@@ -459,6 +463,7 @@ const Sinaasappelsap = () => {
                             <th key={a.artikelNr} className="bg-card px-1 py-1 text-center font-semibold border-l w-12">{a.short}</th>
                           ))}
                           <th className="bg-card px-1 py-1 text-center font-semibold border-l w-14">Sap</th>
+                          <th className="bg-card px-1 py-1 text-center font-semibold border-l w-12">Dozen</th>
                           <th className="bg-card px-1 py-1 text-center font-semibold border-l w-14">Omzet</th>
                         </tr>
                       </thead>
@@ -474,6 +479,7 @@ const Sinaasappelsap = () => {
                                 </td>
                               ))}
                               <td className="px-1 text-center font-semibold tabular-nums border-l">{dag.sap > 0 ? fmtLiter(dag.sap) : '-'}</td>
+                              <td className="px-1 text-center font-semibold tabular-nums border-l">{dag.sap > 0 ? `± ${Math.round(dag.sap / 5)}` : '-'}</td>
                               <td className="px-1 text-center tabular-nums border-l">{dag.omzet > 0 ? fmtCompact(dag.omzet) : '-'}</td>
                             </tr>
                           );
@@ -490,6 +496,9 @@ const Sinaasappelsap = () => {
                             geselecteerdeWeek.uitschieter && 'text-amber-600'
                           )}>
                             {fmtLiter(geselecteerdeWeek.sap)}
+                          </td>
+                          <td className="px-1 text-center font-semibold tabular-nums border-l">
+                            ± {Math.round(geselecteerdeWeek.sap / 5)}
                           </td>
                           <td className="px-1 text-center tabular-nums border-l">{fmtCompact(geselecteerdeWeek.omzetTotaal)}</td>
                         </tr>
@@ -517,6 +526,7 @@ const Sinaasappelsap = () => {
                           <th key={d} className="bg-card px-1 py-1 text-center font-semibold border-l">{SALE_DAY_LABELS[d]}</th>
                         ))}
                         <th className="bg-card px-1 py-1 text-center font-semibold border-l w-14">Totaal</th>
+                        <th className="bg-card px-1 py-1 text-center font-semibold border-l w-12">Dozen</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -551,6 +561,9 @@ const Sinaasappelsap = () => {
                             >
                               {r.sap > 0 ? r.sap.toLocaleString('nl-NL', { maximumFractionDigits: 1 }) : '-'}
                             </td>
+                            <td className="px-1 text-center font-semibold tabular-nums border-l">
+                              {r.sap > 0 ? `± ${Math.round(r.sap / 5)}` : '-'}
+                            </td>
                           </tr>
                         );
                       })}
@@ -558,7 +571,7 @@ const Sinaasappelsap = () => {
                   </table>
                 </div>
                 <p className="text-[9px] text-muted-foreground px-3 py-1.5">
-                  Achtergrondkleur is een heatmap t.o.v. het dag- respectievelijk weekgemiddelde: rood = onder gemiddelde, groen = boven gemiddelde.
+                  Achtergrondkleur is een heatmap t.o.v. het dag- respectievelijk weekgemiddelde: rood = onder gemiddelde, groen = boven gemiddelde. Dozen = liters ÷ 5 (aanname: 1 doos ≈ 5 liter sap).
                 </p>
               </CardContent>
             </Card>
