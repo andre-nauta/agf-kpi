@@ -88,6 +88,7 @@ const fmtCompact = (v: number) => {
 const ActieOverzicht = () => {
   const [ready, setReady] = useState(false);
   const [search, setSearch] = useState('');
+  const [selectedArtikel, setSelectedArtikel] = useState('');
   const [bestelgroep, setBestelgroep] = useState('');
   const [tag, setTag] = useState('');
   const [jaarFilter, setJaarFilter] = useState('alle');
@@ -184,17 +185,42 @@ const ActieOverzicht = () => {
     return rows;
   }, [alleWeken, ready]);
 
+  const uniekeArtikelen = useMemo(() => {
+    const map = new Map<string, { artikelNr: string; omschrijving: string; inhoud: string; merk: string }>();
+    for (const row of allRows) {
+      if (!map.has(row.artikelNr)) {
+        map.set(row.artikelNr, { artikelNr: row.artikelNr, omschrijving: row.omschrijving, inhoud: row.inhoud, merk: row.merk });
+      }
+    }
+    return [...map.values()].sort((a, b) => (a.omschrijving || '').localeCompare(b.omschrijving || ''));
+  }, [allRows]);
+
+  const suggesties = useMemo(() => {
+    if (selectedArtikel) return [];
+    const q = search.trim().toLowerCase();
+    if (q.length < 2) return [];
+    return uniekeArtikelen.filter(a =>
+      a.artikelNr.toLowerCase().includes(q) ||
+      a.omschrijving.toLowerCase().includes(q) ||
+      a.merk.toLowerCase().includes(q)
+    ).slice(0, 20);
+  }, [search, selectedArtikel, uniekeArtikelen]);
+
   const rows = useMemo(() => {
     let r = allRows;
     if (jaarFilter !== 'alle') r = r.filter(x => x.year === Number(jaarFilter));
     r = r.filter(x => types[x.type]);
-    const q = search.trim().toLowerCase();
-    if (q) {
-      r = r.filter(x =>
-        x.artikelNr.toLowerCase().includes(q) ||
-        x.omschrijving.toLowerCase().includes(q) ||
-        x.merk.toLowerCase().includes(q)
-      );
+    if (selectedArtikel) {
+      r = r.filter(x => x.artikelNr === selectedArtikel);
+    } else {
+      const q = search.trim().toLowerCase();
+      if (q) {
+        r = r.filter(x =>
+          x.artikelNr.toLowerCase().includes(q) ||
+          x.omschrijving.toLowerCase().includes(q) ||
+          x.merk.toLowerCase().includes(q)
+        );
+      }
     }
     r = r.filter(x => matchesArticleFilter(x.artikelNr, metaFile.meta, bestelgroep, tag));
 
@@ -220,7 +246,7 @@ const ActieOverzicht = () => {
       }
     };
     return [...r].sort(cmp);
-  }, [allRows, jaarFilter, types, search, bestelgroep, tag, sortVeld, sortAsc, metaFile.meta]);
+  }, [allRows, jaarFilter, types, search, selectedArtikel, bestelgroep, tag, sortVeld, sortAsc, metaFile.meta]);
 
   const stats = useMemo(() => {
     const uniek = new Set(rows.map(r => r.artikelNr));
@@ -291,10 +317,38 @@ const ActieOverzicht = () => {
             <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); setSelectedArtikel(''); }}
               placeholder="Zoek artikel, nr of merk..."
               className="h-8 pl-7 text-xs w-[180px] bg-white"
             />
+            {suggesties.length > 0 && (
+              <div className="absolute z-30 mt-1 w-[240px] max-h-48 overflow-auto rounded-md border bg-background shadow-md">
+                {suggesties.map(a => (
+                  <button
+                    key={a.artikelNr}
+                    type="button"
+                    className="flex w-full flex-col items-start border-b px-2 py-1 text-left last:border-0 hover:bg-muted"
+                    onClick={() => { setSelectedArtikel(a.artikelNr); setSearch(a.omschrijving || a.artikelNr); }}
+                  >
+                    <span className="text-[11px] font-medium leading-tight">
+                      {a.omschrijving || 'Geen omschrijving'}
+                      {a.inhoud && <span className="ml-1 text-[9px] font-normal text-muted-foreground">{a.inhoud}</span>}
+                    </span>
+                    <span className="text-[9px] text-muted-foreground">{a.artikelNr}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {selectedArtikel && (
+              <button
+                type="button"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-muted-foreground hover:text-foreground"
+                title="Selectie wissen"
+                onClick={() => { setSearch(''); setSelectedArtikel(''); }}
+              >
+                ✕
+              </button>
+            )}
           </div>
 
           <ArticleFilterBar
@@ -355,17 +409,15 @@ const ActieOverzicht = () => {
                 <table className="w-full text-[10px] border-collapse table-fixed">
                   <thead>
                     <tr className="bg-muted/50 sticky top-0 z-20 border-b">
-                      <th className="bg-card px-1 py-1 text-center font-semibold cursor-pointer w-8" onClick={() => toggleSort('week')}>
+                      <th
+                        className="bg-card px-1 py-1 text-center font-semibold cursor-pointer w-10"
+                        title="Weeknummer; daaronder weersomstandigheden per dag (Ma t/m Za) en de gemiddelde temperatuur"
+                        onClick={() => toggleSort('week')}
+                      >
                         Wk <SortIcon veld="week" />
                       </th>
                       <th className="bg-card px-1 py-1 text-center font-semibold cursor-pointer w-10" onClick={() => toggleSort('type')}>
                         Type <SortIcon veld="type" />
-                      </th>
-                      <th
-                        className="bg-card px-0.5 py-1 text-center font-semibold w-[32px]"
-                        title="Weersomstandigheden per dag (Ma t/m Za), daaronder de gemiddelde temperatuur"
-                      >
-                        Weer
                       </th>
                       <th className="bg-card px-1 py-1 text-left font-semibold cursor-pointer w-12" onClick={() => toggleSort('artikelNr')}>
                         Art.nr <SortIcon veld="artikelNr" />
@@ -409,16 +461,11 @@ const ActieOverzicht = () => {
                       return (
                         <tr key={`${r.year}-${r.week}-${r.artikelNr}`} className="border-b hover:bg-muted/10">
                           <td className="px-1 text-center font-bold tabular-nums whitespace-nowrap">
-                            {r.week}<span className="font-normal text-muted-foreground">/{String(r.year).slice(2)}</span>
-                          </td>
-                          <td className="px-1 text-center">
-                            <span className={cn('inline-flex items-center gap-0.5 px-1 rounded border text-[8px] font-bold', meta.badge)}>
-                              <span className={cn('w-1.5 h-1.5 rounded-full', meta.dot)} />
-                              {meta.short}
-                            </span>
-                          </td>
-                          <td className="px-0.5 text-center">
-                            <div className="flex items-stretch h-[12px] w-[26px] mx-auto gap-0 overflow-hidden">
+                            <div>{r.week}<span className="font-normal text-muted-foreground">/{String(r.year).slice(2)}</span></div>
+                            <div
+                              className="flex items-stretch h-[10px] w-[30px] mx-auto gap-0 overflow-hidden"
+                              title="Weer per verkoopdag (Ma t/m Za); daaronder de gemiddelde temperatuur"
+                            >
                               {r.weer.map((temp, idx) => (
                                 <div
                                   key={idx}
@@ -428,14 +475,20 @@ const ActieOverzicht = () => {
                               ))}
                             </div>
                             {r.gemTemp !== null && (
-                              <div className="text-[8px] text-muted-foreground tabular-nums" title="Gemiddelde maximumtemperatuur van de actiedagen">
+                              <div className="text-[8px] font-normal text-muted-foreground tabular-nums" title="Gemiddelde maximumtemperatuur van de actiedagen">
                                 {r.gemTemp.toFixed(0)}°
                               </div>
                             )}
                           </td>
+                          <td className="px-1 text-center">
+                            <span className={cn('inline-flex items-center gap-0.5 px-1 rounded border text-[8px] font-bold', meta.badge)}>
+                              <span className={cn('w-1.5 h-1.5 rounded-full', meta.dot)} />
+                              {meta.short}
+                            </span>
+                          </td>
                           <td className="px-1 text-left tabular-nums">{r.artikelNr}</td>
-                          <td className="px-1 text-left truncate" title={`${r.merk} ${r.omschrijving} ${r.inhoud}`}>
-                            {r.merk && <span className="text-muted-foreground">{r.merk} </span>}{r.omschrijving}
+                          <td className="px-1 text-left truncate" title={`${r.omschrijving} ${r.inhoud}`}>
+                            <div className="leading-tight font-medium truncate">{r.omschrijving} <span className="text-[9px] text-muted-foreground font-normal">{r.inhoud}</span></div>
                           </td>
                           <td className="px-1 text-center tabular-nums border-l">{fmtPrijs(r.gemPrijs)}</td>
                           <td className="px-1 text-center tabular-nums text-muted-foreground border-l">
