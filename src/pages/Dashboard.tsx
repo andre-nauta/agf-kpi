@@ -17,10 +17,8 @@ import { DashboardDailyPerformanceCard } from '@/components/DashboardDailyPerfor
 import { DashboardDayYearChart } from '@/components/DashboardDayYearChart';
 import { DashboardWeekStackChart } from '@/components/DashboardWeekStackChart';
 import { DashboardWeekShareChart } from '@/components/DashboardWeekShareChart';
-import DervingTop5Card from '@/components/DervingTop5Card';
 import DervingSharePieChart from '@/components/DervingSharePieChart';
 import DervingGroupSparkCards from '@/components/DervingGroupSparkCards';
-import { getDervingWeek } from '@/lib/derving-storage';
 import { YAxisSliderPopover } from '@/components/YAxisSliderPopover';
 
 // Weather utilities
@@ -282,11 +280,6 @@ const Dashboard = () => {
     });
   }, [year, selectedWeek, currentWeekData, previousWeekData, weekHistory]);
 
-  const totalDervingAllGroups = useMemo(() => {
-    const wd = getDervingWeek(year, selectedWeek);
-    return wd ? wd.articles.reduce((s, a) => s + a.totaalDervingExclBtw, 0) : 0;
-  }, [year, selectedWeek]);
-
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Header />
@@ -419,19 +412,10 @@ const Dashboard = () => {
 
         {/* Dervingsaandeel per bestelgroep (pie chart) */}
                 <DervingSharePieChart year={year} week={selectedWeek} />
-                {/* Historische derving per bestelgroep, laatste 8 weken */}
+                {/* Derving per bestelgroep incl. top 5 derving van de week */}
                 <DervingGroupSparkCards year={year} week={selectedWeek} />
        
-                {/* Derving top 5 per groep (incl. Extern en geen bestelgroep) */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  <DervingTop5Card bestelgroep="AGF DC" year={year} week={selectedWeek} color="hsl(220 70% 45%)" totalDervingAllGroups={totalDervingAllGroups} />
-                  <DervingTop5Card bestelgroep="Maaltijden DC" year={year} week={selectedWeek} color="hsl(160 60% 42%)" totalDervingAllGroups={totalDervingAllGroups} />
-                  <DervingTop5Card bestelgroep="Heemskerk" year={year} week={selectedWeek} color="hsl(35 90% 55%)" totalDervingAllGroups={totalDervingAllGroups} />
-                  <DervingTop5Card bestelgroep="Fruity Pack" year={year} week={selectedWeek} color="hsl(350 65% 55%)" totalDervingAllGroups={totalDervingAllGroups} />
-                  <DervingTop5Card bestelgroep="Extern" year={year} week={selectedWeek} color="hsl(260 60% 50%)" totalDervingAllGroups={totalDervingAllGroups} />
-                  <DervingTop5Card bestelgroep={null} year={year} week={selectedWeek} color="hsl(0 0% 50%)" totalDervingAllGroups={totalDervingAllGroups} />
-                </div>
-
+                
         <Tabs defaultValue="dag" className="space-y-4">
           <TabsList className="bg-muted/50 p-1 h-9">
             <TabsTrigger value="dag" className="text-[10px] font-bold uppercase gap-1.5"><Layers className="h-3 w-3" /> Dag</TabsTrigger>

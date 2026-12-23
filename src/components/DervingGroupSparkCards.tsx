@@ -3,7 +3,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { MiniSparkline } from '@/components/MiniSparkline';
 import { getArticleWeekData } from '@/lib/article-storage';
-import { getDervingWeek } from '@/lib/derving-storage';
+import { getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
 import { getWeeksInYear } from '@/lib/kpi-types';
 import { useArticleMetaFile } from '@/lib/use-article-meta';
 import { cn } from '@/lib/utils';
@@ -78,6 +78,22 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
 
     const totalDerving = currentWeek.totaalDervingEuro || 0;
 
+    // Top 5 derving-artikelen van deze week per bestelgroep
+    const top5ByGroup: Record<string, { artikelNr: string; name: string; euro: number; pct: number }[]> = {};
+    for (const group of GROUPS) {
+      const filtered = currentWeek.articles.filter(a => meta[a.artikelNr]?.bestelgroep === group.name);
+      const enriched = enrichDervingArticles(year, week, filtered);
+      top5ByGroup[group.name] = [...enriched]
+        .sort((a, b) => b.totaalDervingExclBtw - a.totaalDervingExclBtw)
+        .slice(0, 5)
+        .map(a => ({
+          artikelNr: a.artikelNr,
+          name: meta[a.artikelNr]?.naamOverride || a.omschrijving,
+          euro: a.totaalDervingExclBtw,
+          pct: a.dervingPercentage,
+        }));
+    }
+
     return GROUPS.map(group => {
       const value = current[group.name] || 0;
       const previousValue = previous[group.name] || 0;
@@ -95,6 +111,7 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
         wow,
         share: totalDerving > 0 ? (value / totalDerving) * 100 : 0,
         omzetPct: omzet > 0 ? (value / omzet) * 100 : 0,
+        top5: top5ByGroup[group.name] ?? [],
       };
     });
   }, [year, week, meta]);
@@ -154,6 +171,24 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
                   <span className="font-semibold tabular-nums">{fmtPct(card.share)}</span>
                 </div>
               </div>
+
+              {card.top5.length > 0 && (
+                <div className="mt-1.5 pt-1.5 border-t">
+                  <p className="text-[8px] uppercase font-bold text-muted-foreground mb-0.5">Top 5 derving</p>
+                  {card.top5.map((a, i) => (
+                    <div
+                      key={a.artikelNr}
+                      className="flex items-baseline justify-between gap-1 text-[9px] leading-tight py-0.5"
+                      title={`${a.name}: ${fmtEuro(a.euro)} derving · ${a.pct.toFixed(2)}% van omzet`}
+                    >
+                      <span className="min-w-0 truncate font-medium">{i + 1}. {a.name}</span>
+                      <span className="shrink-0 tabular-nums font-semibold" style={{ color: card.color }}>
+                        {fmtEuro(a.euro)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         );
