@@ -208,8 +208,9 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
               </div>
 
               {card.top5.length > 0 && (
-                <div className="flex-1 min-w-0">
-                  <p className="text-[8px] uppercase font-bold text-muted-foreground mb-0.5">Top 5 derving</p>
+                <div className="flex-1 min-w-0 flex flex-col">
+                  <p className="text-[9px] uppercase font-bold text-muted-foreground">Top 5 derving</p>
+                  <div className="mt-auto">
                   <div className="flex items-center text-[8px] uppercase font-bold text-muted-foreground px-1 pb-0.5 border-b">
                     <div className="flex-1 min-w-0">Artikel</div>
                     <div className="w-14 text-right shrink-0">Derv / %</div>
@@ -251,6 +252,7 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
                       </div>
                     </div>
                   ))}
+                  </div>
                 </div>
               )}
             </CardContent>
