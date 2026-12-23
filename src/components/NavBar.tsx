@@ -17,6 +17,7 @@ import {
   Activity,
   Megaphone,
   Citrus,
+  ScanLine,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getLoadedFilename } from '@/lib/kpi-file';
@@ -39,6 +40,7 @@ const verkoopItems: SubItem[] = [
   { label: 'Verkoop per artikel', path: '/verkoop', icon: ShoppingBasket },
   { label: 'Verkoop per groep', path: '/verkoop-groep', icon: Columns },
   { label: 'Verkoop jaar', path: '/verkoop-jaar', icon: LayoutList },
+  { label: 'Non-scan', path: '/non-scan', icon: ScanLine },
   { label: 'Actie overzicht', path: '/actie-overzicht', icon: Megaphone },
   { label: 'Sinaasappelsap', path: '/sinaasappelsap', icon: Citrus },
   { label: 'Verkoop Statistieken', path: '/verkoop-statistieken', icon: BarChart3 },

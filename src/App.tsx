@@ -18,6 +18,7 @@ import OudEnNieuw from "./pages/OudEnNieuw";
 import Verkoop from "./pages/Verkoop";
 import ActieOverzicht from "./pages/ActieOverzicht";
 import Sinaasappelsap from "./pages/Sinaasappelsap";
+import NonScan from "./pages/NonScan";
 import VerkoopStatistieken from "./pages/VerkoopStatistieken";
 import VerkoopGroep from "./pages/VerkoopGroep";
 import ArtikelenJaar from "./pages/ArtikelenJaar";
@@ -59,6 +60,7 @@ const App = () => (
           <Route path="/verkoop" element={<Verkoop />} />
           <Route path="/actie-overzicht" element={<ActieOverzicht />} />
           <Route path="/sinaasappelsap" element={<Sinaasappelsap />} />
+          <Route path="/non-scan" element={<NonScan />} />
           <Route path="/verkoop-statistieken" element={<VerkoopStatistieken />} />
           <Route path="/verkoop-groep" element={<VerkoopGroep />} />
           <Route path="/verkoop-jaar" element={<ArtikelenJaar />} />
