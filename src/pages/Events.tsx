@@ -338,7 +338,7 @@ function ColorField({
           <span className="truncate !text-[10px] leading-none">{label}</span>
           <span className="flex min-w-0 items-center gap-2">
             <ColorPickerSwatch color={value} className="size-5 rounded-[4px]" />
-            <span className="font-mono text-xs tabular-nums">{value.toUpperCase()}</span>
+            <span className="font-sans text-xs tabular-nums">{value.toUpperCase()}</span>
           </span>
         </ColorPickerTrigger>
         <ColorPickerContent />

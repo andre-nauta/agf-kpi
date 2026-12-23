@@ -146,7 +146,7 @@ function ScatterTip({ active, payload, metric }: any) {
   const details = getWmoDetails(p.wmo);
   return (
     <div className="bg-popover border rounded-md px-2 py-1.5 text-[11px] shadow-md">
-      <div className="font-mono font-semibold">{p.date}</div>
+      <div className="font-sans font-semibold">{p.date}</div>
       <div className="text-muted-foreground">
         {p.year} W{p.week} · {DAY_LABELS[p.day]}
       </div>
@@ -540,7 +540,7 @@ function ArticleTable({ title, icon, rows, direction }: { title: string; icon: R
                   <td className="px-2 py-1 max-w-[240px]">
                     <div className="truncate font-medium" title={r.naam}>{r.naam}</div>
                     <div className="text-[9px] text-muted-foreground flex items-center gap-1">
-                      <span className="font-mono">{r.artikelNr}</span>
+                      <span className="font-sans">{r.artikelNr}</span>
                       {r.bestelgroep && <Badge variant="outline" className="h-3.5 px-1 text-[9px]">{r.bestelgroep}</Badge>}
                     </div>
                   </td>

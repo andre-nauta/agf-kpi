@@ -419,7 +419,7 @@ export default function DervingJaar() {
                       )}
                       onClick={() => setSelectedArticleNr(art.artikelNr === selectedArticleNr ? null : art.artikelNr)}
                     >
-                      <td className="sticky left-0 z-30 bg-card border-b border-r px-1.5 py-1 font-mono text-[9px] text-muted-foreground whitespace-nowrap">
+                      <td className="sticky left-0 z-30 bg-card border-b border-r px-1.5 py-1 font-sans text-[9px] text-muted-foreground whitespace-nowrap">
                         {art.artikelNr}
                       </td>
                       <td className="sticky left-[60px] z-30 bg-card border-b border-r px-1.5 py-1 font-medium min-w-[160px] leading-tight">
