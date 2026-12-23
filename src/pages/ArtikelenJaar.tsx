@@ -437,6 +437,21 @@ export default function ArtikelenJaar() {
     return weergaveLijst.find(a => a.artikelNr === selectedArticleNr) || null;
   }, [weergaveLijst, selectedArticleNr]);
 
+  /** Verkoop per week van het vergelijkjaar voor het geselecteerde artikel (samengevoegde nummers meegeteld). */
+  const selectedCompareWeeks = useMemo(() => {
+    if (!compare || !selectedArticle) return undefined;
+    const nrs = selectedArticle.groepNrs ?? [selectedArticle.artikelNr];
+    const out: Record<number, number> = {};
+    for (let w = 1; w <= weeksInYear; w++) {
+      let sum = 0;
+      for (const nr of nrs) {
+        sum += prevData[nr]?.weeks[w] ?? 0;
+      }
+      if (sum > 0) out[w] = sum;
+    }
+    return out;
+  }, [compare, selectedArticle, prevData, weeksInYear]);
+
   const chartData = useMemo(() => {
       if (!selectedArticle) return [];
   
@@ -555,11 +570,12 @@ export default function ArtikelenJaar() {
 
       <main className="max-w-[100vw] overflow-x-hidden p-3 space-y-4">
         {selectedArticle && (
-          <WeeklyHistoryGrid 
-            article={selectedArticle} 
-            weeksInYear={weeksInYear} 
-            year={year} 
-            onClose={() => setSelectedArticleNr(null)} 
+          <WeeklyHistoryGrid
+            article={selectedArticle}
+            weeksInYear={weeksInYear}
+            year={year}
+            compareWeeks={selectedCompareWeeks}
+            onClose={() => setSelectedArticleNr(null)}
           />
         )}
 
