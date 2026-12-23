@@ -169,7 +169,7 @@ export const WeeklyHistoryGrid = ({ article, weeksInYear, year, compareWeeks, on
                   ))}
                 </div>
                 <div className={cn(
-                                  "text-[11px] font-mono tabular-nums leading-none flex items-baseline justify-center gap-1 whitespace-nowrap",
+                                  "text-[11px] font-sans tabular-nums leading-none flex items-baseline justify-center gap-1 whitespace-nowrap",
                                   data?.aantal ? 'font-bold text-foreground' : 'text-muted-foreground/30 font-normal',
                                   isPromo && actieTextColor[actieType]
                                 )}>
