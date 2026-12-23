@@ -7,7 +7,7 @@ import { getDateFromWeekAndDay } from '@/lib/weather-service';
 
 /** Zeven rijen: maandag t/m zondag, zoals de nivo-calendar-variant. */
 const ROW_LABELS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
-const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 
 const fmtEuro = (v: number) =>
   '€ ' + v.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
@@ -97,16 +97,15 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
           <CalendarDays className="h-3.5 w-3.5 text-primary" /> Omzet per dag — {year}
         </CardTitle>
       </CardHeader>
-      <CardContent className="pb-2 pt-3">
-        <div className="overflow-x-auto">
-          <div
-            className="grid"
-            style={{
-              gridTemplateColumns: `14px repeat(${columns}, minmax(0, 1fr))`,
-              columnGap: '1px',
-              rowGap: '1px',
-            }}
-          >
+      <CardContent className="px-1.5 pb-2 pt-3">
+        <div
+          className="grid"
+          style={{
+            gridTemplateColumns: `12px repeat(${columns}, minmax(0, 1fr))`,
+            columnGap: '1px',
+            rowGap: '1px',
+          }}
+        >
             {/* Maandlabels */}
             <div />
             {monthLabels.map((label, i) => (
@@ -121,7 +120,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
             {/* Dagrijen */}
             {ROW_LABELS.map((rowLabel, rowIdx) => (
               <div key={rowLabel} className="contents">
-                <div className="h-[10px] flex items-center justify-end pr-0.5 text-[7px] font-bold text-muted-foreground">
+                <div className="aspect-square flex items-center justify-end pr-0.5 text-[7px] font-bold text-muted-foreground">
                   {rowLabel}
                 </div>
                 {Array.from({ length: columns }, (_, colIdx) => {
@@ -155,7 +154,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   return (
                     <div
                       key={`${week}-${rowIdx}`}
-                      className={isFuture ? 'h-[10px] w-full rounded-[2px] border border-border/40' : 'h-[10px] w-full rounded-[2px] border border-border/60'}
+                      className={isFuture ? 'aspect-square w-full rounded-[2px] border border-border/40' : 'aspect-square w-full rounded-[2px] border border-border/60'}
                       style={{ backgroundColor: bg }}
                       title={titleParts.join(' · ')}
                     />
@@ -163,7 +162,6 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                 })}
               </div>
             ))}
-          </div>
         </div>
 
         {/* Legenda */}
