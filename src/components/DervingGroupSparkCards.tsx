@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
+import { BarChart, Bar, ResponsiveContainer, YAxis, Tooltip } from 'recharts';
 import { MiniSparkline } from '@/components/MiniSparkline';
 import { getArticleWeekData } from '@/lib/article-storage';
 import { getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
@@ -78,20 +79,51 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
 
     const totalDerving = currentWeek.totaalDervingEuro || 0;
 
+    // Eén keer de artikelrijen van de afgelopen 8 weken inladen voor de
+    // per-artikel minibalkjes en 8-weekse gemiddelden van de top 5.
+    const window8: { week: number; rows: Map<string, { euro: number; pct: number }> }[] = [];
+    for (let i = 7; i >= 0; i--) {
+      let w = week - i;
+      let y = year;
+      while (w < 1) { y -= 1; w += 52; }
+      const ww = getDervingWeek(y, w);
+      const rows = new Map<string, { euro: number; pct: number }>();
+      ww?.articles.forEach(r => rows.set(r.artikelNr, { euro: r.totaalDervingExclBtw, pct: r.dervingPercentage }));
+      window8.push({ week: w, rows });
+    }
+
     // Top 5 derving-artikelen van deze week per bestelgroep
-    const top5ByGroup: Record<string, { artikelNr: string; name: string; euro: number; pct: number }[]> = {};
+    const top5ByGroup: Record<string, {
+      artikelNr: string; name: string; euro: number; pct: number;
+      avg8Euro: number; avg8Pct: number;
+      spark: { week: number; euro: number | null }[];
+    }[]> = {};
     for (const group of GROUPS) {
       const filtered = currentWeek.articles.filter(a => meta[a.artikelNr]?.bestelgroep === group.name);
       const enriched = enrichDervingArticles(year, week, filtered);
       top5ByGroup[group.name] = [...enriched]
         .sort((a, b) => b.totaalDervingExclBtw - a.totaalDervingExclBtw)
         .slice(0, 5)
-        .map(a => ({
-          artikelNr: a.artikelNr,
-          name: meta[a.artikelNr]?.naamOverride || a.omschrijving,
-          euro: a.totaalDervingExclBtw,
-          pct: a.dervingPercentage,
-        }));
+        .map(a => {
+          let sumEuro = 0, cntEuro = 0, sumPct = 0, cntPct = 0;
+          const spark = window8.map(({ week: w, rows }) => {
+            const row = rows.get(a.artikelNr);
+            const euro = row ? row.euro : 0;
+            const pct = row ? row.pct : 0;
+            sumEuro += euro; cntEuro++;
+            sumPct += pct; cntPct++;
+            return { week: w, euro: euro > 0 ? euro : null };
+          });
+          return {
+            artikelNr: a.artikelNr,
+            name: meta[a.artikelNr]?.naamOverride || a.omschrijving,
+            euro: a.totaalDervingExclBtw,
+            pct: a.dervingPercentage,
+            avg8Euro: cntEuro ? sumEuro / cntEuro : 0,
+            avg8Pct: cntPct ? sumPct / cntPct : 0,
+            spark,
+          };
+        });
     }
 
     return GROUPS.map(group => {
@@ -121,7 +153,7 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
   if (!hasData) return null;
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2">
+    <div className="flex flex-col gap-2">
       {cards.map(card => {
         const isUp = card.value > card.previousValue;
         const isDown = card.value < card.previousValue;
@@ -132,8 +164,9 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
           : (card.wow >= 0 ? '+' : '') + card.wow.toFixed(1) + '%';
 
         return (
-          <Card key={card.name} className="overflow-hidden shadow-sm border bg-white h-full">
-            <CardContent className="px-2 py-2 flex flex-col h-full">
+          <Card key={card.name} className="overflow-hidden shadow-sm border bg-white">
+            <CardContent className="px-2 py-2 flex flex-col md:flex-row gap-3">
+              <div className="md:w-[260px] shrink-0 flex flex-col">
               <div className="flex items-start justify-between gap-1 mb-1">
                 <div className="flex items-center gap-1.5 min-w-0 text-muted-foreground">
                   <span className="h-2.5 w-2.5 rounded-sm shrink-0" style={{ backgroundColor: card.color }} />
@@ -172,19 +205,57 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
                 </div>
               </div>
 
+              </div>
+
               {card.top5.length > 0 && (
-                <div className="mt-1.5 pt-1.5 border-t">
+                <div className="flex-1 min-w-0">
                   <p className="text-[8px] uppercase font-bold text-muted-foreground mb-0.5">Top 5 derving</p>
+                  <div className="flex items-center text-[8px] uppercase font-bold text-muted-foreground px-1 pb-0.5 border-b">
+                    <div className="flex-1 min-w-0">Artikel</div>
+                    <div className="w-16 text-right shrink-0">Derv</div>
+                    <div className="w-10 text-right shrink-0">%</div>
+                    <div className="w-16 text-center shrink-0">8w</div>
+                    <div className="w-24 text-right shrink-0">8w gem</div>
+                  </div>
                   {card.top5.map((a, i) => (
                     <div
                       key={a.artikelNr}
-                      className="flex items-baseline justify-between gap-1 text-[9px] leading-tight py-0.5"
-                      title={`${a.name}: ${fmtEuro(a.euro)} derving · ${a.pct.toFixed(2)}% van omzet`}
+                      className="flex items-center text-[9px] py-0.5 border-b border-border/30 last:border-0"
                     >
-                      <span className="min-w-0 truncate font-medium">{i + 1}. {a.name}</span>
-                      <span className="shrink-0 tabular-nums font-semibold" style={{ color: card.color }}>
+                      <div className="flex-1 min-w-0 leading-tight">
+                        <div className="font-medium truncate" title={`${a.name} · ${fmtEuro(a.avg8Euro)} gem. derving over 8 weken`}>
+                          {i + 1}. {a.name}
+                        </div>
+                      </div>
+                      <div className="w-16 text-right tabular-nums font-semibold shrink-0">
                         {fmtEuro(a.euro)}
-                      </span>
+                      </div>
+                      <div className="w-10 text-right tabular-nums font-semibold shrink-0">
+                        {a.pct.toFixed(2)}%
+                      </div>
+                      <div className="w-16 flex justify-center shrink-0">
+                        <div className="h-5 w-14 leading-none">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={a.spark} margin={{ top: 1, bottom: 1, left: 0, right: 0 }}>
+                              <YAxis hide domain={[0, 'dataMax']} />
+                              <Tooltip
+                                contentStyle={{ fontSize: '9px', padding: '1px 4px', borderRadius: 4, lineHeight: 1 }}
+                                formatter={(v: any) => v != null ? fmtEuro(v) : '-'}
+                                labelFormatter={(l: any) => `W${l}`}
+                              />
+                              <Bar
+                                dataKey="euro"
+                                fill={card.color}
+                                radius={[1, 1, 0, 0]}
+                                isAnimationActive={false}
+                              />
+                            </BarChart>
+                          </ResponsiveContainer>
+                        </div>
+                      </div>
+                      <div className="w-24 text-right tabular-nums text-muted-foreground text-[9px] leading-tight shrink-0 whitespace-nowrap">
+                        {fmtEuro(a.avg8Euro)} · {a.avg8Pct.toFixed(2)}%
+                      </div>
                     </div>
                   ))}
                 </div>
