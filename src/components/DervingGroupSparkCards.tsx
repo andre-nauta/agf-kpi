@@ -213,7 +213,7 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
                   <div className="flex items-center text-[8px] uppercase font-bold text-muted-foreground px-1 pb-0.5 border-b">
                     <div className="flex-1 min-w-0">Artikel</div>
                     <div className="w-14 text-right shrink-0">Derv / %</div>
-                    <div className="flex-1 min-w-0 text-center">8 weken</div>
+                    <div className="w-20 text-center shrink-0 pl-2">8 weken</div>
                   </div>
                   {card.top5.map((a, i) => (
                     <div
@@ -229,8 +229,8 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
                         <span className="tabular-nums font-semibold">{fmtEuro(a.euro)}</span>
                         <span className="tabular-nums text-muted-foreground text-[8px]">{a.pct.toFixed(2)}%</span>
                       </div>
-                      <div className="flex-1 min-w-0 flex justify-center">
-                        <div className="h-5 w-full max-w-[160px] leading-none">
+                      <div className="w-20 shrink-0 flex justify-center pl-2">
+                        <div className="h-5 w-full leading-none">
                           <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={a.spark} margin={{ top: 1, bottom: 1, left: 0, right: 0 }}>
                               <YAxis hide domain={[0, 'dataMax']} />
