@@ -166,7 +166,7 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
         return (
           <Card key={card.name} className="overflow-hidden shadow-sm border bg-white">
             <CardContent className="px-2 py-2 flex flex-col md:flex-row gap-3">
-              <div className="md:w-[260px] shrink-0 flex flex-col">
+              <div className="md:w-1/2 shrink-0 flex flex-col">
               <div className="flex items-start justify-between gap-1 mb-1">
                 <div className="flex items-center gap-1.5 min-w-0 text-muted-foreground">
                   <span className="h-2.5 w-2.5 rounded-sm shrink-0" style={{ backgroundColor: card.color }} />
@@ -182,7 +182,7 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
                 {fmtEuro(card.value)}
               </h3>
 
-              <div className="h-10 -mx-1 my-1.5" title={'Derving laatste 8 weken t/m week ' + week}>
+              <div className="h-12 -mx-1 my-2" title={'Derving laatste 8 weken t/m week ' + week}>
                 <MiniSparkline data={card.spark} color={card.color} />
               </div>
 
@@ -214,8 +214,7 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
                     <div className="flex-1 min-w-0">Artikel</div>
                     <div className="w-16 text-right shrink-0">Derv</div>
                     <div className="w-10 text-right shrink-0">%</div>
-                    <div className="w-16 text-center shrink-0">8w</div>
-                    <div className="w-24 text-right shrink-0">8w gem</div>
+                    <div className="flex-1 text-center">8 weken</div>
                   </div>
                   {card.top5.map((a, i) => (
                     <div
@@ -233,8 +232,8 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
                       <div className="w-10 text-right tabular-nums font-semibold shrink-0">
                         {a.pct.toFixed(2)}%
                       </div>
-                      <div className="w-16 flex justify-center shrink-0">
-                        <div className="h-5 w-14 leading-none">
+                      <div className="flex-1 min-w-0 flex justify-center">
+                        <div className="h-5 w-full max-w-[160px] leading-none">
                           <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={a.spark} margin={{ top: 1, bottom: 1, left: 0, right: 0 }}>
                               <YAxis hide domain={[0, 'dataMax']} />
@@ -252,9 +251,6 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
                             </BarChart>
                           </ResponsiveContainer>
                         </div>
-                      </div>
-                      <div className="w-24 text-right tabular-nums text-muted-foreground text-[9px] leading-tight shrink-0 whitespace-nowrap">
-                        {fmtEuro(a.avg8Euro)} · {a.avg8Pct.toFixed(2)}%
                       </div>
                     </div>
                   ))}
