@@ -94,7 +94,7 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
 
     // Top 5 derving-artikelen van deze week per bestelgroep
     const top5ByGroup: Record<string, {
-      artikelNr: string; name: string; euro: number; pct: number;
+      artikelNr: string; name: string; inhoud: string; euro: number; pct: number;
       avg8Euro: number; avg8Pct: number;
       spark: { week: number; euro: number | null }[];
     }[]> = {};
@@ -117,6 +117,7 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
           return {
             artikelNr: a.artikelNr,
             name: meta[a.artikelNr]?.naamOverride || a.omschrijving,
+            inhoud: a.inhoud || '',
             euro: a.totaalDervingExclBtw,
             pct: a.dervingPercentage,
             avg8Euro: cntEuro ? sumEuro / cntEuro : 0,
@@ -224,6 +225,9 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
                       <div className="flex-1 min-w-0 leading-tight">
                         <div className="font-medium break-words" title={`${a.name} · ${fmtEuro(a.avg8Euro)} gem. derving over 8 weken`}>
                           {a.name}
+                          {a.inhoud && (
+                            <span className="text-[8px] text-muted-foreground font-normal"> {a.inhoud}</span>
+                          )}
                         </div>
                       </div>
                       <div className="w-14 text-right shrink-0 flex flex-col items-end leading-tight">
