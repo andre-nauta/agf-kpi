@@ -5,9 +5,9 @@ import { getYearData } from '@/lib/kpi-storage';
 import { DAYS, getWeeksInYear, getMonthForWeek } from '@/lib/kpi-types';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 
-/** Zeven rijen: maandag t/m zondag, zoals de nico/calendar-variant. */
+/** Zeven rijen: maandag t/m zondag, zoals de nivo-calendar-variant. */
 const ROW_LABELS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
-const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 
 const fmtEuro = (v: number) =>
   '€ ' + v.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
@@ -25,7 +25,7 @@ function fmtDateNL(dateStr: string): string {
   return d.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-/** Heatmap-kleur t.o.v. het jaargemiddelde, zelfde stijl als /omzet: rood onder, groen boven. */
+/** Heatmap-kleur t.o.v. het gemiddelde van diezelfde weekdag, zelfde stijl als /omzet: rood onder, groen boven. */
 function getHeatColor(value: number, s: { min: number; max: number; avg: number }): string {
   if (!s || value <= 0 || s.avg === 0) return '';
   if (value < s.avg) {
@@ -51,7 +51,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }, []);
 
-  const { weekMap, stats, monthLabels } = useMemo(() => {
+  const { weekMap, statsByDay, monthLabels } = useMemo(() => {
     // Omzet per dag per week uit de KPI-data
     const weekMap = new Map<number, Record<string, number>>();
     for (const wd of getYearData(year)) {
@@ -60,19 +60,22 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
       weekMap.set(wd.week, days);
     }
 
-    // Statistieken over alle dagen met omzet (ma t/m za; zondag is gesloten)
-    const values: number[] = [];
-    for (const days of weekMap.values()) {
-      for (const d of DAYS) {
+    // Statistieken per weekdag (net als /omzet): elke dag vergelijkt met zijn eigen daggemiddelde
+    const statsByDay: Record<string, { min: number; max: number; avg: number }> = {};
+    for (const d of DAYS) {
+      const values: number[] = [];
+      for (const days of weekMap.values()) {
         const v = days[d];
         if (v > 0) values.push(v);
       }
+      statsByDay[d] = values.length > 0
+        ? {
+            min: Math.min(...values),
+            max: Math.max(...values),
+            avg: values.reduce((s, v) => s + v, 0) / values.length,
+          }
+        : { min: 0, max: 0, avg: 0 };
     }
-    const stats = {
-      min: values.length ? Math.min(...values) : 0,
-      max: values.length ? Math.max(...values) : 0,
-      avg: values.length ? values.reduce((s, v) => s + v, 0) / values.length : 0,
-    };
 
     // Maandlabel bij de eerste week van elke maand
     const monthLabels: (string | null)[] = [];
@@ -82,7 +85,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
       monthLabels.push(m !== prevMonth ? MONTHS[m] : null);
       prevMonth = m;
     }
-    return { weekMap, stats, monthLabels };
+    return { weekMap, statsByDay, monthLabels };
   }, [year, weeksInYear]);
 
   const columns = weeksInYear;
@@ -99,16 +102,18 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
           <div
             className="grid"
             style={{
-              minWidth: 'max(100%, 700px)',
-              gridTemplateColumns: `18px repeat(${columns}, minmax(0, 1fr))`,
-              columnGap: '3px',
-              rowGap: '3px',
+              gridTemplateColumns: `14px repeat(${columns}, minmax(0, 1fr))`,
+              columnGap: '1px',
+              rowGap: '1px',
             }}
           >
             {/* Maandlabels */}
             <div />
             {monthLabels.map((label, i) => (
-              <div key={`m-${i}`} className="h-3 text-[8px] leading-3 font-bold text-muted-foreground truncate">
+              <div
+                key={`m-${i}`}
+                className="h-3 text-[8px] leading-3 font-bold text-muted-foreground whitespace-nowrap overflow-visible"
+              >
                 {label}
               </div>
             ))}
@@ -116,7 +121,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
             {/* Dagrijen */}
             {ROW_LABELS.map((rowLabel, rowIdx) => (
               <div key={rowLabel} className="contents">
-                <div className="aspect-square flex items-center justify-end pr-0.5 text-[7px] font-bold text-muted-foreground">
+                <div className="h-[10px] flex items-center justify-end pr-0.5 text-[7px] font-bold text-muted-foreground">
                   {rowLabel}
                 </div>
                 {Array.from({ length: columns }, (_, colIdx) => {
@@ -135,7 +140,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   } else if (isFuture || !dateStr) {
                     bg = 'transparent';
                   } else if (hasOmzet) {
-                    bg = getHeatColor(omzet, stats);
+                    bg = getHeatColor(omzet, dayKey ? statsByDay[dayKey] : { min: 0, max: 0, avg: 0 });
                   } else {
                     bg = 'hsl(var(--muted))';
                   }
@@ -150,7 +155,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   return (
                     <div
                       key={`${week}-${rowIdx}`}
-                      className={isFuture ? 'aspect-square rounded-[2px] border border-border/40' : 'aspect-square rounded-[2px] border border-border/60'}
+                      className={isFuture ? 'h-[10px] w-full rounded-[2px] border border-border/40' : 'h-[10px] w-full rounded-[2px] border border-border/60'}
                       style={{ backgroundColor: bg }}
                       title={titleParts.join(' · ')}
                     />
@@ -165,19 +170,19 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
         <div className="flex flex-wrap items-center gap-3 mt-2 px-0.5">
           <div className="flex items-center gap-1">
             <span className="text-[8px] text-muted-foreground font-semibold uppercase">Minder</span>
-            <span className="h-2.5 w-2.5 rounded-[2px] border border-border/60" style={{ backgroundColor: 'rgb(255, 120, 120)' }} />
-            <span className="h-2.5 w-2.5 rounded-[2px] border border-border/60" style={{ backgroundColor: 'rgb(255, 187, 187)' }} />
-            <span className="h-2.5 w-2.5 rounded-[2px] border border-border/60" style={{ backgroundColor: 'rgb(255, 255, 255)' }} />
-            <span className="h-2.5 w-2.5 rounded-[2px] border border-border/60" style={{ backgroundColor: 'rgb(187, 255, 187)' }} />
-            <span className="h-2.5 w-2.5 rounded-[2px] border border-border/60" style={{ backgroundColor: 'rgb(120, 255, 120)' }} />
+            <span className="h-2 w-2 rounded-[2px] border border-border/60" style={{ backgroundColor: 'rgb(255, 120, 120)' }} />
+            <span className="h-2 w-2 rounded-[2px] border border-border/60" style={{ backgroundColor: 'rgb(255, 187, 187)' }} />
+            <span className="h-2 w-2 rounded-[2px] border border-border/60" style={{ backgroundColor: 'rgb(255, 255, 255)' }} />
+            <span className="h-2 w-2 rounded-[2px] border border-border/60" style={{ backgroundColor: 'rgb(187, 255, 187)' }} />
+            <span className="h-2 w-2 rounded-[2px] border border-border/60" style={{ backgroundColor: 'rgb(120, 255, 120)' }} />
             <span className="text-[8px] text-muted-foreground font-semibold uppercase">Meer</span>
           </div>
           <div className="flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[2px] border border-border/60" style={{ backgroundColor: 'hsl(var(--primary))' }} />
+            <span className="h-2 w-2 rounded-[2px] border border-border/60" style={{ backgroundColor: 'hsl(var(--primary))' }} />
             <span className="text-[8px] text-muted-foreground font-semibold uppercase">Vandaag</span>
           </div>
           <span className="text-[8px] text-muted-foreground">
-            Gemiddelde dagomzet {fmtEuro(stats.avg)} · rood onder, groen boven
+            Kleur per weekdag t.o.v. het eigen daggemiddelde: rood onder, groen boven
           </span>
         </div>
       </CardContent>
