@@ -19,6 +19,7 @@ import { DashboardWeekStackChart } from '@/components/DashboardWeekStackChart';
 import { DashboardWeekShareChart } from '@/components/DashboardWeekShareChart';
 import DervingSharePieChart from '@/components/DervingSharePieChart';
 import DervingGroupSparkCards from '@/components/DervingGroupSparkCards';
+import DashboardOmzetCalendar from '@/components/DashboardOmzetCalendar';
 import { YAxisSliderPopover } from '@/components/YAxisSliderPopover';
 
 // Weather utilities
@@ -302,6 +303,9 @@ const Dashboard = () => {
                       </Button>
                     </div>
         </div>
+
+        {/* Omzetkalender */}
+        <DashboardOmzetCalendar year={year} />
 
         {/* 3 Main KPI Cards */}
         <div className="grid grid-cols-3 gap-2">
