@@ -222,7 +222,7 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
                       className="flex items-center text-[9px] py-0.5 border-b border-border/30 last:border-0"
                     >
                       <div className="flex-1 min-w-0 leading-tight">
-                        <div className="font-medium truncate" title={`${a.name} · ${fmtEuro(a.avg8Euro)} gem. derving over 8 weken`}>
+                        <div className="font-medium break-words" title={`${a.name} · ${fmtEuro(a.avg8Euro)} gem. derving over 8 weken`}>
                           {i + 1}. {a.name}
                         </div>
                       </div>
