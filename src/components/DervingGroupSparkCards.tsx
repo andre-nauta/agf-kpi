@@ -216,14 +216,14 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
                     <div className="w-14 text-right shrink-0">Derv / %</div>
                     <div className="w-20 text-center shrink-0 pl-2">8 weken</div>
                   </div>
-                  {card.top5.map((a, i) => (
+                  {card.top5.map((a) => (
                     <div
                       key={a.artikelNr}
                       className="flex items-center text-[9px] py-0.5 border-b border-border/30 last:border-0"
                     >
                       <div className="flex-1 min-w-0 leading-tight">
                         <div className="font-medium break-words" title={`${a.name} · ${fmtEuro(a.avg8Euro)} gem. derving over 8 weken`}>
-                          {i + 1}. {a.name}
+                          {a.name}
                         </div>
                       </div>
                       <div className="w-14 text-right shrink-0 flex flex-col items-end leading-tight">
