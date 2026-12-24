@@ -29,19 +29,19 @@ function fmtDateNL(dateStr: string): string {
 
 /**
  * Vloeiend kleurverloop rond het gemiddelde van diezelfde weekdag:
- * wit op het gemiddelde, richting vol rood onder en vol groen boven,
- * proportioneel met de afwijking en afgekapt op 50% erboven/eronder.
+ * wit op het gemiddelde, richting vol rood onder en vol groen boven
+ * (zelfde eindtinten als /omzet), vol verzadigd vanaf 25% afwijking.
  */
 function getHeatColor(value: number, avg: number): string {
   if (!avg || value <= 0) return '';
   const dev = (value - avg) / avg;
   if (dev === 0) return 'rgb(255, 255, 255)';
   if (dev < 0) {
-    const intensity = Math.min(1, -dev * 2);
+    const intensity = Math.min(1, -dev * 4);
     const gb = Math.round(255 - 135 * intensity);
     return `rgb(255, ${gb}, ${gb})`;
   }
-  const intensity = Math.min(1, dev * 2);
+  const intensity = Math.min(1, dev * 4);
   const rb = Math.round(255 - 135 * intensity);
   return `rgb(${rb}, 255, ${rb})`;
 }
