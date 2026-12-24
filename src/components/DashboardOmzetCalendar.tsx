@@ -27,22 +27,23 @@ function fmtDateNL(dateStr: string): string {
   return d.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-/** Heatmap-kleur t.o.v. het gemiddelde van diezelfde weekdag, zelfde stijl als /omzet: rood onder, groen boven. */
-function getHeatColor(value: number, s: { min: number; max: number; avg: number }): string {
-  if (!s || value <= 0 || s.avg === 0) return '';
-  if (value < s.avg) {
-    const range = s.avg - s.min;
-    const intensity = range > 0 ? (s.avg - value) / range : 0;
+/**
+ * Vloeiend kleurverloop rond het gemiddelde van diezelfde weekdag:
+ * wit op het gemiddelde, richting vol rood onder en vol groen boven,
+ * proportioneel met de afwijking en afgekapt op 50% erboven/eronder.
+ */
+function getHeatColor(value: number, avg: number): string {
+  if (!avg || value <= 0) return '';
+  const dev = (value - avg) / avg;
+  if (dev === 0) return 'rgb(255, 255, 255)';
+  if (dev < 0) {
+    const intensity = Math.min(1, -dev * 2);
     const gb = Math.round(255 - 135 * intensity);
     return `rgb(255, ${gb}, ${gb})`;
   }
-  if (value > s.avg) {
-    const range = s.max - s.avg;
-    const intensity = range > 0 ? (value - s.avg) / range : 0;
-    const rb = Math.round(255 - 135 * intensity);
-    return `rgb(${rb}, 255, ${rb})`;
-  }
-  return 'rgb(255, 255, 255)';
+  const intensity = Math.min(1, dev * 2);
+  const rb = Math.round(255 - 135 * intensity);
+  return `rgb(${rb}, 255, ${rb})`;
 }
 
 export default function DashboardOmzetCalendar({ year }: { year: number }) {
@@ -54,7 +55,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }, []);
 
-  const { weekMap, statsByDay, monthLabels } = useMemo(() => {
+  const { weekMap, avgByDay, monthLabels } = useMemo(() => {
     // Omzet per dag per week uit de KPI-data
     const weekMap = new Map<number, Record<string, number>>();
     for (const wd of getYearData(year)) {
@@ -63,21 +64,15 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
       weekMap.set(wd.week, days);
     }
 
-    // Statistieken per weekdag (net als /omzet): elke dag vergelijkt met zijn eigen daggemiddelde
-    const statsByDay: Record<string, { min: number; max: number; avg: number }> = {};
+    // Gemiddelde per weekdag (net als /omzet): elke dag vergelijkt met zijn eigen daggemiddelde
+    const avgByDay: Record<string, number> = {};
     for (const d of DAYS) {
       const values: number[] = [];
       for (const days of weekMap.values()) {
         const v = days[d];
         if (v > 0) values.push(v);
       }
-      statsByDay[d] = values.length > 0
-        ? {
-            min: Math.min(...values),
-            max: Math.max(...values),
-            avg: values.reduce((s, v) => s + v, 0) / values.length,
-          }
-        : { min: 0, max: 0, avg: 0 };
+      avgByDay[d] = values.length > 0 ? values.reduce((s, v) => s + v, 0) / values.length : 0;
     }
 
     // Maandlabel bij de eerste week van elke maand
@@ -88,7 +83,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
       monthLabels.push(m !== prevMonth ? MONTHS[m] : null);
       prevMonth = m;
     }
-    return { weekMap, statsByDay, monthLabels };
+    return { weekMap, avgByDay, monthLabels };
   }, [year, weeksInYear]);
 
   // Celgrootte meten: de rijhoogte krijgt exact deze waarde, zodat de blokjes
@@ -175,7 +170,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   } else if (isFuture || !dateStr) {
                     bg = 'hsl(var(--muted) / 0.35)';
                   } else if (hasOmzet) {
-                    bg = getHeatColor(omzet, dayKey ? statsByDay[dayKey] : { min: 0, max: 0, avg: 0 });
+                    bg = getHeatColor(omzet, dayKey ? avgByDay[dayKey] ?? 0 : 0);
                   } else {
                     bg = 'hsl(var(--muted))';
                   }
@@ -201,25 +196,6 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
           })}
         </div>
 
-        {/* Legenda */}
-        <div className="flex flex-wrap items-center gap-3 mt-2 px-0.5">
-          <div className="flex items-center gap-1">
-            <span className="text-[8px] text-muted-foreground font-semibold uppercase">Minder</span>
-            <span className="h-2 w-2" style={{ backgroundColor: 'rgb(255, 120, 120)' }} />
-            <span className="h-2 w-2" style={{ backgroundColor: 'rgb(255, 187, 187)' }} />
-            <span className="h-2 w-2" style={{ backgroundColor: 'rgb(255, 255, 255)' }} />
-            <span className="h-2 w-2" style={{ backgroundColor: 'rgb(187, 255, 187)' }} />
-            <span className="h-2 w-2" style={{ backgroundColor: 'rgb(120, 255, 120)' }} />
-            <span className="text-[8px] text-muted-foreground font-semibold uppercase">Meer</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <span className="h-2 w-2" style={{ backgroundColor: 'hsl(var(--primary))' }} />
-            <span className="text-[8px] text-muted-foreground font-semibold uppercase">Vandaag</span>
-          </div>
-          <span className="text-[8px] text-muted-foreground">
-            Kleur per weekdag t.o.v. het eigen daggemiddelde: rood onder, groen boven
-          </span>
-        </div>
       </CardContent>
     </Card>
   );
