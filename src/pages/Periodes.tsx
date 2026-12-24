@@ -177,7 +177,6 @@ const Periodes = () => {
 
     return {
       weeksCount: activeWeeks.length,
-      maxWeek: activeWeeks.length > 0 ? Math.max(...activeWeeks) : 0,
       curr: { omzet: currOmzet, klanten: currKlanten, besteding: currBesteding, dervingEuro: currDervingEuro, dervingPercentage: currDervPct },
       prev: { omzet: prevOmzet, klanten: prevKlanten, besteding: prevBesteding, dervingEuro: prevDervingEuro, dervingPercentage: prevDervPct },
       indexOmzet: calcIndex(currOmzet, prevOmzet),
@@ -467,8 +466,8 @@ const Periodes = () => {
                       {d.status === 'current' && ytdTotals.weeksCount > 0 && (
                         <TableRow className="border-t border-b font-bold bg-primary/10 h-auto">
                           <TableCell className="px-1.5 py-1 border-r border-border font-bold text-primary whitespace-nowrap">
-                            Actueel YTD
-                            <div className="text-[7.5px] font-normal text-muted-foreground mt-0.5">W1–W{ytdTotals.maxWeek} (Actueel)</div>
+                            YTD
+                            <div className="text-[7.5px] font-normal text-muted-foreground mt-0.5">(Actueel)</div>
                           </TableCell>
                           
                           {/* Omzet */}
@@ -536,7 +535,7 @@ const Periodes = () => {
                       {index === pastTotals.lastPastIndex && (
                         <TableRow className="border-t border-b font-bold bg-muted/20 h-auto">
                           <TableCell className="px-1.5 py-1 border-r border-border font-bold text-foreground whitespace-nowrap">
-                            Cumulatief
+                            Cum
                             <div className="text-[7.5px] font-normal text-muted-foreground mt-0.5">P1–P{pastTotals.count}</div>
                           </TableCell>
                           
