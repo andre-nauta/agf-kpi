@@ -120,7 +120,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
             {/* Dagrijen */}
             {ROW_LABELS.map((rowLabel, rowIdx) => (
               <div key={rowLabel} className="contents">
-                <div className="aspect-square flex items-center justify-end pr-0.5 text-[7px] font-bold text-muted-foreground">
+                <div className="h-full flex items-center justify-end pr-0.5 text-[7px] font-bold text-muted-foreground">
                   {rowLabel}
                 </div>
                 {Array.from({ length: columns }, (_, colIdx) => {
@@ -137,7 +137,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   if (isToday) {
                     bg = 'hsl(var(--primary))';
                   } else if (isFuture || !dateStr) {
-                    bg = 'transparent';
+                    bg = 'hsl(var(--muted) / 0.35)';
                   } else if (hasOmzet) {
                     bg = getHeatColor(omzet, dayKey ? statsByDay[dayKey] : { min: 0, max: 0, avg: 0 });
                   } else {
@@ -154,7 +154,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   return (
                     <div
                       key={`${week}-${rowIdx}`}
-                      className={isFuture ? 'aspect-square w-full rounded-[2px] border border-border/40' : 'aspect-square w-full rounded-[2px] border border-border/60'}
+                      className="aspect-square w-full"
                       style={{ backgroundColor: bg }}
                       title={titleParts.join(' · ')}
                     />
@@ -168,15 +168,15 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
         <div className="flex flex-wrap items-center gap-3 mt-2 px-0.5">
           <div className="flex items-center gap-1">
             <span className="text-[8px] text-muted-foreground font-semibold uppercase">Minder</span>
-            <span className="h-2 w-2 rounded-[2px] border border-border/60" style={{ backgroundColor: 'rgb(255, 120, 120)' }} />
-            <span className="h-2 w-2 rounded-[2px] border border-border/60" style={{ backgroundColor: 'rgb(255, 187, 187)' }} />
-            <span className="h-2 w-2 rounded-[2px] border border-border/60" style={{ backgroundColor: 'rgb(255, 255, 255)' }} />
-            <span className="h-2 w-2 rounded-[2px] border border-border/60" style={{ backgroundColor: 'rgb(187, 255, 187)' }} />
-            <span className="h-2 w-2 rounded-[2px] border border-border/60" style={{ backgroundColor: 'rgb(120, 255, 120)' }} />
+            <span className="h-2 w-2" style={{ backgroundColor: 'rgb(255, 120, 120)' }} />
+            <span className="h-2 w-2" style={{ backgroundColor: 'rgb(255, 187, 187)' }} />
+            <span className="h-2 w-2" style={{ backgroundColor: 'rgb(255, 255, 255)' }} />
+            <span className="h-2 w-2" style={{ backgroundColor: 'rgb(187, 255, 187)' }} />
+            <span className="h-2 w-2" style={{ backgroundColor: 'rgb(120, 255, 120)' }} />
             <span className="text-[8px] text-muted-foreground font-semibold uppercase">Meer</span>
           </div>
           <div className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-[2px] border border-border/60" style={{ backgroundColor: 'hsl(var(--primary))' }} />
+            <span className="h-2 w-2" style={{ backgroundColor: 'hsl(var(--primary))' }} />
             <span className="text-[8px] text-muted-foreground font-semibold uppercase">Vandaag</span>
           </div>
           <span className="text-[8px] text-muted-foreground">
