@@ -1331,3 +1331,53 @@ const Kerst = () => {
                             );
                           })}
                         </tr>
+                      ))}
+                      <tr className="border-b bg-muted/40 font-semibold">
+                        <td className="py-0.5">Gem.</td>
+                        {dagen.map((_, j) => (
+                          <td key={j} className={cellCls(j)}>{fmtVal(getGem(j), popup.rij.isWeighed)}</td>
+                        ))}
+                      </tr>
+                      <tr className="border-b font-bold">
+                        <td className="py-0.5">Kerstweek</td>
+                        {dagen.map((cfg, j) => {
+                          const actieType = getArtikelActieType(popup.rij.artikelNr, cfg.jaar, cfg.week);
+                          return (
+                            <td key={j} className={cn(cellCls(j), actieType !== 'none' && actieBgClass[actieType])}>
+                              <span className="inline-flex items-center justify-center gap-0.5">
+                                {actieType !== 'none' && (
+                                  <Megaphone className={cn('h-3 w-3 shrink-0', actieIconColor[actieType])} />
+                                )}
+                                {fmtVal(getKerstW(j), popup.rij.isWeighed)}
+                              </span>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                      <tr>
+                        <td className="py-0.5 text-muted-foreground">Extra</td>
+                        {dagen.map((cfg, j) => {
+                          const verschil = getKerstW(j) - getGem(j);
+                          return (
+                            <td key={j} className={cn(cellCls(j), verschil >= 0 ? 'text-green-600' : 'text-red-600')}>
+                              {fmtDiff(verschil, popup.rij.isWeighed)}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    </tbody>
+                  </table>
+                );
+              })()}
+              <p className="text-[9px] text-muted-foreground mt-2">
+                Rood = hoogste week, niet meegeteld in het gemiddelde. Gem. = gemiddelde over 3 weken. Extra = kerstdag minus gem. Toeter = artikel zat die week in de actie; de celkleur hoort bij het actietype (rood = weekactie, oranje = weekendactie, blauw = nieuwsbrief, paars = eigen actie).
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Kerst;
