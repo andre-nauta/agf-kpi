@@ -1,13 +1,15 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CalendarDays } from 'lucide-react';
 import { getYearData } from '@/lib/kpi-storage';
 import { DAYS, getWeeksInYear, getMonthForWeek } from '@/lib/kpi-types';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 
-/** Zeven rijen: maandag t/m zondag, zoals de nivo-calendar-variant. */
-const ROW_LABELS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
+/** Zes rijen: maandag t/m zaterdag. Zondag is gesloten en valt weg. */
+const ROW_LABELS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za'];
 const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+const LABEL_W = 12; // breedte van de daglabelkolom
+const GAP = 1;      // tussenruimte tussen de blokjes
 
 const fmtEuro = (v: number) =>
   '€ ' + v.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
@@ -45,6 +47,7 @@ function getHeatColor(value: number, s: { min: number; max: number; avg: number 
 
 export default function DashboardOmzetCalendar({ year }: { year: number }) {
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
+  const columns = weeksInYear;
 
   const todayStr = useMemo(() => {
     const now = new Date();
@@ -88,7 +91,31 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
     return { weekMap, statsByDay, monthLabels };
   }, [year, weeksInYear]);
 
-  const columns = weeksInYear;
+  // Celgrootte meten: de rijhoogte krijgt exact deze waarde, zodat de blokjes
+  // vierkant zijn en er geen extra ruimte boven of onder ontstaat.
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [cellSize, setCellSize] = useState(12);
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const update = () => {
+      const w = el.clientWidth;
+      if (w <= 0) return;
+      const size = Math.max(3, Math.floor((w - LABEL_W - (columns - 1) * GAP) / columns));
+      setCellSize(size);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [columns]);
+
+  const gridStyle: CSSProperties = {
+    gridTemplateColumns: `${LABEL_W}px repeat(${columns}, minmax(0, 1fr))`,
+    gridTemplateRows: `10px 8px repeat(${ROW_LABELS.length}, ${cellSize}px)`,
+    columnGap: `${GAP}px`,
+    rowGap: `${GAP}px`,
+  };
 
   return (
     <Card className="border shadow-sm">
@@ -97,30 +124,40 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
           <CalendarDays className="h-3.5 w-3.5 text-primary" /> Omzet per dag — {year}
         </CardTitle>
       </CardHeader>
-      <CardContent className="px-1.5 pb-2 pt-3">
-        <div
-          className="grid"
-          style={{
-            gridTemplateColumns: `12px repeat(${columns}, minmax(0, 1fr))`,
-            columnGap: '1px',
-            rowGap: '1px',
-          }}
-        >
-            {/* Maandlabels */}
-            <div />
-            {monthLabels.map((label, i) => (
-              <div
-                key={`m-${i}`}
-                className="h-3 text-[8px] leading-3 font-bold text-muted-foreground whitespace-nowrap overflow-visible"
-              >
-                {label}
-              </div>
-            ))}
+      <CardContent className="px-1.5 pb-2 pt-2">
+        <div ref={containerRef} className="grid" style={gridStyle}>
+          {/* Rij 1: maandlabels */}
+          <div />
+          {monthLabels.map((label, i) => (
+            <div
+              key={`m-${i}`}
+              className="text-[8px] leading-none font-bold text-muted-foreground whitespace-nowrap overflow-visible self-center"
+            >
+              {label}
+            </div>
+          ))}
 
-            {/* Dagrijen */}
-            {ROW_LABELS.map((rowLabel, rowIdx) => (
+          {/* Rij 2: weeknummers elke 4 weken */}
+          <div />
+          {Array.from({ length: columns }, (_, i) => {
+            const week = i + 1;
+            const show = (week - 1) % 4 === 0 || week === columns;
+            return (
+              <div
+                key={`w-${i}`}
+                className="text-[6px] leading-none text-muted-foreground/80 text-center whitespace-nowrap overflow-visible self-center"
+              >
+                {show ? week : ''}
+              </div>
+            );
+          })}
+
+          {/* Dagrijen */}
+          {ROW_LABELS.map((rowLabel, rowIdx) => {
+            const dayKey = DAYS[rowIdx];
+            return (
               <div key={rowLabel} className="contents">
-                <div className="h-full flex items-center justify-end pr-0.5 text-[7px] font-bold text-muted-foreground">
+                <div className="flex items-center justify-end pr-0.5 text-[7px] leading-none font-bold text-muted-foreground">
                   {rowLabel}
                 </div>
                 {Array.from({ length: columns }, (_, colIdx) => {
@@ -129,7 +166,6 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   const dateStr = monday ? addDays(monday, rowIdx) : '';
                   const isToday = dateStr === todayStr;
                   const isFuture = dateStr > todayStr;
-                  const dayKey = DAYS[rowIdx]; // rij 6 (zondag) heeft geen KPI-dag
                   const omzet = dayKey ? (weekMap.get(week)?.[dayKey] ?? 0) : 0;
                   const hasOmzet = omzet > 0;
 
@@ -154,14 +190,15 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   return (
                     <div
                       key={`${week}-${rowIdx}`}
-                      className="aspect-square w-full"
+                      className="w-full"
                       style={{ backgroundColor: bg }}
                       title={titleParts.join(' · ')}
                     />
                   );
                 })}
               </div>
-            ))}
+            );
+          })}
         </div>
 
         {/* Legenda */}
