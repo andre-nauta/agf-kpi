@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState, useTransition } from 'react';
 import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -528,7 +528,7 @@ const KerstTableRow = React.memo(function KerstTableRow({
   const finalName = naamOverride || row.omschrijving;
 
   return (
-    <tr className="border-b hover:bg-muted/30 transition-colors text-[8px] sm:text-[11px]">
+    <tr className="border-b hover:bg-muted/30 transition-colors text-[8px] sm:text-[11px] [content-visibility:auto] [contain-intrinsic-size:auto_36px]">
       <td className="px-1 py-1 text-muted-foreground whitespace-nowrap align-middle border-r">
         <span className="inline-flex items-center gap-0.5">
           {row.isDeelVan && <span className="text-muted-foreground/50">↳</span>}
@@ -639,10 +639,10 @@ const KerstDagVergelijkRow = React.memo(function KerstDagVergelijkRow({
     return (
       <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight">
         <div className="font-bold">{fmtVal(v26, row.isWeighed)}</div>
-        <div className="text-muted-foreground text-[8px]">{fmtVal(v25, row.isWeighed)}</div>
+        <div className="text-muted-foreground text-[7.5px] sm:text-[8px]">{fmtVal(v25, row.isWeighed)}</div>
         <div
           className={cn(
-            'text-[8px] font-bold',
+            'text-[7.5px] sm:text-[8px] font-bold',
             d > 0 ? 'text-green-700' : d < 0 ? 'text-red-600' : 'text-muted-foreground'
           )}
         >
@@ -652,11 +652,19 @@ const KerstDagVergelijkRow = React.memo(function KerstDagVergelijkRow({
     );
   };
   return (
-    <tr className="border-b hover:bg-muted/10">
-      <td className="px-1 py-1 border-r text-[9px] sm:text-[10px]">{row.artikelNr}</td>
-      <td className="px-1 py-1 border-r text-[9px] sm:text-[10px]">
-        <div className="font-medium leading-tight">{naam}</div>
-        {row.inhoud && <div className="text-[8px] text-muted-foreground leading-tight">{row.inhoud}</div>}
+    <tr className="border-b hover:bg-muted/30 transition-colors text-[8px] sm:text-[11px] [content-visibility:auto] [contain-intrinsic-size:auto_36px]">
+      <td className="px-1 py-1 text-muted-foreground whitespace-nowrap align-middle border-r">{row.artikelNr}</td>
+      <td className="px-1 py-1 font-medium align-middle border-r">
+        <div className="flex flex-col leading-none">
+          <span className="truncate max-w-[90px] sm:max-w-xs text-[8px] sm:text-[10px] font-bold text-foreground">
+            {naam}
+          </span>
+          {row.inhoud && (
+            <span className="text-[6.5px] sm:text-[8px] text-muted-foreground font-normal mt-0.5">
+              {row.inhoud}
+            </span>
+          )}
+        </div>
       </td>
       {DAGEN_2026.map((_, i) => cel(row.dag2026[i] ?? 0, row.dag2025[i] ?? 0))}
       {cel(row.totaal26, row.totaal25)}
@@ -670,6 +678,15 @@ const Kerst = () => {
   const metaFile = useArticleMetaFile();
 
   const [activeTab, setActiveTab] = useState<string>('cijfers');
+  // Tabinhoud blijft gemount zodra een tab voor het eerst is geopend; daarna
+  // wordt alleen nog met 'hidden' gewisseld. Zo is het terugschakelen naar een
+  // eerdere tab instant en blijft alleen de eerste keer opbouwen duur.
+  const [gemounteTabs, setGemounteTabs] = useState<Set<string>>(() => new Set(['cijfers']));
+  // De zware artikeldata (alle weken rond kerst, beide jaren) is pas nodig op
+  // de bestelhulp- en dagvergelijking-tab. Pas bij de eerste keer openen
+  // berekenen, zodat de pagina (en de cijfers-tab) snel laadt.
+  const [rijenGeopend, setRijenGeopend] = useState(false);
+  const [, startTransition] = useTransition();
   const [bgFilter, setBgFilter] = useState<string>('');
   const [tagFilter, setTagFilter] = useState<string>('');
   const [actieFilter, setActieFilter] = useState<'all' | 'only' | 'exclude'>('all');
@@ -690,6 +707,17 @@ const Kerst = () => {
     });
   }, []);
 
+  // Tabwissel: de selectie is synchroon zichtbaar (meteen feedback), het
+  // eventueel opbouwen van nieuwe tabinhoud loopt daarna in een transition,
+  // zodat de klik zelf niet traag wordt (INP).
+  const openTab = useCallback((tab: string) => {
+    setActiveTab(tab);
+    startTransition(() => {
+      if (tab !== 'cijfers') setRijenGeopend(true);
+      setGemounteTabs(prev => (prev.has(tab) ? prev : new Set(prev).add(tab)));
+    });
+  }, []);
+
   /* ---------- Cijfers tab (zoals Pinksteren) ---------- */
   const kerstRows = useMemo(() => buildRows(KERST_2025.jaar, KERST_2025.week, KERST_2026.jaar, KERST_2026.week), []);
   const pre2026Rows = useMemo(() => buildRows(VOOR_2026.jaar, VOOR_2026.week, KERST_2026.jaar, KERST_2026.week), []);
@@ -706,12 +734,17 @@ const Kerst = () => {
   const besteding1 = calcBesteding(kerstTotals.omzet1, kerstTotals.klanten1);
   const besteding2 = calcBesteding(kerstTotals.omzet2, kerstTotals.klanten2);
 
-  /* ---------- Bestelhulp tab ---------- */
-  const ruweRijen = useMemo(() => verzamelRuweKerstRijen(), []);
+  /* ---------- Bestelhulp / dagvergelijking tabs ---------- */
+  // Pas berekenen als een van beide rijen-tabs voor het eerst is geopend.
+  const ruweRijen = useMemo(
+    () => (rijenGeopend ? verzamelRuweKerstRijen() : ([] as RuweKerstRij[])),
+    [rijenGeopend]
+  );
 
   // Gekoppelde nummers vormen standaard één rij onder het hoofdartikelnummer;
   // via het link-icoontje is een groep tijdelijk uit te splitsen.
   const alleRijen = useMemo(() => {
+    if (!rijenGeopend) return [] as KerstRij[];
     const rawMap = new Map(ruweRijen.map(r => [r.artikelNr, r]));
     const groepen = new Map<string, string[]>();
     for (const r of ruweRijen) {
@@ -736,7 +769,7 @@ const Kerst = () => {
       }
     }
     return resultaat;
-  }, [ruweRijen, uitgesplitstKerst, metaFile]);
+  }, [rijenGeopend, ruweRijen, uitgesplitstKerst, metaFile]);
 
   const gefilterdeRijen = useMemo(() => {
     let list = alleRijen;
@@ -873,7 +906,7 @@ const Kerst = () => {
             <h1 className="text-base font-black">Kerst Analyse</h1>
           </div>
 
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full sm:w-auto">
+          <Tabs value={activeTab} onValueChange={openTab} className="w-full sm:w-auto">
             <TabsList className="grid grid-cols-3 h-8 p-1 w-full sm:w-96">
               <TabsTrigger value="cijfers" className="text-[11px] font-bold uppercase gap-1">
                 <Layers className="h-3.5 w-3.5" /> Cijfers
@@ -889,8 +922,8 @@ const Kerst = () => {
         </div>
 
         {/* ==================== Cijfers ==================== */}
-        {activeTab === 'cijfers' && (
-          <div className="space-y-6 animate-in fade-in duration-300">
+        {gemounteTabs.has('cijfers') && (
+          <div className={cn('space-y-6 animate-in fade-in duration-300', activeTab !== 'cijfers' && 'hidden')}>
             <div>
               <h2 className="text-sm font-semibold mb-2 flex items-center gap-1.5">
                 <TreePine className="h-4 w-4 text-primary" /> Kerstweek samenvatting — 2025 vs 2026
@@ -950,8 +983,8 @@ const Kerst = () => {
         )}
 
         {/* ==================== Bestelhulp ==================== */}
-        {activeTab === 'bestelhulp' && (
-          <div className="space-y-4 animate-in fade-in duration-300">
+        {gemounteTabs.has('bestelhulp') && (
+          <div className={cn('space-y-4 animate-in fade-in duration-300', activeTab !== 'bestelhulp' && 'hidden')}>
             {/* Filterbalk */}
             <div className="flex flex-wrap items-center gap-2 bg-muted/30 p-2 rounded-lg">
               <ArticleFilterBar
@@ -1157,8 +1190,8 @@ const Kerst = () => {
           </div>
         )}
         {/* ==================== Dagvergelijking ==================== */}
-        {activeTab === 'dagvergelijking' && (
-          <div className="space-y-4 animate-in fade-in duration-300">
+        {gemounteTabs.has('dagvergelijking') && (
+          <div className={cn('space-y-4 animate-in fade-in duration-300', activeTab !== 'dagvergelijking' && 'hidden')}>
             {/* Filterbalk */}
             <div className="flex flex-wrap items-center gap-2 bg-muted/30 p-2 rounded-lg">
               <ArticleFilterBar
