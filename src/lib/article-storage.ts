@@ -64,11 +64,13 @@ export async function initArticleStorage(): Promise<void> {
     await migrateLegacyLocalStorage();
 
     const ks = (await idbKeys(artStore)) as string[];
-    for (const k of ks) {
-      const v = await idbGet<WeekArticleData>(k, artStore);
+    // Prestatie: alle weken parallel inlezen i.p.v. één voor één (await per key).
+    const values = await Promise.all(ks.map(k => idbGet<WeekArticleData>(k, artStore)));
+    for (let i = 0; i < ks.length; i++) {
+      const v = values[i];
       if (v) {
-        _cache[k] = v;
-        _index.add(k);
+        _cache[ks[i]] = v;
+        _index.add(ks[i]);
       }
     }
   } catch (e) {
@@ -118,6 +120,16 @@ export function getArticleWeekData(year: number, week: number): WeekArticleData 
     ...wk,
     articles: wk.articles.map(a => ({ ...a, ...resolveArticleInfo(a.artikelNr, a) })),
   };
+}
+
+/**
+ * Prestatie-variant van getArticleWeekData: geeft de ruwe week direct uit de
+ * cache terug, zonder kopie van alle artikelrijen en zonder meta-resolutie.
+ * Alleen bedoeld voor aggregatie-berekeningen (getActieSet e.d.); nooit muteren
+ * en nooit weergeven, want merk/omschrijving/inhoud kunnen ontbreken.
+ */
+export function getArticleWeekDataRaw(year: number, week: number): WeekArticleData | null {
+  return _cache[makeKey(year, week)] ?? null;
 }
 
 /** Sync save: updates memory cache + index immediately. Persists to IDB

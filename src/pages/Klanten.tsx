@@ -1,13 +1,15 @@
 import { useState, useMemo } from 'react';
 import { Header } from '@/components/Header';
 import { DAYS, DAY_LABELS, getWeeksInYear, getISOWeek } from '@/lib/kpi-types';
-import { getWeekData } from '@/lib/kpi-storage';
+import { getWeekData, getAvailableYears } from '@/lib/kpi-storage';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid } from 'recharts';
-import { Users, Calendar } from 'lucide-react';
-import { Slider } from '@/components/ui/slider';
+import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
+import { ComposedChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { Users, Calendar, CalendarSync } from 'lucide-react';
+import { YAxisSliderPopover } from '@/components/YAxisSliderPopover';
+import { Button } from '@/components/ui/button';
+import { DayYearComparisonChart } from '@/components/omzet-stats/DayYearComparisonChart';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -29,7 +31,11 @@ const Klanten = () => {
   const currentWeek = getISOWeek(now);
   const [year, setYear] = useState(now.getFullYear());
   const [showCompare, setShowCompare] = useState(false);
+  const [showChartCompare, setShowChartCompare] = useState(true);
   const weeksInYear = getWeeksInYear(year);
+  // Alleen jaren tonen in de jaarkiezer waar ook data van bestaat.
+  const availableYears = getAvailableYears();
+  const yearOptions = availableYears.length > 0 ? availableYears : [now.getFullYear()];
   const [yDomains, setYDomains] = useState<Record<string, [number, number]>>({});
 
   const getYearWeeklyData = (y: number, maxWeek?: number) => {
@@ -51,6 +57,7 @@ const Klanten = () => {
 
   const currentYearData = getYearWeeklyData(year, year === now.getFullYear() && !showCompare ? currentWeek : undefined);
   const prevYearData = showCompare ? getYearWeeklyData(year - 1) : [];
+  const chartPrevYearData = showChartCompare ? getYearWeeklyData(year - 1) : [];
 
   const dayStats = useMemo(() => {
     const stats: Record<string, { min: number; max: number; avg: number }> = {};
@@ -95,6 +102,45 @@ const Klanten = () => {
     previous: { label: String(year - 1), color: 'hsl(var(--muted-foreground))' },
   };
 
+  const formatCount = (v: number) => Math.round(v).toLocaleString('nl-NL');
+
+  const renderDayTooltip = ({ active, payload, label }: { active?: boolean; payload?: Array<{ name?: string; value?: number }>; label?: number }) => {
+    if (!active || !payload || payload.length === 0) return null;
+    const cur = payload.find(p => p.name === String(year))?.value;
+    const prev = payload.find(p => p.name === String(year - 1))?.value;
+    const diff = cur !== undefined && prev !== undefined ? cur - prev : undefined;
+    const pct = diff !== undefined && prev && prev > 0 ? Math.round((diff / prev) * 100) : undefined;
+    return (
+      <div className="rounded-lg border bg-background px-2.5 py-1.5 text-xs shadow-md min-w-[150px]">
+        <div className="font-semibold mb-1">Week {label}</div>
+        {cur !== undefined && (
+          <div className="flex justify-between gap-4">
+            <span className="text-muted-foreground">{year}</span>
+            <span className="font-medium tabular-nums">{formatCount(cur)}</span>
+          </div>
+        )}
+        {prev !== undefined && (
+          <div className="flex justify-between gap-4">
+            <span className="text-muted-foreground">{year - 1}</span>
+            <span className="font-medium tabular-nums">{formatCount(prev)}</span>
+          </div>
+        )}
+        {diff !== undefined && (
+          <div className={cn(
+            "flex justify-between gap-4 border-t mt-1 pt-1 font-semibold tabular-nums",
+            diff > 0 ? "text-emerald-600" : diff < 0 ? "text-red-600" : "text-muted-foreground"
+          )}>
+            <span>Verschil</span>
+            <span>
+              {diff > 0 ? '+' : ''}{formatCount(diff)}
+              {pct !== undefined && ` (${pct > 0 ? '+' : ''}${pct}%)`}
+            </span>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const niceTicks = (min: number, max: number, count = 6): number[] => {
     const range = max - min;
     if (range <= 0) return [min];
@@ -134,7 +180,7 @@ const Klanten = () => {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {[year - 2, year - 1, year, year + 1].map(y => (
+                {yearOptions.map(y => (
                   <SelectItem key={y} value={String(y)}>{y}</SelectItem>
                 ))}
               </SelectContent>
@@ -469,7 +515,7 @@ const Klanten = () => {
         <div className="grid grid-cols-1 gap-4">
           {DAYS.map(day => {
             const currentData = currentYearData.filter(d => d[day] > 0).map(d => ({ week: d.week, value: d[day] }));
-            const prevData = prevYearData.filter(d => d[day] > 0).map(d => ({ week: d.week, value: d[day] }));
+            const prevData = chartPrevYearData.filter(d => d[day] > 0).map(d => ({ week: d.week, value: d[day] }));
 
             const allValues = [...currentData, ...prevData].map(d => d.value);
             const rawMin = allValues.length > 0 ? Math.min(...allValues) : 0;
@@ -485,42 +531,64 @@ const Klanten = () => {
 
             return (
               <Card key={day}>
-                <CardHeader className="py-3">
+                <CardHeader className="py-3 flex flex-row items-center justify-between">
                   <CardTitle className="text-sm font-semibold">{DAY_FULL_LABELS[day]}</CardTitle>
+                  <div className="flex items-center gap-2">
+                    {day === 'maandag' && (
+                      <Button
+                        variant={showChartCompare ? 'default' : 'outline'}
+                        size='sm'
+                        className='h-7 px-2'
+                        onClick={() => setShowChartCompare(!showChartCompare)}
+                      >
+                        <CalendarSync className={cn(
+                          "h-4 w-4",
+                          showChartCompare ? "text-primary-foreground" : "text-muted-foreground"
+                        )} />
+                      </Button>
+                    )}
+                    <YAxisSliderPopover
+                      domain={effectiveDomain}
+                      onDomainChange={(d) => setYDomains(prev => ({ ...prev, [day]: d }))}
+                      min={Math.max(0, Math.floor((defaultMin - 300) / 100) * 100)}
+                      max={Math.ceil((defaultMax + 300) / 100) * 100}
+                      step={100}
+                      formatValue={(v: number) => String(Math.round(v))}
+                      autoDomain={[defaultMin, defaultMax]}
+                    />
+                  </div>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="px-3 pb-1 pt-0">
                   <div className="h-72 w-full">
                     <ChartContainer config={chartConfig} className="h-full w-full">
-                      <ScatterChart margin={{ top: 10, right: 10, bottom: 20, left: 10 }}>
+                      <ComposedChart margin={{ top: 10, right: 10, bottom: 0, left: 0 }}>
                         <CartesianGrid horizontal={true} vertical={true} strokeDasharray="3 3" />
                         <XAxis dataKey="week" type="number" domain={[1, 53]}
                           ticks={[1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53]}
                           tick={{ fontSize: 10 }}
-                          label={{ value: 'Week', position: 'bottom', fontSize: 10, offset: 0 }} />
+                        />
                         <YAxis dataKey="value" type="number" domain={effectiveDomain}
-                          ticks={ticks} tick={{ fontSize: 10 }} width={40} allowDataOverflow={true} />
-                        <ChartTooltip content={<ChartTooltipContent />} />
-                        <Scatter name={String(year - 1)} data={prevData} fill="hsl(var(--muted-foreground))" opacity={0.5} />
-                        <Scatter name={String(year)} data={currentData} fill="hsl(var(--primary))" />
-                      </ScatterChart>
+                          ticks={ticks} tick={{ fontSize: 10 }} width={44} allowDataOverflow={true} />
+                        <ChartTooltip content={renderDayTooltip} />
+                        <Line name={String(year - 1)} data={prevData} type="linear" dataKey="value"
+                          stroke="#cbd5e1" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                        <Line name={String(year)} data={currentData} type="linear" dataKey="value"
+                          stroke="hsl(var(--primary))" strokeWidth={2}
+                          dot={{ r: 2 }} isAnimationActive={false} />
+                      </ComposedChart>
                     </ChartContainer>
                   </div>
-                  <div className="mt-2 px-2 space-y-1">
-                    <div className="flex justify-between text-[10px] text-muted-foreground">
-                      <span>{Math.round(effectiveDomain[0])}</span>
-                      <span>Y-as bereik</span>
-                      <span>{Math.round(effectiveDomain[1])}</span>
-                    </div>
-                    <Slider
-                      min={Math.max(0, defaultMin - 300)}
-                      max={defaultMax + 300}
-                      step={100}
-                      value={[effectiveDomain[0], effectiveDomain[1]]}
-                      onValueChange={(val) => setYDomains(prev => ({ ...prev, [day]: [val[0], val[1]] }))}
-                      minStepsBetweenThumbs={1}
+                </CardContent>
+                {showChartCompare && (
+                  <div>
+                    <DayYearComparisonChart
+                      day={DAY_FULL_LABELS[day]}
+                      currentData={currentData.map(d => ({ week: d.week, value: d.value }))}
+                      prevData={prevData.map(d => ({ week: d.week, value: d.value }))}
+                      formatValue={(v: number) => String(Math.round(v))}
                     />
                   </div>
-                </CardContent>
+                )}
               </Card>
             );
           })}

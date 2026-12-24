@@ -545,7 +545,7 @@ export default function DervingGroep() {
                         Een negatieve waarde (groen met −) betekent dat de derving is gedaald ten opzichte van de eerste helft, wat positief is!
                       </p>
                       <p className="border-t pt-1.5 font-semibold text-muted-foreground">Actuele waarden:</p>
-                      <ul className="space-y-0.5 list-disc list-inside font-mono">
+                      <ul className="space-y-0.5 list-disc list-inside font-sans">
                         <li>1e helft: {fmtEuro(totals.firstHalfEuro)}</li>
                         <li>2e helft: {fmtEuro(totals.secondHalfEuro)}</li>
                         <li>Verschil: <span className={totals.deltaEuro > 0 ? "text-destructive font-bold" : "text-emerald-600 font-bold"}>{totals.deltaEuro > 0 ? "+" : ""}{fmtEuro(totals.deltaEuro)}</span></li>
@@ -597,7 +597,7 @@ export default function DervingGroep() {
                     <RechartsTooltip formatter={(v: number) => fmtPct(v)} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />
                     <Legend iconType="circle" onClick={handleLegendClick} formatter={legendFormatter} wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
                     {groupNames.map(g => (
-                                          <Line key={g} type="linear" dataKey={g} stroke={colorFor(g)} strokeWidth={2} dot={{ r: 3, strokeWidth: 2, fill: '#fff' }} name={g} hide={hiddenGroups.has(g)} isAnimationActive={false} />
+                                          <Line key={g} type="linear" dataKey={g} stroke={colorFor(g)} strokeWidth={2} dot={{ r: 2 }} name={g} hide={hiddenGroups.has(g)} isAnimationActive={false} />
                                         ))}
                   </LineChart>
                 )}
@@ -703,12 +703,12 @@ export default function DervingGroep() {
                       {groupNames.map(g => {
                         const val = row[g] ?? 0;
                         return (
-                          <td key={g} className={cn("px-3 py-1.5 text-right border-r font-mono tabular-nums", val === 0 && "opacity-20")}>
+                          <td key={g} className={cn("px-3 py-1.5 text-right border-r font-sans tabular-nums", val === 0 && "opacity-20")}>
                             {val > 0 ? (chartMetric === 'euro' ? fmtEuro(val) : fmtPct(val)) : '-'}
                           </td>
                         );
                       })}
-                      <td className="px-3 py-1.5 text-right font-mono font-bold tabular-nums bg-muted/5">
+                      <td className="px-3 py-1.5 text-right font-sans font-bold tabular-nums bg-muted/5">
                         {row.total > 0 ? (chartMetric === 'euro' ? fmtEuro(row.total) : fmtPct(row.total)) : '-'}
                       </td>
                     </tr>
@@ -759,7 +759,7 @@ export default function DervingGroep() {
                             <p className="mb-1">
                               Dit toont de stijging of daling van het <strong>dervingspercentage</strong> tussen beide helften.
                             </p>
-                            <p className="font-mono text-[10px] bg-muted p-1 rounded mb-1">
+                            <p className="font-sans text-[10px] bg-muted p-1 rounded mb-1">
                               Formule: Derv % (2e helft) − Derv % (1e helft)
                             </p>
                             <p>

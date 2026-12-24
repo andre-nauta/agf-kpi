@@ -1,5 +1,5 @@
 import { ArticleRow } from './article-types';
-import { getArticleWeekData, getAvailableArticleWeeks } from './article-storage';
+import { getArticleWeekDataRaw, getAvailableArticleWeeks } from './article-storage';
 import { getArtikelActieOverride } from './article-actie-storage';
 import type { ActieType } from './article-types';
 
@@ -57,7 +57,8 @@ export function getActieSet(year: number, week: number): Set<string> {
   if (hit) return hit;
 
   const result = new Set<string>();
-  const current = getArticleWeekData(year, week);
+  // Prestatie: ruwe cached data, geen kopie/meta-resolutie (alleen aggregatie nodig).
+  const current = getArticleWeekDataRaw(year, week);
   if (!current) {
     actieCache.set(key, result);
     return result;
@@ -68,7 +69,7 @@ export function getActieSet(year: number, week: number): Set<string> {
     .filter(w => w.year < year || (w.year === year && w.week < week))
     .sort((a, b) => (b.year - a.year) || (b.week - a.week))
     .slice(0, ACTIE_LOOKBACK_WEEKS)
-    .map(w => getArticleWeekData(w.year, w.week))
+    .map(w => getArticleWeekDataRaw(w.year, w.week))
     .filter((d): d is NonNullable<typeof d> => !!d);
 
   // Historie per artikelnummer

@@ -99,7 +99,7 @@ const Import = () => {
               value={pasteText}
               onChange={e => setPasteText(e.target.value)}
               placeholder={`Voorbeeld:\n8,8\t1316\t9,0\t1330\t7,2\t1145\tx\tx\t11,0\t1353\t9,8\t1244`}
-              className="min-h-[200px] font-mono text-sm"
+              className="min-h-[200px] font-sans text-sm"
             />
             <Button onClick={handlePreview} className="gap-2">
               <Upload className="h-4 w-4" />
@@ -166,15 +166,15 @@ const Import = () => {
                           <td className="px-2 py-2 font-medium">W{w.week}</td>
                           {DAYS.map(d => (
                             <>
-                              <td key={`${d}-o`} className="px-1 py-1 text-center font-mono text-xs">
+                              <td key={`${d}-o`} className="px-1 py-1 text-center font-sans text-xs">
                                 {w.days[d].omzet === 0 && w.days[d].klanten === 0 ? '-' : formatCurrency(w.days[d].omzet)}
                               </td>
-                              <td key={`${d}-k`} className="px-1 py-1 text-center font-mono text-xs">
+                              <td key={`${d}-k`} className="px-1 py-1 text-center font-sans text-xs">
                                 {w.days[d].omzet === 0 && w.days[d].klanten === 0 ? '-' : w.days[d].klanten}
                               </td>
                             </>
                           ))}
-                          <td className="px-2 py-1 text-center font-mono text-xs font-bold">{formatCurrency(t.omzet)}</td>
+                          <td className="px-2 py-1 text-center font-sans text-xs font-bold">{formatCurrency(t.omzet)}</td>
                         </tr>
                       );
                     })}

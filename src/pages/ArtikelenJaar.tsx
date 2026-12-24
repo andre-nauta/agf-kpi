@@ -437,6 +437,21 @@ export default function ArtikelenJaar() {
     return weergaveLijst.find(a => a.artikelNr === selectedArticleNr) || null;
   }, [weergaveLijst, selectedArticleNr]);
 
+  /** Verkoop per week van het vergelijkjaar voor het geselecteerde artikel (samengevoegde nummers meegeteld). */
+  const selectedCompareWeeks = useMemo(() => {
+    if (!compare || !selectedArticle) return undefined;
+    const nrs = selectedArticle.groepNrs ?? [selectedArticle.artikelNr];
+    const out: Record<number, number> = {};
+    for (let w = 1; w <= weeksInYear; w++) {
+      let sum = 0;
+      for (const nr of nrs) {
+        sum += prevData[nr]?.weeks[w] ?? 0;
+      }
+      if (sum > 0) out[w] = sum;
+    }
+    return out;
+  }, [compare, selectedArticle, prevData, weeksInYear]);
+
   const chartData = useMemo(() => {
       if (!selectedArticle) return [];
   
@@ -555,16 +570,17 @@ export default function ArtikelenJaar() {
 
       <main className="max-w-[100vw] overflow-x-hidden p-3 space-y-4">
         {selectedArticle && (
-          <WeeklyHistoryGrid 
-            article={selectedArticle} 
-            weeksInYear={weeksInYear} 
-            year={year} 
-            onClose={() => setSelectedArticleNr(null)} 
+          <WeeklyHistoryGrid
+            article={selectedArticle}
+            weeksInYear={weeksInYear}
+            year={year}
+            compareWeeks={selectedCompareWeeks}
+            onClose={() => setSelectedArticleNr(null)}
           />
         )}
 
         {selectedArticle && chartData.length > 0 && (
-          <Card className="animate-in fade-in slide-in-from-bottom-2 duration-500 mb-4 overflow-hidden">
+          <Card className="mb-4 overflow-hidden">
             <CardHeader className="py-2 px-3 flex flex-row items-center justify-between border-b bg-muted/5">
               <CardTitle className="text-xs font-semibold flex items-center gap-2">
                 <BarChart3 className="h-4 w-4 text-primary" />
@@ -573,19 +589,19 @@ export default function ArtikelenJaar() {
             </CardHeader>
             <CardContent className="p-0">
               <ChartContainer config={chartConfig} className="h-[250px] w-full">
-                                            <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }} barGap="0">
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
-                                <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
-                                <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
-                                <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} tickFormatter={(v) => `€${v.toFixed(2)}`} />
-                                <ChartTooltip content={<ChartTooltipContent />} />
-                                <Bar yAxisId="left" dataKey="aantal" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} opacity={0.8} />
+                                            <ComposedChart data={chartData} margin={{ top: 10, right: 0, left: -20, bottom: 0 }} barGap="0">
+                                <CartesianGrid horizontal={true} vertical={false} stroke="#e2e8f0" strokeDasharray="4 4" strokeOpacity={1} />
+                                <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />
+                                <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />
+                                <YAxis yAxisId="right" orientation="right" width={44} tickMargin={2} tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} tickFormatter={(v) => `€${v.toFixed(2)}`} />
+                                <ChartTooltip content={<ChartTooltipContent />} isAnimationActive={false} />
+                                <Bar yAxisId="left" dataKey="aantal" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} opacity={0.8} isAnimationActive={false} />
                                 {compare && (
-                                  <Bar yAxisId="left" dataKey="compareAantal" fill="hsl(210 20% 55%)" radius={[3, 3, 0, 0]} opacity={0.6} />
+                                  <Bar yAxisId="left" dataKey="compareAantal" fill="hsl(210 20% 55%)" radius={[3, 3, 0, 0]} opacity={0.6} isAnimationActive={false} />
                                 )}
-                                <Line yAxisId="right" type="monotone" dataKey="avgPrice" stroke="hsl(var(--accent))" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
+                                <Line yAxisId="right" type="monotone" dataKey="avgPrice" stroke="hsl(var(--accent))" strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
                                 {compare && (
-                                  <Line yAxisId="right" type="monotone" dataKey="compareAvgPrice" stroke="hsl(210 20% 55%)" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
+                                  <Line yAxisId="right" type="monotone" dataKey="compareAvgPrice" stroke="#cbd5e1" strokeWidth={1.5} dot={false} connectNulls isAnimationActive={false} />
                                 )}
                               </ComposedChart>
                             </ChartContainer>

@@ -363,7 +363,7 @@ const Weer = () => {
                         const dayByKey = new Map(wk.days.map(d => [d.day, d]));
                         return (
                           <tr key={`${wk.year}-W${wk.week}`} className="border-t border-border/50">
-                            <td className="px-1 py-1 font-mono align-top bg-muted sticky left-0 z-10 text-center w-11">
+                            <td className="px-1 py-1 font-sans align-top bg-muted sticky left-0 z-10 text-center w-11">
                               <div className="font-bold text-foreground text-[10px]" style={{ fontFamily: 'DM Sans' }}>{wk.year}</div>
                               <div className="font-bold text-foreground text-[10px]" style={{ fontFamily: 'DM Sans' }}>W{wk.week}</div>
                             </td>
@@ -460,7 +460,7 @@ const Weer = () => {
                       />
                     ))}
                   </div>
-                  <div className="flex justify-between text-[10px] text-muted-foreground font-mono font-bold px-1">
+                  <div className="flex justify-between text-[10px] text-muted-foreground font-sans font-bold px-1">
                     <span>-10°C</span>
                     <span>0°C</span>
                     <span>10°C</span>
@@ -483,7 +483,7 @@ const Weer = () => {
                         <div className="flex items-center justify-between">
                           <span className="font-extrabold text-sm">{temp}°C {isExtrapolated && '*'}</span>
                           <div 
-                            className="w-8 h-5 rounded-md border border-black/10 flex items-center justify-center font-bold font-mono text-[9px] shadow-inner select-none transition-colors"
+                            className="w-8 h-5 rounded-md border border-black/10 flex items-center justify-center font-bold font-sans text-[9px] shadow-inner select-none transition-colors"
                             style={{ 
                               backgroundColor: hex,
                               color: contrastText
@@ -499,7 +499,7 @@ const Weer = () => {
                               type="text"
                               value={hex}
                               onChange={(e) => handleColorChange(temp, e.target.value)}
-                              className="h-7 text-[11px] font-mono pl-1.5 pr-1 py-1"
+                              className="h-7 text-[11px] font-sans pl-1.5 pr-1 py-1"
                               placeholder="#000000"
                               maxLength={7}
                             />
@@ -553,7 +553,7 @@ const Weer = () => {
                     <tbody>
                       {wmoEntries.map(({ code, description, iconName }) => (
                         <tr key={code} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
-                          <td className="px-4 py-2 font-mono font-bold text-muted-foreground">{code}</td>
+                          <td className="px-4 py-2 font-sans font-bold text-muted-foreground">{code}</td>
                           <td className="px-4 py-2">
                             <Input
                               value={description}

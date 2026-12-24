@@ -24,6 +24,8 @@ interface WeeklyHistoryGridProps {
   };
   weeksInYear: number;
   year: number; // Added year prop
+  /** Verkoop per week in het vergelijkjaar (aantal); alleen gezet bij vergelijken. */
+  compareWeeks?: Record<number, number>;
   onClose: () => void;
 }
 
@@ -43,7 +45,7 @@ const actieTextColor: Record<ActieType, string> = {
   'eigen-actie': 'text-purple-600',
 };
 
-export const WeeklyHistoryGrid = ({ article, weeksInYear, year, onClose }: WeeklyHistoryGridProps) => {
+export const WeeklyHistoryGrid = ({ article, weeksInYear, year, compareWeeks, onClose }: WeeklyHistoryGridProps) => {
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null);
     const [copied, setCopied] = useState(false);
 
@@ -137,6 +139,8 @@ export const WeeklyHistoryGrid = ({ article, weeksInYear, year, onClose }: Weekl
             const isSelected = selectedWeek === w;
             const weatherBarcode = weekWeatherBarcodes.get(w) || [];
             const hasWeather = weatherBarcode.some(d => d.temp !== null);
+            const prevAantal = compareWeeks?.[w] ?? 0;
+            const diff = (data?.aantal ?? 0) - prevAantal;
 
             const cellBg = actieBgColor[actieType];
 
@@ -165,18 +169,31 @@ export const WeeklyHistoryGrid = ({ article, weeksInYear, year, onClose }: Weekl
                   ))}
                 </div>
                 <div className={cn(
-                                  "text-[11px] font-mono tabular-nums leading-none",
-                                  data?.aantal ? 'font-bold text-foreground' : 'text-muted-foreground/30',
+                                  "text-[11px] font-sans tabular-nums leading-none flex items-baseline justify-center gap-1 whitespace-nowrap",
+                                  data?.aantal ? 'font-bold text-foreground' : 'text-muted-foreground/30 font-normal',
                                   isPromo && actieTextColor[actieType]
                                 )}>
-                                  {hasData ? fmtNum(data?.aantal) : ''}
+                                  <span>{hasData ? fmtNum(data?.aantal) : ''}</span>
+                                  {compareWeeks && prevAantal > 0 && (
+                                    <span className="text-[7px] font-sans font-normal text-muted-foreground" title="Verkoop vorig jaar">
+                                      {fmtNum(prevAantal)}
+                                    </span>
+                                  )}
                                 </div>
-                {data?.aantal > 0 && (
+                {((data?.aantal ?? 0) > 0 || (compareWeeks && prevAantal > 0)) && (
                                   <div className={cn(
-                                    "text-[8px] mt-0.5 font-medium",
-                                    isPromo ? actieTextColor[actieType] : 'text-muted-foreground'
+                                    "text-[8px] mt-0.5 font-medium flex items-baseline justify-center gap-1 whitespace-nowrap",
+                                    (data?.aantal ?? 0) > 0 && isPromo ? actieTextColor[actieType] : 'text-muted-foreground'
                                   )}>
-                                    {fmtEuro(data.avgPrice)}
+                                    {(data?.aantal ?? 0) > 0 ? fmtEuro(data.avgPrice) : '-'}
+                                    {compareWeeks && diff !== 0 && (
+                                      <span
+                                        className={cn('font-bold', diff > 0 ? 'text-emerald-600' : 'text-red-600')}
+                                        title={`Verschil t.o.v. vorig jaar: ${diff > 0 ? '+' : ''}${fmtNum(diff)}`}
+                                      >
+                                        {diff > 0 ? '+' : '−'}{fmtNum(Math.abs(diff))}
+                                      </span>
+                                    )}
                                   </div>
                                 )}
               </div>

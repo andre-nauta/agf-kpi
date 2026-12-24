@@ -180,7 +180,7 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
                 <tr className="border-b hover:bg-muted/10">
                   <td className="px-2 py-1 font-bold border-r bg-muted/10">Omzet</td>
                   {chartData.map((d, idx) => (
-                    <td key={idx} className="px-2 py-1 text-center font-mono border-r last:border-r-0">
+                    <td key={idx} className="px-2 py-1 text-center font-sans border-r last:border-r-0">
                       €{d.omzet.toFixed(2).replace('.', ',')}
                     </td>
                   ))}
@@ -189,7 +189,7 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
                 <tr className="border-b hover:bg-muted/10">
                   <td className="px-2 py-1 font-bold border-r bg-muted/10">Afzet</td>
                   {chartData.map((d, idx) => (
-                    <td key={idx} className="px-2 py-1 text-center font-mono text-muted-foreground border-r last:border-r-0">
+                    <td key={idx} className="px-2 py-1 text-center font-sans text-muted-foreground border-r last:border-r-0">
                       {d.salesQty} {unitSuffix}
                     </td>
                   ))}
@@ -198,7 +198,7 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
                 <tr className="border-b hover:bg-muted/10">
                   <td className="px-2 py-1 font-bold border-r bg-muted/10">Derving</td>
                   {chartData.map((d, idx) => (
-                    <td key={idx} className="px-2 py-1 text-center font-mono text-destructive border-r last:border-r-0">
+                    <td key={idx} className="px-2 py-1 text-center font-sans text-destructive border-r last:border-r-0">
                       €{d.derving.toFixed(2).replace('.', ',')}
                     </td>
                   ))}
@@ -208,7 +208,7 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
                   <td className="px-2 py-1 font-bold border-r bg-muted/10">Derv %</td>
                   {chartData.map((d, idx) => (
                     <td key={idx} className={cn(
-                      "px-2 py-1 text-center font-mono font-bold border-r last:border-r-0",
+                      "px-2 py-1 text-center font-sans font-bold border-r last:border-r-0",
                       d.pct > 50 ? "text-destructive" : (d.pct > 25 ? "text-orange-600" : "")
                     )}>
                       {d.pct > 0 ? `${d.pct.toFixed(1).replace('.', ',')}%` : '-'}
@@ -245,8 +245,8 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
                   }}
                 />
                 <Bar yAxisId="left" dataKey="omzet" fill="#3b82f6" opacity={0.5} radius={[2, 2, 0, 0]} name="omzet" />
-                <Line yAxisId="left" type="monotone" dataKey="derving" stroke="#ef4444" strokeWidth={2} dot={{ r: 3, fill: '#ef4444' }} name="derving" isAnimationActive={false} />
-                <Line yAxisId="right" type="monotone" dataKey="pct" stroke="#f97316" strokeWidth={1.5} strokeDasharray="3 3" dot={false} name="pct" isAnimationActive={false} />
+                <Line yAxisId="left" type="monotone" dataKey="derving" stroke="#ef4444" strokeWidth={2} dot={{ r: 2 }} name="derving" isAnimationActive={false} />
+                <Line yAxisId="right" type="monotone" dataKey="pct" stroke="#f97316" strokeWidth={2} strokeDasharray="3 3" dot={{ r: 2 }} name="pct" isAnimationActive={false} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>

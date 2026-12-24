@@ -219,7 +219,7 @@ export default function Derving() {
                       )}
                       onClick={() => setSelectedArticleNr(a.artikelNr === selectedArticleNr ? null : a.artikelNr)}
                     >
-                      <td className="px-1 py-1 text-muted-foreground font-mono">{a.artikelNr}</td>
+                      <td className="px-1 py-1 text-muted-foreground font-sans">{a.artikelNr}</td>
                       <td className="px-1 py-1 font-medium">{a.omschrijving}</td>
                       <td className="px-1 py-1 text-right font-bold border-l">{fmtInt(a.dervingStuks)}</td>
                       <td className="px-1 py-1 text-right border-l text-muted-foreground">{fmtPct(a.dervingPercentage)}</td>

@@ -73,7 +73,7 @@ export const DervingHistoryGrid = ({ article, weeksInYear, year, mode, onClose }
               >
                 <div className="text-[8px] uppercase tracking-tighter text-muted-foreground font-bold">W{w}</div>
                 <div className={cn(
-                  "text-[10px] font-mono tabular-nums leading-none",
+                  "text-[10px] font-sans tabular-nums leading-none",
                   data ? 'font-bold text-foreground' : 'text-muted-foreground/30',
                   isHigh && 'text-destructive'
                 )}>

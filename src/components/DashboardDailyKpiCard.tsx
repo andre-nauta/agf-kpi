@@ -85,9 +85,9 @@ export const DashboardDailyKpiCard = ({
               <span>Omzet</span>
             </div>
             <div className="text-right">
-              <span className="font-extrabold text-foreground font-mono">{formatEuro(current.omzet)}</span>
+              <span className="font-extrabold text-foreground font-sans">{formatEuro(current.omzet)}</span>
               <div className="flex items-center justify-end text-[9px] leading-tight">
-                <span className={cn("font-semibold font-mono", omzetTrend.trendColor)}>
+                <span className={cn("font-semibold font-sans", omzetTrend.trendColor)}>
                   {omzetTrend.formattedDiff}
                 </span>
               </div>
@@ -101,9 +101,9 @@ export const DashboardDailyKpiCard = ({
               <span>Klanten</span>
             </div>
             <div className="text-right">
-              <span className="font-extrabold text-foreground font-mono">{formatKlanten(current.klanten)}</span>
+              <span className="font-extrabold text-foreground font-sans">{formatKlanten(current.klanten)}</span>
               <div className="flex items-center justify-end text-[9px] leading-tight">
-                <span className={cn("font-semibold font-mono", klantenTrend.trendColor)}>
+                <span className={cn("font-semibold font-sans", klantenTrend.trendColor)}>
                   {klantenTrend.formattedDiff}
                 </span>
               </div>
@@ -117,9 +117,9 @@ export const DashboardDailyKpiCard = ({
               <span>Besteding</span>
             </div>
             <div className="text-right">
-              <span className="font-extrabold text-foreground font-mono">{formatEuroDec(current.besteding)}</span>
+              <span className="font-extrabold text-foreground font-sans">{formatEuroDec(current.besteding)}</span>
               <div className="flex items-center justify-end text-[9px] leading-tight">
-                <span className={cn("font-semibold font-mono", bestedingTrend.trendColor)}>
+                <span className={cn("font-semibold font-sans", bestedingTrend.trendColor)}>
                   {bestedingTrend.formattedDiff}
                 </span>
               </div>

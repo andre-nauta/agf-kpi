@@ -368,7 +368,7 @@ function KoppelingenTab({ articles, metaFile }: { articles: ArticleEntry[]; meta
                     const isRoot = nr === ketenRoot;
                     return (
                       <tr key={nr} className={cn('border-b', isRoot && 'bg-primary/5')}>
-                        <td className="px-2 py-1 font-mono text-[10px]">{nr}{isRoot && <span className="ml-1 font-sans text-[9px] text-primary">hoofd</span>}</td>
+                        <td className="px-2 py-1 font-sans text-[10px]">{nr}{isRoot && <span className="ml-1 font-sans text-[9px] text-primary">hoofd</span>}</td>
                         <td className="px-2 py-1">{naamVan(nr) || '-'}</td>
                         <td className="px-2 py-1 text-muted-foreground">{inhoudVan(nr) || '-'}</td>
                         <td className="px-2 py-1 text-[10px] text-muted-foreground">{s ? `${s.eerste} t/m ${s.laatste}` : '-'}</td>
@@ -409,9 +409,9 @@ function KoppelingenTab({ articles, metaFile }: { articles: ArticleEntry[]; meta
                     <Link2 className="h-3 w-3 shrink-0 text-muted-foreground" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate">
-                        <span className="font-mono text-[10px]">{oudNr}</span>
+                        <span className="font-sans text-[10px]">{oudNr}</span>
                         <span className="mx-1 text-muted-foreground">→</span>
-                        <span className="font-mono text-[10px] font-semibold">{m.opvolgdDoor}</span>
+                        <span className="font-sans text-[10px] font-semibold">{m.opvolgdDoor}</span>
                         {root !== m.opvolgdDoor && <span className="ml-1 text-[9px] text-muted-foreground">(keten t/m {root})</span>}
                       </p>
                       <p className="truncate text-[10px] text-muted-foreground">{naamVan(oudNr) || naamVan(m.opvolgdDoor!)}</p>
@@ -451,9 +451,9 @@ function KoppelingenTab({ articles, metaFile }: { articles: ArticleEntry[]; meta
                   <Link2 className="h-3 w-3 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate">
-                      <span className="font-mono text-[10px]">{s.oud}</span>
+                      <span className="font-sans text-[10px]">{s.oud}</span>
                       <span className="mx-1 text-muted-foreground">→</span>
-                      <span className="font-mono text-[10px] font-semibold">{s.nieuw}</span>
+                      <span className="font-sans text-[10px] font-semibold">{s.nieuw}</span>
                       <span className="ml-2 text-[10px] text-muted-foreground">{s.naam}</span>
                     </p>
                     <div className="mt-0.5 flex flex-wrap gap-1">
@@ -823,7 +823,7 @@ export default function ArtikelenBeheer() {
                                 checked={selected.has(a.artikelNr)}
                                 onCheckedChange={() => toggleSelect(a.artikelNr)} />
                             </td>
-                            <td className="px-2 py-1 font-mono text-[10px] text-muted-foreground">{a.artikelNr}</td>
+                            <td className="px-2 py-1 font-sans text-[10px] text-muted-foreground">{a.artikelNr}</td>
                             <td className="px-2 py-1">
                               {isEditing ? (
                                 <div className="flex items-center gap-1">

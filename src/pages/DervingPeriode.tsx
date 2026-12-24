@@ -534,7 +534,7 @@ export default function DervingPeriode() {
             <div className="space-y-2">
               <div className="flex justify-between text-xs font-bold">
                 <span>Weken per periode:</span>
-                <span className="text-primary font-mono">{weeksPerPeriod} weken</span>
+                <span className="text-primary font-sans">{weeksPerPeriod} weken</span>
               </div>
               <Slider 
                 min={1} 
@@ -549,7 +549,7 @@ export default function DervingPeriode() {
             <div className="space-y-2">
               <div className="flex justify-between text-xs font-bold">
                 <span>Aantal periodes:</span>
-                <span className="text-primary font-mono">{numPeriods} periodes</span>
+                <span className="text-primary font-sans">{numPeriods} periodes</span>
               </div>
               <Slider 
                 min={1} 
@@ -654,7 +654,7 @@ export default function DervingPeriode() {
               onValueChange={(val) => setMinDervingPct(val[0])}
               className="flex-1"
             />
-            <span className="font-mono font-bold text-primary min-w-[35px] text-right">{minDervingPct}%</span>
+            <span className="font-sans font-bold text-primary min-w-[35px] text-right">{minDervingPct}%</span>
           </div>
         </div>
 
@@ -733,7 +733,7 @@ export default function DervingPeriode() {
                         onClick={() => setSelectedArticleNr(art.artikelNr === selectedArticleNr ? null : art.artikelNr)}
                       >
                         {/* Sticky Article ID column */}
-                        <td className="sticky left-0 bg-card z-30 border-r px-2 py-1.5 font-mono text-[10px] text-muted-foreground flex items-center gap-1 h-full align-middle">
+                        <td className="sticky left-0 bg-card z-30 border-r px-2 py-1.5 font-sans text-[10px] text-muted-foreground flex items-center gap-1 h-full align-middle">
                           <button 
                             onClick={(e) => { e.stopPropagation(); toggleTopper(art.artikelNr); }}
                             className="focus:outline-none"
@@ -772,14 +772,14 @@ export default function DervingPeriode() {
                         {/* Period Columns (dynamisch) */}
                         {art.periods.map((p, pIdx) => (
                           <React.Fragment key={pIdx}>
-                            <td className="px-1.5 py-1.5 text-right font-mono tabular-nums align-middle">
+                            <td className="px-1.5 py-1.5 text-right font-sans tabular-nums align-middle">
                               {formatEuro(p.omzet)}
                             </td>
-                            <td className="px-1.5 py-1.5 text-right font-mono tabular-nums border-l align-middle text-destructive font-semibold">
+                            <td className="px-1.5 py-1.5 text-right font-sans tabular-nums border-l align-middle text-destructive font-semibold">
                               {formatEuro(p.derving)}
                             </td>
                             <td className={cn(
-                              "px-1.5 py-1.5 text-right font-mono tabular-nums border-l border-r align-middle font-bold",
+                              "px-1.5 py-1.5 text-right font-sans tabular-nums border-l border-r align-middle font-bold",
                               getPctColorClass(p.pct)
                             )}>
                               {formatPct(p.pct)}
