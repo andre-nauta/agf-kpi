@@ -1243,19 +1243,22 @@ const Kerst = () => {
                 <table className="w-full border-collapse">
                   <thead>
                     <tr className="bg-muted/50 border-b text-[9px] sm:text-[11px]">
-                      <th className="px-1 py-1 text-left font-bold w-14 sm:w-16 border-r">Art.nr</th>
-                      <th className="px-1 py-1 text-left font-bold min-w-[120px] sm:min-w-[160px] border-r">Artikelnaam</th>
+                      <th className="px-1 py-1 text-left font-bold w-10 sm:w-14 border-r">Art.nr</th>
+                      <th className="px-1 py-1 text-left font-bold min-w-[70px] sm:min-w-[140px] border-r">Artikelnaam</th>
                       {DAGEN_2026.map((d, i) => (
-                        <th key={`dvh-${i}`} className="px-0.5 py-0.5 text-center font-bold border-l w-12 sm:w-14">
+                        <th key={`dvh-${i}`} className="px-0.5 py-0.5 text-center font-bold border-l w-10 sm:w-12">
                           <div>Dag {i + 1}</div>
-                          <div className="text-[8px] font-semibold text-muted-foreground whitespace-nowrap">
-                            {DAGEN_2025[i].label} ’25 / {d.label} ’26
+                          <div className="text-[7px] sm:text-[8px] font-semibold text-muted-foreground whitespace-nowrap leading-tight">
+                            {DAGEN_2025[i].label} ’25
+                          </div>
+                          <div className="text-[7px] sm:text-[8px] font-semibold text-muted-foreground whitespace-nowrap leading-tight">
+                            {d.label} ’26
                           </div>
                         </th>
                       ))}
-                      <th className="px-0.5 py-0.5 text-center font-bold border-l w-12 sm:w-14">
+                      <th className="px-0.5 py-0.5 text-center font-bold border-l w-10 sm:w-12">
                         <div>Totaal</div>
-                        <div className="text-[8px] font-semibold text-muted-foreground whitespace-nowrap">4 dagen</div>
+                        <div className="text-[7px] sm:text-[8px] font-semibold text-muted-foreground whitespace-nowrap leading-tight">4 dagen</div>
                       </th>
                     </tr>
                   </thead>
@@ -1287,18 +1290,22 @@ const Kerst = () => {
                           const d = st26 - st25;
                           return (
                             <td key={`dvt-${i}`} className="px-0.5 py-1 text-center border-l tabular-nums leading-tight">
-                              <div>{st26 > 0 ? Math.round(st26).toLocaleString('nl-NL') : '-'}{kg26 > 0 ? ` · ${kg26.toFixed(0)} kg` : ''}</div>
-                              <div className="text-muted-foreground text-[8px] font-semibold">{st25 > 0 ? Math.round(st25).toLocaleString('nl-NL') : '-'}{kg25 > 0 ? ` · ${kg25.toFixed(0)} kg` : ''}</div>
-                              <div className={cn('text-[8px]', d > 0 ? 'text-green-700' : d < 0 ? 'text-red-600' : 'text-muted-foreground')}>
+                              <div>{st26 > 0 ? Math.round(st26).toLocaleString('nl-NL') : '-'}</div>
+                              <div className="text-primary text-[7px] sm:text-[8px]">{kg26 > 0 ? `${kg26.toFixed(0)} kg` : ''}</div>
+                              <div className="text-muted-foreground text-[7.5px] sm:text-[8px] font-semibold">{st25 > 0 ? Math.round(st25).toLocaleString('nl-NL') : '-'}</div>
+                              <div className="text-muted-foreground text-[7px] sm:text-[8px]">{kg25 > 0 ? `${kg25.toFixed(0)} kg` : ''}</div>
+                              <div className={cn('text-[7px] sm:text-[8px]', d > 0 ? 'text-green-700' : d < 0 ? 'text-red-600' : 'text-muted-foreground')}>
                                 {d === 0 ? '' : fmtDiff(d, false)}
                               </div>
                             </td>
                           );
                         })}
                         <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight">
-                          <div>{Math.round(dagVergelijkTotaal.tot26St).toLocaleString('nl-NL')}{dagVergelijkTotaal.tot26Kg > 0 ? ` · ${dagVergelijkTotaal.tot26Kg.toFixed(0)} kg` : ''}</div>
-                          <div className="text-muted-foreground text-[8px] font-semibold">{Math.round(dagVergelijkTotaal.tot25St).toLocaleString('nl-NL')}{dagVergelijkTotaal.tot25Kg > 0 ? ` · ${dagVergelijkTotaal.tot25Kg.toFixed(0)} kg` : ''}</div>
-                          <div className={cn('text-[8px]', dagVergelijkTotaal.tot26St - dagVergelijkTotaal.tot25St >= 0 ? 'text-green-700' : 'text-red-600')}>
+                          <div>{Math.round(dagVergelijkTotaal.tot26St).toLocaleString('nl-NL')}</div>
+                          <div className="text-primary text-[7px] sm:text-[8px]">{dagVergelijkTotaal.tot26Kg > 0 ? `${dagVergelijkTotaal.tot26Kg.toFixed(0)} kg` : ''}</div>
+                          <div className="text-muted-foreground text-[7.5px] sm:text-[8px] font-semibold">{Math.round(dagVergelijkTotaal.tot25St).toLocaleString('nl-NL')}</div>
+                          <div className="text-muted-foreground text-[7px] sm:text-[8px]">{dagVergelijkTotaal.tot25Kg > 0 ? `${dagVergelijkTotaal.tot25Kg.toFixed(0)} kg` : ''}</div>
+                          <div className={cn('text-[7px] sm:text-[8px]', dagVergelijkTotaal.tot26St - dagVergelijkTotaal.tot25St >= 0 ? 'text-green-700' : 'text-red-600')}>
                             {fmtDiff(dagVergelijkTotaal.tot26St - dagVergelijkTotaal.tot25St, false)}
                           </div>
                         </td>
