@@ -13,7 +13,7 @@ import { getArtikelActieType } from '@/lib/article-utils';
 import type { ActieType, ArticleRow, WeekArticleData } from '@/lib/article-types';
 import {
   TreePine, TrendingUp, TrendingDown, Users, ShoppingCart, CreditCard, Layers, ShoppingBasket,
-  Search, ArrowUpDown, ArrowUp, ArrowDown, X, Megaphone, Link2,
+  Search, ArrowUpDown, ArrowUp, ArrowDown, X, Megaphone, Link2, CalendarDays,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
@@ -623,6 +623,47 @@ const KerstTableRow = React.memo(function KerstTableRow({
   );
 });
 
+/* ============================ Dagvergelijking: rij ============================ */
+
+/** Één artikelrij: per dag de verkoop 2026 (vet), 2025 (grijs) en het verschil (groen/rood). */
+const KerstDagVergelijkRow = React.memo(function KerstDagVergelijkRow({
+  row,
+  naamOverride,
+}: {
+  row: KerstRij;
+  naamOverride?: string;
+}) {
+  const naam = naamOverride || row.omschrijving || 'Onbekend artikel';
+  const cel = (v26: number, v25: number) => {
+    const d = v26 - v25;
+    return (
+      <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight">
+        <div className="font-bold">{fmtVal(v26, row.isWeighed)}</div>
+        <div className="text-muted-foreground text-[8px]">{fmtVal(v25, row.isWeighed)}</div>
+        <div
+          className={cn(
+            'text-[8px] font-bold',
+            d > 0 ? 'text-green-700' : d < 0 ? 'text-red-600' : 'text-muted-foreground'
+          )}
+        >
+          {d === 0 ? '' : fmtDiff(d, row.isWeighed)}
+        </div>
+      </td>
+    );
+  };
+  return (
+    <tr className="border-b hover:bg-muted/10">
+      <td className="px-1 py-1 border-r text-[9px] sm:text-[10px]">{row.artikelNr}</td>
+      <td className="px-1 py-1 border-r text-[9px] sm:text-[10px]">
+        <div className="font-medium leading-tight">{naam}</div>
+        {row.inhoud && <div className="text-[8px] text-muted-foreground leading-tight">{row.inhoud}</div>}
+      </td>
+      {DAGEN_2026.map((_, i) => cel(row.dag2026[i] ?? 0, row.dag2025[i] ?? 0))}
+      {cel(row.totaal26, row.totaal25)}
+    </tr>
+  );
+});
+
 /* ============================ Pagina ============================ */
 
 const Kerst = () => {
@@ -719,6 +760,35 @@ const Kerst = () => {
     return list;
   }, [alleRijen, bgFilter, tagFilter, actieFilter, detailSearch, metaFile]);
 
+  /* ---------- Dagvergelijking tab ---------- */
+  // Alleen artikelen met verkoop in de kerstdagen van ten minste één van beide jaren.
+  const dagVergelijkRijen = useMemo(
+    () =>
+      gefilterdeRijen
+        .filter(r => r.totaal25 > 0 || r.totaal26 > 0)
+        .sort((a, b) => b.totaal26 - a.totaal26),
+    [gefilterdeRijen]
+  );
+
+  // Totalen per dag, gesplitst in stuks en kilogrammen zoals de bestelhulp.
+  const dagVergelijkTotaal = useMemo(() => {
+    const som = (rijen: KerstRij[], sel: (r: KerstRij) => number[], st: boolean) =>
+      rijen.reduce((acc, r) => acc + (r.isWeighed === st ? 0 : sel(r).reduce((x, v) => x + v, 0)), 0);
+    const kolomSom = (rijen: KerstRij[], key: 'dag2025' | 'dag2026', st: boolean) =>
+      DAGEN_2025.map((_, i) =>
+        rijen.reduce((acc, r) => acc + (r.isWeighed === st ? 0 : (r[key][i] ?? 0)), 0)
+      );
+    const dag25St = kolomSom(dagVergelijkRijen, 'dag2025', true);
+    const dag25Kg = kolomSom(dagVergelijkRijen, 'dag2025', false);
+    const dag26St = kolomSom(dagVergelijkRijen, 'dag2026', true);
+    const dag26Kg = kolomSom(dagVergelijkRijen, 'dag2026', false);
+    const tot25St = som(dagVergelijkRijen, r => [r.totaal25], true);
+    const tot25Kg = som(dagVergelijkRijen, r => [r.totaal25], false);
+    const tot26St = som(dagVergelijkRijen, r => [r.totaal26], true);
+    const tot26Kg = som(dagVergelijkRijen, r => [r.totaal26], false);
+    return { dag25St, dag25Kg, dag26St, dag26Kg, tot25St, tot25Kg, tot26St, tot26Kg };
+  }, [dagVergelijkRijen]);
+
   const gesorteerdeRijen = useMemo(() => {
     const list = [...gefilterdeRijen];
     const naamVan = (r: KerstRij) => metaFile.meta[r.artikelNr]?.naamOverride || r.omschrijving || '';
@@ -804,12 +874,15 @@ const Kerst = () => {
           </div>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full sm:w-auto">
-            <TabsList className="grid grid-cols-2 h-8 p-1 w-full sm:w-64">
+            <TabsList className="grid grid-cols-3 h-8 p-1 w-full sm:w-96">
               <TabsTrigger value="cijfers" className="text-[11px] font-bold uppercase gap-1">
                 <Layers className="h-3.5 w-3.5" /> Cijfers
               </TabsTrigger>
               <TabsTrigger value="bestelhulp" className="text-[11px] font-bold uppercase gap-1">
                 <ShoppingBasket className="h-3.5 w-3.5" /> Bestelhulp
+              </TabsTrigger>
+              <TabsTrigger value="dagvergelijking" className="text-[11px] font-bold uppercase gap-1">
+                <CalendarDays className="h-3.5 w-3.5" /> Dagvergelijking
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -1083,6 +1156,127 @@ const Kerst = () => {
             </Card>
           </div>
         )}
+        {/* ==================== Dagvergelijking ==================== */}
+        {activeTab === 'dagvergelijking' && (
+          <div className="space-y-4 animate-in fade-in duration-300">
+            {/* Filterbalk */}
+            <div className="flex flex-wrap items-center gap-2 bg-muted/30 p-2 rounded-lg">
+              <ArticleFilterBar
+                bestelgroep={bgFilter}
+                tag={tagFilter}
+                onChange={c => {
+                  if (c.bestelgroep !== undefined) setBgFilter(c.bestelgroep);
+                  if (c.tag !== undefined) setTagFilter(c.tag);
+                }}
+              />
+
+              <div className="relative flex-1 min-w-[160px] max-w-xs">
+                <Search className="absolute left-2 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                <Input
+                  value={detailSearch}
+                  onChange={e => setDetailSearch(e.target.value)}
+                  placeholder="Zoek artikel..."
+                  className="h-8 pl-8 pr-7 text-xs bg-background"
+                />
+                {detailSearch && (
+                  <button
+                    onClick={() => setDetailSearch('')}
+                    className="absolute right-2.5 top-2.5 hover:text-foreground text-muted-foreground p-0.5"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+
+              {(bgFilter || tagFilter || detailSearch) && (
+                <button
+                  onClick={() => { setBgFilter(''); setTagFilter(''); setDetailSearch(''); }}
+                  className="text-xs text-muted-foreground hover:text-foreground"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+
+            <p className="text-[10px] text-muted-foreground">
+              Per cel van boven naar beneden: verkoop 2026 (vet), verkoop 2025 (grijs) en het verschil
+              (groen = meer, rood = minder). Dag 1 t/m 4 zijn de koopdagen direct voor kerst:
+              2025 za 20 t/m wo 24, 2026 ma 21 t/m do 24. Totalen: stuks, met kilo’s eronder waar van toepassing.
+            </p>
+
+            {/* Artikeltabel */}
+            <Card className="border shadow-none overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className="bg-muted/50 border-b text-[9px] sm:text-[11px]">
+                      <th className="px-1 py-1 text-left font-bold w-14 sm:w-16 border-r">Art.nr</th>
+                      <th className="px-1 py-1 text-left font-bold min-w-[120px] sm:min-w-[160px] border-r">Artikelnaam</th>
+                      {DAGEN_2026.map((d, i) => (
+                        <th key={`dvh-${i}`} className="px-0.5 py-0.5 text-center font-bold border-l w-12 sm:w-14">
+                          <div>Dag {i + 1}</div>
+                          <div className="text-[8px] font-semibold text-muted-foreground whitespace-nowrap">
+                            {DAGEN_2025[i].label} ’25 / {d.label} ’26
+                          </div>
+                        </th>
+                      ))}
+                      <th className="px-0.5 py-0.5 text-center font-bold border-l w-12 sm:w-14">
+                        <div>Totaal</div>
+                        <div className="text-[8px] font-semibold text-muted-foreground whitespace-nowrap">4 dagen</div>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dagVergelijkRijen.map(row => (
+                      <KerstDagVergelijkRow
+                        key={row.artikelNr}
+                        row={row}
+                        naamOverride={metaFile.meta[row.artikelNr]?.naamOverride ?? undefined}
+                      />
+                    ))}
+                    {dagVergelijkRijen.length === 0 && (
+                      <tr>
+                        <td colSpan={7} className="text-center py-8 text-muted-foreground">
+                          Geen verkoopgegevens in de kerstdagen gevonden voor dit filter.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                  {dagVergelijkRijen.length > 0 && (
+                    <tfoot>
+                      <tr className="border-t-2 bg-muted/50 font-bold text-[9px] sm:text-[10px]">
+                        <td className="px-1 py-1 border-r" colSpan={2}>Totaal</td>
+                        {[0, 1, 2, 3].map(i => {
+                          const st26 = dagVergelijkTotaal.dag26St[i];
+                          const st25 = dagVergelijkTotaal.dag25St[i];
+                          const kg26 = dagVergelijkTotaal.dag26Kg[i];
+                          const kg25 = dagVergelijkTotaal.dag25Kg[i];
+                          const d = st26 - st25;
+                          return (
+                            <td key={`dvt-${i}`} className="px-0.5 py-1 text-center border-l tabular-nums leading-tight">
+                              <div>{st26 > 0 ? Math.round(st26).toLocaleString('nl-NL') : '-'}{kg26 > 0 ? ` · ${kg26.toFixed(0)} kg` : ''}</div>
+                              <div className="text-muted-foreground text-[8px] font-semibold">{st25 > 0 ? Math.round(st25).toLocaleString('nl-NL') : '-'}{kg25 > 0 ? ` · ${kg25.toFixed(0)} kg` : ''}</div>
+                              <div className={cn('text-[8px]', d > 0 ? 'text-green-700' : d < 0 ? 'text-red-600' : 'text-muted-foreground')}>
+                                {d === 0 ? '' : fmtDiff(d, false)}
+                              </div>
+                            </td>
+                          );
+                        })}
+                        <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight">
+                          <div>{Math.round(dagVergelijkTotaal.tot26St).toLocaleString('nl-NL')}{dagVergelijkTotaal.tot26Kg > 0 ? ` · ${dagVergelijkTotaal.tot26Kg.toFixed(0)} kg` : ''}</div>
+                          <div className="text-muted-foreground text-[8px] font-semibold">{Math.round(dagVergelijkTotaal.tot25St).toLocaleString('nl-NL')}{dagVergelijkTotaal.tot25Kg > 0 ? ` · ${dagVergelijkTotaal.tot25Kg.toFixed(0)} kg` : ''}</div>
+                          <div className={cn('text-[8px]', dagVergelijkTotaal.tot26St - dagVergelijkTotaal.tot25St >= 0 ? 'text-green-700' : 'text-red-600')}>
+                            {fmtDiff(dagVergelijkTotaal.tot26St - dagVergelijkTotaal.tot25St, false)}
+                          </div>
+                        </td>
+                      </tr>
+                    </tfoot>
+                  )}
+                </table>
+              </div>
+            </Card>
+          </div>
+        )}
       </main>
 
       {/* Popup: verkoop van de afgelopen weken van die dag */}
@@ -1137,53 +1331,3 @@ const Kerst = () => {
                             );
                           })}
                         </tr>
-                      ))}
-                      <tr className="border-b bg-muted/40 font-semibold">
-                        <td className="py-0.5">Gem.</td>
-                        {dagen.map((_, j) => (
-                          <td key={j} className={cellCls(j)}>{fmtVal(getGem(j), popup.rij.isWeighed)}</td>
-                        ))}
-                      </tr>
-                      <tr className="border-b font-bold">
-                        <td className="py-0.5">Kerstweek</td>
-                        {dagen.map((cfg, j) => {
-                          const actieType = getArtikelActieType(popup.rij.artikelNr, cfg.jaar, cfg.week);
-                          return (
-                            <td key={j} className={cn(cellCls(j), actieType !== 'none' && actieBgClass[actieType])}>
-                              <span className="inline-flex items-center justify-center gap-0.5">
-                                {actieType !== 'none' && (
-                                  <Megaphone className={cn('h-3 w-3 shrink-0', actieIconColor[actieType])} />
-                                )}
-                                {fmtVal(getKerstW(j), popup.rij.isWeighed)}
-                              </span>
-                            </td>
-                          );
-                        })}
-                      </tr>
-                      <tr>
-                        <td className="py-0.5 text-muted-foreground">Extra</td>
-                        {dagen.map((cfg, j) => {
-                          const verschil = getKerstW(j) - getGem(j);
-                          return (
-                            <td key={j} className={cn(cellCls(j), verschil >= 0 ? 'text-green-600' : 'text-red-600')}>
-                              {fmtDiff(verschil, popup.rij.isWeighed)}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    </tbody>
-                  </table>
-                );
-              })()}
-              <p className="text-[9px] text-muted-foreground mt-2">
-                Rood = hoogste week, niet meegeteld in het gemiddelde. Gem. = gemiddelde over 3 weken. Extra = kerstdag minus gem. Toeter = artikel zat die week in de actie; de celkleur hoort bij het actietype (rood = weekactie, oranje = weekendactie, blauw = nieuwsbrief, paars = eigen actie).
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
-
-export default Kerst;
