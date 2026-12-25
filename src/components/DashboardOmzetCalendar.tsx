@@ -7,6 +7,9 @@ import { DAYS, calcBesteding, getWeeksInYear, getMonthForWeek } from '@/lib/kpi-
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor } from '@/lib/weather-colors-storage';
+import { getEventsForDay } from '@/lib/events-storage';
+import { EVENT_ICONS } from '@/lib/events-types';
+import { cn } from '@/lib/utils';
 
 /** Zes rijen: maandag t/m zaterdag. Zondag is gesloten en valt weg. */
 const ROW_LABELS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za'];
@@ -221,6 +224,10 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   const hasValue = value > 0;
                   const weather = mode === 'temperatuur' && dateStr ? getWeatherForDate(dateStr) : undefined;
                   const temperature = weather && Number.isFinite(weather.maxTemp) ? weather.maxTemp : null;
+                  const events = dateStr ? getEventsForDay(dateStr) : [];
+                  const primaryEvent = events[0];
+                  const EventIcon = primaryEvent ? EVENT_ICONS[primaryEvent.icon] || EVENT_ICONS.Star : null;
+                  const eventIconSize = Math.max(3, cellSize - 2);
 
                   let bg = '';
                   if (mode === 'temperatuur') {
@@ -260,14 +267,40 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                     else if (isFuture) titleParts.push('geen gegevens (toekomst)');
                     else if (!hasValue) titleParts.push(mode === 'omzet' ? 'gesloten / geen omzet' : 'gesloten / geen gegevens');
                   }
+                  for (const event of events) {
+                    titleParts.push(`${event.label}${event.note ? `: ${event.note}` : ''}`);
+                  }
 
                   return (
                     <div
                       key={`${week}-${rowIdx}`}
-                      className={isToday ? 'w-full border border-primary' : 'w-full'}
+                      className={cn('relative flex w-full items-center justify-center', isToday && 'border border-primary')}
                       style={{ backgroundColor: bg }}
                       title={titleParts.join(' · ')}
-                    />
+                    >
+                      {primaryEvent && EventIcon && (
+                        <>
+                          <EventIcon
+                            className="pointer-events-none shrink-0"
+                            style={{ width: eventIconSize, height: eventIconSize, color: primaryEvent.bgColor }}
+                            strokeWidth={2.5}
+                            aria-hidden="true"
+                          />
+                          {events.length > 1 && (
+                            <span
+                              className="pointer-events-none absolute right-0 top-0 font-bold leading-none"
+                              style={{
+                                color: primaryEvent.bgColor,
+                                fontSize: Math.max(4, Math.min(6, cellSize / 2)),
+                                textShadow: '0 0 1px hsl(var(--background))'
+                              }}
+                            >
+                              +{events.length - 1}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </div>
                   );
                 })}
               </div>
