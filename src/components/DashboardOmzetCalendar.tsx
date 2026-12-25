@@ -49,15 +49,20 @@ function fmtDateNL(dateStr: string): string {
 }
 
 /**
- * Vloeiend kleurverloop rond het gemiddelde van diezelfde weekdag:
- * wit op het gemiddelde, richting vol rood onder en vol groen boven
- * (zelfde eindtinten als /omzet), vol verzadigd vanaf 25% afwijking.
+ * Vloeiend kleurverloop rond het gemiddelde van diezelfde weekdag.
+ * Bij besteding loopt rood naar de laagste werkelijke waarde van die weekdag.
  */
-function getHeatColor(value: number, avg: number): string {
+function getHeatColor(value: number, avg: number, min: number, mode: KpiMode): string {
   if (!avg || value <= 0) return '';
   const dev = (value - avg) / avg;
   if (dev === 0) return 'rgb(255, 255, 255)';
   if (dev < 0) {
+    if (mode === 'besteding') {
+      const range = avg - min;
+      const intensity = range > 0 ? Math.min(1, (avg - value) / range) : Math.min(1, -dev * 4);
+      const gb = Math.round(255 - 180 * intensity);
+      return `rgb(255, ${gb}, ${gb})`;
+    }
     const intensity = Math.min(1, -dev * 4);
     const gb = Math.round(255 - 135 * intensity);
     return `rgb(255, ${gb}, ${gb})`;
@@ -77,7 +82,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }, []);
 
-  const { weekMap, avgByDay, monthLabels } = useMemo(() => {
+  const { weekMap, avgByDay, minByDay, monthLabels } = useMemo(() => {
     // KPI-waarde per dag per week uit de KPI-data
     const weekMap = new Map<number, Record<string, number>>();
     for (const wd of getYearData(year)) {
@@ -94,6 +99,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
 
     // Gemiddelde per weekdag voor de geselecteerde KPI
     const avgByDay: Record<string, number> = {};
+    const minByDay: Record<string, number> = {};
     for (const d of DAYS) {
       const values: number[] = [];
       for (const days of weekMap.values()) {
@@ -101,6 +107,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
         if (v > 0) values.push(v);
       }
       avgByDay[d] = values.length > 0 ? values.reduce((s, v) => s + v, 0) / values.length : 0;
+      minByDay[d] = values.length > 0 ? Math.min(...values) : 0;
     }
 
     // Maandlabel bij de eerste week van elke maand
@@ -111,7 +118,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
       monthLabels.push(m !== prevMonth ? MONTHS[m] : null);
       prevMonth = m;
     }
-    return { weekMap, avgByDay, monthLabels };
+    return { weekMap, avgByDay, minByDay, monthLabels };
   }, [year, weeksInYear, mode]);
 
   // Celgrootte meten: de rijhoogte krijgt exact deze waarde, zodat de blokjes
@@ -222,7 +229,12 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   } else if (isFuture || !dateStr) {
                     bg = 'hsl(var(--muted) / 0.35)';
                   } else if (hasValue) {
-                    bg = getHeatColor(value, dayKey ? avgByDay[dayKey] ?? 0 : 0);
+                    bg = getHeatColor(
+                      value,
+                      dayKey ? avgByDay[dayKey] ?? 0 : 0,
+                      dayKey ? minByDay[dayKey] ?? 0 : 0,
+                      mode
+                    );
                   } else {
                     bg = 'hsl(var(--muted))';
                   }
