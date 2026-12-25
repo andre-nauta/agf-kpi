@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { CalendarDays } from 'lucide-react';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Euro, Thermometer } from 'lucide-react';
 import { getYearData } from '@/lib/kpi-storage';
 import { DAYS, getWeeksInYear, getMonthForWeek } from '@/lib/kpi-types';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
+import { getWeatherForDate } from '@/lib/weather-storage';
+import { getTemperatureColor } from '@/lib/weather-colors-storage';
 
 /** Zes rijen: maandag t/m zaterdag. Zondag is gesloten en valt weg. */
 const ROW_LABELS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za'];
 const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 const LABEL_W = 12; // breedte van de daglabelkolom
 const GAP = 1;      // tussenruimte tussen de blokjes
+
+type CalendarMode = 'temperatuur' | 'omzet';
 
 const fmtEuro = (v: number) =>
   '€ ' + v.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
@@ -47,6 +52,7 @@ function getHeatColor(value: number, avg: number): string {
 }
 
 export default function DashboardOmzetCalendar({ year }: { year: number }) {
+  const [mode, setMode] = useState<CalendarMode>('temperatuur');
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   const columns = weeksInYear;
 
@@ -115,9 +121,28 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
   return (
     <Card className="border shadow-sm">
       <CardHeader className="py-2 px-3 bg-muted/5 border-b">
-        <CardTitle className="text-xs font-bold flex items-center gap-1.5 uppercase tracking-wider">
-          <CalendarDays className="h-3.5 w-3.5 text-primary" /> Omzet per dag — {year}
-        </CardTitle>
+        <div className="flex items-center gap-1" role="group" aria-label="Kalenderweergave">
+          <Button
+            type="button"
+            size="sm"
+            variant={mode === 'temperatuur' ? 'default' : 'outline'}
+            className="h-7 px-2 text-[10px] gap-1"
+            aria-pressed={mode === 'temperatuur'}
+            onClick={() => setMode('temperatuur')}
+          >
+            <Thermometer className="h-3.5 w-3.5" /> Temperatuur
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={mode === 'omzet' ? 'default' : 'outline'}
+            className="h-7 px-2 text-[10px] gap-1"
+            aria-pressed={mode === 'omzet'}
+            onClick={() => setMode('omzet')}
+          >
+            <Euro className="h-3.5 w-3.5" /> Omzet
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="px-1.5 pb-2 pt-2">
         <div ref={containerRef} className="grid" style={gridStyle}>
@@ -163,9 +188,21 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   const isFuture = dateStr > todayStr;
                   const omzet = dayKey ? (weekMap.get(week)?.[dayKey] ?? 0) : 0;
                   const hasOmzet = omzet > 0;
+                  const weather = mode === 'temperatuur' && dateStr ? getWeatherForDate(dateStr) : undefined;
+                  const temperature = weather && Number.isFinite(weather.maxTemp) ? weather.maxTemp : null;
 
                   let bg = '';
-                  if (isToday) {
+                  if (mode === 'temperatuur') {
+                    if (temperature !== null) {
+                      bg = getTemperatureColor(temperature);
+                    } else if (isToday) {
+                      bg = 'hsl(var(--primary))';
+                    } else if (isFuture || !dateStr) {
+                      bg = 'hsl(var(--muted) / 0.35)';
+                    } else {
+                      bg = 'hsl(var(--muted))';
+                    }
+                  } else if (isToday) {
                     bg = 'hsl(var(--primary))';
                   } else if (isFuture || !dateStr) {
                     bg = 'hsl(var(--muted) / 0.35)';
@@ -177,10 +214,19 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
 
                   const titleParts: string[] = [];
                   if (dateStr) titleParts.push(fmtDateNL(dateStr));
-                  if (hasOmzet) titleParts.push(fmtEuro(omzet));
-                  if (isToday) titleParts.push('vandaag');
-                  else if (isFuture) titleParts.push('geen gegevens (toekomst)');
-                  else if (!hasOmzet) titleParts.push('gesloten / geen omzet');
+                  if (mode === 'temperatuur') {
+                    if (temperature !== null) {
+                      titleParts.push(`${temperature.toFixed(1).replace('.', ',')}°C${isFuture ? ' (verwachting)' : ''}`);
+                    } else {
+                      titleParts.push(isFuture ? 'geen temperatuur gegevens (toekomst)' : 'geen temperatuur gegevens');
+                    }
+                    if (isToday) titleParts.push('vandaag');
+                  } else {
+                    if (hasOmzet) titleParts.push(fmtEuro(omzet));
+                    if (isToday) titleParts.push('vandaag');
+                    else if (isFuture) titleParts.push('geen gegevens (toekomst)');
+                    else if (!hasOmzet) titleParts.push('gesloten / geen omzet');
+                  }
 
                   return (
                     <div
