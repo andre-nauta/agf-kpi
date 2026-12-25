@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Euro, Thermometer } from 'lucide-react';
+import { Euro, Thermometer, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { getYearData } from '@/lib/kpi-storage';
-import { DAYS, getWeeksInYear, getMonthForWeek } from '@/lib/kpi-types';
+import { DAYS, calcBesteding, getWeeksInYear, getMonthForWeek } from '@/lib/kpi-types';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor } from '@/lib/weather-colors-storage';
@@ -14,10 +14,26 @@ const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', '
 const LABEL_W = 12; // breedte van de daglabelkolom
 const GAP = 1;      // tussenruimte tussen de blokjes
 
-type CalendarMode = 'temperatuur' | 'omzet';
+type CalendarMode = 'temperatuur' | 'omzet' | 'klanten' | 'besteding';
+type KpiMode = Exclude<CalendarMode, 'temperatuur'>;
+
+const MODE_OPTIONS: { value: CalendarMode; label: string; icon: LucideIcon }[] = [
+  { value: 'temperatuur', label: 'Temperatuur', icon: Thermometer },
+  { value: 'omzet', label: 'Omzet', icon: Euro },
+  { value: 'klanten', label: 'Klanten', icon: Users },
+  { value: 'besteding', label: 'Besteding', icon: Wallet },
+];
 
 const fmtEuro = (v: number) =>
   '€ ' + v.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+function fmtKpiValue(mode: KpiMode, value: number): string {
+  if (mode === 'klanten') return `${value.toLocaleString('nl-NL', { maximumFractionDigits: 0 })} klanten`;
+  if (mode === 'besteding') {
+    return `€ ${value.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} per klant`;
+  }
+  return fmtEuro(value);
+}
 
 /** ISO-datum (YYYY-MM-DD) plus n dagen. */
 function addDays(dateStr: string, n: number): string {
@@ -62,15 +78,21 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
   }, []);
 
   const { weekMap, avgByDay, monthLabels } = useMemo(() => {
-    // Omzet per dag per week uit de KPI-data
+    // KPI-waarde per dag per week uit de KPI-data
     const weekMap = new Map<number, Record<string, number>>();
     for (const wd of getYearData(year)) {
       const days: Record<string, number> = {};
-      for (const d of DAYS) days[d] = wd.days[d]?.omzet ?? 0;
+      for (const d of DAYS) {
+        const omzet = wd.days[d]?.omzet ?? 0;
+        const klanten = wd.days[d]?.klanten ?? 0;
+        if (mode === 'klanten') days[d] = klanten;
+        else if (mode === 'besteding') days[d] = calcBesteding(omzet, klanten);
+        else days[d] = omzet;
+      }
       weekMap.set(wd.week, days);
     }
 
-    // Gemiddelde per weekdag (net als /omzet): elke dag vergelijkt met zijn eigen daggemiddelde
+    // Gemiddelde per weekdag voor de geselecteerde KPI
     const avgByDay: Record<string, number> = {};
     for (const d of DAYS) {
       const values: number[] = [];
@@ -90,7 +112,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
       prevMonth = m;
     }
     return { weekMap, avgByDay, monthLabels };
-  }, [year, weeksInYear]);
+  }, [year, weeksInYear, mode]);
 
   // Celgrootte meten: de rijhoogte krijgt exact deze waarde, zodat de blokjes
   // vierkant zijn en er geen extra ruimte boven of onder ontstaat.
@@ -121,27 +143,20 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
   return (
     <Card className="border shadow-sm">
       <CardHeader className="py-2 px-3 bg-muted/5 border-b">
-        <div className="flex items-center gap-1" role="group" aria-label="Kalenderweergave">
-          <Button
-            type="button"
-            size="sm"
-            variant={mode === 'temperatuur' ? 'default' : 'outline'}
-            className="h-7 px-2 text-[10px] gap-1"
-            aria-pressed={mode === 'temperatuur'}
-            onClick={() => setMode('temperatuur')}
-          >
-            <Thermometer className="h-3.5 w-3.5" /> Temperatuur
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={mode === 'omzet' ? 'default' : 'outline'}
-            className="h-7 px-2 text-[10px] gap-1"
-            aria-pressed={mode === 'omzet'}
-            onClick={() => setMode('omzet')}
-          >
-            <Euro className="h-3.5 w-3.5" /> Omzet
-          </Button>
+        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Kalenderweergave">
+          {MODE_OPTIONS.map(({ value, label, icon: Icon }) => (
+            <Button
+              key={value}
+              type="button"
+              size="sm"
+              variant={mode === value ? 'default' : 'outline'}
+              className="h-7 px-2 text-[10px] gap-1"
+              aria-pressed={mode === value}
+              onClick={() => setMode(value)}
+            >
+              <Icon className="h-3.5 w-3.5" /> {label}
+            </Button>
+          ))}
         </div>
       </CardHeader>
       <CardContent className="px-1.5 pb-2 pt-2">
@@ -186,8 +201,8 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   const dateStr = monday ? addDays(monday, rowIdx) : '';
                   const isToday = dateStr === todayStr;
                   const isFuture = dateStr > todayStr;
-                  const omzet = dayKey ? (weekMap.get(week)?.[dayKey] ?? 0) : 0;
-                  const hasOmzet = omzet > 0;
+                  const value = dayKey ? (weekMap.get(week)?.[dayKey] ?? 0) : 0;
+                  const hasValue = value > 0;
                   const weather = mode === 'temperatuur' && dateStr ? getWeatherForDate(dateStr) : undefined;
                   const temperature = weather && Number.isFinite(weather.maxTemp) ? weather.maxTemp : null;
 
@@ -206,8 +221,8 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                     bg = 'hsl(var(--primary))';
                   } else if (isFuture || !dateStr) {
                     bg = 'hsl(var(--muted) / 0.35)';
-                  } else if (hasOmzet) {
-                    bg = getHeatColor(omzet, dayKey ? avgByDay[dayKey] ?? 0 : 0);
+                  } else if (hasValue) {
+                    bg = getHeatColor(value, dayKey ? avgByDay[dayKey] ?? 0 : 0);
                   } else {
                     bg = 'hsl(var(--muted))';
                   }
@@ -222,10 +237,10 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                     }
                     if (isToday) titleParts.push('vandaag');
                   } else {
-                    if (hasOmzet) titleParts.push(fmtEuro(omzet));
+                    if (hasValue) titleParts.push(fmtKpiValue(mode, value));
                     if (isToday) titleParts.push('vandaag');
                     else if (isFuture) titleParts.push('geen gegevens (toekomst)');
-                    else if (!hasOmzet) titleParts.push('gesloten / geen omzet');
+                    else if (!hasValue) titleParts.push(mode === 'omzet' ? 'gesloten / geen omzet' : 'gesloten / geen gegevens');
                   }
 
                   return (
