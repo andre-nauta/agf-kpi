@@ -50,10 +50,17 @@ function fmtDateNL(dateStr: string): string {
 
 /**
  * Vloeiend kleurverloop rond het gemiddelde van diezelfde weekdag.
- * Bij besteding loopt rood naar de laagste werkelijke waarde van die weekdag.
+ * Klanten volgt /klanten; besteding gebruikt een versterkte rode schaal.
  */
-function getHeatColor(value: number, avg: number, min: number, mode: KpiMode): string {
+function getHeatColor(value: number, avg: number, min: number, max: number, mode: KpiMode): string {
   if (!avg || value <= 0) return '';
+  if (mode === 'klanten') {
+    if (value === avg) return '';
+    const range = value < avg ? avg - min : max - avg;
+    const intensity = range > 0 ? Math.abs(value - avg) / range : 0;
+    const fade = Math.round(255 - 135 * intensity);
+    return value < avg ? `rgb(255, ${fade}, ${fade})` : `rgb(${fade}, 255, ${fade})`;
+  }
   const dev = (value - avg) / avg;
   if (dev === 0) return 'rgb(255, 255, 255)';
   if (dev < 0) {
@@ -82,7 +89,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }, []);
 
-  const { weekMap, avgByDay, minByDay, monthLabels } = useMemo(() => {
+  const { weekMap, avgByDay, minByDay, maxByDay, monthLabels } = useMemo(() => {
     // KPI-waarde per dag per week uit de KPI-data
     const weekMap = new Map<number, Record<string, number>>();
     for (const wd of getYearData(year)) {
@@ -100,6 +107,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
     // Gemiddelde per weekdag voor de geselecteerde KPI
     const avgByDay: Record<string, number> = {};
     const minByDay: Record<string, number> = {};
+    const maxByDay: Record<string, number> = {};
     for (const d of DAYS) {
       const values: number[] = [];
       for (const days of weekMap.values()) {
@@ -108,6 +116,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
       }
       avgByDay[d] = values.length > 0 ? values.reduce((s, v) => s + v, 0) / values.length : 0;
       minByDay[d] = values.length > 0 ? Math.min(...values) : 0;
+      maxByDay[d] = values.length > 0 ? Math.max(...values) : 0;
     }
 
     // Maandlabel bij de eerste week van elke maand
@@ -118,7 +127,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
       monthLabels.push(m !== prevMonth ? MONTHS[m] : null);
       prevMonth = m;
     }
-    return { weekMap, avgByDay, minByDay, monthLabels };
+    return { weekMap, avgByDay, minByDay, maxByDay, monthLabels };
   }, [year, weeksInYear, mode]);
 
   // Celgrootte meten: de rijhoogte krijgt exact deze waarde, zodat de blokjes
@@ -233,6 +242,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                       value,
                       dayKey ? avgByDay[dayKey] ?? 0 : 0,
                       dayKey ? minByDay[dayKey] ?? 0 : 0,
+                      dayKey ? maxByDay[dayKey] ?? 0 : 0,
                       mode
                     );
                   } else {
