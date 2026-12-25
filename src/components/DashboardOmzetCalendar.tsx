@@ -226,15 +226,11 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   if (mode === 'temperatuur') {
                     if (temperature !== null) {
                       bg = getTemperatureColor(temperature);
-                    } else if (isToday) {
-                      bg = 'hsl(var(--primary))';
                     } else if (isFuture || !dateStr) {
                       bg = 'hsl(var(--muted) / 0.35)';
                     } else {
                       bg = 'hsl(var(--muted))';
                     }
-                  } else if (isToday) {
-                    bg = 'hsl(var(--primary))';
                   } else if (isFuture || !dateStr) {
                     bg = 'hsl(var(--muted) / 0.35)';
                   } else if (hasValue) {
@@ -268,7 +264,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   return (
                     <div
                       key={`${week}-${rowIdx}`}
-                      className="w-full"
+                      className={isToday ? 'w-full border border-primary' : 'w-full'}
                       style={{ backgroundColor: bg }}
                       title={titleParts.join(' · ')}
                     />
