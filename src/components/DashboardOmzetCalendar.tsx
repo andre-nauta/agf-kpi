@@ -1,9 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { CalendarDays } from 'lucide-react';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { CalendarDays, Euro, Thermometer, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { getYearData } from '@/lib/kpi-storage';
-import { DAYS, getWeeksInYear, getMonthForWeek } from '@/lib/kpi-types';
+import { DAYS, calcBesteding, getWeeksInYear, getMonthForWeek } from '@/lib/kpi-types';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
+import { getWeatherForDate } from '@/lib/weather-storage';
+import { getTemperatureColor } from '@/lib/weather-colors-storage';
+import { getEventsForDay } from '@/lib/events-storage';
+import { EVENT_ICONS } from '@/lib/events-types';
+import { cn } from '@/lib/utils';
 
 /** Zes rijen: maandag t/m zaterdag. Zondag is gesloten en valt weg. */
 const ROW_LABELS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za'];
@@ -11,8 +18,27 @@ const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', '
 const LABEL_W = 12; // breedte van de daglabelkolom
 const GAP = 1;      // tussenruimte tussen de blokjes
 
+type DataMode = 'temperatuur' | 'omzet' | 'klanten' | 'besteding';
+type CalendarMode = DataMode | null;
+type KpiMode = Exclude<DataMode, 'temperatuur'>;
+
+const MODE_OPTIONS: { value: DataMode; label: string; shortLabel: string; icon: LucideIcon }[] = [
+  { value: 'temperatuur', label: 'Temperatuur', shortLabel: 'Temp', icon: Thermometer },
+  { value: 'omzet', label: 'Omzet', shortLabel: 'Omzet', icon: Euro },
+  { value: 'klanten', label: 'Klanten', shortLabel: 'Klanten', icon: Users },
+  { value: 'besteding', label: 'Besteding', shortLabel: 'Best.', icon: Wallet },
+];
+
 const fmtEuro = (v: number) =>
   '€ ' + v.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+function fmtKpiValue(mode: KpiMode, value: number): string {
+  if (mode === 'klanten') return `${value.toLocaleString('nl-NL', { maximumFractionDigits: 0 })} klanten`;
+  if (mode === 'besteding') {
+    return `€ ${value.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} per klant`;
+  }
+  return fmtEuro(value);
+}
 
 /** ISO-datum (YYYY-MM-DD) plus n dagen. */
 function addDays(dateStr: string, n: number): string {
@@ -28,15 +54,27 @@ function fmtDateNL(dateStr: string): string {
 }
 
 /**
- * Vloeiend kleurverloop rond het gemiddelde van diezelfde weekdag:
- * wit op het gemiddelde, richting vol rood onder en vol groen boven
- * (zelfde eindtinten als /omzet), vol verzadigd vanaf 25% afwijking.
+ * Vloeiend kleurverloop rond het gemiddelde van diezelfde weekdag.
+ * Klanten volgt /klanten; besteding gebruikt een versterkte rode schaal.
  */
-function getHeatColor(value: number, avg: number): string {
+function getHeatColor(value: number, avg: number, min: number, max: number, mode: KpiMode): string {
   if (!avg || value <= 0) return '';
+  if (mode === 'klanten') {
+    if (value === avg) return '';
+    const range = value < avg ? avg - min : max - avg;
+    const intensity = range > 0 ? Math.abs(value - avg) / range : 0;
+    const fade = Math.round(255 - 135 * intensity);
+    return value < avg ? `rgb(255, ${fade}, ${fade})` : `rgb(${fade}, 255, ${fade})`;
+  }
   const dev = (value - avg) / avg;
   if (dev === 0) return 'rgb(255, 255, 255)';
   if (dev < 0) {
+    if (mode === 'besteding') {
+      const range = avg - min;
+      const intensity = range > 0 ? Math.min(1, (avg - value) / range) : Math.min(1, -dev * 4);
+      const gb = Math.round(255 - 180 * intensity);
+      return `rgb(255, ${gb}, ${gb})`;
+    }
     const intensity = Math.min(1, -dev * 4);
     const gb = Math.round(255 - 135 * intensity);
     return `rgb(255, ${gb}, ${gb})`;
@@ -47,6 +85,8 @@ function getHeatColor(value: number, avg: number): string {
 }
 
 export default function DashboardOmzetCalendar({ year }: { year: number }) {
+  const [mode, setMode] = useState<CalendarMode>('temperatuur');
+  const [showEvents, setShowEvents] = useState(true);
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   const columns = weeksInYear;
 
@@ -55,17 +95,26 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }, []);
 
-  const { weekMap, avgByDay, monthLabels } = useMemo(() => {
-    // Omzet per dag per week uit de KPI-data
+  const { weekMap, avgByDay, minByDay, maxByDay, monthLabels } = useMemo(() => {
+    // KPI-waarde per dag per week uit de KPI-data
     const weekMap = new Map<number, Record<string, number>>();
     for (const wd of getYearData(year)) {
       const days: Record<string, number> = {};
-      for (const d of DAYS) days[d] = wd.days[d]?.omzet ?? 0;
+      for (const d of DAYS) {
+        const omzet = wd.days[d]?.omzet ?? 0;
+        const klanten = wd.days[d]?.klanten ?? 0;
+        if (!mode) days[d] = 0;
+        else if (mode === 'klanten') days[d] = klanten;
+        else if (mode === 'besteding') days[d] = calcBesteding(omzet, klanten);
+        else days[d] = omzet;
+      }
       weekMap.set(wd.week, days);
     }
 
-    // Gemiddelde per weekdag (net als /omzet): elke dag vergelijkt met zijn eigen daggemiddelde
+    // Gemiddelde per weekdag voor de geselecteerde KPI
     const avgByDay: Record<string, number> = {};
+    const minByDay: Record<string, number> = {};
+    const maxByDay: Record<string, number> = {};
     for (const d of DAYS) {
       const values: number[] = [];
       for (const days of weekMap.values()) {
@@ -73,6 +122,8 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
         if (v > 0) values.push(v);
       }
       avgByDay[d] = values.length > 0 ? values.reduce((s, v) => s + v, 0) / values.length : 0;
+      minByDay[d] = values.length > 0 ? Math.min(...values) : 0;
+      maxByDay[d] = values.length > 0 ? Math.max(...values) : 0;
     }
 
     // Maandlabel bij de eerste week van elke maand
@@ -83,8 +134,8 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
       monthLabels.push(m !== prevMonth ? MONTHS[m] : null);
       prevMonth = m;
     }
-    return { weekMap, avgByDay, monthLabels };
-  }, [year, weeksInYear]);
+    return { weekMap, avgByDay, minByDay, maxByDay, monthLabels };
+  }, [year, weeksInYear, mode]);
 
   // Celgrootte meten: de rijhoogte krijgt exact deze waarde, zodat de blokjes
   // vierkant zijn en er geen extra ruimte boven of onder ontstaat.
@@ -107,17 +158,48 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
 
   const gridStyle: CSSProperties = {
     gridTemplateColumns: `${LABEL_W}px repeat(${columns}, minmax(0, 1fr))`,
-    gridTemplateRows: `10px 8px repeat(${ROW_LABELS.length}, ${cellSize}px)`,
+    gridTemplateRows: `10px repeat(${ROW_LABELS.length}, ${cellSize}px) 8px`,
     columnGap: `${GAP}px`,
     rowGap: `${GAP}px`,
   };
 
   return (
     <Card className="border shadow-sm">
-      <CardHeader className="py-2 px-3 bg-muted/5 border-b">
-        <CardTitle className="text-xs font-bold flex items-center gap-1.5 uppercase tracking-wider">
-          <CalendarDays className="h-3.5 w-3.5 text-primary" /> Omzet per dag — {year}
-        </CardTitle>
+      <CardHeader className="py-2 px-3 bg-muted/5 border-b flex flex-row flex-nowrap items-center justify-between gap-2 space-y-0">
+        <div className="grid min-w-0 flex-1 grid-cols-4 gap-1" role="group" aria-label="Kalenderweergave">
+          {MODE_OPTIONS.map(({ value, label, shortLabel, icon: Icon }) => (
+            <Button
+              key={value}
+              type="button"
+              size="sm"
+              variant={mode === value ? 'default' : 'outline'}
+              className="h-6 min-w-0 justify-center gap-1 px-1.5 text-[9px] sm:px-2 sm:text-[10px]"
+              aria-pressed={mode === value}
+              title={mode === value ? `${label} uitzetten` : `${label} tonen`}
+              onClick={() => setMode(current => current === value ? null : value)}
+            >
+              <Icon className="h-2.5 w-2.5 shrink-0 sm:h-3 sm:w-3" />
+              <span className="truncate sm:hidden">{shortLabel}</span>
+              <span className="hidden truncate sm:inline">{label}</span>
+            </Button>
+          ))}
+        </div>
+        <div className="relative flex shrink-0 items-start pl-4 sm:pl-[18px]">
+          <CalendarDays
+            className="absolute left-0 top-[60%] h-3.5 w-3.5 -translate-y-1/2 text-foreground sm:h-4 sm:w-4"
+            aria-hidden="true"
+          />
+          <div className="flex flex-col items-center gap-0.5">
+            <Switch
+              id="dashboard-events"
+              checked={showEvents}
+              onCheckedChange={setShowEvents}
+              className="scale-75"
+              aria-label="Events tonen"
+            />
+            <label htmlFor="dashboard-events" className="text-[9px] font-medium leading-none">Events</label>
+          </div>
+        </div>
       </CardHeader>
       <CardContent className="px-1.5 pb-2 pt-2">
         <div ref={containerRef} className="grid" style={gridStyle}>
@@ -131,21 +213,6 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
               {label}
             </div>
           ))}
-
-          {/* Rij 2: weeknummers elke 4 weken */}
-          <div />
-          {Array.from({ length: columns }, (_, i) => {
-            const week = i + 1;
-            const show = (week - 1) % 4 === 0 || week === columns;
-            return (
-              <div
-                key={`w-${i}`}
-                className="text-[6px] leading-none text-muted-foreground/80 text-center whitespace-nowrap overflow-visible self-center"
-              >
-                {show ? week : ''}
-              </div>
-            );
-          })}
 
           {/* Dagrijen */}
           {ROW_LABELS.map((rowLabel, rowIdx) => {
@@ -161,36 +228,111 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   const dateStr = monday ? addDays(monday, rowIdx) : '';
                   const isToday = dateStr === todayStr;
                   const isFuture = dateStr > todayStr;
-                  const omzet = dayKey ? (weekMap.get(week)?.[dayKey] ?? 0) : 0;
-                  const hasOmzet = omzet > 0;
+                  const value = dayKey ? (weekMap.get(week)?.[dayKey] ?? 0) : 0;
+                  const hasValue = value > 0;
+                  const weather = mode === 'temperatuur' && dateStr ? getWeatherForDate(dateStr) : undefined;
+                  const temperature = weather && Number.isFinite(weather.maxTemp) ? weather.maxTemp : null;
+                  const events = showEvents && dateStr ? getEventsForDay(dateStr) : [];
+                  const primaryEvent = events[0];
+                  const EventIcon = primaryEvent ? EVENT_ICONS[primaryEvent.icon] || EVENT_ICONS.Star : null;
+                  const eventIconSize = Math.max(3, cellSize - 2);
 
                   let bg = '';
-                  if (isToday) {
-                    bg = 'hsl(var(--primary))';
+                  if (primaryEvent) {
+                    bg = primaryEvent.bgColor;
+                  } else if (!mode) {
+                    bg = isFuture || !dateStr ? 'hsl(var(--muted-foreground) / 0.10)' : 'hsl(var(--muted-foreground) / 0.18)';
+                  } else if (mode === 'temperatuur') {
+                    if (temperature !== null) {
+                      bg = getTemperatureColor(temperature);
+                    } else if (isFuture || !dateStr) {
+                      bg = 'hsl(var(--muted-foreground) / 0.10)';
+                    } else {
+                      bg = 'hsl(var(--muted-foreground) / 0.18)';
+                    }
                   } else if (isFuture || !dateStr) {
-                    bg = 'hsl(var(--muted) / 0.35)';
-                  } else if (hasOmzet) {
-                    bg = getHeatColor(omzet, dayKey ? avgByDay[dayKey] ?? 0 : 0);
+                    bg = 'hsl(var(--muted-foreground) / 0.10)';
+                  } else if (hasValue) {
+                    bg = getHeatColor(
+                      value,
+                      dayKey ? avgByDay[dayKey] ?? 0 : 0,
+                      dayKey ? minByDay[dayKey] ?? 0 : 0,
+                      dayKey ? maxByDay[dayKey] ?? 0 : 0,
+                      mode
+                    );
                   } else {
-                    bg = 'hsl(var(--muted))';
+                    bg = 'hsl(var(--muted-foreground) / 0.18)';
                   }
 
                   const titleParts: string[] = [];
                   if (dateStr) titleParts.push(fmtDateNL(dateStr));
-                  if (hasOmzet) titleParts.push(fmtEuro(omzet));
-                  if (isToday) titleParts.push('vandaag');
-                  else if (isFuture) titleParts.push('geen gegevens (toekomst)');
-                  else if (!hasOmzet) titleParts.push('gesloten / geen omzet');
+                  if (mode) {
+                    if (mode === 'temperatuur') {
+                      if (temperature !== null) {
+                        titleParts.push(`${temperature.toFixed(1).replace('.', ',')}°C${isFuture ? ' (verwachting)' : ''}`);
+                      } else {
+                        titleParts.push(isFuture ? 'geen temperatuur gegevens (toekomst)' : 'geen temperatuur gegevens');
+                      }
+                      if (isToday) titleParts.push('vandaag');
+                    } else {
+                      if (hasValue) titleParts.push(fmtKpiValue(mode, value));
+                      if (isToday) titleParts.push('vandaag');
+                      else if (isFuture) titleParts.push('geen gegevens (toekomst)');
+                      else if (!hasValue) titleParts.push(mode === 'omzet' ? 'gesloten / geen omzet' : 'gesloten / geen gegevens');
+                    }
+                  } else if (isToday) {
+                    titleParts.push('vandaag');
+                  }
+                  for (const event of events) {
+                    titleParts.push(`${event.label}${event.note ? `: ${event.note}` : ''}`);
+                  }
 
                   return (
                     <div
                       key={`${week}-${rowIdx}`}
-                      className="w-full"
+                      className={cn('relative flex w-full items-center justify-center', isToday && 'border border-primary')}
                       style={{ backgroundColor: bg }}
                       title={titleParts.join(' · ')}
-                    />
+                    >
+                      {primaryEvent && EventIcon && (
+                        <>
+                          <EventIcon
+                            className="pointer-events-none shrink-0"
+                            style={{ width: eventIconSize, height: eventIconSize, color: primaryEvent.textColor }}
+                            strokeWidth={2.5}
+                            aria-hidden="true"
+                          />
+                          {events.length > 1 && (
+                            <span
+                              className="pointer-events-none absolute right-0 top-0 font-bold leading-none"
+                              style={{
+                                color: primaryEvent.textColor,
+                                fontSize: Math.max(4, Math.min(6, cellSize / 2))
+                              }}
+                            >
+                              +{events.length - 1}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </div>
                   );
                 })}
+              </div>
+            );
+          })}
+
+          {/* Weeknummers onder de dagcellen */}
+          <div />
+          {Array.from({ length: columns }, (_, i) => {
+            const week = i + 1;
+            const show = (week - 1) % 4 === 0 || week === columns;
+            return (
+              <div
+                key={`w-${i}`}
+                className="text-[6px] leading-none text-muted-foreground/80 text-center whitespace-nowrap overflow-visible self-center"
+              >
+                {show ? week : ''}
               </div>
             );
           })}
