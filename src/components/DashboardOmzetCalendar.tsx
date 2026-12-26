@@ -184,10 +184,11 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
             </Button>
           ))}
         </div>
-        <div className="flex shrink-0 items-start gap-1">
-          <div className="flex h-6 items-center">
-            <CalendarDays className="h-3 w-3 shrink-0 text-muted-foreground sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-          </div>
+        <div className="relative flex shrink-0 items-start pl-4 sm:pl-[18px]">
+          <CalendarDays
+            className="absolute left-0 top-[60%] h-3.5 w-3.5 -translate-y-1/2 text-foreground sm:h-4 sm:w-4"
+            aria-hidden="true"
+          />
           <div className="flex flex-col items-center gap-0.5">
             <Switch
               id="dashboard-events"
