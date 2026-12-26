@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Euro, Thermometer, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { CalendarDays, Euro, Thermometer, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { getYearData } from '@/lib/kpi-storage';
 import { DAYS, calcBesteding, getWeeksInYear, getMonthForWeek } from '@/lib/kpi-types';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
@@ -173,12 +173,12 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
               type="button"
               size="sm"
               variant={mode === value ? 'default' : 'outline'}
-              className="h-7 min-w-0 justify-center gap-1 px-1.5 text-[9px] sm:px-2 sm:text-[10px]"
+              className="h-6 min-w-0 justify-center gap-1 px-1.5 text-[9px] sm:px-2 sm:text-[10px]"
               aria-pressed={mode === value}
               title={mode === value ? `${label} uitzetten` : `${label} tonen`}
               onClick={() => setMode(current => current === value ? null : value)}
             >
-              <Icon className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+              <Icon className="h-2.5 w-2.5 shrink-0 sm:h-3 sm:w-3" />
               <span className="truncate sm:hidden">{shortLabel}</span>
               <span className="hidden truncate sm:inline">{label}</span>
             </Button>
@@ -192,7 +192,10 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
             className="scale-75"
             aria-label="Events tonen"
           />
-          <label htmlFor="dashboard-events" className="text-[9px] font-medium leading-none">Events</label>
+          <div className="flex items-center gap-1">
+            <CalendarDays className="h-2.5 w-2.5 text-muted-foreground" aria-hidden="true" />
+            <label htmlFor="dashboard-events" className="text-[9px] font-medium leading-none">Events</label>
+          </div>
         </div>
       </CardHeader>
       <CardContent className="px-1.5 pb-2 pt-2">
