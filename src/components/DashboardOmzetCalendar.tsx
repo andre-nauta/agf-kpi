@@ -18,14 +18,15 @@ const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', '
 const LABEL_W = 12; // breedte van de daglabelkolom
 const GAP = 1;      // tussenruimte tussen de blokjes
 
-type CalendarMode = 'temperatuur' | 'omzet' | 'klanten' | 'besteding';
-type KpiMode = Exclude<CalendarMode, 'temperatuur'>;
+type DataMode = 'temperatuur' | 'omzet' | 'klanten' | 'besteding';
+type CalendarMode = DataMode | null;
+type KpiMode = Exclude<DataMode, 'temperatuur'>;
 
-const MODE_OPTIONS: { value: CalendarMode; label: string; icon: LucideIcon }[] = [
-  { value: 'temperatuur', label: 'Temperatuur', icon: Thermometer },
-  { value: 'omzet', label: 'Omzet', icon: Euro },
-  { value: 'klanten', label: 'Klanten', icon: Users },
-  { value: 'besteding', label: 'Besteding', icon: Wallet },
+const MODE_OPTIONS: { value: DataMode; label: string; shortLabel: string; icon: LucideIcon }[] = [
+  { value: 'temperatuur', label: 'Temperatuur', shortLabel: 'Temp', icon: Thermometer },
+  { value: 'omzet', label: 'Omzet', shortLabel: 'Omzet', icon: Euro },
+  { value: 'klanten', label: 'Klanten', shortLabel: 'Klanten', icon: Users },
+  { value: 'besteding', label: 'Besteding', shortLabel: 'Best.', icon: Wallet },
 ];
 
 const fmtEuro = (v: number) =>
@@ -85,7 +86,6 @@ function getHeatColor(value: number, avg: number, min: number, max: number, mode
 
 export default function DashboardOmzetCalendar({ year }: { year: number }) {
   const [mode, setMode] = useState<CalendarMode>('temperatuur');
-  const [showData, setShowData] = useState(true);
   const [showEvents, setShowEvents] = useState(true);
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   const columns = weeksInYear;
@@ -103,7 +103,8 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
       for (const d of DAYS) {
         const omzet = wd.days[d]?.omzet ?? 0;
         const klanten = wd.days[d]?.klanten ?? 0;
-        if (mode === 'klanten') days[d] = klanten;
+        if (!mode) days[d] = 0;
+        else if (mode === 'klanten') days[d] = klanten;
         else if (mode === 'besteding') days[d] = calcBesteding(omzet, klanten);
         else days[d] = omzet;
       }
@@ -164,43 +165,34 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
 
   return (
     <Card className="border shadow-sm">
-      <CardHeader className="py-2 px-3 bg-muted/5 border-b space-y-2">
-        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Kalenderweergave">
-          {MODE_OPTIONS.map(({ value, label, icon: Icon }) => (
+      <CardHeader className="py-2 px-3 bg-muted/5 border-b flex flex-row flex-nowrap items-center justify-between gap-2 space-y-0">
+        <div className="grid min-w-0 flex-1 grid-cols-4 gap-1" role="group" aria-label="Kalenderweergave">
+          {MODE_OPTIONS.map(({ value, label, shortLabel, icon: Icon }) => (
             <Button
               key={value}
               type="button"
               size="sm"
               variant={mode === value ? 'default' : 'outline'}
-              className="h-7 px-2 text-[10px] gap-1"
+              className="h-7 min-w-0 justify-center gap-1 px-1.5 text-[9px] sm:px-2 sm:text-[10px]"
               aria-pressed={mode === value}
-              onClick={() => setMode(value)}
+              title={mode === value ? `${label} uitzetten` : `${label} tonen`}
+              onClick={() => setMode(current => current === value ? null : value)}
             >
-              <Icon className="h-3.5 w-3.5" /> {label}
+              <Icon className="hidden h-3.5 w-3.5 shrink-0 sm:block" />
+              <span className="truncate sm:hidden">{shortLabel}</span>
+              <span className="hidden truncate sm:inline">{label}</span>
             </Button>
           ))}
         </div>
-        <div className="flex items-start justify-end gap-4" role="group" aria-label="Zichtbare kalenderlagen">
-          <div className="flex flex-col items-center gap-0.5">
-            <Switch
-              id="dashboard-data"
-              checked={showData}
-              onCheckedChange={setShowData}
-              className="scale-75"
-              aria-label="Data tonen"
-            />
-            <label htmlFor="dashboard-data" className="text-[9px] font-medium leading-none">Data</label>
-          </div>
-          <div className="flex flex-col items-center gap-0.5">
-            <Switch
-              id="dashboard-events"
-              checked={showEvents}
-              onCheckedChange={setShowEvents}
-              className="scale-75"
-              aria-label="Events tonen"
-            />
-            <label htmlFor="dashboard-events" className="text-[9px] font-medium leading-none">Events</label>
-          </div>
+        <div className="flex shrink-0 flex-col items-center gap-0.5">
+          <Switch
+            id="dashboard-events"
+            checked={showEvents}
+            onCheckedChange={setShowEvents}
+            className="scale-75"
+            aria-label="Events tonen"
+          />
+          <label htmlFor="dashboard-events" className="text-[9px] font-medium leading-none">Events</label>
         </div>
       </CardHeader>
       <CardContent className="px-1.5 pb-2 pt-2">
@@ -242,7 +234,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   let bg = '';
                   if (primaryEvent) {
                     bg = primaryEvent.bgColor;
-                  } else if (!showData) {
+                  } else if (!mode) {
                     bg = isFuture || !dateStr ? 'hsl(var(--muted-foreground) / 0.10)' : 'hsl(var(--muted-foreground) / 0.18)';
                   } else if (mode === 'temperatuur') {
                     if (temperature !== null) {
@@ -268,7 +260,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
 
                   const titleParts: string[] = [];
                   if (dateStr) titleParts.push(fmtDateNL(dateStr));
-                  if (showData) {
+                  if (mode) {
                     if (mode === 'temperatuur') {
                       if (temperature !== null) {
                         titleParts.push(`${temperature.toFixed(1).replace('.', ',')}°C${isFuture ? ' (verwachting)' : ''}`);
