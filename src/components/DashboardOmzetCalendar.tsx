@@ -179,8 +179,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
             </Button>
           ))}
         </div>
-        <div className="ml-auto flex items-center gap-1.5">
-          <label htmlFor="dashboard-events" className="text-[10px] font-medium">Events</label>
+        <div className="ml-auto flex flex-col items-center gap-0.5">
           <Switch
             id="dashboard-events"
             checked={showEvents}
@@ -188,6 +187,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
             className="scale-75"
             aria-label="Events tonen"
           />
+          <label htmlFor="dashboard-events" className="text-[9px] font-medium leading-none">Events</label>
         </div>
       </CardHeader>
       <CardContent className="px-1.5 pb-2 pt-2">
