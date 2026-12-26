@@ -85,6 +85,7 @@ function getHeatColor(value: number, avg: number, min: number, max: number, mode
 
 export default function DashboardOmzetCalendar({ year }: { year: number }) {
   const [mode, setMode] = useState<CalendarMode>('temperatuur');
+  const [showData, setShowData] = useState(true);
   const [showEvents, setShowEvents] = useState(true);
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   const columns = weeksInYear;
@@ -163,7 +164,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
 
   return (
     <Card className="border shadow-sm">
-      <CardHeader className="py-2 px-3 bg-muted/5 border-b flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+      <CardHeader className="py-2 px-3 bg-muted/5 border-b space-y-2">
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Kalenderweergave">
           {MODE_OPTIONS.map(({ value, label, icon: Icon }) => (
             <Button
@@ -179,15 +180,27 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
             </Button>
           ))}
         </div>
-        <div className="ml-auto flex flex-col items-center gap-0.5">
-          <Switch
-            id="dashboard-events"
-            checked={showEvents}
-            onCheckedChange={setShowEvents}
-            className="scale-75"
-            aria-label="Events tonen"
-          />
-          <label htmlFor="dashboard-events" className="text-[9px] font-medium leading-none">Events</label>
+        <div className="flex items-start justify-end gap-4" role="group" aria-label="Zichtbare kalenderlagen">
+          <div className="flex flex-col items-center gap-0.5">
+            <Switch
+              id="dashboard-data"
+              checked={showData}
+              onCheckedChange={setShowData}
+              className="scale-75"
+              aria-label="Data tonen"
+            />
+            <label htmlFor="dashboard-data" className="text-[9px] font-medium leading-none">Data</label>
+          </div>
+          <div className="flex flex-col items-center gap-0.5">
+            <Switch
+              id="dashboard-events"
+              checked={showEvents}
+              onCheckedChange={setShowEvents}
+              className="scale-75"
+              aria-label="Events tonen"
+            />
+            <label htmlFor="dashboard-events" className="text-[9px] font-medium leading-none">Events</label>
+          </div>
         </div>
       </CardHeader>
       <CardContent className="px-1.5 pb-2 pt-2">
@@ -229,6 +242,8 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   let bg = '';
                   if (primaryEvent) {
                     bg = primaryEvent.bgColor;
+                  } else if (!showData) {
+                    bg = isFuture || !dateStr ? 'hsl(var(--muted-foreground) / 0.10)' : 'hsl(var(--muted-foreground) / 0.18)';
                   } else if (mode === 'temperatuur') {
                     if (temperature !== null) {
                       bg = getTemperatureColor(temperature);
@@ -253,18 +268,22 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
 
                   const titleParts: string[] = [];
                   if (dateStr) titleParts.push(fmtDateNL(dateStr));
-                  if (mode === 'temperatuur') {
-                    if (temperature !== null) {
-                      titleParts.push(`${temperature.toFixed(1).replace('.', ',')}°C${isFuture ? ' (verwachting)' : ''}`);
+                  if (showData) {
+                    if (mode === 'temperatuur') {
+                      if (temperature !== null) {
+                        titleParts.push(`${temperature.toFixed(1).replace('.', ',')}°C${isFuture ? ' (verwachting)' : ''}`);
+                      } else {
+                        titleParts.push(isFuture ? 'geen temperatuur gegevens (toekomst)' : 'geen temperatuur gegevens');
+                      }
+                      if (isToday) titleParts.push('vandaag');
                     } else {
-                      titleParts.push(isFuture ? 'geen temperatuur gegevens (toekomst)' : 'geen temperatuur gegevens');
+                      if (hasValue) titleParts.push(fmtKpiValue(mode, value));
+                      if (isToday) titleParts.push('vandaag');
+                      else if (isFuture) titleParts.push('geen gegevens (toekomst)');
+                      else if (!hasValue) titleParts.push(mode === 'omzet' ? 'gesloten / geen omzet' : 'gesloten / geen gegevens');
                     }
-                    if (isToday) titleParts.push('vandaag');
-                  } else {
-                    if (hasValue) titleParts.push(fmtKpiValue(mode, value));
-                    if (isToday) titleParts.push('vandaag');
-                    else if (isFuture) titleParts.push('geen gegevens (toekomst)');
-                    else if (!hasValue) titleParts.push(mode === 'omzet' ? 'gesloten / geen omzet' : 'gesloten / geen gegevens');
+                  } else if (isToday) {
+                    titleParts.push('vandaag');
                   }
                   for (const event of events) {
                     titleParts.push(`${event.label}${event.note ? `: ${event.note}` : ''}`);
