@@ -185,17 +185,17 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
           ))}
         </div>
         <div className="flex shrink-0 flex-col items-center gap-0.5">
-          <Switch
-            id="dashboard-events"
-            checked={showEvents}
-            onCheckedChange={setShowEvents}
-            className="scale-75"
-            aria-label="Events tonen"
-          />
           <div className="flex items-center gap-1">
-            <CalendarDays className="h-2.5 w-2.5 text-muted-foreground" aria-hidden="true" />
-            <label htmlFor="dashboard-events" className="text-[9px] font-medium leading-none">Events</label>
+            <CalendarDays className="h-2.5 w-2.5 shrink-0 text-muted-foreground sm:h-3 sm:w-3" aria-hidden="true" />
+            <Switch
+              id="dashboard-events"
+              checked={showEvents}
+              onCheckedChange={setShowEvents}
+              className="scale-75"
+              aria-label="Events tonen"
+            />
           </div>
+          <label htmlFor="dashboard-events" className="text-[9px] font-medium leading-none">Events</label>
         </div>
       </CardHeader>
       <CardContent className="px-1.5 pb-2 pt-2">
