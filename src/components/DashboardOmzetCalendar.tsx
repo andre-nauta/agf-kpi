@@ -154,7 +154,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
 
   const gridStyle: CSSProperties = {
     gridTemplateColumns: `${LABEL_W}px repeat(${columns}, minmax(0, 1fr))`,
-    gridTemplateRows: `10px 16px repeat(${ROW_LABELS.length}, ${cellSize}px) 8px`,
+    gridTemplateRows: `10px ${cellSize}px repeat(${ROW_LABELS.length}, ${cellSize}px) 8px`,
     columnGap: `${GAP}px`,
     rowGap: `${GAP}px`,
   };
@@ -198,16 +198,21 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
             const events = getEventsForWeek(year, week);
             const primaryEvent = events[0];
             const EventIcon = primaryEvent ? EVENT_ICONS[primaryEvent.icon] || EVENT_ICONS.Star : null;
+            const eventIconSize = Math.max(3, cellSize - 2);
             const title = [`Week ${week}`, ...events.map(event => `${event.label}${event.note ? `: ${event.note}` : ''}`)].join(' · ');
             return (
               <div key={`event-${week}`} className="flex items-center justify-center overflow-visible" title={title}>
                 {primaryEvent && EventIcon && (
-                  <span className="relative inline-flex">
+                  <span className="relative flex h-full w-full">
                     <span
-                      className="inline-flex items-center justify-center rounded-[2px] p-0.5 leading-none shadow-sm"
+                      className="flex h-full w-full items-center justify-center leading-none"
                       style={{ backgroundColor: primaryEvent.bgColor, color: primaryEvent.textColor }}
                     >
-                      <EventIcon className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
+                      <EventIcon
+                        style={{ width: eventIconSize, height: eventIconSize }}
+                        strokeWidth={2.5}
+                        aria-hidden="true"
+                      />
                     </span>
                     {events.length > 1 && (
                       <span
