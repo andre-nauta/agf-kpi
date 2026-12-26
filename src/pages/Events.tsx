@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Plus, Trash2, Pencil, Save, X, ChevronUp, ChevronDown } from 'lucide-react';
+import { Plus, Trash2, Pencil, Save, X, ChevronUp, ChevronDown, CalendarDays } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   getAllEvents, upsertEvent, deleteEvent,
@@ -125,7 +125,9 @@ export default function Events() {
       <div className="container mx-auto p-2 md:p-4 space-y-3 md:space-y-4">
         <Card>
           <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 p-3 md:p-4">
-            <CardTitle className="text-base md:text-lg">Events & Notities</CardTitle>
+            <CardTitle className="flex items-center gap-2 text-base md:text-lg">
+              <CalendarDays className="h-5 w-5" /> Events & Notities
+            </CardTitle>
             <div className="flex flex-wrap items-center gap-2">
               <Select value={filterYear} onValueChange={setFilterYear}>
                 <SelectTrigger className="h-8 w-28 text-xs"><SelectValue /></SelectTrigger>
