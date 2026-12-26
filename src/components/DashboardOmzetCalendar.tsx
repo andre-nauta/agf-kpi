@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { Euro, Thermometer, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { getYearData } from '@/lib/kpi-storage';
 import { DAYS, calcBesteding, getWeeksInYear, getMonthForWeek } from '@/lib/kpi-types';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor } from '@/lib/weather-colors-storage';
-import { getEventsForWeek } from '@/lib/events-storage';
+import { getEventsForDay } from '@/lib/events-storage';
 import { EVENT_ICONS } from '@/lib/events-types';
 import { cn } from '@/lib/utils';
 
@@ -84,6 +85,7 @@ function getHeatColor(value: number, avg: number, min: number, max: number, mode
 
 export default function DashboardOmzetCalendar({ year }: { year: number }) {
   const [mode, setMode] = useState<CalendarMode>('temperatuur');
+  const [showEvents, setShowEvents] = useState(true);
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   const columns = weeksInYear;
 
@@ -154,14 +156,14 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
 
   const gridStyle: CSSProperties = {
     gridTemplateColumns: `${LABEL_W}px repeat(${columns}, minmax(0, 1fr))`,
-    gridTemplateRows: `10px ${cellSize}px repeat(${ROW_LABELS.length}, ${cellSize}px) 8px`,
+    gridTemplateRows: `10px repeat(${ROW_LABELS.length}, ${cellSize}px) 8px`,
     columnGap: `${GAP}px`,
     rowGap: `${GAP}px`,
   };
 
   return (
     <Card className="border shadow-sm">
-      <CardHeader className="py-2 px-3 bg-muted/5 border-b">
+      <CardHeader className="py-2 px-3 bg-muted/5 border-b flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Kalenderweergave">
           {MODE_OPTIONS.map(({ value, label, icon: Icon }) => (
             <Button
@@ -177,6 +179,16 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
             </Button>
           ))}
         </div>
+        <div className="ml-auto flex items-center gap-1.5">
+          <label htmlFor="dashboard-events" className="text-[10px] font-medium">Events</label>
+          <Switch
+            id="dashboard-events"
+            checked={showEvents}
+            onCheckedChange={setShowEvents}
+            className="scale-75"
+            aria-label="Events tonen"
+          />
+        </div>
       </CardHeader>
       <CardContent className="px-1.5 pb-2 pt-2">
         <div ref={containerRef} className="grid" style={gridStyle}>
@@ -190,43 +202,6 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
               {label}
             </div>
           ))}
-
-          {/* Rij 2: één eventbadge per week */}
-          <div />
-          {Array.from({ length: columns }, (_, i) => {
-            const week = i + 1;
-            const events = getEventsForWeek(year, week);
-            const primaryEvent = events[0];
-            const EventIcon = primaryEvent ? EVENT_ICONS[primaryEvent.icon] || EVENT_ICONS.Star : null;
-            const eventIconSize = Math.max(3, cellSize - 2);
-            const title = [`Week ${week}`, ...events.map(event => `${event.label}${event.note ? `: ${event.note}` : ''}`)].join(' · ');
-            return (
-              <div key={`event-${week}`} className="flex items-center justify-center overflow-visible" title={title}>
-                {primaryEvent && EventIcon && (
-                  <span className="relative flex h-full w-full">
-                    <span
-                      className="flex h-full w-full items-center justify-center leading-none"
-                      style={{ backgroundColor: primaryEvent.bgColor, color: primaryEvent.textColor }}
-                    >
-                      <EventIcon
-                        style={{ width: eventIconSize, height: eventIconSize }}
-                        strokeWidth={2.5}
-                        aria-hidden="true"
-                      />
-                    </span>
-                    {events.length > 1 && (
-                      <span
-                        className="pointer-events-none absolute -right-1 -top-1 rounded-full px-0.5 text-[6px] font-bold leading-none"
-                        style={{ backgroundColor: primaryEvent.bgColor, color: primaryEvent.textColor }}
-                      >
-                        +{events.length - 1}
-                      </span>
-                    )}
-                  </span>
-                )}
-              </div>
-            );
-          })}
 
           {/* Dagrijen */}
           {ROW_LABELS.map((rowLabel, rowIdx) => {
@@ -246,9 +221,15 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   const hasValue = value > 0;
                   const weather = mode === 'temperatuur' && dateStr ? getWeatherForDate(dateStr) : undefined;
                   const temperature = weather && Number.isFinite(weather.maxTemp) ? weather.maxTemp : null;
+                  const events = showEvents && dateStr ? getEventsForDay(dateStr) : [];
+                  const primaryEvent = events[0];
+                  const EventIcon = primaryEvent ? EVENT_ICONS[primaryEvent.icon] || EVENT_ICONS.Star : null;
+                  const eventIconSize = Math.max(3, cellSize - 2);
 
                   let bg = '';
-                  if (mode === 'temperatuur') {
+                  if (primaryEvent) {
+                    bg = primaryEvent.bgColor;
+                  } else if (mode === 'temperatuur') {
                     if (temperature !== null) {
                       bg = getTemperatureColor(temperature);
                     } else if (isFuture || !dateStr) {
@@ -285,14 +266,39 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                     else if (isFuture) titleParts.push('geen gegevens (toekomst)');
                     else if (!hasValue) titleParts.push(mode === 'omzet' ? 'gesloten / geen omzet' : 'gesloten / geen gegevens');
                   }
+                  for (const event of events) {
+                    titleParts.push(`${event.label}${event.note ? `: ${event.note}` : ''}`);
+                  }
 
                   return (
                     <div
                       key={`${week}-${rowIdx}`}
-                      className={cn('w-full', isToday && 'border border-primary')}
+                      className={cn('relative flex w-full items-center justify-center', isToday && 'border border-primary')}
                       style={{ backgroundColor: bg }}
                       title={titleParts.join(' · ')}
-                    />
+                    >
+                      {primaryEvent && EventIcon && (
+                        <>
+                          <EventIcon
+                            className="pointer-events-none shrink-0"
+                            style={{ width: eventIconSize, height: eventIconSize, color: primaryEvent.textColor }}
+                            strokeWidth={2.5}
+                            aria-hidden="true"
+                          />
+                          {events.length > 1 && (
+                            <span
+                              className="pointer-events-none absolute right-0 top-0 font-bold leading-none"
+                              style={{
+                                color: primaryEvent.textColor,
+                                fontSize: Math.max(4, Math.min(6, cellSize / 2))
+                              }}
+                            >
+                              +{events.length - 1}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </div>
                   );
                 })}
               </div>
