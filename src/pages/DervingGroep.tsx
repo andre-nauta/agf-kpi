@@ -581,7 +581,7 @@ export default function DervingGroep() {
               <ResponsiveContainer width="100%" height="100%">
                 {chartMetric === 'euro' ? (
                                                   <BarChart data={stackedChartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                                                    <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                                                    <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
                                                     <Customized component={WeekBoundaryLines} labelFormat="W00" />
                                                     <XAxis dataKey="week" fontSize={10} />
                                                     <YAxis fontSize={10} tickFormatter={v => `€${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`} />
@@ -593,7 +593,7 @@ export default function DervingGroep() {
                                   </BarChart>
                 ) : (
                   <LineChart data={stackedChartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                    <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
                     <Customized component={WeekReferenceLines} labelFormat="W00" />
                     <XAxis dataKey="week" fontSize={10} />
                     <YAxis fontSize={10} tickFormatter={v => `${v.toFixed(1)}%`} />

@@ -262,7 +262,7 @@ const NonScan = () => {
                 <div className="h-56 w-full">
                   <ChartContainer config={chartConfig} className="h-full w-full">
                     <BarChart data={chartData} margin={{ top: 5, right: 5, bottom: 15, left: 0 }}>
-                      <CartesianGrid horizontal vertical strokeDasharray="3 3" />
+                      <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} horizontal vertical strokeDasharray="3 3" />
                       <Customized component={WeekBoundaryLines} axisType="number" />
                       <XAxis dataKey="week" type="number" domain={[1, 53]}
                         ticks={[1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53]}

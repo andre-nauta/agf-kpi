@@ -154,7 +154,7 @@ export function DashboardWeekShareChart({ year, metric = 'omzet', className }: D
               margin={{ top: 4, right: 4, bottom: 0, left: 2 }}
               stackOffset="expand"
             >
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+              <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
               <Customized component={WeekBoundaryLines} labelFormat="W" />
               <XAxis
                 dataKey="week"

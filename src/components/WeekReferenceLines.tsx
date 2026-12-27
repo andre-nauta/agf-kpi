@@ -10,7 +10,7 @@ import {
 } from '@/lib/chart-week-grid';
 
 const REFERENCE_LINE_STYLE = {
-  stroke: '#ccc',
+  stroke: 'hsl(var(--border))',
   strokeDasharray: '3 3',
   strokeOpacity: 0.7,
   isFront: false,

@@ -1107,7 +1107,7 @@ export default function DervingAnalyse() {
         <div className="h-24 mt-1">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.2} />
+              <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
               <XAxis dataKey="idx" type="number" domain={[-0.5, chartData.length - 0.5]} ticks={chartData.length > 10 ? chartData.filter((_, i) => i % 2 === 0).map(d => d.idx) : chartData.map(d => d.idx)} fontSize={8} tickFormatter={v => (chartData[Math.round(v)] ? `W${chartData[Math.round(v)].week}` : '')} axisLine={false} tickLine={false} />
               <YAxis yAxisId="euro" fontSize={8} axisLine={false} tickLine={false} width={28} />
               <YAxis yAxisId="pct" orientation="right" fontSize={8} axisLine={false} tickLine={false} width={24} tickFormatter={v => `${v.toFixed(0)}%`} />
@@ -1346,7 +1346,7 @@ export default function DervingAnalyse() {
                   <div className="h-24">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={analyzedData.overview.weeks} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
+                        <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
                         <Customized component={WeekBoundaryLines} />
                         <XAxis dataKey="week" fontSize={8} tickLine={false} axisLine={true} tickFormatter={(w: number) => 'W' + w} />
                         <YAxis fontSize={8} tickLine={false} axisLine={true} width={34} tickFormatter={(v: number) => '€' + Math.round(v)} />
@@ -1361,7 +1361,7 @@ export default function DervingAnalyse() {
                   <div className="h-24">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={analyzedData.overview.weeks} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
+                        <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
                         <Customized component={WeekBoundaryLines} />
                         <XAxis dataKey="week" fontSize={8} tickLine={false} axisLine={true} tickFormatter={(w: number) => 'W' + w} />
                         <YAxis fontSize={8} tickLine={false} axisLine={true} width={34} tickFormatter={(v: number) => Number(v).toFixed(1) + '%'} />
@@ -1568,7 +1568,7 @@ export default function DervingAnalyse() {
                 <div className="h-44">
                   <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={analyzedData.paretoChart} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.2} />
+                      <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
                       <XAxis dataKey="nr" fontSize={8} tickLine={false} axisLine={false} interval={analyzedData.paretoChart.length > 16 ? 1 : 0} tickFormatter={(v: number) => '#' + v} />
                       <YAxis yAxisId="euro" fontSize={8} axisLine={false} tickLine={false} width={30} tickFormatter={(v: number) => '€' + Math.round(Number(v))} />
                       <YAxis yAxisId="pct" orientation="right" domain={[0, 100]} fontSize={8} axisLine={false} tickLine={false} width={26} tickFormatter={(v: number) => Number(v).toFixed(0) + '%'} />
@@ -1891,7 +1891,7 @@ export default function DervingAnalyse() {
               <CardContent className="h-80 pt-4">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={topOffendersWeekly} layout="vertical" margin={{ left: 8, right: 16 }}>
-                    <CartesianGrid strokeDasharray="3 3" horizontal={false} vertical={true} />
+                    <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" horizontal={false} vertical={true} />
                     <XAxis type="number" fontSize={10} axisLine={{ stroke: 'hsl(var(--muted-foreground))', strokeOpacity: 0.4, strokeWidth: 1 }} tickLine={false} tickFormatter={(v) => `€${v}`} />
                     <YAxis 
                       dataKey="omschrijving" 

@@ -591,7 +591,7 @@ export default function ArtikelenJaar() {
             <CardContent className="p-0">
               <ChartContainer config={chartConfig} className="h-[250px] w-full">
                                             <ComposedChart data={chartData} margin={{ top: 10, right: 0, left: -20, bottom: 0 }} barGap="0">
-                                <CartesianGrid horizontal={true} vertical={false} stroke="#e2e8f0" strokeDasharray="4 4" strokeOpacity={1} />
+                                <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} horizontal={true} vertical={false} strokeDasharray="4 4" />
                                 <Customized component={WeekBoundaryLines} labelFormat="W" />
                                 <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />
                                 <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />

@@ -562,7 +562,7 @@ const Klanten = () => {
                   <div className="h-72 w-full">
                     <ChartContainer config={chartConfig} className="h-full w-full">
                       <ComposedChart margin={{ top: 10, right: 10, bottom: 0, left: 0 }}>
-                        <CartesianGrid horizontal={true} vertical={true} strokeDasharray="3 3" />
+                        <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} horizontal={true} vertical={true} strokeDasharray="3 3" />
                         <XAxis dataKey="week" type="number" domain={[1, 53]}
                           ticks={[1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53]}
                           tick={{ fontSize: 10 }}

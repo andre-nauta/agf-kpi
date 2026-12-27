@@ -373,7 +373,7 @@ export default function WeerAnalyse() {
                 <div className="w-full h-[440px]">
                   <ResponsiveContainer>
                     <ScatterChart margin={{ top: 8, right: 16, left: 4, bottom: 8 }}>
-                      <CartesianGrid strokeDasharray="3 3" opacity={0.35} />
+                      <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" opacity={0.35} />
                       <XAxis
                         type="number" dataKey="temp"
                         domain={['dataMin - 1', 'dataMax + 1']}
@@ -416,7 +416,7 @@ export default function WeerAnalyse() {
                 <div className="w-full h-[400px]">
                   <ResponsiveContainer>
                     <BarChart data={buckets} margin={{ top: 24, right: 16, left: 4, bottom: 8 }}>
-                      <CartesianGrid strokeDasharray="3 3" opacity={0.35} vertical={false} />
+                      <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" opacity={0.35} vertical={false} />
                       <XAxis dataKey="bucket" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
                       <YAxis
                         tick={{ fontSize: 11 }}

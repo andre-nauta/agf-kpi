@@ -318,7 +318,7 @@ const Sinaasappelsap = () => {
                       const wk = e?.activePayload?.[0]?.payload?.week;
                       if (typeof wk === 'number') setWeek(wk);
                     }}>
-                      <CartesianGrid horizontal vertical strokeDasharray="3 3" />
+                      <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} horizontal vertical strokeDasharray="3 3" />
                       <Customized component={WeekBoundaryLines} axisType="number" />
                       <XAxis dataKey="week" type="number" domain={[1, 53]}
                         ticks={[1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53]}

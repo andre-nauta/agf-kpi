@@ -494,7 +494,7 @@ export default function Verkoop() {
                 <CardContent className="p-0">
                   <ChartContainer config={selectedArticleChartConfig} className="h-[250px] w-full">
                     <ComposedChart data={selectedArticleChartData} margin={{ top: 10, right: 0, left: -20, bottom: 0 }} barGap="0">
-                      <CartesianGrid horizontal={true} vertical={false} stroke="#e2e8f0" strokeDasharray="4 4" strokeOpacity={1} />
+                      <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} horizontal={true} vertical={false} strokeDasharray="4 4" />
                       <Customized component={WeekBoundaryLines} labelFormat="W" />
                       <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />
                       <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />
@@ -774,7 +774,7 @@ const oosRec = getOosRecord(getDateFromWeekAndDay(weekData.year, weekData.week, 
                   <CardContent className="h-48 px-1 pb-2">
                     <ResponsiveContainer>
                       <BarChart data={dayChartData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
+                        <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
                         <XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} />
                         <YAxis fontSize={10} tickLine={false} axisLine={false} />
                         <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} formatter={(val: number) => [Math.round(val), 'Stuks']} />
@@ -792,7 +792,7 @@ const oosRec = getOosRecord(getDateFromWeekAndDay(weekData.year, weekData.week, 
                   <CardContent className="h-48 px-1 pb-2">
                     <ResponsiveContainer>
                       <BarChart data={dayChartData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
+                        <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
                         <XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} />
                         <YAxis fontSize={10} tickLine={false} axisLine={false} />
                         <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} formatter={(val: number) => [val.toFixed(1), 'kg']} />

@@ -272,7 +272,7 @@ export default function DervingJaar() {
             <CardContent className="p-3">
               <ChartContainer config={chartConfig} className="h-[250px] w-full">
                 <ComposedChart data={chartData} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
+                  <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
                   <Customized component={WeekBoundaryLines} labelFormat="W" />
                   <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
                   <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />

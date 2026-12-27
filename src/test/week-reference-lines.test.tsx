@@ -18,7 +18,7 @@ function renderLineChart(labelFormat: WeekLabelFormat) {
 
   return renderToStaticMarkup(
     <LineChart width={800} height={300} data={data}>
-      <CartesianGrid strokeDasharray="3 3" vertical={false} />
+      <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
       <Customized component={WeekReferenceLines} labelFormat={labelFormat} />
       <XAxis dataKey="week" />
       <YAxis />
@@ -38,7 +38,7 @@ function renderBarChart(labelFormat: WeekLabelFormat, axisType: WeekAxisType) {
 
   return renderToStaticMarkup(
     <BarChart width={800} height={300} data={data}>
-      <CartesianGrid strokeDasharray="3 3" vertical={false} />
+      <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
       <Customized component={WeekBoundaryLines} labelFormat={labelFormat} axisType={axisType} />
       <XAxis dataKey="week" type={axisType} domain={axisType === 'number' ? [1, 53] : undefined} />
       <YAxis />
@@ -82,5 +82,14 @@ describe('WeekBoundaryLines', () => {
       </BarChart>,
     );
     expect(countReferenceLines(html)).toBe(WEEK_BOUNDARY_WEEKS.length);
+  });
+});
+
+describe('uniforme rasterkleur', () => {
+  it('gebruikt dezelfde lichte grijs en opacity voor lijn- en staafgrafieken', () => {
+    for (const html of [renderLineChart('W'), renderBarChart('W', 'category')]) {
+      expect(html).toContain('stroke="hsl(var(--border))"');
+      expect(html).toContain('stroke-opacity="0.7"');
+    }
   });
 });

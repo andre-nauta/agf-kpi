@@ -232,7 +232,7 @@ export function DervingPeriodeDetail({ article, weeks, onClose }: DervingPeriode
           <div className="h-44 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={chartData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="weekLabel" fontSize={9} tickLine={false} />
                 <YAxis yAxisId="left" fontSize={9} axisLine={false} tickLine={false} />
                 <YAxis yAxisId="right" orientation="right" fontSize={9} axisLine={false} tickLine={false} tickFormatter={v => `${v}%`} />

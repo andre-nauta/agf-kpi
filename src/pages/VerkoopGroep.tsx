@@ -431,7 +431,7 @@ export default function VerkoopGroep() {
               <ResponsiveContainer width="100%" height="100%">
                 {chartMetric === 'euro' ? (
                   <BarChart data={yearlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                    <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
                     <Customized component={WeekBoundaryLines} />
                     <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
                     <YAxis fontSize={10} tickFormatter={formatAxisVal} />
@@ -446,7 +446,7 @@ export default function VerkoopGroep() {
                   </BarChart>
                 ) : (
                   <LineChart data={yearlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                    <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
                     <Customized component={WeekReferenceLines} />
                     <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
                     <YAxis fontSize={10} unit="%" domain={[0, percentageAxisMax]} />
@@ -516,7 +516,7 @@ export default function VerkoopGroep() {
             {compareLY ? (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={indexData} stackOffset="sign" margin={{ top: 10, right: 10, left: -16, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                  <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
                   <Customized component={WeekBoundaryLines} />
                   <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
                   <YAxis
