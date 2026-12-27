@@ -66,4 +66,21 @@ describe('WeekBoundaryLines', () => {
   ] as const)('rendert alle weekgrenzen voor label %s en as %s', (labelFormat, axisType) => {
     expect(countReferenceLines(renderBarChart(labelFormat, axisType))).toBe(WEEK_BOUNDARY_WEEKS.length);
   });
+
+  it('rendert grenzen met aangepaste y-as IDs', () => {
+    const data = Array.from({ length: 53 }, (_, index) => ({
+      week: `W${index + 1}`,
+      value: index + 1,
+    }));
+    const html = renderToStaticMarkup(
+      <BarChart width={800} height={300} data={data}>
+        <Customized component={WeekBoundaryLines} labelFormat="W" />
+        <XAxis dataKey="week" />
+        <YAxis yAxisId="left" />
+        <YAxis yAxisId="right" orientation="right" />
+        <Bar yAxisId="left" dataKey="value" isAnimationActive={false} />
+      </BarChart>,
+    );
+    expect(countReferenceLines(html)).toBe(WEEK_BOUNDARY_WEEKS.length);
+  });
 });

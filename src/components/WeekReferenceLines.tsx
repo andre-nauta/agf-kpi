@@ -16,7 +16,14 @@ const REFERENCE_LINE_STYLE = {
   isFront: false,
 } as const;
 
-interface WeekReferenceLinesProps {
+type AxisMap = Record<string, unknown>;
+
+interface AxisAwareProps {
+  xAxisMap?: AxisMap;
+  yAxisMap?: AxisMap;
+}
+
+interface WeekReferenceLinesProps extends AxisAwareProps {
   labelFormat?: WeekLabelFormat;
 }
 
@@ -24,12 +31,21 @@ interface WeekBoundaryLinesProps extends WeekReferenceLinesProps {
   axisType?: WeekAxisType;
 }
 
-export function WeekReferenceLines({ labelFormat = 'number' }: WeekReferenceLinesProps) {
+function getFirstAxisId(axisMap: AxisMap | undefined): string | number {
+  return axisMap && Object.keys(axisMap).length > 0 ? Object.keys(axisMap)[0] : 0;
+}
+
+export function WeekReferenceLines({ labelFormat = 'number', xAxisMap, yAxisMap }: WeekReferenceLinesProps) {
+  const xAxisId = getFirstAxisId(xAxisMap);
+  const yAxisId = getFirstAxisId(yAxisMap);
+
   return (
     <>
       {WEEK_GRID_WEEKS.map(week => (
         <ReferenceLine
           key={week}
+          xAxisId={xAxisId}
+          yAxisId={yAxisId}
           x={formatWeekGridLabel(week, labelFormat)}
           {...REFERENCE_LINE_STYLE}
         />
@@ -38,12 +54,17 @@ export function WeekReferenceLines({ labelFormat = 'number' }: WeekReferenceLine
   );
 }
 
-export function WeekBoundaryLines({ labelFormat = 'number', axisType = 'category' }: WeekBoundaryLinesProps) {
+export function WeekBoundaryLines({ labelFormat = 'number', axisType = 'category', xAxisMap, yAxisMap }: WeekBoundaryLinesProps) {
+  const xAxisId = getFirstAxisId(xAxisMap);
+  const yAxisId = getFirstAxisId(yAxisMap);
+
   return (
     <>
       {WEEK_BOUNDARY_WEEKS.map(week => (
         <ReferenceLine
           key={week}
+          xAxisId={xAxisId}
+          yAxisId={yAxisId}
           x={formatWeekBoundaryValue(week, labelFormat, axisType)}
           position={getWeekBoundaryPosition(axisType)}
           {...REFERENCE_LINE_STYLE}
