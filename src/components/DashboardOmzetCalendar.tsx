@@ -178,7 +178,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
               title={mode === value ? `${label} uitzetten` : `${label} tonen`}
               onClick={() => setMode(current => current === value ? null : value)}
             >
-              <Icon className="h-2 w-2 shrink-0 sm:h-2.5 sm:w-2.5" />
+              <Icon className="h-1.5 w-1.5 shrink-0 sm:h-2 sm:w-2" />
               <span className="truncate sm:hidden">{shortLabel}</span>
               <span className="hidden truncate sm:inline">{label}</span>
             </Button>
