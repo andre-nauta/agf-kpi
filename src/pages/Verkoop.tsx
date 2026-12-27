@@ -19,7 +19,8 @@ import { OosIcon } from '@/components/oos-visuals';
 import { getMergedWeekArticleData, findMergedArticleRow, findExactArticleRow, getArtikelGroep, resolveArtikelNr } from '@/lib/article-links';
 import { getOosRecord, oosStatusLabel } from '@/lib/oos-storage';
 import type { ActieType } from '@/lib/article-types';
-import { BarChart, Bar, ComposedChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Legend } from 'recharts';
+import { BarChart, Bar, ComposedChart, Line, XAxis, YAxis, CartesianGrid, Customized, ResponsiveContainer, Tooltip, Legend } from 'recharts';
+import { WeekBoundaryLines } from '@/components/WeekReferenceLines';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { cn } from '@/lib/utils';
 
@@ -494,6 +495,7 @@ export default function Verkoop() {
                   <ChartContainer config={selectedArticleChartConfig} className="h-[250px] w-full">
                     <ComposedChart data={selectedArticleChartData} margin={{ top: 10, right: 0, left: -20, bottom: 0 }} barGap="0">
                       <CartesianGrid horizontal={true} vertical={false} stroke="#e2e8f0" strokeDasharray="4 4" strokeOpacity={1} />
+                      <Customized component={WeekBoundaryLines} labelFormat="W" />
                       <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />
                       <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />
                       <YAxis yAxisId="right" orientation="right" width={44} tickMargin={2} tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} tickFormatter={(v) => `€${v.toFixed(2)}`} />

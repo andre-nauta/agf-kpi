@@ -16,7 +16,8 @@ import { cn } from '@/lib/utils';
 import { WeeklyHistoryGrid } from '@/components/WeeklyHistoryGrid';
 import { WeeklyHistoryTable } from '@/components/WeeklyHistoryTable';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Customized, Line, ComposedChart } from 'recharts';
+import { WeekBoundaryLines } from '@/components/WeekReferenceLines';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
@@ -591,6 +592,7 @@ export default function ArtikelenJaar() {
               <ChartContainer config={chartConfig} className="h-[250px] w-full">
                                             <ComposedChart data={chartData} margin={{ top: 10, right: 0, left: -20, bottom: 0 }} barGap="0">
                                 <CartesianGrid horizontal={true} vertical={false} stroke="#e2e8f0" strokeDasharray="4 4" strokeOpacity={1} />
+                                <Customized component={WeekBoundaryLines} labelFormat="W" />
                                 <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />
                                 <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} />
                                 <YAxis yAxisId="right" orientation="right" width={44} tickMargin={2} tick={{ fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#000000', strokeWidth: 1 }} tickFormatter={(v) => `€${v.toFixed(2)}`} />

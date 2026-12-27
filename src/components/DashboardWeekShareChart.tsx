@@ -5,12 +5,14 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Customized,
   Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { WeekBoundaryLines } from '@/components/WeekReferenceLines';
 import { Percent, Users } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DAYS, DAY_LABELS, Day, getWeeksInYear } from '@/lib/kpi-types';
@@ -153,6 +155,7 @@ export function DashboardWeekShareChart({ year, metric = 'omzet', className }: D
               stackOffset="expand"
             >
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+              <Customized component={WeekBoundaryLines} labelFormat="W" />
               <XAxis
                 dataKey="week"
                 fontSize={9}

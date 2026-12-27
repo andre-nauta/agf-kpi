@@ -19,7 +19,7 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Customized, ResponsiveCon
 import { LayoutList, TrendingUp, Euro, Package, Weight, Target, Info, Percent, Tag, BarChart3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import React from 'react';
-import { WeekReferenceLines } from '@/components/WeekReferenceLines';
+import { WeekBoundaryLines, WeekReferenceLines } from '@/components/WeekReferenceLines';
 
 const GROUP_COLORS: Record<string, string> = {
   'AGF DC': 'hsl(220 70% 45%)',
@@ -432,6 +432,7 @@ export default function VerkoopGroep() {
                 {chartMetric === 'euro' ? (
                   <BarChart data={yearlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                    <Customized component={WeekBoundaryLines} />
                     <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
                     <YAxis fontSize={10} tickFormatter={formatAxisVal} />
                     <Tooltip formatter={(v: number) => formatVal(v)} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />
@@ -516,6 +517,7 @@ export default function VerkoopGroep() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={indexData} stackOffset="sign" margin={{ top: 10, right: 10, left: -16, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                  <Customized component={WeekBoundaryLines} />
                   <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
                   <YAxis
                     fontSize={10}

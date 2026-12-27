@@ -7,10 +7,12 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
+  Customized,
   ResponsiveContainer,
   Tooltip,
   Cell,
 } from 'recharts';
+import { WeekBoundaryLines } from '@/components/WeekReferenceLines';
 
 interface DayYearComparisonChartProps {
   day: string;
@@ -75,6 +77,7 @@ export function DayYearComparisonChart({ currentData, prevData, formatValue }: D
           barSize={24}
         >
           <CartesianGrid horizontal={true} vertical={false} stroke="#e2e8f0" strokeDasharray="4 4" />
+          <Customized component={WeekBoundaryLines} labelFormat="W" />
                       <XAxis
                                     dataKey="week"
                                     fontSize={10}

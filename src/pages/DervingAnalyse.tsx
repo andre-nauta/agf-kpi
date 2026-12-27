@@ -14,7 +14,8 @@ import {
 } from 'lucide-react';
 import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles } from '@/lib/derving-storage';
 import { getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, AreaChart, Area, ComposedChart, Line, LineChart, ReferenceLine, LabelList } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Customized, Tooltip, ResponsiveContainer, Cell, AreaChart, Area, ComposedChart, Line, LineChart, ReferenceLine, LabelList } from 'recharts';
+import { WeekBoundaryLines } from '@/components/WeekReferenceLines';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
@@ -1346,6 +1347,7 @@ export default function DervingAnalyse() {
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={analyzedData.overview.weeks} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
+                        <Customized component={WeekBoundaryLines} />
                         <XAxis dataKey="week" fontSize={8} tickLine={false} axisLine={true} tickFormatter={(w: number) => 'W' + w} />
                         <YAxis fontSize={8} tickLine={false} axisLine={true} width={34} tickFormatter={(v: number) => '€' + Math.round(v)} />
                         <Tooltip contentStyle={{ fontSize: '11px', borderRadius: '8px' }} formatter={(v: any) => '€' + Math.round(Number(v)).toLocaleString('nl-NL')} labelFormatter={(w: any) => 'Week ' + w} />
@@ -1360,6 +1362,7 @@ export default function DervingAnalyse() {
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={analyzedData.overview.weeks} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
+                        <Customized component={WeekBoundaryLines} />
                         <XAxis dataKey="week" fontSize={8} tickLine={false} axisLine={true} tickFormatter={(w: number) => 'W' + w} />
                         <YAxis fontSize={8} tickLine={false} axisLine={true} width={34} tickFormatter={(v: number) => Number(v).toFixed(1) + '%'} />
                         <Tooltip contentStyle={{ fontSize: '11px', borderRadius: '8px' }} formatter={(v: any) => Number(v).toFixed(2) + '%'} labelFormatter={(w: any) => 'Week ' + w} />
