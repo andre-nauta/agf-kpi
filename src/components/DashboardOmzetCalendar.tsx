@@ -165,40 +165,35 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
 
   return (
     <Card className="border shadow-sm">
-      <CardHeader className="py-2 px-3 bg-muted/5 border-b flex flex-row flex-nowrap items-center justify-between gap-2 space-y-0">
-        <div className="grid min-w-0 flex-1 grid-cols-4 gap-1" role="group" aria-label="Kalenderweergave">
+      <CardHeader className="py-1.5 px-2 bg-muted/5 border-b flex flex-row flex-nowrap items-center justify-between gap-1 space-y-0">
+        <div className="grid min-w-0 flex-1 grid-cols-4 gap-0.5" role="group" aria-label="Kalenderweergave">
           {MODE_OPTIONS.map(({ value, label, shortLabel, icon: Icon }) => (
             <Button
               key={value}
               type="button"
               size="sm"
               variant={mode === value ? 'default' : 'outline'}
-              className="h-6 min-w-0 justify-center gap-1 px-1.5 text-[9px] sm:px-2 sm:text-[10px]"
+              className="h-5 min-w-0 justify-center gap-0.5 px-1 text-[8px] sm:px-1.5 sm:text-[9px]"
               aria-pressed={mode === value}
               title={mode === value ? `${label} uitzetten` : `${label} tonen`}
               onClick={() => setMode(current => current === value ? null : value)}
             >
-              <Icon className="h-2.5 w-2.5 shrink-0 sm:h-3 sm:w-3" />
+              <Icon className="h-2 w-2 shrink-0 sm:h-2.5 sm:w-2.5" />
               <span className="truncate sm:hidden">{shortLabel}</span>
               <span className="hidden truncate sm:inline">{label}</span>
             </Button>
           ))}
         </div>
-        <div className="relative flex shrink-0 items-start pl-4 sm:pl-[18px]">
-          <CalendarDays
-            className="absolute left-0 top-[60%] h-3.5 w-3.5 -translate-y-1/2 text-foreground sm:h-4 sm:w-4"
-            aria-hidden="true"
+        <div className="flex shrink-0 items-center gap-1">
+          <CalendarDays className="h-2.5 w-2.5 shrink-0 text-foreground sm:h-3 sm:w-3" aria-hidden="true" />
+          <label htmlFor="dashboard-events" className="text-[8px] font-medium leading-none sm:text-[9px]">Events</label>
+          <Switch
+            id="dashboard-events"
+            checked={showEvents}
+            onCheckedChange={setShowEvents}
+            className="scale-75"
+            aria-label="Events tonen"
           />
-          <div className="flex flex-col items-center gap-0.5">
-            <Switch
-              id="dashboard-events"
-              checked={showEvents}
-              onCheckedChange={setShowEvents}
-              className="scale-75"
-              aria-label="Events tonen"
-            />
-            <label htmlFor="dashboard-events" className="text-[9px] font-medium leading-none">Events</label>
-          </div>
         </div>
       </CardHeader>
       <CardContent className="px-1.5 pb-2 pt-2">
