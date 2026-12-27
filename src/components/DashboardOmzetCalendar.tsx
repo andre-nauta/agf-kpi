@@ -178,14 +178,14 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
               title={mode === value ? `${label} uitzetten` : `${label} tonen`}
               onClick={() => setMode(current => current === value ? null : value)}
             >
-              <Icon className="h-2.5 w-2.5 shrink-0 sm:h-3 sm:w-3" />
+              <Icon className="!h-3.5 !w-3.5 shrink-0" />
               <span className="truncate sm:hidden">{shortLabel}</span>
               <span className="hidden truncate sm:inline">{label}</span>
             </Button>
           ))}
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <CalendarDays className="h-2.5 w-2.5 shrink-0 text-foreground sm:h-3 sm:w-3" aria-hidden="true" />
+          <CalendarDays className="!h-3.5 !w-3.5 shrink-0 text-foreground" aria-hidden="true" />
           <label htmlFor="dashboard-events" className="text-[8px] font-medium leading-none sm:text-[9px]">Events</label>
           <Switch
             id="dashboard-events"
