@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Customized, Tooltip, ResponsiveContainer } from 'recharts';
 import { BarChart3, Package, Weight, TrendingUp, Users, Settings2 } from 'lucide-react';
 import { YAxisSliderPopover } from '@/components/YAxisSliderPopover';
 import { getArticleWeekData, getAvailableArticleWeeks } from '@/lib/article-storage';
@@ -740,7 +740,7 @@ function YearTrendChart({
               <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ left: -20, right: 10, top: 5, bottom: 0, ...margin }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
-                      <WeekReferenceLines />
+                      <Customized component={WeekReferenceLines} labelFormat="W" />
                       <XAxis dataKey="week" fontSize={9} interval={3} />
                       <YAxis
                         fontSize={9}

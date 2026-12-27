@@ -1,13 +1,17 @@
 import { ReferenceLine } from 'recharts';
-import { WEEK_GRID_WEEKS } from '@/lib/chart-week-grid';
+import { formatWeekGridLabel, WEEK_GRID_WEEKS, type WeekLabelFormat } from '@/lib/chart-week-grid';
 
-export function WeekReferenceLines() {
+interface WeekReferenceLinesProps {
+  labelFormat?: WeekLabelFormat;
+}
+
+export function WeekReferenceLines({ labelFormat = 'number' }: WeekReferenceLinesProps) {
   return (
     <>
       {WEEK_GRID_WEEKS.map(week => (
         <ReferenceLine
           key={week}
-          x={week}
+          x={formatWeekGridLabel(week, labelFormat)}
           stroke="#ccc"
           strokeDasharray="3 3"
           strokeOpacity={0.7}

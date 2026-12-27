@@ -15,7 +15,7 @@ import { BESTELGROEPEN } from '@/lib/article-meta-types';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { LoadingScreen } from '@/components/LoadingScreen';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Legend, PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, ReferenceLine } from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Customized, ResponsiveContainer, Tooltip, Legend, PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, ReferenceLine } from 'recharts';
 import { LayoutList, TrendingUp, Euro, Package, Weight, Target, Info, Percent, Tag, BarChart3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import React from 'react';
@@ -446,7 +446,7 @@ export default function VerkoopGroep() {
                 ) : (
                   <LineChart data={yearlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
-                    <WeekReferenceLines />
+                    <Customized component={WeekReferenceLines} />
                     <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
                     <YAxis fontSize={10} unit="%" domain={[0, percentageAxisMax]} />
                     <Tooltip formatter={(v: number) => [`${v.toFixed(1)}%`, 'Aandeel']} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />
