@@ -26,6 +26,7 @@ import { GroupSeasonHeatmap } from '@/components/verkoop-stats/GroupSeasonHeatma
 import { TempEffectSection } from '@/components/verkoop-stats/TempEffectSection';
 import { GroupDayPatternChart } from '@/components/verkoop-stats/GroupDayPatternChart';
 import { DayShareSection } from '@/components/verkoop-stats/DayShareSection';
+import { WeekReferenceLines } from '@/components/WeekReferenceLines';
 
 export default function VerkoopStatistieken() {
   const now = new Date();
@@ -739,6 +740,7 @@ function YearTrendChart({
               <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ left: -20, right: 10, top: 5, bottom: 0, ...margin }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
+                      <WeekReferenceLines />
                       <XAxis dataKey="week" fontSize={9} interval={3} />
                       <YAxis
                         fontSize={9}

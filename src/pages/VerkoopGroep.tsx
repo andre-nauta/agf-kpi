@@ -19,6 +19,7 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tool
 import { LayoutList, TrendingUp, Euro, Package, Weight, Target, Info, Percent, Tag, BarChart3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import React from 'react';
+import { WeekReferenceLines } from '@/components/WeekReferenceLines';
 
 const GROUP_COLORS: Record<string, string> = {
   'AGF DC': 'hsl(220 70% 45%)',
@@ -445,6 +446,7 @@ export default function VerkoopGroep() {
                 ) : (
                   <LineChart data={yearlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                    <WeekReferenceLines />
                     <XAxis dataKey="week" fontSize={10} tickFormatter={v => `W${v}`} />
                     <YAxis fontSize={10} unit="%" domain={[0, percentageAxisMax]} />
                     <Tooltip formatter={(v: number) => [`${v.toFixed(1)}%`, 'Aandeel']} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />

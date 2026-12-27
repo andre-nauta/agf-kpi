@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils';
 import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles, initDervingStorage } from '@/lib/derving-storage';
 import { getArticleWeekData } from '@/lib/article-storage';
 import { getWeeksInYear } from '@/lib/kpi-types';
+import { WeekReferenceLines } from '@/components/WeekReferenceLines';
 
 const GROUP_COLORS: Record<string, string> = {
   'AGF DC': 'hsl(220 70% 45%)',
@@ -592,6 +593,7 @@ export default function DervingGroep() {
                 ) : (
                   <LineChart data={stackedChartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                    <WeekReferenceLines />
                     <XAxis dataKey="week" fontSize={10} />
                     <YAxis fontSize={10} tickFormatter={v => `${v.toFixed(1)}%`} />
                     <RechartsTooltip formatter={(v: number) => fmtPct(v)} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />
