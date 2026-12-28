@@ -11,7 +11,7 @@ import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import {
-  AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid,
+  AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Customized,
   ResponsiveContainer, Tooltip as RechartsTooltip, Legend, PieChart, Pie, Cell, LineChart, Line,
 } from 'recharts';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils';
 import { getAvailableDervingWeeks, getDervingWeek, enrichDervingArticles, initDervingStorage } from '@/lib/derving-storage';
 import { getArticleWeekData } from '@/lib/article-storage';
 import { getWeeksInYear } from '@/lib/kpi-types';
+import { WeekBoundaryLines, WeekReferenceLines } from '@/components/WeekReferenceLines';
 
 const GROUP_COLORS: Record<string, string> = {
   'AGF DC': 'hsl(220 70% 45%)',
@@ -580,7 +581,8 @@ export default function DervingGroep() {
               <ResponsiveContainer width="100%" height="100%">
                 {chartMetric === 'euro' ? (
                                                   <BarChart data={stackedChartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                                                    <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                                                    <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
+                                                    <Customized component={WeekBoundaryLines} labelFormat="W00" />
                                                     <XAxis dataKey="week" fontSize={10} />
                                                     <YAxis fontSize={10} tickFormatter={v => `€${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`} />
                                                     <RechartsTooltip formatter={(v: number) => fmtEuro(v)} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />
@@ -591,7 +593,8 @@ export default function DervingGroep() {
                                   </BarChart>
                 ) : (
                   <LineChart data={stackedChartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />
+                    <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
+                    <Customized component={WeekReferenceLines} labelFormat="W00" />
                     <XAxis dataKey="week" fontSize={10} />
                     <YAxis fontSize={10} tickFormatter={v => `${v.toFixed(1)}%`} />
                     <RechartsTooltip formatter={(v: number) => fmtPct(v)} contentStyle={{ fontSize: '11px', borderRadius: '8px' }} />

@@ -7,10 +7,13 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
+  Customized,
   ResponsiveContainer,
   Tooltip,
   Cell,
 } from 'recharts';
+import { WeekBoundaryLines } from '@/components/WeekReferenceLines';
+import { formatEuro } from '@/lib/chart-format';
 
 interface DayYearComparisonChartProps {
   day: string;
@@ -19,16 +22,6 @@ interface DayYearComparisonChartProps {
   /** Optionele waarde-formattering; standaard de euro-notatie. */
   formatValue?: (value: number) => string;
 }
-
-const formatEuro = (value: number) => {
-  if (value === 0) return '-';
-  if (value >= 1000) {
-    const val = value / 1000;
-    const str = val.toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    return `€ ${str}k`;
-  }
-  return `€ ${value.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
-};
 
 export function DayYearComparisonChart({ currentData, prevData, formatValue }: DayYearComparisonChartProps) {
   const chartData = useMemo(() => {
@@ -74,7 +67,8 @@ export function DayYearComparisonChart({ currentData, prevData, formatValue }: D
           layout="horizontal"
           barSize={24}
         >
-          <CartesianGrid horizontal={true} vertical={false} stroke="#e2e8f0" strokeDasharray="4 4" />
+          <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} horizontal={true} vertical={false} strokeDasharray="4 4" />
+          <Customized component={WeekBoundaryLines} labelFormat="W" />
                       <XAxis
                                     dataKey="week"
                                     fontSize={10}

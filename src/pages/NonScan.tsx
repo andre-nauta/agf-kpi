@@ -3,7 +3,8 @@ import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Customized } from 'recharts';
+import { WeekBoundaryLines } from '@/components/WeekReferenceLines';
 import { ScanLine, Calendar, CalendarDays } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { initArticleStorage, getArticleWeekData } from '@/lib/article-storage';
@@ -261,11 +262,11 @@ const NonScan = () => {
                 <div className="h-56 w-full">
                   <ChartContainer config={chartConfig} className="h-full w-full">
                     <BarChart data={chartData} margin={{ top: 5, right: 5, bottom: 15, left: 0 }}>
-                      <CartesianGrid horizontal vertical strokeDasharray="3 3" />
+                      <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} horizontal={true} vertical={false} strokeDasharray="3 3" />
+                      <Customized component={WeekBoundaryLines} axisType="number" />
                       <XAxis dataKey="week" type="number" domain={[1, 53]}
                         ticks={[1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53]}
-                        tick={{ fontSize: 10 }}
-                        label={{ value: 'Week', position: 'bottom', fontSize: 10, offset: 0 }} />
+                        tick={{ fontSize: 10 }} />
                       <YAxis tick={{ fontSize: 10 }} width={45} tickFormatter={(v: number) => fmtCompact(v)} />
                       <ChartTooltip content={renderTooltip} />
                       <Bar dataKey="nonScan" fill="hsl(var(--chart-spending))" radius={[3, 3, 0, 0]} />

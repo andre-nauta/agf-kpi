@@ -96,7 +96,7 @@ export function TempEffectSection({ series, unit, groupLabel }: Props) {
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={scatterData} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" />
+                  <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" />
                   <XAxis dataKey="temp" type="number" fontSize={9} tickLine={false} unit="°" domain={['dataMin - 1', 'dataMax + 1']} />
                   <YAxis fontSize={9} tickLine={false} tickFormatter={(v: number) => formatStatValue(v, unit)} />
                   <Tooltip
@@ -121,7 +121,7 @@ export function TempEffectSection({ series, unit, groupLabel }: Props) {
           <CardContent className="p-2 h-[268px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={bucketData} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="label" fontSize={9} tickLine={false} />
                 <YAxis fontSize={9} tickLine={false} tickFormatter={(v: number) => formatStatValue(v, unit)} />
                 <Tooltip

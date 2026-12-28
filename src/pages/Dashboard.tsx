@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import WeekPicker from '@/components/WeekPicker';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine, PieChart, Pie, Cell } from 'recharts';
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Customized, Tooltip, ResponsiveContainer, Legend, ReferenceLine, PieChart, Pie, Cell } from 'recharts';
 import { ChevronLeft, ChevronRight, Layers, LayoutGrid, TrendingUp, BarChart3, LineChart as LineChartIcon, Euro, Users, ShoppingCart, AlertTriangle, Percent, Package, Weight, Gauge } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
 import { Header } from '@/components/Header';
@@ -21,6 +21,7 @@ import DervingSharePieChart from '@/components/DervingSharePieChart';
 import DervingGroupSparkCards from '@/components/DervingGroupSparkCards';
 import DashboardOmzetCalendar from '@/components/DashboardOmzetCalendar';
 import { YAxisSliderPopover } from '@/components/YAxisSliderPopover';
+import { WeekReferenceLines } from '@/components/WeekReferenceLines';
 
 // Weather utilities
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
@@ -434,7 +435,7 @@ const Dashboard = () => {
               <CardContent className="h-80 pt-6">
                  <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={dayChartData}>
-                       <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
+                       <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
                        <XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} />
                        <YAxis fontSize={10} tickLine={false} axisLine={false} tickFormatter={(v) => `€ ${Math.round(v)}`} />
                        <Tooltip cursor={{fill: '#f1f5f9'}} formatter={(v: any) => formatEuro(v)} contentStyle={{fontSize: '11px', borderRadius: '8px'}} />
@@ -449,11 +450,11 @@ const Dashboard = () => {
           <TabsContent value="week" className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in">
              <Card>
               <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold flex items-center gap-2"><Euro className="h-3.5 w-3.5" /> Omzet per week — {year}</CardTitle></CardHeader>
-              <CardContent className="h-60 pt-4"><ResponsiveContainer><LineChart data={trendData.filter(d => d.currOmzet !== null)}><CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} /><XAxis dataKey="week" fontSize={9} interval={3} /><YAxis fontSize={9} /><Tooltip formatter={(v: any) => formatEuro(v)} /><Line type="linear" dataKey="currOmzet" stroke="#3b82f6" strokeWidth={2} dot={{ r: 2 }}  isAnimationActive={false} /></LineChart></ResponsiveContainer></CardContent>
+              <CardContent className="h-60 pt-4"><ResponsiveContainer><LineChart data={trendData.filter(d => d.currOmzet !== null)}><CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} /><Customized component={WeekReferenceLines} labelFormat="W" /><XAxis dataKey="week" fontSize={9} interval={3} /><YAxis fontSize={9} /><Tooltip formatter={(v: any) => formatEuro(v)} /><Line type="linear" dataKey="currOmzet" stroke="#3b82f6" strokeWidth={2} dot={{ r: 2 }}  isAnimationActive={false} /></LineChart></ResponsiveContainer></CardContent>
             </Card>
             <Card>
               <CardHeader className="py-2 px-3 border-b"><CardTitle className="text-xs font-bold flex items-center gap-2"><Users className="h-3.5 w-3.5" /> Klanten per week — {year}</CardTitle></CardHeader>
-              <CardContent className="h-60 pt-4"><ResponsiveContainer><LineChart data={trendData.filter(d => d.currKlanten !== null)}><CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} /><XAxis dataKey="week" fontSize={9} interval={3} /><YAxis fontSize={9} /><Tooltip /><Line type="linear" dataKey="currKlanten" stroke="#10b981" strokeWidth={2} dot={{ r: 2 }}  isAnimationActive={false} /></LineChart></ResponsiveContainer></CardContent>
+              <CardContent className="h-60 pt-4"><ResponsiveContainer><LineChart data={trendData.filter(d => d.currKlanten !== null)}><CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} /><Customized component={WeekReferenceLines} labelFormat="W" /><XAxis dataKey="week" fontSize={9} interval={3} /><YAxis fontSize={9} /><Tooltip /><Line type="linear" dataKey="currKlanten" stroke="#10b981" strokeWidth={2} dot={{ r: 2 }}  isAnimationActive={false} /></LineChart></ResponsiveContainer></CardContent>
              </Card>
              <DashboardWeekStackChart year={year} className="md:col-span-2" />
              <DashboardWeekStackChart year={year} metric="klanten" className="md:col-span-2" />
@@ -482,7 +483,8 @@ const Dashboard = () => {
                                                                      <CardContent className="h-64 pt-0 pb-0 px-0">
                                                                        <ResponsiveContainer width="100%" height="100%">
                                                                          <LineChart data={trendData.filter(d => d.currOmzet !== null)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
-                                                                           <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
+                                                                           <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
+                                                                           <Customized component={WeekReferenceLines} labelFormat="W" />
                                                                            <XAxis dataKey="week" fontSize={9} interval={3} />
                                                                            <YAxis fontSize={9} domain={omzetYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€${Math.round(v/1000)}k`} ticks={omzetYearTicks} />
                                                                            <Tooltip formatter={(v: any) => formatEuro(v)} />
@@ -512,7 +514,8 @@ const Dashboard = () => {
                           <CardContent className="h-64 pt-0 pb-0 px-0">
                             <ResponsiveContainer width="100%" height="100%">
                               <LineChart data={trendData.filter(d => d.currKlanten !== null)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
+                                <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
+                                <Customized component={WeekReferenceLines} labelFormat="W" />
                                 <XAxis dataKey="week" fontSize={9} interval={3} />
                                 <YAxis fontSize={9} domain={klantenYearDomain} allowDataOverflow={true} ticks={klantenYearTicks} />
                                 <Tooltip /><Line type="linear" dataKey="currKlanten" stroke="#10b981" strokeWidth={2} dot={{ r: 2 }}  isAnimationActive={false} />
@@ -541,7 +544,8 @@ const Dashboard = () => {
                                                                   <CardContent className="h-64 pt-0 pb-0 px-0">
                                                                     <ResponsiveContainer width="100%" height="100%">
                                                                       <LineChart data={trendData.filter(d => d.currBesteding! > 0)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
-                                                                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
+                                                                        <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
+                                                                        <Customized component={WeekReferenceLines} labelFormat="W" />
                                                                         <XAxis dataKey="week" fontSize={9} interval={3} />
                                                                         <YAxis fontSize={9} domain={bestedingYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€${v.toFixed(2)}`} ticks={bestedingYearTicks} />
                                                                         <Tooltip formatter={(v: any) => formatEuroDec(v)} /><Line type="linear" dataKey="currBesteding" stroke="#f59e0b" strokeWidth={2} dot={{ r: 2 }}  isAnimationActive={false} />
@@ -570,7 +574,8 @@ const Dashboard = () => {
                           <CardContent className="h-64 pt-0 pb-0 px-0">
                             <ResponsiveContainer width="100%" height="100%">
                               <LineChart data={trendData.filter(d => d.currDervingEuro! > 0)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
+                                <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
+                                <Customized component={WeekReferenceLines} labelFormat="W" />
                                 <XAxis dataKey="week" fontSize={9} interval={3} />
                                 <YAxis fontSize={9} domain={dervingEuroYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€ ${Math.round(v)}`} ticks={dervingEuroYearTicks} />
                                 <Tooltip formatter={(v: any) => formatEuro(v)} />
@@ -600,7 +605,8 @@ const Dashboard = () => {
                           <CardContent className="h-64 pt-0 pb-0 px-0">
                             <ResponsiveContainer width="100%" height="100%">
                               <LineChart data={trendData.filter(d => d.currDervingPct! > 0)} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
+                                <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
+                                <Customized component={WeekReferenceLines} labelFormat="W" />
                                 <XAxis dataKey="week" fontSize={9} interval={3} />
                                 <YAxis fontSize={9} domain={dervingPctYearDomain} allowDataOverflow={true} tickFormatter={(v) => `${v.toFixed(1)}%`} ticks={dervingPctYearTicks} />
                                 <Tooltip formatter={(v: any) => `${parseFloat(v).toFixed(2)}%`} />
@@ -633,7 +639,8 @@ const Dashboard = () => {
                           <CardContent className="h-64 pt-0 pb-0 px-0">
                              <ResponsiveContainer width="100%" height="100%">
                                 <LineChart data={trendData} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
-                                   <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
+                                   <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
+                                   <Customized component={WeekReferenceLines} labelFormat="W" />
                                    <XAxis dataKey="week" fontSize={9} interval={3} />
                                    <YAxis fontSize={9} domain={omzetYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€ ${Math.round(v/1000)}k`} ticks={omzetYearTicks} />
                                    <Tooltip formatter={(v: any) => formatEuro(v)} />
@@ -664,7 +671,8 @@ const Dashboard = () => {
                           <CardContent className="h-64 pt-0 pb-0 px-0">
                              <ResponsiveContainer width="100%" height="100%">
                                 <LineChart data={trendData} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
-                                   <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
+                                   <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
+                                   <Customized component={WeekReferenceLines} labelFormat="W" />
                                    <XAxis dataKey="week" fontSize={9} interval={3} />
                                    <YAxis fontSize={9} domain={klantenYearDomain} allowDataOverflow={true} ticks={klantenYearTicks} />
                                    <Tooltip />
@@ -695,7 +703,8 @@ const Dashboard = () => {
                           <CardContent className="h-64 pt-0 pb-0 px-0">
                              <ResponsiveContainer width="100%" height="100%">
                                 <LineChart data={trendData} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
-                                   <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
+                                   <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
+                                   <Customized component={WeekReferenceLines} labelFormat="W" />
                                    <XAxis dataKey="week" fontSize={9} interval={3} />
                                    <YAxis fontSize={9} domain={bestedingYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€${v.toFixed(2)}`} ticks={bestedingYearTicks} />
                                    <Tooltip formatter={(v: any) => formatEuroDec(v)} />
@@ -726,7 +735,8 @@ const Dashboard = () => {
               <CardContent className="h-64 pt-0 pb-0 px-0">
                  <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={trendData} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
-                       <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
+                       <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
+                       <Customized component={WeekReferenceLines} labelFormat="W" />
                        <XAxis dataKey="week" fontSize={9} interval={3} />
                        <YAxis fontSize={9} domain={dervingEuroYearDomain} allowDataOverflow={true} tickFormatter={(v) => `€ ${Math.round(v)}`} ticks={dervingEuroYearTicks} />
                        <Tooltip formatter={(v: any) => formatEuro(v)} />
@@ -757,7 +767,8 @@ const Dashboard = () => {
               <CardContent className="h-64 pt-0 pb-0 px-0">
                  <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={trendData} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
-                       <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.7} />
+                       <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
+                       <Customized component={WeekReferenceLines} labelFormat="W" />
                        <XAxis dataKey="week" fontSize={9} interval={3} />
                        <YAxis fontSize={9} domain={dervingPctYearDomain} allowDataOverflow={true} tickFormatter={(v) => `${v.toFixed(1)}%`} ticks={dervingPctYearTicks} />
                        <Tooltip formatter={(v: any) => `${parseFloat(v).toFixed(2)}%`} />

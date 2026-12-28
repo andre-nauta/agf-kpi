@@ -15,7 +15,8 @@ import { Search, AlertTriangle, Calendar, BarChart3, Euro, Percent, Package, Arr
 import { cn } from '@/lib/utils';
 import { DervingHistoryGrid } from '@/components/DervingHistoryGrid';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Customized } from 'recharts';
+import { WeekBoundaryLines } from '@/components/WeekReferenceLines';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
@@ -271,7 +272,8 @@ export default function DervingJaar() {
             <CardContent className="p-3">
               <ChartContainer config={chartConfig} className="h-[250px] w-full">
                 <ComposedChart data={chartData} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.5} />
+                  <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
+                  <Customized component={WeekBoundaryLines} labelFormat="W" />
                   <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
                   <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
                   <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}%`} />

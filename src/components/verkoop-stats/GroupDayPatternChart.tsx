@@ -42,7 +42,7 @@ export function GroupDayPatternChart({ series, groupLabel }: Props) {
       <CardContent className="p-2 h-64">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} />
+            <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
             <XAxis dataKey="name" fontSize={9} tickLine={false} />
             <YAxis fontSize={9} tickLine={false} tickFormatter={(v: number) => `${v}%`} />
             <Tooltip

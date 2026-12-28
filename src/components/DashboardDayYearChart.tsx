@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import {
   Bar,
   CartesianGrid,
+  Customized,
   ComposedChart,
   Legend,
   Line,
@@ -12,6 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { WeekBoundaryLines } from '@/components/WeekReferenceLines';
 import { BarChart3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -78,7 +80,8 @@ export function DashboardDayYearChart({ year }: DashboardDayYearChartProps) {
       <CardContent className="h-72 px-1 pb-3 pt-5 sm:h-80 sm:px-3">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 4, right: 2, bottom: 0, left: 2 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+            <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
+            <Customized component={WeekBoundaryLines} labelFormat="W" />
             <XAxis
               dataKey="week"
               fontSize={9}

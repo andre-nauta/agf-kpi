@@ -827,7 +827,7 @@ export default function DervingPeriode() {
               <div className="h-96 px-2 pb-2">
                 <ResponsiveContainer width="100%" height="100%">
                   <ScatterChart margin={{ top: 10, right: 30, bottom: 20, left: -10 }}>
-                    <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={true} strokeOpacity={0.3} />
+                    <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" horizontal={true} vertical={true} />
                     <XAxis 
                       type="number" 
                       dataKey={bubbleXKey} 
