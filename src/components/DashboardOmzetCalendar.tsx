@@ -203,7 +203,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
           {monthLabels.map((label, i) => (
             <div
               key={`m-${i}`}
-              className="text-[8px] leading-none font-bold text-muted-foreground whitespace-nowrap overflow-visible self-center"
+              className="text-[8px] lg:text-[10px] leading-none font-bold text-muted-foreground whitespace-nowrap overflow-visible self-center"
             >
               {label}
             </div>
@@ -214,7 +214,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
             const dayKey = DAYS[rowIdx];
             return (
               <div key={rowLabel} className="contents">
-                <div className="flex items-center justify-end pr-0.5 text-[7px] leading-none font-bold text-muted-foreground">
+                <div className="flex items-center justify-end pr-0.5 text-[7px] lg:text-[9px] leading-none font-bold text-muted-foreground">
                   {rowLabel}
                 </div>
                 {Array.from({ length: columns }, (_, colIdx) => {
@@ -292,8 +292,12 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                       {primaryEvent && EventIcon && (
                         <>
                           <EventIcon
-                            className="pointer-events-none shrink-0"
-                            style={{ width: eventIconSize, height: eventIconSize, color: primaryEvent.textColor }}
+                            className="pointer-events-none shrink-0 lg:[--calendar-event-icon-size:8px]"
+                            style={{
+                              width: `var(--calendar-event-icon-size, ${eventIconSize}px)`,
+                              height: `var(--calendar-event-icon-size, ${eventIconSize}px)`,
+                              color: primaryEvent.textColor,
+                            }}
                             strokeWidth={2.5}
                             aria-hidden="true"
                           />
@@ -325,7 +329,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
             return (
               <div
                 key={`w-${i}`}
-                className="text-[6px] leading-none text-muted-foreground/80 text-center whitespace-nowrap overflow-visible self-center"
+                className="text-[6px] lg:text-[8px] leading-none text-muted-foreground/80 text-center whitespace-nowrap overflow-visible self-center"
               >
                 {show ? week : ''}
               </div>
