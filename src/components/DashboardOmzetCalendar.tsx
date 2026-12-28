@@ -309,10 +309,7 @@ export default function DashboardOmzetCalendar({
               )}
               aria-pressed={mode === value}
               title={mode === value ? `${label} uitzetten` : `${label} tonen`}
-              onClick={() => {
-                setSelectedDay(null);
-                setMode(current => current === value ? null : value);
-              }}
+              onClick={() => setMode(current => current === value ? null : value)}
             >
               <Icon className="!h-3.5 !w-3.5 shrink-0" />
               <span className="truncate sm:hidden">{shortLabel}</span>

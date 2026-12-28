@@ -1,10 +1,29 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import DashboardOmzetCalendar from '@/components/DashboardOmzetCalendar';
+import { replaceAllEvents } from '@/lib/events-storage';
+
+function mockViewport(matches: boolean) {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: (query: string) => ({
+      matches,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => {},
+    }),
+  });
+}
 
 describe('DashboardOmzetCalendar', () => {
   beforeEach(() => {
     localStorage.clear();
+    replaceAllEvents([]);
+    mockViewport(false);
     vi.stubGlobal('ResizeObserver', vi.fn(() => ({
       observe: vi.fn(),
       disconnect: vi.fn(),
@@ -29,5 +48,43 @@ describe('DashboardOmzetCalendar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Week 9 selecteren' }));
 
     expect(onWeekChange).toHaveBeenCalledExactlyOnceWith(9);
+  });
+
+  it('behoudt dagdetails als de datalaag en events worden uitgeschakeld', () => {
+    mockViewport(true);
+    replaceAllEvents([{
+      id: 'test-event',
+      label: 'Test event',
+      icon: 'Star',
+      bgColor: '#ffffff',
+      textColor: '#000000',
+      scope: { kind: 'day', from: '2026-01-26' },
+      recurrence: 'once',
+    }]);
+    render(<DashboardOmzetCalendar year={2026} selectedWeek={5} onWeekChange={vi.fn()} />);
+
+    const day = screen.getByRole('button', { name: /ma 26 jan/ });
+    expect(day).toBeEnabled();
+    fireEvent.click(day);
+    const details = screen.getByText('Dagdetails').parentElement as HTMLElement;
+    expect(within(details).getByText('Test event')).toBeInTheDocument();
+    expect(within(details).getByText('Besteding p.p.')).toBeInTheDocument();
+
+    const eventsSwitch = screen.getByRole('switch', { name: 'Events tonen' });
+    fireEvent.click(eventsSwitch);
+    expect(eventsSwitch).toHaveAttribute('aria-checked', 'false');
+    expect(within(details).getByText('Test event')).toBeInTheDocument();
+    expect(within(details).getByText('Besteding p.p.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTitle('Temperatuur uitzetten'));
+    expect(within(details).getByText(/maandag 26 jan/)).toBeInTheDocument();
+    expect(within(details).getByText('Week 5')).toBeInTheDocument();
+    expect(within(details).getByText('Test event')).toBeInTheDocument();
+    expect(within(details).getByText('Besteding p.p.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /ma 26 jan/ }));
+    expect(within(details).getByText(/maandag 26 jan/)).toBeInTheDocument();
+    expect(within(details).getByText('Test event')).toBeInTheDocument();
+    expect(within(details).getByText('Besteding p.p.')).toBeInTheDocument();
   });
 });
