@@ -5,8 +5,8 @@ import { Switch } from '@/components/ui/switch';
 import { CalendarDays, Euro, Thermometer, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { getYearData, getWeekData } from '@/lib/kpi-storage';
 import { DAYS, calcBesteding, getWeeksInYear, type Day } from '@/lib/kpi-types';
-import { getMonthGroups } from '@/lib/calendar-months';
-import { getEventQuarters } from '@/lib/calendar-event-quarters';
+import { getCalendarQuarterGroups, getMonthGroups } from '@/lib/calendar-months';
+import { EVENT_QUARTER_LABELS, getEventQuarters } from '@/lib/calendar-event-quarters';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor } from '@/lib/weather-colors-storage';
@@ -18,7 +18,6 @@ import { cn } from '@/lib/utils';
 const ROW_LABELS = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
 const ROW_SHORT_LABELS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za'];
 const MONTHS = ['Jan', 'Feb', 'Mrt', 'Apr', 'Mei', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec'];
-const MONTHS_FULL = ['Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni', 'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December'];
 const LABEL_W = 12; // breedte van de daglabelkolom
 const DESKTOP_LABEL_W = 56;
 const GAP = 1;      // tussenruimte tussen de blokjes
@@ -203,6 +202,7 @@ export default function DashboardOmzetCalendar({
   }, [year]);
 
   const monthGroups = useMemo(() => getMonthGroups(year, weeksInYear), [year, weeksInYear]);
+  const calendarQuarterGroups = useMemo(() => getCalendarQuarterGroups(year, weeksInYear), [year, weeksInYear]);
   const yearEvents = useMemo(() => getEventsForYear(year, weeksInYear, DAYS), [year, weeksInYear]);
   const eventQuarters = useMemo(() => getEventQuarters(yearEvents), [yearEvents]);
 
@@ -389,15 +389,28 @@ export default function DashboardOmzetCalendar({
       <CardContent className="px-1.5 pb-2 pt-2 lg:min-w-0 lg:p-3">
         <div ref={containerRef} className="grid" style={gridStyle}>
           {/* Rij 1: maandlabels */}
-          <div style={{ gridColumn: 1, gridRow: 1 }} />
+          <div
+            className="overflow-visible whitespace-nowrap pr-0.5 text-right text-[8px] font-bold leading-none text-foreground self-center lg:self-start lg:text-[10px]"
+            style={{ gridColumn: 1, gridRow: 1 }}
+          >
+            <span className="hidden lg:inline">{year}</span>
+          </div>
           {monthGroups.map(group => (
             <div
               key={`${group.month}-${group.startWeek}`}
-              className="whitespace-nowrap text-left text-[8px] lg:text-[10px] leading-none font-bold text-muted-foreground overflow-visible self-center lg:self-start"
+              className="overflow-visible whitespace-nowrap text-left text-[8px] font-bold leading-none text-muted-foreground self-center lg:hidden"
               style={{ gridColumn: `${group.gridColumnStart} / ${group.gridColumnEnd}`, gridRow: 1 }}
             >
-              <span className="lg:hidden">{MONTHS[group.month]}</span>
-              <span className="hidden lg:inline">{MONTHS_FULL[group.month]}</span>
+              {MONTHS[group.month]}
+            </div>
+          ))}
+          {calendarQuarterGroups.map(group => (
+            <div
+              key={group.quarter}
+              className="hidden overflow-visible whitespace-nowrap text-left text-[9px] font-bold uppercase leading-none tracking-wider text-muted-foreground self-start lg:block"
+              style={{ gridColumn: `${group.gridColumnStart} / ${group.gridColumnEnd}`, gridRow: 1 }}
+            >
+              {EVENT_QUARTER_LABELS[group.quarter].toUpperCase()}
             </div>
           ))}
 
