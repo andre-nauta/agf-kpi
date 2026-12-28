@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import DashboardOmzetCalendar from '@/components/DashboardOmzetCalendar';
 import { replaceAllEvents } from '@/lib/events-storage';
+import { replaceAllWeather } from '@/lib/weather-storage';
 
 function mockViewport(matches: boolean) {
   Object.defineProperty(window, 'matchMedia', {
@@ -23,6 +24,7 @@ describe('DashboardOmzetCalendar', () => {
   beforeEach(() => {
     localStorage.clear();
     replaceAllEvents([]);
+    replaceAllWeather({});
     mockViewport(false);
     vi.stubGlobal('ResizeObserver', vi.fn(() => ({
       observe: vi.fn(),
@@ -61,6 +63,9 @@ describe('DashboardOmzetCalendar', () => {
       scope: { kind: 'day', from: '2026-01-26' },
       recurrence: 'once',
     }]);
+    replaceAllWeather({
+      '2026-01-26': { date: '2026-01-26', maxTemp: 12.3, precipitation: 0, wmoCode: 0 },
+    });
     render(<DashboardOmzetCalendar year={2026} selectedWeek={5} onWeekChange={vi.fn()} />);
 
     const day = screen.getByRole('button', { name: /ma 26 jan/ });
@@ -86,5 +91,6 @@ describe('DashboardOmzetCalendar', () => {
     expect(within(details).getByText(/maandag 26 jan/)).toBeInTheDocument();
     expect(within(details).getByText('Test event')).toBeInTheDocument();
     expect(within(details).getByText('Besteding p.p.')).toBeInTheDocument();
+    expect(within(details).getByText('12,3°C')).toBeInTheDocument();
   });
 });

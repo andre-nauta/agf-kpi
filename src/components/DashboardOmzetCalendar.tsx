@@ -418,7 +418,7 @@ export default function DashboardOmzetCalendar({
                   const isFuture = dateStr > todayStr;
                   const value = dayKey ? (weekMap.get(week)?.[dayKey] ?? 0) : 0;
                   const hasValue = value > 0;
-                  const weather = mode === 'temperatuur' && dateStr ? getWeatherForDate(dateStr) : undefined;
+                  const weather = dateStr ? getWeatherForDate(dateStr) : undefined;
                   const temperature = weather && Number.isFinite(weather.maxTemp) ? weather.maxTemp : null;
                   const dayEvents = dateStr ? getEventsForDay(dateStr) : [];
                   const events = showEvents ? dayEvents : [];
