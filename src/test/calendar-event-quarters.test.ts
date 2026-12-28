@@ -4,6 +4,7 @@ import type { DatedEvent } from '@/lib/events-storage';
 
 const dated = (id: string, date: string): DatedEvent => ({
   date,
+  dates: [date],
   event: {
     id,
     label: id,

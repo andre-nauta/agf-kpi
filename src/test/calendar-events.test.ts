@@ -29,7 +29,15 @@ describe('getEventsForYear', () => {
     const events = getEventsForYear(2026, getWeeksInYear(2026), DAYS);
     expect(events.map(item => item.event.id)).toEqual(['new-year', 'week', 'multi', 'yearly']);
     expect(events.find(item => item.event.id === 'week')?.date).toBe('2026-01-26');
+    expect(events.find(item => item.event.id === 'week')?.dates).toHaveLength(12);
+    expect(events.find(item => item.event.id === 'week')?.dates.at(-1)).toBe('2026-02-07');
     expect(events.find(item => item.event.id === 'multi')?.date).toBe('2026-03-10');
+    expect(events.find(item => item.event.id === 'multi')?.dates).toEqual([
+      '2026-03-10',
+      '2026-03-11',
+      '2026-03-12',
+    ]);
     expect(events.find(item => item.event.id === 'yearly')?.date).toBe('2026-12-25');
+    expect(events.find(item => item.event.id === 'yearly')?.dates).toEqual(['2026-12-25']);
   });
 });

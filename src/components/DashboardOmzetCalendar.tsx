@@ -112,7 +112,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
   const [mode, setMode] = useState<CalendarMode>('temperatuur');
   const [showEvents, setShowEvents] = useState(true);
   const [selectedDay, setSelectedDay] = useState<SelectedDay | null>(null);
-  const [hoveredDate, setHoveredDate] = useState<string | null>(null);
+  const [hoveredDates, setHoveredDates] = useState<string[]>([]);
   const [isDesktop, setIsDesktop] = useState(false);
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   const columns = weeksInYear;
@@ -480,6 +480,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   for (const event of events) {
                     titleParts.push(`${event.label}${event.note ? `: ${event.note}` : ''}`);
                   }
+                  const isHovered = hoveredDates.includes(dateStr);
 
                   return (
                     <button
@@ -491,8 +492,8 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                       className={cn(
                         'relative flex w-full items-center justify-center p-0 disabled:cursor-default',
                         isToday && 'border border-primary',
-                        activeSelectedDay?.date === dateStr && hoveredDate !== dateStr && 'lg:ring-2 lg:ring-primary lg:ring-offset-1',
-                        hoveredDate === dateStr && 'lg:z-20 lg:ring-2 lg:ring-amber-400 lg:ring-offset-1'
+                        activeSelectedDay?.date === dateStr && !isHovered && 'lg:ring-2 lg:ring-primary lg:ring-offset-1',
+                        isHovered && 'lg:z-20 lg:ring-2 lg:ring-amber-400 lg:ring-offset-1'
                       )}
                       style={{ backgroundColor: bg }}
                       title={titleParts.join(' · ')}
@@ -568,7 +569,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
             <div className="mb-2 flex items-center justify-between">
               <h3 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Events {year}</h3>
               <div className="flex items-center gap-3 text-[9px] text-muted-foreground">
-                <span className="hidden xl:inline">Hover over een event om de dagcel te markeren.</span>
+                <span className="hidden xl:inline">Hover over een event om de dagcellen te markeren.</span>
                 <span>{yearEvents.length}</span>
               </div>
             </div>
@@ -580,18 +581,22 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                     {quarter.events.length === 0 ? (
                       <span className="text-[9px] text-muted-foreground/60">—</span>
                     ) : (
-                      quarter.events.map(({ event, date }) => {
+                      quarter.events.map(({ event, date, dates }) => {
                         const Icon = EVENT_ICONS[event.icon] || EVENT_ICONS.Star;
+                        const dateLabel = dates.length > 1
+                          ? `${fmtDateNL(dates[0])} – ${fmtDateNL(dates[dates.length - 1])}`
+                          : fmtDateNL(date);
+                        const occurrenceKey = `${event.id}-${date}`;
                         return (
                           <div
-                            key={`${event.id}-${date}`}
+                            key={occurrenceKey}
                             tabIndex={0}
-                            aria-label={`${event.label}, ${fmtDateNL(date)}`}
+                            aria-label={`${event.label}, ${dateLabel}`}
                             className="flex min-w-0 cursor-default items-center gap-2 rounded-sm outline-none transition-colors focus-visible:bg-accent/60"
-                            onMouseEnter={() => setHoveredDate(date)}
-                            onMouseLeave={() => setHoveredDate(current => current === date ? null : current)}
-                            onFocus={() => setHoveredDate(date)}
-                            onBlur={() => setHoveredDate(current => current === date ? null : current)}
+                            onMouseEnter={() => setHoveredDates(dates)}
+                            onMouseLeave={() => setHoveredDates([])}
+                            onFocus={() => setHoveredDates(dates)}
+                            onBlur={() => setHoveredDates([])}
                           >
                             <span
                               className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md"
@@ -600,7 +605,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                               <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                             </span>
                             <div className="min-w-0">
-                              <div className="text-[9px] leading-tight text-muted-foreground">{fmtDateNL(date)}</div>
+                              <div className="text-[9px] leading-tight text-muted-foreground">{dateLabel}</div>
                               <div
                                 className="truncate text-[10px] font-medium leading-tight"
                                 title={event.note ? `${event.label} · ${event.note}` : event.label}

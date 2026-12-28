@@ -113,6 +113,7 @@ export function getEventsForWeek(year: number, week: number): EventItem[] {
 export interface DatedEvent {
   event: EventItem;
   date: string;
+  dates: string[];
 }
 
 export function getEventsForYear(year: number, weeksInYear: number, days: readonly Day[]): DatedEvent[] {
@@ -125,7 +126,12 @@ export function getEventsForYear(year: number, weeksInYear: number, days: readon
         const key = event.scope.kind === 'week'
           ? `${event.id}-${event.scope.week}-${year}`
           : `${event.id}-${event.scope.from}-${date.slice(0, 4)}`;
-        if (!occurrences.has(key)) occurrences.set(key, { event, date });
+        const occurrence = occurrences.get(key);
+        if (occurrence) {
+          if (!occurrence.dates.includes(date)) occurrence.dates.push(date);
+        } else {
+          occurrences.set(key, { event, date, dates: [date] });
+        }
       }
     }
   }
