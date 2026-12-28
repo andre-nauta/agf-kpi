@@ -164,16 +164,20 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
   };
 
   return (
-    <Card className="border shadow-sm">
-      <CardHeader className="py-1.5 px-2 bg-muted/5 border-b flex flex-row flex-nowrap items-center justify-between gap-1 space-y-0">
-        <div className="grid min-w-0 flex-1 grid-cols-4 gap-0.5" role="group" aria-label="Kalenderweergave">
+    <Card className="border shadow-sm lg:grid lg:grid-cols-[168px_minmax(0,1fr)]">
+      <CardHeader className="py-1.5 px-2 bg-muted/5 border-b flex flex-row flex-nowrap items-center justify-between gap-1 space-y-0 lg:flex-col lg:items-stretch lg:justify-start lg:gap-3 lg:rounded-l-xl lg:border-r lg:border-b-0 lg:p-3">
+        <div className="hidden lg:mb-1 lg:block lg:text-[10px] lg:font-bold lg:uppercase lg:tracking-wider lg:text-muted-foreground">Kalender</div>
+        <div className="grid min-w-0 flex-1 grid-cols-4 gap-0.5 lg:flex lg:flex-none lg:flex-col lg:gap-1.5" role="group" aria-label="Kalenderweergave">
           {MODE_OPTIONS.map(({ value, label, shortLabel, icon: Icon }) => (
             <Button
               key={value}
               type="button"
               size="sm"
               variant={mode === value ? 'default' : 'outline'}
-              className="h-5 min-w-0 justify-center gap-0.5 px-1 text-[8px] sm:px-1.5 sm:text-[9px]"
+              className={cn(
+                'h-5 min-w-0 justify-center gap-0.5 px-1 text-[8px] sm:px-1.5 sm:text-[9px] lg:h-7 lg:w-full lg:justify-start lg:gap-2 lg:px-2 lg:text-[10px]',
+                mode === value && 'lg:border-primary/30 lg:bg-primary/10 lg:text-primary'
+              )}
               aria-pressed={mode === value}
               title={mode === value ? `${label} uitzetten` : `${label} tonen`}
               onClick={() => setMode(current => current === value ? null : value)}
@@ -184,9 +188,11 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
             </Button>
           ))}
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <CalendarDays className="!h-3.5 !w-3.5 shrink-0 text-foreground" aria-hidden="true" />
-          <label htmlFor="dashboard-events" className="text-[8px] font-medium leading-none sm:text-[9px]">Events</label>
+        <div className="flex shrink-0 items-center gap-1 lg:mt-auto lg:w-full lg:justify-between lg:border-t lg:pt-3">
+          <div className="flex items-center gap-1">
+            <CalendarDays className="!h-3.5 !w-3.5 shrink-0 text-foreground" aria-hidden="true" />
+            <label htmlFor="dashboard-events" className="text-[8px] font-medium leading-none sm:text-[9px] lg:text-[10px]">Events</label>
+          </div>
           <Switch
             id="dashboard-events"
             checked={showEvents}
@@ -196,7 +202,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
           />
         </div>
       </CardHeader>
-      <CardContent className="px-1.5 pb-2 pt-2">
+      <CardContent className="px-1.5 pb-2 pt-2 lg:min-w-0 lg:p-3">
         <div ref={containerRef} className="grid" style={gridStyle}>
           {/* Rij 1: maandlabels */}
           <div />
