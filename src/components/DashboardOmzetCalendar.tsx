@@ -113,7 +113,15 @@ function getHeatColor(value: number, avg: number, min: number, max: number, mode
   return `rgb(${rb}, 255, ${rb})`;
 }
 
-export default function DashboardOmzetCalendar({ year }: { year: number }) {
+export default function DashboardOmzetCalendar({
+  year,
+  selectedWeek,
+  onWeekChange,
+}: {
+  year: number;
+  selectedWeek: number;
+  onWeekChange: (week: number) => void;
+}) {
   const [mode, setMode] = useState<CalendarMode>('temperatuur');
   const [showEvents, setShowEvents] = useState(true);
   const [selectedDay, setSelectedDay] = useState<SelectedDay | null>(null);
@@ -288,7 +296,6 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
   return (
     <Card className="border shadow-sm lg:grid lg:grid-cols-[168px_minmax(0,1fr)]">
       <CardHeader className="py-1.5 px-2 bg-muted/5 border-b flex flex-row flex-nowrap items-center justify-between gap-1 space-y-0 lg:flex-col lg:items-stretch lg:justify-start lg:gap-3 lg:rounded-l-xl lg:border-r lg:border-b-0 lg:p-3">
-        <div className="hidden lg:mb-1 lg:block lg:text-[10px] lg:font-bold lg:uppercase lg:tracking-wider lg:text-muted-foreground">Kalender</div>
         <div className="grid min-w-0 flex-1 grid-cols-4 gap-0.5 lg:flex lg:flex-none lg:flex-col lg:gap-1.5" role="group" aria-label="Kalenderweergave">
           {MODE_OPTIONS.map(({ value, label, shortLabel, icon: Icon }) => (
             <Button
@@ -472,6 +479,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                     titleParts.push(`${event.label}${event.note ? `: ${event.note}` : ''}`);
                   }
                   const isHovered = hoveredDates.includes(dateStr);
+                  const isSelectedWeek = week === selectedWeek;
 
                   return (
                     <button
@@ -482,6 +490,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                       aria-label={titleParts.join(' · ')}
                       className={cn(
                         'relative flex w-full items-center justify-center p-0 disabled:cursor-default',
+                        isSelectedWeek && !isHovered && 'outline outline-1 outline-offset-[-1px] outline-primary/40',
                         isToday && 'border border-primary',
                         activeSelectedDay?.date === dateStr && !isHovered && 'lg:ring-2 lg:ring-primary lg:ring-offset-1',
                         isHovered && 'lg:z-20 lg:ring-2 lg:ring-amber-400 lg:ring-offset-1'
@@ -542,15 +551,29 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
           <div />
           {Array.from({ length: columns }, (_, i) => {
             const week = i + 1;
-            const show = (week - 1) % 4 === 0 || week === columns;
+            const isSelected = week === selectedWeek;
+            const show = (week - 1) % 4 === 0 || week === columns || isSelected;
             return (
-              <div
+              <button
+                type="button"
                 key={`w-${i}`}
-                className="text-[6px] lg:text-[8px] leading-none text-muted-foreground/80 text-center whitespace-nowrap overflow-visible self-center lg:self-end"
+                aria-label={`Week ${week} selecteren`}
+                aria-pressed={isSelected}
+                title={`Dashboard week ${week} tonen`}
+                className={cn(
+                  'flex h-full w-full items-center justify-center self-center overflow-visible whitespace-nowrap rounded-sm p-0 text-[6px] font-bold leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 lg:self-end lg:text-[8px]',
+                  isSelected
+                    ? 'text-primary lg:bg-primary lg:text-primary-foreground lg:shadow-sm'
+                    : 'text-muted-foreground/80 hover:bg-accent hover:text-accent-foreground',
+                  !show && 'invisible lg:visible'
+                )}
+                onClick={() => {
+                  onWeekChange(week);
+                  setSelectedDay(null);
+                }}
               >
-                <span className="lg:hidden">{show ? week : ''}</span>
-                <span className="hidden lg:inline">{week}</span>
-              </div>
+                {week}
+              </button>
             );
           })}
         </div>

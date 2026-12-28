@@ -306,7 +306,7 @@ const Dashboard = () => {
         </div>
 
         {/* Omzetkalender */}
-        <DashboardOmzetCalendar year={year} />
+        <DashboardOmzetCalendar year={year} selectedWeek={selectedWeek} onWeekChange={setSelectedWeek} />
 
         {/* 3 Main KPI Cards */}
         <div className="grid grid-cols-3 gap-2">
