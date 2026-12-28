@@ -17,8 +17,8 @@ import { cn } from '@/lib/utils';
 /** Zes rijen: maandag t/m zaterdag. Zondag is gesloten en valt weg. */
 const ROW_LABELS = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
 const ROW_SHORT_LABELS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za'];
-const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
-const MONTHS_FULL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+const MONTHS = ['Jan', 'Feb', 'Mrt', 'Apr', 'Mei', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec'];
+const MONTHS_FULL = ['Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni', 'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December'];
 const LABEL_W = 12; // breedte van de daglabelkolom
 const DESKTOP_LABEL_W = 56;
 const GAP = 1;      // tussenruimte tussen de blokjes
@@ -205,7 +205,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
 
   const gridStyle: CSSProperties = {
     gridTemplateColumns: `${labelWidth}px repeat(${columns}, minmax(0, 1fr))`,
-    gridTemplateRows: `${isDesktop ? 18 : 10}px repeat(${ROW_LABELS.length}, ${cellSize}px) ${isDesktop ? 20 : 8}px`,
+    gridTemplateRows: `${isDesktop ? 12 : 10}px repeat(${ROW_LABELS.length}, ${cellSize}px) ${isDesktop ? 12 : 8}px`,
     columnGap: `${gap}px`,
     rowGap: `${gap}px`,
   };
@@ -238,6 +238,19 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
             </Button>
           ))}
         </div>
+        <div className="flex shrink-0 items-center gap-1 lg:mt-2 lg:w-full lg:justify-between lg:border-t lg:pt-3">
+          <div className="flex items-center gap-1">
+            <CalendarDays className="!h-3.5 !w-3.5 shrink-0 text-foreground" aria-hidden="true" />
+            <label htmlFor="dashboard-events" className="text-[8px] font-medium leading-none sm:text-[9px] lg:text-[10px]">Events</label>
+          </div>
+          <Switch
+            id="dashboard-events"
+            checked={showEvents}
+            onCheckedChange={setShowEvents}
+            className="scale-75"
+            aria-label="Events tonen"
+          />
+        </div>
         <div className="hidden lg:mt-2 lg:block lg:border-t lg:pt-3">
           <h3 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Dagdetails</h3>
           {activeSelectedDay ? (
@@ -267,9 +280,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
               </div>
               <div className="border-t pt-2">
                 <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Events</p>
-                {!showEvents ? (
-                  <p className="text-[9px] text-muted-foreground">Events verborgen</p>
-                ) : activeSelectedDay.events.length === 0 ? (
+                {activeSelectedDay.events.length === 0 ? (
                   <p className="text-[9px] text-muted-foreground">Geen events</p>
                 ) : (
                   <div className="space-y-1.5">
@@ -283,6 +294,11 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                           >
                             <Icon className="h-2.5 w-2.5" aria-hidden="true" />
                           </span>
+                          <span
+                            className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
+                            style={{ backgroundColor: event.bgColor }}
+                            aria-hidden="true"
+                          />
                           <div className="min-w-0">
                             <p className="truncate text-[9px] font-medium" title={event.label}>{event.label}</p>
                             {event.note && (
@@ -301,19 +317,6 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
               Selecteer een dag in de kalender om de waarde en events te zien.
             </p>
           )}
-        </div>
-        <div className="flex shrink-0 items-center gap-1 lg:mt-auto lg:w-full lg:justify-between lg:border-t lg:pt-3">
-          <div className="flex items-center gap-1">
-            <CalendarDays className="!h-3.5 !w-3.5 shrink-0 text-foreground" aria-hidden="true" />
-            <label htmlFor="dashboard-events" className="text-[8px] font-medium leading-none sm:text-[9px] lg:text-[10px]">Events</label>
-          </div>
-          <Switch
-            id="dashboard-events"
-            checked={showEvents}
-            onCheckedChange={setShowEvents}
-            className="scale-75"
-            aria-label="Events tonen"
-          />
         </div>
       </CardHeader>
       <CardContent className="px-1.5 pb-2 pt-2 lg:min-w-0 lg:p-3">
@@ -439,7 +442,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                     >
                       {primaryEvent && EventIcon && (
                         <>
-                          <span className="pointer-events-none flex items-center justify-center lg:rounded-full lg:border lg:border-white/80 lg:p-0.5 lg:shadow-sm">
+                          <span className="pointer-events-none flex items-center justify-center lg:rounded-md lg:border lg:border-white/80 lg:p-0.5 lg:shadow-sm">
                             <EventIcon
                               className="pointer-events-none shrink-0 lg:[--calendar-event-icon-size:8px]"
                               style={{
@@ -488,7 +491,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
           })}
         </div>
 
-        {showEvents && yearEvents.length > 0 && (
+        {yearEvents.length > 0 && (
           <section className="mt-4 hidden border-t pt-3 lg:block" aria-label={`Events in ${year}`}>
             <div className="mb-2 flex items-center justify-between">
               <h3 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Events {year}</h3>
