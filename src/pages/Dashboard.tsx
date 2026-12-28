@@ -286,7 +286,7 @@ const Dashboard = () => {
     <div className="min-h-screen bg-background text-foreground">
       <Header />
 
-      <main className="container mx-auto px-2 py-4 space-y-3">
+      <main className="container mx-auto max-w-6xl px-2 py-4 space-y-3 lg:px-4">
         <div className="flex items-center justify-between">
           <h1 className="text-lg font-extrabold tracking-tight text-black ml-4 flex items-center"><Gauge className="mr-2 h-5 w-5" />Dashboard</h1>
           <div className="flex items-center gap-0.5">
@@ -415,10 +415,12 @@ const Dashboard = () => {
           />
         </div>
 
-        {/* Dervingsaandeel per bestelgroep (pie chart) */}
-                <DervingSharePieChart year={year} week={selectedWeek} />
-                {/* Derving per bestelgroep incl. top 5 derving van de week */}
-                <DervingGroupSparkCards year={year} week={selectedWeek} />
+        <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3 lg:space-y-0">
+          {/* Dervingsaandeel per bestelgroep (pie chart) */}
+          <DervingSharePieChart year={year} week={selectedWeek} />
+          {/* Derving per bestelgroep incl. top 5 derving van de week */}
+          <DervingGroupSparkCards year={year} week={selectedWeek} />
+        </div>
        
                 
         <Tabs defaultValue="dag" className="space-y-4">
