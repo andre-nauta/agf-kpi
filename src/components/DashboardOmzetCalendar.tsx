@@ -577,13 +577,6 @@ export default function DashboardOmzetCalendar({
 
         {yearEvents.length > 0 && (
           <section className="mt-4 hidden border-t pt-3 lg:block" aria-label={`Events in ${year}`}>
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Events {year}</h3>
-              <div className="flex items-center gap-3 text-[9px] text-muted-foreground">
-                <span className="hidden xl:inline">Hover over een event om de dagcellen te markeren.</span>
-                <span>{yearEvents.length}</span>
-              </div>
-            </div>
             <div className="grid grid-cols-4 gap-3">
               {eventQuarters.map(quarter => (
                 <div key={quarter.label} className="min-w-0">

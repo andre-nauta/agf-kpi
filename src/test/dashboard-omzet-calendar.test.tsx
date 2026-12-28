@@ -68,6 +68,11 @@ describe('DashboardOmzetCalendar', () => {
     });
     render(<DashboardOmzetCalendar year={2026} selectedWeek={5} onWeekChange={vi.fn()} />);
 
+    const eventList = screen.getByRole('region', { name: 'Events in 2026' });
+    expect(within(eventList).queryByText('Events 2026')).not.toBeInTheDocument();
+    expect(within(eventList).queryByText(/Hover over een event/)).not.toBeInTheDocument();
+    expect(within(eventList).queryByText('1')).not.toBeInTheDocument();
+
     const day = screen.getByRole('button', { name: /ma 26 jan/ });
     expect(day).toBeEnabled();
     fireEvent.click(day);
