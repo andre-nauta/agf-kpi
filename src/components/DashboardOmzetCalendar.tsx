@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { CalendarDays, Euro, Thermometer, Users, Wallet, type LucideIcon } from 'lucide-react';
-import { getYearData } from '@/lib/kpi-storage';
+import { getYearData, getWeekData } from '@/lib/kpi-storage';
 import { DAYS, calcBesteding, getWeeksInYear } from '@/lib/kpi-types';
 import { getMonthGroups } from '@/lib/calendar-months';
 import { getEventQuarters } from '@/lib/calendar-event-quarters';
@@ -15,10 +15,12 @@ import { EVENT_ICONS, type EventItem } from '@/lib/events-types';
 import { cn } from '@/lib/utils';
 
 /** Zes rijen: maandag t/m zaterdag. Zondag is gesloten en valt weg. */
-const ROW_LABELS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za'];
+const ROW_LABELS = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
+const ROW_SHORT_LABELS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za'];
 const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 const MONTHS_FULL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 const LABEL_W = 12; // breedte van de daglabelkolom
+const DESKTOP_LABEL_W = 56;
 const GAP = 1;      // tussenruimte tussen de blokjes
 
 type DataMode = 'temperatuur' | 'omzet' | 'klanten' | 'besteding';
@@ -28,8 +30,9 @@ type KpiMode = Exclude<DataMode, 'temperatuur'>;
 interface SelectedDay {
   date: string;
   week: number;
-  value: number;
-  hasValue: boolean;
+  omzet: number;
+  klanten: number;
+  besteding: number;
   bg: string;
   temperature: number | null;
   events: EventItem[];
@@ -161,18 +164,24 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
   const selectedModeLabel = activeSelectedDay
     ? MODE_OPTIONS.find(option => option.value === activeSelectedDay.mode)?.label ?? 'Geen modus'
     : '';
-  let selectedValue = '';
-  if (activeSelectedDay?.mode === 'temperatuur') {
-    selectedValue = activeSelectedDay.temperature !== null
-      ? `${activeSelectedDay.temperature.toFixed(1).replace('.', ',')}°C`
-      : 'Geen temperatuur';
-  } else if (activeSelectedDay?.mode) {
-    selectedValue = activeSelectedDay.hasValue
-      ? fmtKpiValue(activeSelectedDay.mode, activeSelectedDay.value)
-      : 'Geen gegevens';
-  } else if (activeSelectedDay) {
-    selectedValue = 'Geen modus';
-  }
+  const selectedValues: { mode: DataMode; label: string; value: string }[] = activeSelectedDay ? [
+    {
+      mode: 'temperatuur',
+      label: 'Temperatuur',
+      value: activeSelectedDay.temperature !== null
+        ? `${activeSelectedDay.temperature.toFixed(1).replace('.', ',')}°C`
+        : '—',
+    },
+    { mode: 'omzet', label: 'Omzet', value: fmtEuro(activeSelectedDay.omzet) },
+    { mode: 'klanten', label: 'Klanten', value: Math.round(activeSelectedDay.klanten).toLocaleString('nl-NL') },
+    {
+      mode: 'besteding',
+      label: 'Besteding p.p.',
+      value: `€ ${activeSelectedDay.besteding.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+    },
+  ] : [];
+
+  const labelWidth = isDesktop ? DESKTOP_LABEL_W : LABEL_W;
 
   // Celgrootte meten: de rijhoogte krijgt exact deze waarde, zodat de blokjes
   // vierkant zijn en er geen extra ruimte boven of onder ontstaat.
@@ -184,18 +193,18 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
     const update = () => {
       const w = el.clientWidth;
       if (w <= 0) return;
-      const size = Math.max(3, Math.floor((w - LABEL_W - (columns - 1) * GAP) / columns));
+      const size = Math.max(3, Math.floor((w - labelWidth - (columns - 1) * GAP) / columns));
       setCellSize(size);
     };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [columns]);
+  }, [columns, labelWidth]);
 
   const gridStyle: CSSProperties = {
-    gridTemplateColumns: `${LABEL_W}px repeat(${columns}, minmax(0, 1fr))`,
-    gridTemplateRows: `10px repeat(${ROW_LABELS.length}, ${cellSize}px) 8px`,
+    gridTemplateColumns: `${labelWidth}px repeat(${columns}, minmax(0, 1fr))`,
+    gridTemplateRows: `${isDesktop ? 18 : 10}px repeat(${ROW_LABELS.length}, ${cellSize}px) ${isDesktop ? 20 : 8}px`,
     columnGap: `${GAP}px`,
     rowGap: `${GAP}px`,
   };
@@ -236,12 +245,24 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                 <p className="text-[10px] font-semibold">{fmtDateNL(activeSelectedDay.date)}</p>
                 <p className="text-[9px] text-muted-foreground">Week {activeSelectedDay.week} · {selectedModeLabel}</p>
               </div>
-              <div className="flex items-center gap-1.5">
-                <span
-                  className="h-3 w-3 shrink-0 rounded-sm border border-black/5"
-                  style={{ backgroundColor: activeSelectedDay.bg }}
-                />
-                <span className="text-[10px] font-semibold">{selectedValue}</span>
+              <div className="border-t pt-2">
+                <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Waarden</p>
+                <div className="space-y-1">
+                  {selectedValues.map(item => (
+                    <div key={item.mode} className="flex items-center justify-between gap-1 text-[9px]">
+                      <span className="flex items-center gap-1 text-muted-foreground">
+                        {item.mode === activeSelectedDay.mode && (
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-sm border border-black/5"
+                            style={{ backgroundColor: activeSelectedDay.bg }}
+                          />
+                        )}
+                        {item.label}
+                      </span>
+                      <span className="text-right font-semibold">{item.value}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
               <div className="border-t pt-2">
                 <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Events</p>
@@ -318,7 +339,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
           {monthGroups.map(group => (
             <div
               key={`${group.month}-${group.startWeek}`}
-              className="whitespace-nowrap text-left text-[8px] lg:text-[10px] leading-none font-bold text-muted-foreground overflow-visible self-center"
+              className="whitespace-nowrap text-left text-[8px] lg:text-[10px] leading-none font-bold text-muted-foreground overflow-visible self-center lg:self-start"
               style={{ gridColumn: `${group.gridColumnStart} / ${group.gridColumnEnd}`, gridRow: 1 }}
             >
               <span className="lg:hidden">{MONTHS[group.month]}</span>
@@ -332,7 +353,8 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
             return (
               <div key={rowLabel} className="contents">
                 <div className="flex items-center justify-end pr-0.5 text-[7px] lg:text-[9px] leading-none font-bold text-muted-foreground">
-                  {rowLabel}
+                  <span className="lg:hidden">{ROW_SHORT_LABELS[rowIdx]}</span>
+                  <span className="hidden lg:inline">{rowLabel}</span>
                 </div>
                 {Array.from({ length: columns }, (_, colIdx) => {
                   const week = colIdx + 1;
@@ -414,16 +436,22 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                       )}
                       style={{ backgroundColor: bg }}
                       title={titleParts.join(' · ')}
-                      onClick={() => setSelectedDay({
-                        date: dateStr,
-                        week,
-                        value,
-                        hasValue,
-                        bg,
-                        temperature,
-                        events: dayEvents,
-                        mode,
-                      })}
+                      onClick={() => {
+                        const dayData = dayKey ? getWeekData(year, week).days[dayKey] : undefined;
+                        const omzet = dayData?.omzet ?? 0;
+                        const klanten = dayData?.klanten ?? 0;
+                        setSelectedDay({
+                          date: dateStr,
+                          week,
+                          omzet,
+                          klanten,
+                          besteding: calcBesteding(omzet, klanten),
+                          bg,
+                          temperature,
+                          events: dayEvents,
+                          mode,
+                        });
+                      }}
                     >
                       {primaryEvent && EventIcon && (
                         <>
@@ -467,9 +495,10 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
             return (
               <div
                 key={`w-${i}`}
-                className="text-[6px] lg:text-[8px] leading-none text-muted-foreground/80 text-center whitespace-nowrap overflow-visible self-center"
+                className="text-[6px] lg:text-[8px] leading-none text-muted-foreground/80 text-center whitespace-nowrap overflow-visible self-center lg:self-end"
               >
-                {show ? week : ''}
+                <span className="lg:hidden">{show ? week : ''}</span>
+                <span className="hidden lg:inline">{week}</span>
               </div>
             );
           })}
