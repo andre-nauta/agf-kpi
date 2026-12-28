@@ -154,7 +154,7 @@ export default function DervingGroupSparkCards({ year, week }: Props) {
   if (!hasData) return null;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 lg:contents">
       {cards.map(card => {
         const isUp = card.value > card.previousValue;
         const isDown = card.value < card.previousValue;

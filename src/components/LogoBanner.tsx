@@ -98,7 +98,7 @@ export function LogoBanner() {
   };
 
   return (
-    <div className="container mx-auto flex items-center justify-between px-4 py-1.5">
+    <div className="container mx-auto max-w-6xl flex items-center justify-between px-4 py-1.5">
       <div className="flex items-center gap-2">
         <img src={boonsLogo} alt="Boon's Markt" className="h-7 w-auto" />
         <span className="text-sm font-medium tracking-tight text-foreground">Barendrecht</span>

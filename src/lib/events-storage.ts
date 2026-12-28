@@ -1,4 +1,5 @@
 import { EventItem, EventScope } from './events-types';
+import type { Day } from './kpi-types';
 import { getDateFromWeekAndDay, getIsoYearWeek } from './weather-service';
 
 const STORAGE_KEY = 'kpi-events';
@@ -107,6 +108,36 @@ export function getEventsForDay(iso: string): EventItem[] {
 export function getEventsForWeek(year: number, week: number): EventItem[] {
   const matches = load().filter(e => scopeMatchesWeek(e.scope, e.recurrence, year, week));
   return dedupeYearly(matches);
+}
+
+export interface DatedEvent {
+  event: EventItem;
+  date: string;
+  dates: string[];
+}
+
+export function getEventsForYear(year: number, weeksInYear: number, days: readonly Day[]): DatedEvent[] {
+  const occurrences = new Map<string, DatedEvent>();
+  for (let week = 1; week <= weeksInYear; week++) {
+    for (const day of days) {
+      const date = getDateFromWeekAndDay(year, week, day);
+      if (!date) continue;
+      for (const event of getEventsForDay(date)) {
+        const key = event.scope.kind === 'week'
+          ? `${event.id}-${event.scope.week}-${year}`
+          : `${event.id}-${event.scope.from}-${date.slice(0, 4)}`;
+        const occurrence = occurrences.get(key);
+        if (occurrence) {
+          if (!occurrence.dates.includes(date)) occurrence.dates.push(date);
+        } else {
+          occurrences.set(key, { event, date, dates: [date] });
+        }
+      }
+    }
+  }
+  return [...occurrences.values()].sort((a, b) =>
+    a.date.localeCompare(b.date) || a.event.label.localeCompare(b.event.label, 'nl')
+  );
 }
 
 /** Collapse repeated yearly holidays (same label+icon) so a badge is only shown once. */
