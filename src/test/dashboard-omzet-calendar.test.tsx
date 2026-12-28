@@ -36,8 +36,10 @@ describe('DashboardOmzetCalendar', () => {
     render(<DashboardOmzetCalendar year={2026} selectedWeek={5} onWeekChange={vi.fn()} />);
 
     expect(screen.queryByText('Kalender')).not.toBeInTheDocument();
-    expect(screen.getByText('JAN – MRT')).toBeInTheDocument();
-    expect(screen.getByText('OKT – DEC')).toBeInTheDocument();
+    expect(screen.queryByText('JAN – MRT')).not.toBeInTheDocument();
+    expect(screen.getByText('JAN')).toBeInTheDocument();
+    expect(screen.getByText('FEB')).toBeInTheDocument();
+    expect(screen.getByText('DEC')).toBeInTheDocument();
     const year = screen.getByText('2026');
     expect(year.parentElement).toHaveStyle({ gridColumn: '1', gridRow: '1' });
     const selectedWeek = screen.getByRole('button', { name: 'Week 5 selecteren' });

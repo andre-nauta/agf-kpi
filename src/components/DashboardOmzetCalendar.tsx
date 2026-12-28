@@ -5,8 +5,8 @@ import { Switch } from '@/components/ui/switch';
 import { CalendarDays, Euro, Thermometer, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { getYearData, getWeekData } from '@/lib/kpi-storage';
 import { DAYS, calcBesteding, getWeeksInYear, type Day } from '@/lib/kpi-types';
-import { getCalendarQuarterGroups, getMonthGroups } from '@/lib/calendar-months';
-import { EVENT_QUARTER_LABELS, getEventQuarters } from '@/lib/calendar-event-quarters';
+import { getMonthGroups } from '@/lib/calendar-months';
+import { getEventQuarters } from '@/lib/calendar-event-quarters';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor } from '@/lib/weather-colors-storage';
@@ -202,7 +202,6 @@ export default function DashboardOmzetCalendar({
   }, [year]);
 
   const monthGroups = useMemo(() => getMonthGroups(year, weeksInYear), [year, weeksInYear]);
-  const calendarQuarterGroups = useMemo(() => getCalendarQuarterGroups(year, weeksInYear), [year, weeksInYear]);
   const yearEvents = useMemo(() => getEventsForYear(year, weeksInYear, DAYS), [year, weeksInYear]);
   const eventQuarters = useMemo(() => getEventQuarters(yearEvents), [yearEvents]);
 
@@ -398,19 +397,11 @@ export default function DashboardOmzetCalendar({
           {monthGroups.map(group => (
             <div
               key={`${group.month}-${group.startWeek}`}
-              className="overflow-visible whitespace-nowrap text-left text-[8px] font-bold leading-none text-muted-foreground self-center lg:hidden"
+              className="overflow-visible whitespace-nowrap text-left text-[8px] font-bold leading-none text-muted-foreground self-center lg:self-start lg:text-[9px]"
               style={{ gridColumn: `${group.gridColumnStart} / ${group.gridColumnEnd}`, gridRow: 1 }}
             >
-              {MONTHS[group.month]}
-            </div>
-          ))}
-          {calendarQuarterGroups.map(group => (
-            <div
-              key={group.quarter}
-              className="hidden overflow-visible whitespace-nowrap text-left text-[9px] font-bold uppercase leading-none tracking-wider text-muted-foreground self-start lg:block"
-              style={{ gridColumn: `${group.gridColumnStart} / ${group.gridColumnEnd}`, gridRow: 1 }}
-            >
-              {EVENT_QUARTER_LABELS[group.quarter].toUpperCase()}
+              <span className="lg:hidden">{MONTHS[group.month]}</span>
+              <span className="hidden uppercase tracking-wider lg:inline">{MONTHS[group.month].toUpperCase()}</span>
             </div>
           ))}
 
