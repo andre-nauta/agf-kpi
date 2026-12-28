@@ -77,6 +77,11 @@ function fmtDateNL(dateStr: string): string {
   return d.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
+function fmtDayDetailDateNL(dateStr: string): string {
+  const d = new Date(`${dateStr}T12:00:00`);
+  return d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'short' });
+}
+
 /**
  * Vloeiend kleurverloop rond het gemiddelde van diezelfde weekdag.
  * Klanten volgt /klanten; besteding gebruikt een versterkte rode schaal.
@@ -202,9 +207,6 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
   }, []);
 
   const activeSelectedDay = selectedDay?.date.startsWith(`${year}-`) ? selectedDay : null;
-  const selectedModeLabel = activeSelectedDay
-    ? MODE_OPTIONS.find(option => option.value === activeSelectedDay.mode)?.label ?? 'Geen modus'
-    : '';
   const getSelectedMetricColor = (metric: DataMode) => {
     if (!activeSelectedDay) return 'transparent';
     if (metric === 'temperatuur') {
@@ -329,11 +331,33 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
           {activeSelectedDay ? (
             <div className="mt-2 space-y-2">
               <div>
-                <p className="text-[10px] font-semibold">{fmtDateNL(activeSelectedDay.date)}</p>
-                <p className="text-[9px] text-muted-foreground">Week {activeSelectedDay.week} · {selectedModeLabel}</p>
+                <p className="text-[10px] font-semibold">{fmtDayDetailDateNL(activeSelectedDay.date)}</p>
+                <p className="text-[9px] text-muted-foreground">Week {activeSelectedDay.week}</p>
               </div>
+              {activeSelectedDay.events.length > 0 && (
+                <div className="space-y-1.5">
+                  {activeSelectedDay.events.map(event => {
+                    const Icon = EVENT_ICONS[event.icon] || EVENT_ICONS.Star;
+                    return (
+                      <div key={event.id} className="flex items-start gap-1.5">
+                        <span
+                          className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded"
+                          style={{ backgroundColor: event.bgColor, color: event.textColor }}
+                        >
+                          <Icon className="h-2.5 w-2.5" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-[9px] font-medium" title={event.label}>{event.label}</p>
+                          {event.note && (
+                            <p className="truncate text-[8px] text-muted-foreground" title={event.note}>{event.note}</p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
               <div className="border-t pt-2">
-                <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Waarden</p>
                 <div className="space-y-1">
                   {selectedValues.map(item => (
                     <div key={item.mode} className="flex items-center justify-between gap-1 text-[9px]">
@@ -349,39 +373,6 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                     </div>
                   ))}
                 </div>
-              </div>
-              <div className="border-t pt-2">
-                <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Events</p>
-                {activeSelectedDay.events.length === 0 ? (
-                  <p className="text-[9px] text-muted-foreground">Geen events</p>
-                ) : (
-                  <div className="space-y-1.5">
-                    {activeSelectedDay.events.map(event => {
-                      const Icon = EVENT_ICONS[event.icon] || EVENT_ICONS.Star;
-                      return (
-                        <div key={event.id} className="flex items-start gap-1.5">
-                          <span
-                            className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded"
-                            style={{ backgroundColor: event.bgColor, color: event.textColor }}
-                          >
-                            <Icon className="h-2.5 w-2.5" aria-hidden="true" />
-                          </span>
-                          <span
-                            className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: event.bgColor }}
-                            aria-hidden="true"
-                          />
-                          <div className="min-w-0">
-                            <p className="truncate text-[9px] font-medium" title={event.label}>{event.label}</p>
-                            {event.note && (
-                              <p className="truncate text-[8px] text-muted-foreground" title={event.note}>{event.note}</p>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
             </div>
           ) : (
