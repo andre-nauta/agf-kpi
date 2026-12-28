@@ -6,6 +6,7 @@ import { CalendarDays, Euro, Thermometer, Users, Wallet, type LucideIcon } from 
 import { getYearData } from '@/lib/kpi-storage';
 import { DAYS, calcBesteding, getWeeksInYear } from '@/lib/kpi-types';
 import { getMonthGroups } from '@/lib/calendar-months';
+import { getEventQuarters } from '@/lib/calendar-event-quarters';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor } from '@/lib/weather-colors-storage';
@@ -133,6 +134,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
 
   const monthGroups = useMemo(() => getMonthGroups(year, weeksInYear), [year, weeksInYear]);
   const yearEvents = useMemo(() => getEventsForYear(year, weeksInYear, DAYS), [year, weeksInYear]);
+  const eventQuarters = useMemo(() => getEventQuarters(yearEvents), [yearEvents]);
 
   // Celgrootte meten: de rijhoogte krijgt exact deze waarde, zodat de blokjes
   // vierkant zijn en er geen extra ruimte boven of onder ontstaat.
@@ -348,29 +350,40 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
               <h3 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Events {year}</h3>
               <span className="text-[9px] text-muted-foreground">{yearEvents.length}</span>
             </div>
-            <div className="grid grid-cols-4 gap-x-3 gap-y-2 xl:grid-cols-5">
-              {yearEvents.map(({ event, date }) => {
-                const Icon = EVENT_ICONS[event.icon] || EVENT_ICONS.Star;
-                return (
-                  <div key={`${event.id}-${date}`} className="flex min-w-0 items-center gap-2">
-                    <span
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md"
-                      style={{ backgroundColor: event.bgColor, color: event.textColor }}
-                    >
-                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-[9px] leading-tight text-muted-foreground">{fmtDateNL(date)}</div>
-                      <div
-                        className="truncate text-[10px] font-medium leading-tight"
-                        title={event.note ? `${event.label} · ${event.note}` : event.label}
-                      >
-                        {event.label}
-                      </div>
-                    </div>
+            <div className="grid grid-cols-4 gap-3">
+              {eventQuarters.map(quarter => (
+                <div key={quarter.label} className="min-w-0">
+                  <h4 className="mb-2 border-b pb-1 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{quarter.label}</h4>
+                  <div className="space-y-2">
+                    {quarter.events.length === 0 ? (
+                      <span className="text-[9px] text-muted-foreground/60">—</span>
+                    ) : (
+                      quarter.events.map(({ event, date }) => {
+                        const Icon = EVENT_ICONS[event.icon] || EVENT_ICONS.Star;
+                        return (
+                          <div key={`${event.id}-${date}`} className="flex min-w-0 items-center gap-2">
+                            <span
+                              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md"
+                              style={{ backgroundColor: event.bgColor, color: event.textColor }}
+                            >
+                              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-[9px] leading-tight text-muted-foreground">{fmtDateNL(date)}</div>
+                              <div
+                                className="truncate text-[10px] font-medium leading-tight"
+                                title={event.note ? `${event.label} · ${event.note}` : event.label}
+                              >
+                                {event.label}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           </section>
         )}
