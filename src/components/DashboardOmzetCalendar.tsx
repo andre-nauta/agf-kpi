@@ -11,7 +11,7 @@ import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor } from '@/lib/weather-colors-storage';
 import { getEventsForDay, getEventsForYear } from '@/lib/events-storage';
-import { EVENT_ICONS } from '@/lib/events-types';
+import { EVENT_ICONS, type EventItem } from '@/lib/events-types';
 import { cn } from '@/lib/utils';
 
 /** Zes rijen: maandag t/m zaterdag. Zondag is gesloten en valt weg. */
@@ -24,6 +24,17 @@ const GAP = 1;      // tussenruimte tussen de blokjes
 type DataMode = 'temperatuur' | 'omzet' | 'klanten' | 'besteding';
 type CalendarMode = DataMode | null;
 type KpiMode = Exclude<DataMode, 'temperatuur'>;
+
+interface SelectedDay {
+  date: string;
+  week: number;
+  value: number;
+  hasValue: boolean;
+  bg: string;
+  temperature: number | null;
+  events: EventItem[];
+  mode: CalendarMode;
+}
 
 const MODE_OPTIONS: { value: DataMode; label: string; shortLabel: string; icon: LucideIcon }[] = [
   { value: 'temperatuur', label: 'Temperatuur', shortLabel: 'Temp', icon: Thermometer },
@@ -90,6 +101,8 @@ function getHeatColor(value: number, avg: number, min: number, max: number, mode
 export default function DashboardOmzetCalendar({ year }: { year: number }) {
   const [mode, setMode] = useState<CalendarMode>('temperatuur');
   const [showEvents, setShowEvents] = useState(true);
+  const [selectedDay, setSelectedDay] = useState<SelectedDay | null>(null);
+  const [isDesktop, setIsDesktop] = useState(false);
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   const columns = weeksInYear;
 
@@ -136,6 +149,31 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
   const yearEvents = useMemo(() => getEventsForYear(year, weeksInYear, DAYS), [year, weeksInYear]);
   const eventQuarters = useMemo(() => getEventQuarters(yearEvents), [yearEvents]);
 
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 1024px)');
+    const update = () => setIsDesktop(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
+  const activeSelectedDay = selectedDay?.date.startsWith(`${year}-`) ? selectedDay : null;
+  const selectedModeLabel = activeSelectedDay
+    ? MODE_OPTIONS.find(option => option.value === activeSelectedDay.mode)?.label ?? 'Geen modus'
+    : '';
+  let selectedValue = '';
+  if (activeSelectedDay?.mode === 'temperatuur') {
+    selectedValue = activeSelectedDay.temperature !== null
+      ? `${activeSelectedDay.temperature.toFixed(1).replace('.', ',')}°C`
+      : 'Geen temperatuur';
+  } else if (activeSelectedDay?.mode) {
+    selectedValue = activeSelectedDay.hasValue
+      ? fmtKpiValue(activeSelectedDay.mode, activeSelectedDay.value)
+      : 'Geen gegevens';
+  } else if (activeSelectedDay) {
+    selectedValue = 'Geen modus';
+  }
+
   // Celgrootte meten: de rijhoogte krijgt exact deze waarde, zodat de blokjes
   // vierkant zijn en er geen extra ruimte boven of onder ontstaat.
   const containerRef = useRef<HTMLDivElement>(null);
@@ -179,13 +217,68 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
               )}
               aria-pressed={mode === value}
               title={mode === value ? `${label} uitzetten` : `${label} tonen`}
-              onClick={() => setMode(current => current === value ? null : value)}
+              onClick={() => {
+                setSelectedDay(null);
+                setMode(current => current === value ? null : value);
+              }}
             >
               <Icon className="!h-3.5 !w-3.5 shrink-0" />
               <span className="truncate sm:hidden">{shortLabel}</span>
               <span className="hidden truncate sm:inline">{label}</span>
             </Button>
           ))}
+        </div>
+        <div className="hidden lg:mt-2 lg:block lg:border-t lg:pt-3">
+          <h3 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Dagdetails</h3>
+          {activeSelectedDay ? (
+            <div className="mt-2 space-y-2">
+              <div>
+                <p className="text-[10px] font-semibold">{fmtDateNL(activeSelectedDay.date)}</p>
+                <p className="text-[9px] text-muted-foreground">Week {activeSelectedDay.week} · {selectedModeLabel}</p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span
+                  className="h-3 w-3 shrink-0 rounded-sm border border-black/5"
+                  style={{ backgroundColor: activeSelectedDay.bg }}
+                />
+                <span className="text-[10px] font-semibold">{selectedValue}</span>
+              </div>
+              <div className="border-t pt-2">
+                <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Events</p>
+                {!showEvents ? (
+                  <p className="text-[9px] text-muted-foreground">Events verborgen</p>
+                ) : activeSelectedDay.events.length === 0 ? (
+                  <p className="text-[9px] text-muted-foreground">Geen events</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {activeSelectedDay.events.map(event => {
+                      const Icon = EVENT_ICONS[event.icon] || EVENT_ICONS.Star;
+                      return (
+                        <div key={event.id} className="flex items-start gap-1.5">
+                          <span
+                            className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded"
+                            style={{ backgroundColor: event.bgColor, color: event.textColor }}
+                          >
+                            <Icon className="h-2.5 w-2.5" aria-hidden="true" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-[9px] font-medium" title={event.label}>{event.label}</p>
+                            {event.note && (
+                              <p className="truncate text-[8px] text-muted-foreground" title={event.note}>{event.note}</p>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <p className="mt-2 text-[9px] leading-relaxed text-muted-foreground">
+              Selecteer een dag in de kalender om de waarde en events te zien.
+            </p>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-1 lg:mt-auto lg:w-full lg:justify-between lg:border-t lg:pt-3">
           <div className="flex items-center gap-1">
@@ -202,7 +295,24 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
         </div>
       </CardHeader>
       <CardContent className="px-1.5 pb-2 pt-2 lg:min-w-0 lg:p-3">
-        <div ref={containerRef} className="grid" style={gridStyle}>
+        <div ref={containerRef} className="relative isolate grid" style={gridStyle}>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 hidden lg:grid"
+            style={gridStyle}
+          >
+            {monthGroups.map(group => (
+              <div
+                key={`band-${group.month}-${group.startWeek}`}
+                style={{
+                  gridColumn: `${group.gridColumnStart} / ${group.gridColumnEnd}`,
+                  gridRow: '1 / -1',
+                  border: '1px solid hsl(var(--border) / 0.55)',
+                  borderRadius: '6px',
+                }}
+              />
+            ))}
+          </div>
           {/* Rij 1: maandlabels */}
           <div style={{ gridColumn: 1, gridRow: 1 }} />
           {monthGroups.map(group => (
@@ -234,7 +344,8 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   const hasValue = value > 0;
                   const weather = mode === 'temperatuur' && dateStr ? getWeatherForDate(dateStr) : undefined;
                   const temperature = weather && Number.isFinite(weather.maxTemp) ? weather.maxTemp : null;
-                  const events = showEvents && dateStr ? getEventsForDay(dateStr) : [];
+                  const dayEvents = dateStr ? getEventsForDay(dateStr) : [];
+                  const events = showEvents ? dayEvents : [];
                   const primaryEvent = events[0];
                   const EventIcon = primaryEvent ? EVENT_ICONS[primaryEvent.icon] || EVENT_ICONS.Star : null;
                   const eventIconSize = Math.max(3, cellSize - 2);
@@ -290,24 +401,44 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   }
 
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={`${week}-${rowIdx}`}
-                      className={cn('relative flex w-full items-center justify-center', isToday && 'border border-primary')}
+                      disabled={!isDesktop}
+                      aria-pressed={activeSelectedDay?.date === dateStr}
+                      aria-label={titleParts.join(' · ')}
+                      className={cn(
+                        'relative z-10 flex w-full items-center justify-center p-0 disabled:cursor-default',
+                        isToday && 'border border-primary',
+                        activeSelectedDay?.date === dateStr && 'lg:ring-2 lg:ring-primary lg:ring-offset-1'
+                      )}
                       style={{ backgroundColor: bg }}
                       title={titleParts.join(' · ')}
+                      onClick={() => setSelectedDay({
+                        date: dateStr,
+                        week,
+                        value,
+                        hasValue,
+                        bg,
+                        temperature,
+                        events: dayEvents,
+                        mode,
+                      })}
                     >
                       {primaryEvent && EventIcon && (
                         <>
-                          <EventIcon
-                            className="pointer-events-none shrink-0 lg:[--calendar-event-icon-size:8px]"
-                            style={{
-                              width: `var(--calendar-event-icon-size, ${eventIconSize}px)`,
-                              height: `var(--calendar-event-icon-size, ${eventIconSize}px)`,
-                              color: primaryEvent.textColor,
-                            }}
-                            strokeWidth={2.5}
-                            aria-hidden="true"
-                          />
+                          <span className="pointer-events-none flex items-center justify-center lg:rounded-full lg:border lg:border-white/80 lg:p-0.5 lg:shadow-sm">
+                            <EventIcon
+                              className="pointer-events-none shrink-0 lg:[--calendar-event-icon-size:8px]"
+                              style={{
+                                width: `var(--calendar-event-icon-size, ${eventIconSize}px)`,
+                                height: `var(--calendar-event-icon-size, ${eventIconSize}px)`,
+                                color: primaryEvent.textColor,
+                              }}
+                              strokeWidth={2.5}
+                              aria-hidden="true"
+                            />
+                          </span>
                           {events.length > 1 && (
                             <span
                               className="pointer-events-none absolute right-0 top-0 font-bold leading-none"
@@ -321,7 +452,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                           )}
                         </>
                       )}
-                    </div>
+                    </button>
                   );
                 })}
               </div>
