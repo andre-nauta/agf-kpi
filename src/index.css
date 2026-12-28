@@ -69,12 +69,3 @@
     @apply bg-background text-foreground font-sans;
   }
 }
-
-@media (min-width: 1024px) {
-  .dashboard-omzet-calendar-grid {
-    --calendar-column-max: 10px;
-    --calendar-row-size: 10px;
-    width: max-content;
-    margin-inline: auto;
-  }
-}

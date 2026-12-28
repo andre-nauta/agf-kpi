@@ -157,14 +157,14 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
   }, [columns]);
 
   const gridStyle: CSSProperties = {
-    gridTemplateColumns: `${LABEL_W}px repeat(${columns}, minmax(0, var(--calendar-column-max, 1fr)))`,
-    gridTemplateRows: `10px repeat(${ROW_LABELS.length}, var(--calendar-row-size, ${cellSize}px)) 8px`,
+    gridTemplateColumns: `${LABEL_W}px repeat(${columns}, minmax(0, 1fr))`,
+    gridTemplateRows: `10px repeat(${ROW_LABELS.length}, ${cellSize}px) 8px`,
     columnGap: `${GAP}px`,
     rowGap: `${GAP}px`,
   };
 
   return (
-    <Card className="border shadow-sm lg:mx-auto lg:max-w-3xl">
+    <Card className="border shadow-sm">
       <CardHeader className="py-1.5 px-2 bg-muted/5 border-b flex flex-row flex-nowrap items-center justify-between gap-1 space-y-0">
         <div className="grid min-w-0 flex-1 grid-cols-4 gap-0.5" role="group" aria-label="Kalenderweergave">
           {MODE_OPTIONS.map(({ value, label, shortLabel, icon: Icon }) => (
@@ -197,7 +197,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
         </div>
       </CardHeader>
       <CardContent className="px-1.5 pb-2 pt-2">
-        <div ref={containerRef} className="grid dashboard-omzet-calendar-grid" style={gridStyle}>
+        <div ref={containerRef} className="grid" style={gridStyle}>
           {/* Rij 1: maandlabels */}
           <div />
           {monthLabels.map((label, i) => (
