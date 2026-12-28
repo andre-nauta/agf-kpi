@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { CalendarDays, Euro, Thermometer, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { getYearData, getWeekData } from '@/lib/kpi-storage';
-import { DAYS, calcBesteding, getWeeksInYear } from '@/lib/kpi-types';
+import { DAYS, calcBesteding, getWeeksInYear, type Day } from '@/lib/kpi-types';
 import { getMonthGroups } from '@/lib/calendar-months';
 import { getEventQuarters } from '@/lib/calendar-event-quarters';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
@@ -30,6 +30,7 @@ type KpiMode = Exclude<DataMode, 'temperatuur'>;
 interface SelectedDay {
   date: string;
   week: number;
+  dayKey: Day;
   omzet: number;
   klanten: number;
   besteding: number;
@@ -38,6 +39,12 @@ interface SelectedDay {
   events: EventItem[];
   mode: CalendarMode;
 }
+
+type MetricStats = Record<KpiMode, {
+  avg: Record<string, number>;
+  min: Record<string, number>;
+  max: Record<string, number>;
+}>;
 
 const MODE_OPTIONS: { value: DataMode; label: string; shortLabel: string; icon: LucideIcon }[] = [
   { value: 'temperatuur', label: 'Temperatuur', shortLabel: 'Temp', icon: Thermometer },
@@ -105,6 +112,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
   const [mode, setMode] = useState<CalendarMode>('temperatuur');
   const [showEvents, setShowEvents] = useState(true);
   const [selectedDay, setSelectedDay] = useState<SelectedDay | null>(null);
+  const [hoveredDate, setHoveredDate] = useState<string | null>(null);
   const [isDesktop, setIsDesktop] = useState(false);
   const weeksInYear = useMemo(() => getWeeksInYear(year), [year]);
   const columns = weeksInYear;
@@ -148,6 +156,39 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
     return { weekMap, avgByDay, minByDay, maxByDay };
   }, [year, weeksInYear, mode]);
 
+  const metricStats = useMemo<MetricStats>(() => {
+    const stats: MetricStats = {
+      omzet: { avg: {}, min: {}, max: {} },
+      klanten: { avg: {}, min: {}, max: {} },
+      besteding: { avg: {}, min: {}, max: {} },
+    };
+    const yearData = getYearData(year);
+
+    for (const day of DAYS) {
+      const values: Record<KpiMode, number[]> = { omzet: [], klanten: [], besteding: [] };
+      for (const weekData of yearData) {
+        const dayData = weekData.days[day];
+        const omzet = dayData?.omzet ?? 0;
+        const klanten = dayData?.klanten ?? 0;
+        const besteding = calcBesteding(omzet, klanten);
+        if (omzet > 0) values.omzet.push(omzet);
+        if (klanten > 0) values.klanten.push(klanten);
+        if (besteding > 0) values.besteding.push(besteding);
+      }
+
+      for (const metric of ['omzet', 'klanten', 'besteding'] as const) {
+        const metricValues = values[metric];
+        stats[metric].avg[day] = metricValues.length > 0
+          ? metricValues.reduce((sum, value) => sum + value, 0) / metricValues.length
+          : 0;
+        stats[metric].min[day] = metricValues.length > 0 ? Math.min(...metricValues) : 0;
+        stats[metric].max[day] = metricValues.length > 0 ? Math.max(...metricValues) : 0;
+      }
+    }
+
+    return stats;
+  }, [year]);
+
   const monthGroups = useMemo(() => getMonthGroups(year, weeksInYear), [year, weeksInYear]);
   const yearEvents = useMemo(() => getEventsForYear(year, weeksInYear, DAYS), [year, weeksInYear]);
   const eventQuarters = useMemo(() => getEventQuarters(yearEvents), [yearEvents]);
@@ -164,20 +205,52 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
   const selectedModeLabel = activeSelectedDay
     ? MODE_OPTIONS.find(option => option.value === activeSelectedDay.mode)?.label ?? 'Geen modus'
     : '';
-  const selectedValues: { mode: DataMode; label: string; value: string }[] = activeSelectedDay ? [
+  const getSelectedMetricColor = (metric: DataMode) => {
+    if (!activeSelectedDay) return 'transparent';
+    if (metric === 'temperatuur') {
+      return activeSelectedDay.temperature !== null
+        ? getTemperatureColor(activeSelectedDay.temperature)
+        : 'hsl(var(--muted-foreground) / 0.18)';
+    }
+    const value = metric === 'omzet'
+      ? activeSelectedDay.omzet
+      : metric === 'klanten'
+        ? activeSelectedDay.klanten
+        : activeSelectedDay.besteding;
+    const stats = metricStats[metric];
+    const dayKey = activeSelectedDay.dayKey;
+    const color = getHeatColor(
+      value,
+      stats.avg[dayKey] ?? 0,
+      stats.min[dayKey] ?? 0,
+      stats.max[dayKey] ?? 0,
+      metric
+    );
+    if (color) return color;
+    return value > 0 ? 'rgb(255, 255, 255)' : 'hsl(var(--muted-foreground) / 0.18)';
+  };
+
+  const selectedValues: { mode: DataMode; label: string; value: string; color: string }[] = activeSelectedDay ? [
     {
       mode: 'temperatuur',
       label: 'Temperatuur',
       value: activeSelectedDay.temperature !== null
         ? `${activeSelectedDay.temperature.toFixed(1).replace('.', ',')}°C`
         : '—',
+      color: getSelectedMetricColor('temperatuur'),
     },
-    { mode: 'omzet', label: 'Omzet', value: fmtEuro(activeSelectedDay.omzet) },
-    { mode: 'klanten', label: 'Klanten', value: Math.round(activeSelectedDay.klanten).toLocaleString('nl-NL') },
+    { mode: 'omzet', label: 'Omzet', value: fmtEuro(activeSelectedDay.omzet), color: getSelectedMetricColor('omzet') },
+    {
+      mode: 'klanten',
+      label: 'Klanten',
+      value: Math.round(activeSelectedDay.klanten).toLocaleString('nl-NL'),
+      color: getSelectedMetricColor('klanten'),
+    },
     {
       mode: 'besteding',
       label: 'Besteding p.p.',
       value: `€ ${activeSelectedDay.besteding.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+      color: getSelectedMetricColor('besteding'),
     },
   ] : [];
 
@@ -265,12 +338,11 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                   {selectedValues.map(item => (
                     <div key={item.mode} className="flex items-center justify-between gap-1 text-[9px]">
                       <span className="flex items-center gap-1 text-muted-foreground">
-                        {item.mode === activeSelectedDay.mode && (
-                          <span
-                            className="h-2 w-2 shrink-0 rounded-sm border border-black/5"
-                            style={{ backgroundColor: activeSelectedDay.bg }}
-                          />
-                        )}
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full border border-black/5"
+                          style={{ backgroundColor: item.color }}
+                          aria-hidden="true"
+                        />
                         {item.label}
                       </span>
                       <span className="text-right font-semibold">{item.value}</span>
@@ -419,7 +491,8 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                       className={cn(
                         'relative flex w-full items-center justify-center p-0 disabled:cursor-default',
                         isToday && 'border border-primary',
-                        activeSelectedDay?.date === dateStr && 'lg:ring-2 lg:ring-primary lg:ring-offset-1'
+                        activeSelectedDay?.date === dateStr && hoveredDate !== dateStr && 'lg:ring-2 lg:ring-primary lg:ring-offset-1',
+                        hoveredDate === dateStr && 'lg:z-20 lg:ring-2 lg:ring-amber-400 lg:ring-offset-1'
                       )}
                       style={{ backgroundColor: bg }}
                       title={titleParts.join(' · ')}
@@ -429,6 +502,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                         const klanten = dayData?.klanten ?? 0;
                         setSelectedDay({
                           date: dateStr,
+                          dayKey: dayKey ?? DAYS[0],
                           week,
                           omzet,
                           klanten,
@@ -442,18 +516,16 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                     >
                       {primaryEvent && EventIcon && (
                         <>
-                          <span className="pointer-events-none flex items-center justify-center lg:rounded-md lg:border lg:border-white/80 lg:p-0.5 lg:shadow-sm">
-                            <EventIcon
-                              className="pointer-events-none shrink-0 lg:[--calendar-event-icon-size:8px]"
-                              style={{
-                                width: `var(--calendar-event-icon-size, ${eventIconSize}px)`,
-                                height: `var(--calendar-event-icon-size, ${eventIconSize}px)`,
-                                color: primaryEvent.textColor,
-                              }}
-                              strokeWidth={2.5}
-                              aria-hidden="true"
-                            />
-                          </span>
+                          <EventIcon
+                            className="pointer-events-none shrink-0 lg:[--calendar-event-icon-size:10px] lg:drop-shadow-sm"
+                            style={{
+                              width: `var(--calendar-event-icon-size, ${eventIconSize}px)`,
+                              height: `var(--calendar-event-icon-size, ${eventIconSize}px)`,
+                              color: primaryEvent.textColor,
+                            }}
+                            strokeWidth={isDesktop ? 2 : 2.5}
+                            aria-hidden="true"
+                          />
                           {events.length > 1 && (
                             <span
                               className="pointer-events-none absolute right-0 top-0 font-bold leading-none"
@@ -495,7 +567,10 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
           <section className="mt-4 hidden border-t pt-3 lg:block" aria-label={`Events in ${year}`}>
             <div className="mb-2 flex items-center justify-between">
               <h3 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Events {year}</h3>
-              <span className="text-[9px] text-muted-foreground">{yearEvents.length}</span>
+              <div className="flex items-center gap-3 text-[9px] text-muted-foreground">
+                <span className="hidden xl:inline">Hover over een event om de dagcel te markeren.</span>
+                <span>{yearEvents.length}</span>
+              </div>
             </div>
             <div className="grid grid-cols-4 gap-3">
               {eventQuarters.map(quarter => (
@@ -508,7 +583,16 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                       quarter.events.map(({ event, date }) => {
                         const Icon = EVENT_ICONS[event.icon] || EVENT_ICONS.Star;
                         return (
-                          <div key={`${event.id}-${date}`} className="flex min-w-0 items-center gap-2">
+                          <div
+                            key={`${event.id}-${date}`}
+                            tabIndex={0}
+                            aria-label={`${event.label}, ${fmtDateNL(date)}`}
+                            className="flex min-w-0 cursor-default items-center gap-2 rounded-sm outline-none transition-colors focus-visible:bg-accent/60"
+                            onMouseEnter={() => setHoveredDate(date)}
+                            onMouseLeave={() => setHoveredDate(current => current === date ? null : current)}
+                            onFocus={() => setHoveredDate(date)}
+                            onBlur={() => setHoveredDate(current => current === date ? null : current)}
+                          >
                             <span
                               className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md"
                               style={{ backgroundColor: event.bgColor, color: event.textColor }}
