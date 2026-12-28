@@ -8,13 +8,14 @@ import { DAYS, calcBesteding, getWeeksInYear, getMonthForWeek } from '@/lib/kpi-
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor } from '@/lib/weather-colors-storage';
-import { getEventsForDay } from '@/lib/events-storage';
+import { getEventsForDay, getEventsForYear } from '@/lib/events-storage';
 import { EVENT_ICONS } from '@/lib/events-types';
 import { cn } from '@/lib/utils';
 
 /** Zes rijen: maandag t/m zaterdag. Zondag is gesloten en valt weg. */
 const ROW_LABELS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za'];
 const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+const MONTHS_FULL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 const LABEL_W = 12; // breedte van de daglabelkolom
 const GAP = 1;      // tussenruimte tussen de blokjes
 
@@ -95,7 +96,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }, []);
 
-  const { weekMap, avgByDay, minByDay, maxByDay, monthLabels } = useMemo(() => {
+  const { weekMap, avgByDay, minByDay, maxByDay, monthLabels, monthGroups } = useMemo(() => {
     // KPI-waarde per dag per week uit de KPI-data
     const weekMap = new Map<number, Record<string, number>>();
     for (const wd of getYearData(year)) {
@@ -128,14 +129,23 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
 
     // Maandlabel bij de eerste week van elke maand
     const monthLabels: (string | null)[] = [];
+    const monthGroups: { month: number; startWeek: number; endWeek: number }[] = [];
     let prevMonth = -1;
     for (let w = 1; w <= weeksInYear; w++) {
       const m = getMonthForWeek(year, w);
-      monthLabels.push(m !== prevMonth ? MONTHS[m] : null);
+      if (m !== prevMonth) {
+        monthLabels.push(MONTHS[m]);
+        monthGroups.push({ month: m, startWeek: w, endWeek: w });
+      } else {
+        monthLabels.push(null);
+        monthGroups[monthGroups.length - 1].endWeek = w;
+      }
       prevMonth = m;
     }
-    return { weekMap, avgByDay, minByDay, maxByDay, monthLabels };
+    return { weekMap, avgByDay, minByDay, maxByDay, monthLabels, monthGroups };
   }, [year, weeksInYear, mode]);
+
+  const yearEvents = useMemo(() => getEventsForYear(year, weeksInYear, DAYS), [year, weeksInYear]);
 
   // Celgrootte meten: de rijhoogte krijgt exact deze waarde, zodat de blokjes
   // vierkant zijn en er geen extra ruimte boven of onder ontstaat.
@@ -158,7 +168,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
 
   const gridStyle: CSSProperties = {
     gridTemplateColumns: `${LABEL_W}px repeat(${columns}, minmax(0, 1fr))`,
-    gridTemplateRows: `10px repeat(${ROW_LABELS.length}, ${cellSize}px) 8px`,
+    gridTemplateRows: `var(--calendar-month-row-size, 10px) repeat(${ROW_LABELS.length}, ${cellSize}px) 8px`,
     columnGap: `${GAP}px`,
     rowGap: `${GAP}px`,
   };
@@ -203,13 +213,13 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
         </div>
       </CardHeader>
       <CardContent className="px-1.5 pb-2 pt-2 lg:min-w-0 lg:p-3">
-        <div ref={containerRef} className="grid" style={gridStyle}>
+        <div ref={containerRef} className="grid lg:[--calendar-month-row-size:0px]" style={gridStyle}>
           {/* Rij 1: maandlabels */}
-          <div />
+          <div className="lg:hidden" />
           {monthLabels.map((label, i) => (
             <div
               key={`m-${i}`}
-              className="text-[8px] lg:text-[10px] leading-none font-bold text-muted-foreground whitespace-nowrap overflow-visible self-center"
+              className="text-[8px] leading-none font-bold text-muted-foreground whitespace-nowrap overflow-visible self-center lg:hidden"
             >
               {label}
             </div>
@@ -343,6 +353,57 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
           })}
         </div>
 
+        <div
+          className="mt-4 hidden border-t pt-3 lg:grid"
+          style={{
+            gridTemplateColumns: `${LABEL_W}px repeat(${columns}, minmax(0, 1fr))`,
+            columnGap: `${GAP}px`,
+          }}
+        >
+          <div style={{ gridColumn: 1, gridRow: 1 }} />
+          {monthGroups.map(group => (
+            <div
+              key={group.month}
+              className="whitespace-nowrap text-center text-[11px] font-semibold text-muted-foreground"
+              style={{ gridColumn: `${group.startWeek + 1} / ${group.endWeek + 2}`, gridRow: 1 }}
+            >
+              {MONTHS_FULL[group.month]}
+            </div>
+          ))}
+        </div>
+
+        {showEvents && yearEvents.length > 0 && (
+          <section className="mt-4 hidden border-t pt-3 lg:block" aria-label={`Events in ${year}`}>
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Events {year}</h3>
+              <span className="text-[9px] text-muted-foreground">{yearEvents.length}</span>
+            </div>
+            <div className="grid grid-cols-4 gap-x-3 gap-y-2 xl:grid-cols-5">
+              {yearEvents.map(({ event, date }) => {
+                const Icon = EVENT_ICONS[event.icon] || EVENT_ICONS.Star;
+                return (
+                  <div key={`${event.id}-${date}`} className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md"
+                      style={{ backgroundColor: event.bgColor, color: event.textColor }}
+                    >
+                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[9px] leading-tight text-muted-foreground">{fmtDateNL(date)}</div>
+                      <div
+                        className="truncate text-[10px] font-medium leading-tight"
+                        title={event.note ? `${event.label} · ${event.note}` : event.label}
+                      >
+                        {event.label}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </CardContent>
     </Card>
   );
