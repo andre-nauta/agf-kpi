@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { CalendarDays, Euro, Thermometer, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { getYearData } from '@/lib/kpi-storage';
-import { DAYS, calcBesteding, getWeeksInYear, getMonthForWeek } from '@/lib/kpi-types';
+import { DAYS, calcBesteding, getWeeksInYear } from '@/lib/kpi-types';
+import { getMonthGroups } from '@/lib/calendar-months';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor } from '@/lib/weather-colors-storage';
@@ -96,7 +97,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }, []);
 
-  const { weekMap, avgByDay, minByDay, maxByDay, monthLabels, monthGroups } = useMemo(() => {
+  const { weekMap, avgByDay, minByDay, maxByDay } = useMemo(() => {
     // KPI-waarde per dag per week uit de KPI-data
     const weekMap = new Map<number, Record<string, number>>();
     for (const wd of getYearData(year)) {
@@ -127,24 +128,10 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
       maxByDay[d] = values.length > 0 ? Math.max(...values) : 0;
     }
 
-    // Maandlabel bij de eerste week van elke maand
-    const monthLabels: (string | null)[] = [];
-    const monthGroups: { month: number; startWeek: number; endWeek: number }[] = [];
-    let prevMonth = -1;
-    for (let w = 1; w <= weeksInYear; w++) {
-      const m = getMonthForWeek(year, w);
-      if (m !== prevMonth) {
-        monthLabels.push(MONTHS[m]);
-        monthGroups.push({ month: m, startWeek: w, endWeek: w });
-      } else {
-        monthLabels.push(null);
-        monthGroups[monthGroups.length - 1].endWeek = w;
-      }
-      prevMonth = m;
-    }
-    return { weekMap, avgByDay, minByDay, maxByDay, monthLabels, monthGroups };
+    return { weekMap, avgByDay, minByDay, maxByDay };
   }, [year, weeksInYear, mode]);
 
+  const monthGroups = useMemo(() => getMonthGroups(year, weeksInYear), [year, weeksInYear]);
   const yearEvents = useMemo(() => getEventsForYear(year, weeksInYear, DAYS), [year, weeksInYear]);
 
   // Celgrootte meten: de rijhoogte krijgt exact deze waarde, zodat de blokjes
@@ -168,7 +155,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
 
   const gridStyle: CSSProperties = {
     gridTemplateColumns: `${LABEL_W}px repeat(${columns}, minmax(0, 1fr))`,
-    gridTemplateRows: `var(--calendar-month-row-size, 10px) repeat(${ROW_LABELS.length}, ${cellSize}px) 8px`,
+    gridTemplateRows: `10px repeat(${ROW_LABELS.length}, ${cellSize}px) 8px`,
     columnGap: `${GAP}px`,
     rowGap: `${GAP}px`,
   };
@@ -213,15 +200,17 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
         </div>
       </CardHeader>
       <CardContent className="px-1.5 pb-2 pt-2 lg:min-w-0 lg:p-3">
-        <div ref={containerRef} className="grid lg:[--calendar-month-row-size:0px]" style={gridStyle}>
+        <div ref={containerRef} className="grid" style={gridStyle}>
           {/* Rij 1: maandlabels */}
-          <div className="lg:hidden" />
-          {monthLabels.map((label, i) => (
+          <div style={{ gridColumn: 1, gridRow: 1 }} />
+          {monthGroups.map(group => (
             <div
-              key={`m-${i}`}
-              className="text-[8px] leading-none font-bold text-muted-foreground whitespace-nowrap overflow-visible self-center lg:hidden"
+              key={`${group.month}-${group.startWeek}`}
+              className="whitespace-nowrap text-left text-[8px] lg:text-[10px] leading-none font-bold text-muted-foreground overflow-visible self-center"
+              style={{ gridColumn: `${group.gridColumnStart} / ${group.gridColumnEnd}`, gridRow: 1 }}
             >
-              {label}
+              <span className="lg:hidden">{MONTHS[group.month]}</span>
+              <span className="hidden lg:inline">{MONTHS_FULL[group.month]}</span>
             </div>
           ))}
 
@@ -351,25 +340,6 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
               </div>
             );
           })}
-        </div>
-
-        <div
-          className="mt-4 hidden border-t pt-3 lg:grid"
-          style={{
-            gridTemplateColumns: `${LABEL_W}px repeat(${columns}, minmax(0, 1fr))`,
-            columnGap: `${GAP}px`,
-          }}
-        >
-          <div style={{ gridColumn: 1, gridRow: 1 }} />
-          {monthGroups.map(group => (
-            <div
-              key={group.month}
-              className="whitespace-nowrap text-center text-[11px] font-semibold text-muted-foreground"
-              style={{ gridColumn: `${group.startWeek + 1} / ${group.endWeek + 2}`, gridRow: 1 }}
-            >
-              {MONTHS_FULL[group.month]}
-            </div>
-          ))}
         </div>
 
         {showEvents && yearEvents.length > 0 && (
