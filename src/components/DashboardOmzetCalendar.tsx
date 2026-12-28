@@ -182,6 +182,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
   ] : [];
 
   const labelWidth = isDesktop ? DESKTOP_LABEL_W : LABEL_W;
+  const gap = isDesktop ? 2 : GAP;
 
   // Celgrootte meten: de rijhoogte krijgt exact deze waarde, zodat de blokjes
   // vierkant zijn en er geen extra ruimte boven of onder ontstaat.
@@ -193,20 +194,20 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
     const update = () => {
       const w = el.clientWidth;
       if (w <= 0) return;
-      const size = Math.max(3, Math.floor((w - labelWidth - (columns - 1) * GAP) / columns));
+      const size = Math.max(3, Math.floor((w - labelWidth - (columns - 1) * gap) / columns));
       setCellSize(size);
     };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [columns, labelWidth]);
+  }, [columns, labelWidth, gap]);
 
   const gridStyle: CSSProperties = {
     gridTemplateColumns: `${labelWidth}px repeat(${columns}, minmax(0, 1fr))`,
     gridTemplateRows: `${isDesktop ? 18 : 10}px repeat(${ROW_LABELS.length}, ${cellSize}px) ${isDesktop ? 20 : 8}px`,
-    columnGap: `${GAP}px`,
-    rowGap: `${GAP}px`,
+    columnGap: `${gap}px`,
+    rowGap: `${gap}px`,
   };
 
   return (
@@ -316,24 +317,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
         </div>
       </CardHeader>
       <CardContent className="px-1.5 pb-2 pt-2 lg:min-w-0 lg:p-3">
-        <div ref={containerRef} className="relative isolate grid" style={gridStyle}>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -z-10 hidden lg:grid"
-            style={gridStyle}
-          >
-            {monthGroups.map(group => (
-              <div
-                key={`band-${group.month}-${group.startWeek}`}
-                style={{
-                  gridColumn: `${group.gridColumnStart} / ${group.gridColumnEnd}`,
-                  gridRow: '1 / -1',
-                  border: '1px solid hsl(var(--border) / 0.55)',
-                  borderRadius: '6px',
-                }}
-              />
-            ))}
-          </div>
+        <div ref={containerRef} className="grid" style={gridStyle}>
           {/* Rij 1: maandlabels */}
           <div style={{ gridColumn: 1, gridRow: 1 }} />
           {monthGroups.map(group => (
@@ -430,7 +414,7 @@ export default function DashboardOmzetCalendar({ year }: { year: number }) {
                       aria-pressed={activeSelectedDay?.date === dateStr}
                       aria-label={titleParts.join(' · ')}
                       className={cn(
-                        'relative z-10 flex w-full items-center justify-center p-0 disabled:cursor-default',
+                        'relative flex w-full items-center justify-center p-0 disabled:cursor-default',
                         isToday && 'border border-primary',
                         activeSelectedDay?.date === dateStr && 'lg:ring-2 lg:ring-primary lg:ring-offset-1'
                       )}
