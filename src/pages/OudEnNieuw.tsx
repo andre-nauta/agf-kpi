@@ -4,8 +4,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { DAYS, calcBesteding, type Day } from '@/lib/kpi-types';
+import { calcBesteding } from '@/lib/kpi-types';
 import { getWeekData, getAvailableYears } from '@/lib/kpi-storage';
+import { bouwOnDagen, buildOnRows, buildKerstRefRows, type DagKolom, type OnCompRow } from '@/lib/oud-en-nieuw';
 import { getArticleWeekData } from '@/lib/article-storage';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
@@ -16,7 +17,7 @@ import {
   Search, ArrowUpDown, ArrowUp, ArrowDown, X, Megaphone, Link2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { getDateFromWeekAndDay, getIsoYearWeek } from '@/lib/weather-service';
+import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { OosIcon } from '@/components/oos-visuals';
 import { getOosRecord, oosStatusLabel, type OosRecord } from '@/lib/oos-storage';
 import { resolveArtikelNr, getArtikelGroep } from '@/lib/article-links';
@@ -28,52 +29,9 @@ import { resolveArtikelNr, getArtikelGroep } from '@/lib/article-links';
  *  De kerstweek zelf en de O&N-week tellen niet mee. */
 const REF_WEKEN: readonly number[] = [48, 49, 50, 51];
 
-const DAY_SHORT: Record<string, string> = {
-  maandag: 'Ma', dinsdag: 'Di', woensdag: 'Wo',
-  donderdag: 'Do', vrijdag: 'Vr', zaterdag: 'Za',
-};
-
 /** Seizoenlabel: decemberjaar -> bijv. 2026 -> '2026/27'. */
 function seizoenLabel(decemberJaar: number): string {
   return `${decemberJaar}/${String((decemberJaar + 1) % 100).padStart(2, '0')}`;
-}
-
-interface DagKolom {
-  day: Day;
-  label: string;   // bijv. 'Za 27'
-  datum: string;   // YYYY-MM-DD
-  jaar: number;    // ISO-jaar van de dag (kan het jaar erna zijn)
-  week: number;   // ISO-week van de dag
-}
-
-/** De 4 open koopdagen direct voor 1 januari (zondag gesloten), oudste eerst. */
-function bouwOnDagen(decemberJaar: number): DagKolom[] {
-  const kolommen: DagKolom[] = [];
-  const d = new Date(Date.UTC(decemberJaar, 11, 31));
-  while (kolommen.length < 4 && d.getUTCMonth() === 11) {
-    const dow = d.getUTCDay(); // 0 = zondag
-    if (dow !== 0) {
-      const datum = d.toISOString().slice(0, 10);
-      const iso = getIsoYearWeek(datum);
-      const day = DAYS[dow - 1];
-      kolommen.push({
-        day,
-        label: `${DAY_SHORT[day]} ${d.getUTCDate()}`,
-        datum,
-        jaar: iso.year,
-        week: iso.week,
-      });
-    }
-    d.setUTCDate(d.getUTCDate() - 1);
-  }
-  return kolommen.reverse();
-}
-
-/** ISO-jaar/week van een datum minus N dagen. */
-function isoWeekMinus(datum: string, minDagen: number): { jaar: number; week: number } {
-  const d = new Date(`${datum}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - minDagen);
-  return getIsoYearWeek(d.toISOString().slice(0, 10));
 }
 
 /** Seizoenen (decemberjaren) met data rond de jaarwisseling: omzet in
@@ -167,45 +125,6 @@ const actieBgClass: Record<ActieType, string> = {
 
 /* ============================ Cijfers: vergelijkingstabellen ============================ */
 
-interface OnCompRow {
-  label: string;
-  omzet1: number; omzet2: number;
-  klanten1: number; klanten2: number;
-  besteding1: number; besteding2: number;
-}
-
-/** Vergelijkt de 4 O&N-dagen van twee seizoenen positie voor positie. */
-function buildOnRows(dagenA: DagKolom[], dagenB: DagKolom[]): OnCompRow[] {
-  return dagenA.map((a, i) => {
-    const b = dagenB[i];
-    const wa = getWeekData(a.jaar, a.week).days[a.day];
-    const wb = getWeekData(b.jaar, b.week).days[b.day];
-    return {
-      label: `Dag ${i + 1}`,
-      omzet1: wa.omzet, omzet2: wb.omzet,
-      klanten1: wa.klanten, klanten2: wb.klanten,
-      besteding1: calcBesteding(wa.omzet, wa.klanten),
-      besteding2: calcBesteding(wb.omzet, wb.klanten),
-    };
-  });
-}
-
-/** Vergelijkt elke O&N-dag met dezelfde weekdag één week eerder (kerstdagen). */
-function buildKerstRefRows(dagen: DagKolom[]): OnCompRow[] {
-  return dagen.map(k => {
-    const ref = isoWeekMinus(k.datum, 7);
-    const wa = getWeekData(ref.jaar, ref.week).days[k.day];
-    const wb = getWeekData(k.jaar, k.week).days[k.day];
-    return {
-      label: k.label,
-      omzet1: wa.omzet, omzet2: wb.omzet,
-      klanten1: wa.klanten, klanten2: wb.klanten,
-      besteding1: calcBesteding(wa.omzet, wa.klanten),
-      besteding2: calcBesteding(wb.omzet, wb.klanten),
-    };
-  });
-}
-
 function ComparisonTable({ title, subtitle, rows, col1Label, col2Label }: {
   title: string; subtitle: string; rows: OnCompRow[];
   col1Label: string; col2Label: string;
@@ -233,7 +152,7 @@ function ComparisonTable({ title, subtitle, rows, col1Label, col2Label }: {
           <table className="w-full text-[10px] sm:text-xs" style={{ borderCollapse: 'collapse' }}>
             <thead>
               <tr className="border-b bg-muted/50">
-                <th className="px-1 py-1 text-left font-semibold w-14">Dag</th>
+                <th className="px-1 py-1 text-left font-semibold w-32 sm:w-40">Dag</th>
                 <th className="px-1 py-1 text-center font-semibold border-l" colSpan={4}>Omzet (€)</th>
                 <th className="px-1 py-1 text-center font-semibold border-l" colSpan={4}>Klanten</th>
                 <th className="px-1 py-1 text-center font-semibold border-l" colSpan={4}>Besteding (€)</th>
@@ -253,7 +172,7 @@ function ComparisonTable({ title, subtitle, rows, col1Label, col2Label }: {
             <tbody>
               {rows.map(r => (
                 <tr key={r.label} className="border-b">
-                  <td className="px-1 py-0.5 font-medium">{r.label}</td>
+                  <td className="px-1 py-0.5 font-medium whitespace-nowrap">{r.label}</td>
                   <td className="px-1 py-0.5 text-center border-l">{fmt(r.omzet1)}</td>
                   <td className="px-1 py-0.5 text-center">{fmt(r.omzet2)}</td>
                   <td className="px-1 py-0.5 text-center">{diff(r.omzet2, r.omzet1)}</td>
@@ -950,7 +869,7 @@ const OudEnNieuw = () => {
             {/* Tabel 2: kerstdagen vs O&N-dagen (gekozen seizoen) */}
             <ComparisonTable
               title={`O&N ${seizoenLabel(seizoenB)} — kerstdagen vs O&N-dagen`}
-              subtitle="Per dag: dezelfde weekdag één week eerder (in de kerstweek) tegenover de O&N-dag"
+              subtitle="Per dag (kerst / O&N): de kerstomzet is van exact 7 dagen eerder"
               rows={kerstRefRowsB}
               col1Label="Kerst"
               col2Label="O&N"
@@ -959,7 +878,7 @@ const OudEnNieuw = () => {
             {/* Tabel 3: kerstdagen vs O&N-dagen (vorig seizoen) */}
             <ComparisonTable
               title={`O&N ${seizoenLabel(seizoenA)} — kerstdagen vs O&N-dagen`}
-              subtitle="Per dag: dezelfde weekdag één week eerder (in de kerstweek) tegenover de O&N-dag"
+              subtitle="Per dag (kerst / O&N): de kerstomzet is van exact 7 dagen eerder"
               rows={kerstRefRowsA}
               col1Label="Kerst"
               col2Label="O&N"
