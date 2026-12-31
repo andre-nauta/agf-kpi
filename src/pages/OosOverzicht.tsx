@@ -10,11 +10,14 @@ import { getAllOos, getOosByWeek, isoWeekDateRange, OosRecord } from '@/lib/oos-
 import { getAvailableArticleWeeks } from '@/lib/article-storage';
 import { getMergedWeekArticleData, resolveArtikelNr } from '@/lib/article-links';
 import {
+  computeOosGroepWeekCards,
   computeOosOverzicht,
   datumToIsoWeek,
   OosWeekInput,
   OosWeekPeriod,
 } from '@/lib/oos-overzicht';
+import { DAYS, DAY_LABELS, type Day } from '@/lib/kpi-types';
+import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import {
   Bar,
   BarChart,
@@ -42,6 +45,15 @@ const PERIODE_OPTIES = [
 function fmtPct(n: number) {
   return `${n.toFixed(1).replace('.', ',')}%`;
 }
+
+const DAY_COLORS: Record<Day, string> = {
+  maandag: 'hsl(var(--chart-day-ma))',
+  dinsdag: 'hsl(var(--chart-day-di))',
+  woensdag: 'hsl(var(--chart-day-wo))',
+  donderdag: 'hsl(var(--chart-day-do))',
+  vrijdag: 'hsl(var(--chart-day-vr))',
+  zaterdag: 'hsl(var(--chart-day-za))',
+};
 
 export default function OosOverzicht() {
   const [bgFilter, setBgFilter] = useState('');
@@ -83,17 +95,6 @@ export default function OosOverzicht() {
     return computeOosOverzicht(inputs, metaFile.meta, { bestelgroep: bgFilter, tag: tagFilter });
   }, [weken, metaFile, bgFilter, tagFilter]);
 
-  const chartData = useMemo(
-    () => overzicht.perWeek.map(w => ({
-      label: `W${w.week}`,
-      year: w.year,
-      week: w.week,
-      oosDagen: w.oosDagen,
-      percentage: Math.round(w.percentage * 10) / 10,
-    })),
-    [overzicht],
-  );
-
   const top10 = useMemo(
     () => overzicht.perArticle.slice(0, 10).map(a => ({
       naam: a.omschrijving ? `${a.omschrijving}${a.inhoud ? ` (${a.inhoud})` : ''}` : a.artikelNr,
@@ -115,6 +116,29 @@ export default function OosOverzicht() {
     }
     return out;
   }, [metaFile, bgFilter, tagFilter]);
+
+  const recordsByDatum = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const r of oosRecords) map.set(r.datum, (map.get(r.datum) ?? 0) + 1);
+    return map;
+  }, [oosRecords]);
+
+  const chartData = useMemo(() => {
+    const pctByKey = new Map(overzicht.perWeek.map(w => [`${w.year}-W${w.week}`, w.percentage]));
+    return weken.map(w => {
+      const row: Record<string, number | string> = {
+        label: `W${w.week}`,
+        year: w.year,
+        week: w.week,
+        percentage: Math.round((pctByKey.get(`${w.year}-W${w.week}`) ?? 0) * 10) / 10,
+      };
+      for (const day of DAYS) {
+        const date = getDateFromWeekAndDay(w.year, w.week, day);
+        row[day] = date ? (recordsByDatum.get(date) ?? 0) : 0;
+      }
+      return row;
+    });
+  }, [weken, overzicht, recordsByDatum]);
 
   const detailWeekOptions = useMemo(() => {
     const map = new Map<string, OosWeekPeriod>();
@@ -138,6 +162,26 @@ export default function OosOverzicht() {
     const { start, end } = isoWeekDateRange(y, w);
     return oosRecords.filter(r => r.datum >= start && r.datum <= end);
   }, [detailWeekKey, oosRecords]);
+
+  const groepWeekInput = useMemo((): OosWeekInput | null => {
+    if (!detailWeekKey) return null;
+    const [y, w] = detailWeekKey.split('-W').map(Number);
+    const data = getMergedWeekArticleData(y, w);
+    const articles = (data?.articles ?? []).map(a => ({
+      artikelNr: resolveArtikelNr(a.artikelNr),
+      totaalAantal: a.totaalAantal,
+    }));
+    const { start, end } = isoWeekDateRange(y, w);
+    const oos = getAllOos()
+      .filter(r => r.datum >= start && r.datum <= end)
+      .map(r => ({ artikelNr: resolveArtikelNr(r.artikelNr), datum: r.datum }));
+    return { year: y, week: w, articles, oos };
+  }, [detailWeekKey]);
+
+  const groepCards = useMemo(
+    () => (groepWeekInput ? computeOosGroepWeekCards(groepWeekInput, metaFile.meta, tagFilter) : []),
+    [groepWeekInput, metaFile, tagFilter],
+  );
 
   const kalenderJaren = useMemo(() => {
     const set = new Set<number>();
@@ -215,7 +259,7 @@ export default function OosOverzicht() {
             <Card>
               <CardHeader className="py-2 px-3 border-b">
                 <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                  <BarChart3 className="h-3.5 w-3.5 text-primary" /> OOS per week
+                  <BarChart3 className="h-3.5 w-3.5 text-primary" /> OOS per week, gestapeld per dag
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-2 h-72">
@@ -234,7 +278,17 @@ export default function OosOverzicht() {
                       formatter={(v: number, name: string) => [name === 'OOS %' ? fmtPct(v) : v, name]}
                     />
                     <Legend wrapperStyle={{ fontSize: 9 }} iconSize={7} />
-                    <Bar yAxisId="links" dataKey="oosDagen" name="OOS-dagen" fill="hsl(var(--primary))" isAnimationActive={false} />
+                    {DAYS.map(day => (
+                      <Bar
+                        key={day}
+                        yAxisId="links"
+                        dataKey={day}
+                        name={DAY_LABELS[day]}
+                        stackId="oos"
+                        fill={DAY_COLORS[day]}
+                        isAnimationActive={false}
+                      />
+                    ))}
                     <Line yAxisId="rechts" dataKey="percentage" name="OOS %" stroke="hsl(var(--destructive))" strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
                   </ComposedChart>
                 </ResponsiveContainer>
@@ -249,6 +303,49 @@ export default function OosOverzicht() {
                 records={detailWeekRecords}
                 meta={metaFile.meta}
               />
+            )}
+
+            {detailWeekKey && groepCards.length > 0 && (
+              <div className="space-y-2">
+                <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                  <Columns className="h-3.5 w-3.5 text-primary" />
+                  Per bestelgroep — week {detailWeekKey.split('-W')[1]} ({detailWeekKey.split('-W')[0]})
+                </h2>
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+                  {groepCards.map(g => (
+                    <Card key={g.bestelgroep} className="p-3">
+                      <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1 truncate" title={g.bestelgroep}>
+                        {g.bestelgroep}
+                      </p>
+                      <p className="text-lg font-bold">
+                        {g.verkochteArtikelen}{' '}
+                        <span className="text-[9px] font-normal text-muted-foreground">artikelen met verkoop</span>
+                      </p>
+                      <div className="mt-1 space-y-0.5 text-[10px]">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-muted-foreground">1x OOS</span>
+                          <span className="font-semibold">{g.eenKeerOos}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-muted-foreground">Meerdere keren OOS</span>
+                          <span className="font-semibold">{g.meerdereKeerOos}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-1 border-t pt-0.5 mt-0.5">
+                          <span className="text-muted-foreground">% artikelen OOS</span>
+                          <span className={cn('font-bold', g.percentage > 5 ? 'text-destructive' : 'text-primary')}>
+                            {g.verkochteArtikelen > 0 ? fmtPct(g.percentage) : '-'}
+                          </span>
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+                {bgFilter && (
+                  <p className="text-[9px] text-muted-foreground">
+                    Alle bestelgroepen worden getoond (het bestelgroepfilter is hier niet toegepast); het tagfilter wel.
+                  </p>
+                )}
+              </div>
             )}
 
             {oosRecords.length > 0 && kalenderJaren.length > 0 && (

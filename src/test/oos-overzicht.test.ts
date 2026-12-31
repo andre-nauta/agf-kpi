@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeOosGroepWeekCards,
   computeOosOverzicht,
   datumToIsoWeek,
   oosHeatColor,
@@ -48,6 +49,67 @@ describe('oosHeatColor', () => {
     const parse = (c: string) => Number(c.match(/\d+/g)![1]);
     expect(parse(zwaar)).toBeLessThan(parse(licht));
     expect(oosHeatColor(3, 0)).toBe('rgb(255, 65, 65)');
+  });
+});
+
+describe('computeOosGroepWeekCards', () => {
+  it('telt per bestelgroep verkochte artikelen, 1x OOS en meerdere keren OOS', () => {
+    const wk = week(2026, 14, ['1001', '1002', '2001'], [
+      ['1001', '2026-03-30'],
+      ['1002', '2026-03-30'],
+      ['1002', '2026-03-31'],
+      ['1002', '2026-04-01'],
+    ]);
+
+    const cards = computeOosGroepWeekCards(wk, meta, '');
+    expect(cards.map(c => c.bestelgroep)).toEqual([
+      'AGF DC', 'Maaltijden DC', 'Heemskerk', 'Fruity Pack', 'Extern',
+    ]);
+
+    const agf = cards[0];
+    expect(agf).toMatchObject({ verkochteArtikelen: 2, eenKeerOos: 1, meerdereKeerOos: 1, artikelenMetOos: 2 });
+    expect(agf.percentage).toBeCloseTo(100);
+
+    const maaltijden = cards[1];
+    expect(maaltijden).toMatchObject({ verkochteArtikelen: 1, eenKeerOos: 0, meerdereKeerOos: 0, artikelenMetOos: 0 });
+    expect(maaltijden.percentage).toBe(0);
+
+    expect(cards[2]).toMatchObject({ bestelgroep: 'Heemskerk', verkochteArtikelen: 0, artikelenMetOos: 0 });
+  });
+
+  it('telt dubbele registraties op dezelfde dag eenmalig en volgt het tagfilter', () => {
+    const wk = week(2026, 14, ['1001', '1002', '2001'], [
+      ['1001', '2026-03-30'],
+      ['1001', '2026-03-30'],
+      ['2001', '2026-03-30'],
+    ]);
+
+    const cards = computeOosGroepWeekCards(wk, meta, '');
+    expect(cards[0].eenKeerOos).toBe(1);
+    expect(cards[1].eenKeerOos).toBe(1);
+
+    const fruit = computeOosGroepWeekCards(wk, meta, 'Fruit');
+    expect(fruit[0]).toMatchObject({ verkochteArtikelen: 2, artikelenMetOos: 1 });
+    expect(fruit[1]).toMatchObject({ verkochteArtikelen: 0, artikelenMetOos: 0 });
+  });
+
+  it('voegt een extra card toe voor artikelen zonder bestelgroep', () => {
+    const wk = week(2026, 14, ['3001'], [['3001', '2026-03-30'], ['3001', '2026-03-31']]);
+    const cards = computeOosGroepWeekCards(wk, meta, '');
+    expect(cards).toHaveLength(6);
+    expect(cards[5]).toMatchObject({
+      bestelgroep: ZONDER_BESTELGROEP,
+      verkochteArtikelen: 1,
+      meerdereKeerOos: 1,
+      artikelenMetOos: 1,
+    });
+    expect(cards[5].percentage).toBeCloseTo(100);
+  });
+
+  it('geeft 0% als een groep geen verkochte artikelen heeft maar wel OOS', () => {
+    const wk = week(2026, 14, [], [['2001', '2026-03-30']]);
+    const cards = computeOosGroepWeekCards(wk, meta, '');
+    expect(cards[1]).toMatchObject({ verkochteArtikelen: 0, artikelenMetOos: 1, percentage: 0 });
   });
 });
 

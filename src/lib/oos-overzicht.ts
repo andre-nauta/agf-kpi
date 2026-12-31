@@ -1,6 +1,6 @@
 import { isoWeekDateRange } from './oos-storage';
 import { matchesArticleFilter } from './use-article-meta';
-import { ArticleMeta } from './article-meta-types';
+import { ArticleMeta, BESTELGROEPEN } from './article-meta-types';
 
 export interface OosWeekPeriod {
   year: number;
@@ -78,6 +78,79 @@ export function oosHeatColor(count: number, max: number): string {
   const intensity = max > 0 ? Math.min(1, count / max) : 1;
   const gb = Math.round(255 - 190 * Math.max(0.15, intensity));
   return `rgb(255, ${gb}, ${gb})`;
+}
+
+export interface OosGroepWeekCard {
+  bestelgroep: string;
+  verkochteArtikelen: number;
+  eenKeerOos: number;
+  meerdereKeerOos: number;
+  artikelenMetOos: number;
+  percentage: number;
+}
+
+export function computeOosGroepWeekCards(
+  week: OosWeekInput,
+  meta: Record<string, ArticleMeta>,
+  tagFilter: string,
+): OosGroepWeekCard[] {
+  const matchTag = (nr: string) => matchesArticleFilter(nr, meta, '', tagFilter);
+  const stats = new Map<string, { verkocht: number; een: number; meerdere: number }>();
+  const get = (naam: string) => {
+    let s = stats.get(naam);
+    if (!s) {
+      s = { verkocht: 0, een: 0, meerdere: 0 };
+      stats.set(naam, s);
+    }
+    return s;
+  };
+
+  for (const a of week.articles) {
+    if (a.totaalAantal > 0 && matchTag(a.artikelNr)) {
+      get(bestelgroepVan(a.artikelNr, meta)).verkocht++;
+    }
+  }
+
+  const seen = new Set<string>();
+  const oosCount = new Map<string, number>();
+  for (const r of week.oos) {
+    if (!matchTag(r.artikelNr)) continue;
+    const k = `${r.datum}|${r.artikelNr}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    oosCount.set(r.artikelNr, (oosCount.get(r.artikelNr) ?? 0) + 1);
+  }
+  for (const [nr, count] of oosCount) {
+    const s = get(bestelgroepVan(nr, meta));
+    if (count === 1) s.een++;
+    else s.meerdere++;
+  }
+
+  const cards = new Map<string, OosGroepWeekCard>();
+  for (const [bestelgroep, s] of stats) {
+    cards.set(bestelgroep, {
+      bestelgroep,
+      verkochteArtikelen: s.verkocht,
+      eenKeerOos: s.een,
+      meerdereKeerOos: s.meerdere,
+      artikelenMetOos: s.een + s.meerdere,
+      percentage: s.verkocht > 0 ? ((s.een + s.meerdere) / s.verkocht) * 100 : 0,
+    });
+  }
+
+  const leeg = (bestelgroep: string): OosGroepWeekCard => ({
+    bestelgroep,
+    verkochteArtikelen: 0,
+    eenKeerOos: 0,
+    meerdereKeerOos: 0,
+    artikelenMetOos: 0,
+    percentage: 0,
+  });
+  const standaard = BESTELGROEPEN.map(naam => cards.get(naam) ?? leeg(naam));
+  const extra = [...cards.values()]
+    .filter(c => !(BESTELGROEPEN as readonly string[]).includes(c.bestelgroep))
+    .sort((a, b) => a.bestelgroep.localeCompare(b.bestelgroep));
+  return [...standaard, ...extra];
 }
 
 export function datumToIsoWeek(datum: string): OosWeekPeriod {

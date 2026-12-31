@@ -61,8 +61,13 @@ export function OosWeekDetail({ weekKey, onWeekKeyChange, options, records, meta
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">
           {days.map(({ day, date, records: dagRecords }) => (
             <div key={day} className={cn('rounded-md border p-2 min-h-[64px]', dagRecords.length > 0 && 'border-red-200 bg-red-50/40 dark:border-red-900 dark:bg-red-950/20')}>
-              <p className="text-[10px] font-bold mb-1">
+              <p className="text-[10px] font-bold mb-1 flex items-center gap-1 flex-wrap">
                 {DAY_LABELS[day]} <span className="font-normal text-muted-foreground">{date ? fmtDateNL(date) : ''}</span>
+                {dagRecords.length > 0 && (
+                  <span className="ml-auto rounded bg-red-100 px-1 text-[9px] font-bold text-red-700 dark:bg-red-900/40 dark:text-red-300">
+                    {dagRecords.length} OOS
+                  </span>
+                )}
               </p>
               {dagRecords.length === 0 ? (
                 <p className="text-[9px] text-muted-foreground">Geen OOS</p>
