@@ -1,0 +1,253 @@
+import { isoWeekDateRange } from './oos-storage';
+import { matchesArticleFilter } from './use-article-meta';
+import { ArticleMeta } from './article-meta-types';
+
+export interface OosWeekPeriod {
+  year: number;
+  week: number;
+}
+
+export interface OosOverzichtFilters {
+  bestelgroep: string;
+  tag: string;
+}
+
+export interface OosWeekArticleInput {
+  artikelNr: string;
+  totaalAantal: number;
+  omschrijving?: string;
+  merk?: string;
+  inhoud?: string;
+}
+
+export interface OosWeekRecordInput {
+  artikelNr: string;
+  datum: string;
+}
+
+export interface OosWeekInput extends OosWeekPeriod {
+  articles: OosWeekArticleInput[];
+  oos: OosWeekRecordInput[];
+}
+
+export interface OosWeekStats extends OosWeekPeriod {
+  oosDagen: number;
+  oosArtikelen: number;
+  verkochteArtikelen: number;
+  artikelDagen: number;
+  percentage: number;
+}
+
+export interface OosArtikelStats {
+  artikelNr: string;
+  omschrijving: string;
+  merk: string;
+  inhoud: string;
+  bestelgroep: string;
+  oosDagen: number;
+  wekenMetOos: number;
+  wekenMetVerkoop: number;
+  artikelDagen: number;
+  percentage: number;
+}
+
+export interface OosGroepStats {
+  bestelgroep: string;
+  oosDagen: number;
+  artikelDagen: number;
+  verkochteArtikelen: number;
+  percentage: number;
+}
+
+export interface OosOverzicht {
+  perWeek: OosWeekStats[];
+  perArticle: OosArtikelStats[];
+  perGroup: OosGroepStats[];
+  totaal: {
+    oosDagen: number;
+    artikelDagen: number;
+    percentage: number;
+    wekenMetOos: number;
+  };
+}
+
+export const ZONDER_BESTELGROEP = 'Zonder bestelgroep';
+
+export function datumToIsoWeek(datum: string): OosWeekPeriod {
+  const date = new Date(`${datum}T00:00:00Z`);
+  const day = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - day);
+  const year = date.getUTCFullYear();
+  const yearStart = new Date(Date.UTC(year, 0, 1));
+  const week = Math.ceil(((date.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  return { year, week };
+}
+
+export function oosWeekDays(year: number, week: number): number {
+  const { start, end } = isoWeekDateRange(year, week);
+  const startMs = new Date(`${start}T00:00:00Z`).getTime();
+  const endMs = new Date(`${end}T00:00:00Z`).getTime();
+  return Math.round((endMs - startMs) / 86400000) + 1;
+}
+
+function weekKey(year: number, week: number): string {
+  return `${year}-W${week}`;
+}
+
+function bestelgroepVan(artikelNr: string, meta: Record<string, ArticleMeta>): string {
+  return meta[artikelNr]?.bestelgroep || ZONDER_BESTELGROEP;
+}
+
+export function computeOosOverzicht(
+  weeks: OosWeekInput[],
+  meta: Record<string, ArticleMeta>,
+  filters: OosOverzichtFilters,
+): OosOverzicht {
+  const match = (nr: string) => matchesArticleFilter(nr, meta, filters.bestelgroep, filters.tag);
+  const matchTagOnly = (nr: string) => matchesArticleFilter(nr, meta, '', filters.tag);
+
+  interface ArticleRec {
+    oosDagen: number;
+    wekenOos: Set<string>;
+    wekenVerkoop: Set<string>;
+    artikelDagen: number;
+    omschrijving: string;
+    merk: string;
+    inhoud: string;
+  }
+  interface GroupRec {
+    oosDagen: number;
+    artikelDagen: number;
+    artikelen: Set<string>;
+  }
+
+  const articleMap = new Map<string, ArticleRec>();
+  const groupMap = new Map<string, GroupRec>();
+
+  const getArticleRec = (nr: string): ArticleRec => {
+    let rec = articleMap.get(nr);
+    if (!rec) {
+      const m = meta[nr];
+      rec = {
+        oosDagen: 0,
+        wekenOos: new Set(),
+        wekenVerkoop: new Set(),
+        artikelDagen: 0,
+        omschrijving: m?.naamOverride || m?.omschrijving || '',
+        merk: m?.merk || '',
+        inhoud: m?.inhoud || '',
+      };
+      articleMap.set(nr, rec);
+    }
+    return rec;
+  };
+
+  const getGroupRec = (naam: string): GroupRec => {
+    let rec = groupMap.get(naam);
+    if (!rec) {
+      rec = { oosDagen: 0, artikelDagen: 0, artikelen: new Set() };
+      groupMap.set(naam, rec);
+    }
+    return rec;
+  };
+
+  const perWeek: OosWeekStats[] = [];
+
+  for (const wk of weeks) {
+    const dagen = oosWeekDays(wk.year, wk.week);
+    const wkey = weekKey(wk.year, wk.week);
+    const sold = wk.articles.filter(a => a.totaalAantal > 0);
+
+    const dedupe = (records: OosWeekRecordInput[], matchFn: (nr: string) => boolean) => {
+      const seen = new Set<string>();
+      return records.filter(r => {
+        if (!matchFn(r.artikelNr)) return false;
+        const k = `${r.datum}|${r.artikelNr}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    };
+
+    const soldFiltered = sold.filter(a => match(a.artikelNr));
+    const oosFiltered = dedupe(wk.oos, match);
+    const artikelDagen = soldFiltered.length * dagen;
+
+    perWeek.push({
+      year: wk.year,
+      week: wk.week,
+      oosDagen: oosFiltered.length,
+      oosArtikelen: new Set(oosFiltered.map(r => r.artikelNr)).size,
+      verkochteArtikelen: soldFiltered.length,
+      artikelDagen,
+      percentage: artikelDagen > 0 ? (oosFiltered.length / artikelDagen) * 100 : 0,
+    });
+
+    for (const a of soldFiltered) {
+      const rec = getArticleRec(a.artikelNr);
+      rec.wekenVerkoop.add(wkey);
+      rec.artikelDagen += dagen;
+      if (!rec.omschrijving && a.omschrijving) rec.omschrijving = a.omschrijving;
+      if (!rec.merk && a.merk) rec.merk = a.merk;
+      if (!rec.inhoud && a.inhoud) rec.inhoud = a.inhoud;
+    }
+    for (const r of oosFiltered) {
+      const rec = getArticleRec(r.artikelNr);
+      rec.oosDagen += 1;
+      rec.wekenOos.add(wkey);
+    }
+
+    const soldTag = sold.filter(a => matchTagOnly(a.artikelNr));
+    const oosTag = dedupe(wk.oos, matchTagOnly);
+    for (const a of soldTag) {
+      const rec = getGroupRec(bestelgroepVan(a.artikelNr, meta));
+      rec.artikelDagen += dagen;
+      rec.artikelen.add(a.artikelNr);
+    }
+    for (const r of oosTag) {
+      getGroupRec(bestelgroepVan(r.artikelNr, meta)).oosDagen += 1;
+    }
+  }
+
+  const perArticle: OosArtikelStats[] = [...articleMap.entries()]
+    .filter(([, rec]) => rec.oosDagen > 0)
+    .map(([artikelNr, rec]) => ({
+      artikelNr,
+      omschrijving: rec.omschrijving,
+      merk: rec.merk,
+      inhoud: rec.inhoud,
+      bestelgroep: bestelgroepVan(artikelNr, meta),
+      oosDagen: rec.oosDagen,
+      wekenMetOos: rec.wekenOos.size,
+      wekenMetVerkoop: rec.wekenVerkoop.size,
+      artikelDagen: rec.artikelDagen,
+      percentage: rec.artikelDagen > 0 ? (rec.oosDagen / rec.artikelDagen) * 100 : 0,
+    }))
+    .sort((a, b) => b.oosDagen - a.oosDagen || b.percentage - a.percentage || a.artikelNr.localeCompare(b.artikelNr));
+
+  const perGroup: OosGroepStats[] = [...groupMap.entries()]
+    .filter(([, rec]) => rec.oosDagen > 0 || rec.artikelDagen > 0)
+    .map(([bestelgroep, rec]) => ({
+      bestelgroep,
+      oosDagen: rec.oosDagen,
+      artikelDagen: rec.artikelDagen,
+      verkochteArtikelen: rec.artikelen.size,
+      percentage: rec.artikelDagen > 0 ? (rec.oosDagen / rec.artikelDagen) * 100 : 0,
+    }))
+    .sort((a, b) => b.oosDagen - a.oosDagen || a.bestelgroep.localeCompare(b.bestelgroep));
+
+  const totaalOosDagen = perWeek.reduce((s, w) => s + w.oosDagen, 0);
+  const totaalArtikelDagen = perWeek.reduce((s, w) => s + w.artikelDagen, 0);
+
+  return {
+    perWeek,
+    perArticle,
+    perGroup,
+    totaal: {
+      oosDagen: totaalOosDagen,
+      artikelDagen: totaalArtikelDagen,
+      percentage: totaalArtikelDagen > 0 ? (totaalOosDagen / totaalArtikelDagen) * 100 : 0,
+      wekenMetOos: perWeek.filter(w => w.oosDagen > 0).length,
+    },
+  };
+}
