@@ -58,6 +58,21 @@ export function OosWeekMatrix({ weekKey, records, meta }: Props) {
             </tr>
           </thead>
           <tbody>
+            {rows.length > 0 && (
+              <tr className="border-b-2 bg-muted/50 font-bold">
+                <td className="px-2 py-1.5">Totaal OOS</td>
+                <td className="px-1 py-1.5 text-center border-l" title="Totaal aantal OOS-dagen">{totals.totaal}</td>
+                {totals.perDag.map((total, i) => (
+                  <td
+                    key={DAYS[i]}
+                    className="px-1 py-1.5 text-center border-l"
+                    title={`${DAY_LABELS[DAYS[i]]}: ${total} OOS`}
+                  >
+                    {total}
+                  </td>
+                ))}
+              </tr>
+            )}
             {rows.map(row => (
               <tr key={row.artikelNr} className="border-b hover:bg-muted/30">
                 <td className="px-2 py-1 font-medium max-w-[130px] sm:max-w-[220px] truncate" title={`${row.artikelNr} — ${row.omschrijving}`}>
@@ -86,23 +101,6 @@ export function OosWeekMatrix({ weekKey, records, meta }: Props) {
               <tr><td colSpan={8} className="px-2 py-4 text-muted-foreground">Geen OOS-registraties in deze week.</td></tr>
             )}
           </tbody>
-          <tfoot>
-            {rows.length > 0 && (
-              <tr className="border-t-2 bg-muted/50 font-bold">
-                <td className="px-2 py-1.5">Totaal OOS</td>
-                <td className="px-1 py-1.5 text-center border-l" title="Totaal aantal OOS-dagen">{totals.totaal}</td>
-                {totals.perDag.map((total, i) => (
-                  <td
-                    key={DAYS[i]}
-                    className="px-1 py-1.5 text-center border-l"
-                    title={`${DAY_LABELS[DAYS[i]]}: ${total} OOS`}
-                  >
-                    {total}
-                  </td>
-                ))}
-              </tr>
-            )}
-          </tfoot>
         </table>
       </CardContent>
     </Card>
