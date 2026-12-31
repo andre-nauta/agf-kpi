@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  compareOosRecords,
   computeOosGroepWeekCards,
   computeOosOverzicht,
+  computeOosWeekMatrix,
   datumToIsoWeek,
   oosHeatColor,
   oosWeekDays,
@@ -49,6 +51,58 @@ describe('oosHeatColor', () => {
     const parse = (c: string) => Number(c.match(/\d+/g)![1]);
     expect(parse(zwaar)).toBeLessThan(parse(licht));
     expect(oosHeatColor(3, 0)).toBe('rgb(255, 65, 65)');
+  });
+});
+
+describe('compareOosRecords', () => {
+  it('sorteert op status: hele dag, vroeg, middag, avond, dan op artikelnummer', () => {
+    const records = [
+      { artikelNr: '1002', status: 'avond' as const },
+      { artikelNr: '1003', status: 'hele-dag' as const },
+      { artikelNr: '1001', status: 'middag' as const },
+      { artikelNr: '1004', status: 'vroeg' as const },
+      { artikelNr: '1000', status: 'hele-dag' as const },
+    ];
+    expect(records.sort(compareOosRecords).map(r => r.artikelNr)).toEqual(['1000', '1003', '1004', '1001', '1002']);
+  });
+});
+
+describe('computeOosWeekMatrix', () => {
+  const dates = ['2026-03-30', '2026-03-31', '2026-04-01', '2026-04-02', '2026-04-03', '2026-04-04'];
+
+  it('zet per artikel de status per dag en sorteert met meeste OOS bovenaan', () => {
+    const rows = computeOosWeekMatrix([
+      { artikelNr: '1001', datum: '2026-03-30', status: 'hele-dag' },
+      { artikelNr: '1001', datum: '2026-03-31', status: 'vroeg' },
+      { artikelNr: '1002', datum: '2026-04-02', status: 'avond' },
+    ], dates, meta);
+
+    expect(rows.map(r => r.artikelNr)).toEqual(['1001', '1002']);
+    expect(rows[0]).toMatchObject({ omschrijving: 'Appels', totaal: 2 });
+    expect(rows[0].dagen).toEqual(['hele-dag', 'vroeg', null, null, null, null]);
+    expect(rows[1].dagen).toEqual([null, null, null, 'avond', null, null]);
+    expect(rows[1].totaal).toBe(1);
+  });
+
+  it('neemt de naamOverride en inhoud over uit de meta', () => {
+    const metaMetOverride = {
+      ...meta,
+      '1001': { ...meta['1001'], naamOverride: 'Eigen naam', inhoud: '500 gr' },
+    };
+    const rows = computeOosWeekMatrix([
+      { artikelNr: '1001', datum: '2026-03-30', status: 'middag' },
+    ], dates, metaMetOverride);
+    expect(rows[0].omschrijving).toBe('Eigen naam');
+    expect(rows[0].inhoud).toBe('500 gr');
+  });
+
+  it('voegt dubbele registraties per artikel per dag samen tot een cel', () => {
+    const rows = computeOosWeekMatrix([
+      { artikelNr: '1001', datum: '2026-03-30', status: 'hele-dag' },
+      { artikelNr: '1001', datum: '2026-03-30', status: 'avond' },
+    ], dates, meta);
+    expect(rows[0].totaal).toBe(1);
+    expect(rows[0].dagen[0]).toBe('hele-dag');
   });
 });
 

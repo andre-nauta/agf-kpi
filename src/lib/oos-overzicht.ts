@@ -1,4 +1,4 @@
-import { isoWeekDateRange } from './oos-storage';
+import { isoWeekDateRange, OOS_STATUSES, OosStatus } from './oos-storage';
 import { matchesArticleFilter } from './use-article-meta';
 import { ArticleMeta, BESTELGROEPEN } from './article-meta-types';
 
@@ -23,6 +23,7 @@ export interface OosWeekArticleInput {
 export interface OosWeekRecordInput {
   artikelNr: string;
   datum: string;
+  status?: OosStatus;
 }
 
 export interface OosWeekInput extends OosWeekPeriod {
@@ -151,6 +152,55 @@ export function computeOosGroepWeekCards(
     .filter(c => !(BESTELGROEPEN as readonly string[]).includes(c.bestelgroep))
     .sort((a, b) => a.bestelgroep.localeCompare(b.bestelgroep));
   return [...standaard, ...extra];
+}
+
+export interface OosWeekMatrixRow {
+  artikelNr: string;
+  omschrijving: string;
+  inhoud: string;
+  dagen: (OosStatus | null)[];
+  totaal: number;
+}
+
+const STATUS_VOLGORDE = OOS_STATUSES.map(s => s.value);
+
+export function compareOosRecords(
+  a: { artikelNr: string; status: OosStatus },
+  b: { artikelNr: string; status: OosStatus },
+): number {
+  return STATUS_VOLGORDE.indexOf(a.status) - STATUS_VOLGORDE.indexOf(b.status)
+    || a.artikelNr.localeCompare(b.artikelNr);
+}
+
+export function computeOosWeekMatrix(
+  records: { artikelNr: string; datum: string; status: OosStatus }[],
+  dates: string[],
+  meta: Record<string, ArticleMeta>,
+): OosWeekMatrixRow[] {
+  const perArtikel = new Map<string, Map<string, OosStatus>>();
+  for (const r of records) {
+    let dagen = perArtikel.get(r.artikelNr);
+    if (!dagen) {
+      dagen = new Map();
+      perArtikel.set(r.artikelNr, dagen);
+    }
+    if (!dagen.has(r.datum)) dagen.set(r.datum, r.status);
+  }
+
+  return [...perArtikel.entries()]
+    .map(([artikelNr, dagen]) => {
+      const m = meta[artikelNr];
+      const statussen = dates.map(d => dagen.get(d) ?? null);
+      return {
+        artikelNr,
+        omschrijving: m?.naamOverride || m?.omschrijving || artikelNr,
+        inhoud: m?.inhoud || '',
+        dagen: statussen,
+        totaal: statussen.filter(s => s !== null).length,
+      };
+    })
+    .filter(row => row.totaal > 0)
+    .sort((a, b) => b.totaal - a.totaal || a.omschrijving.localeCompare(b.omschrijving) || a.artikelNr.localeCompare(b.artikelNr));
 }
 
 export function datumToIsoWeek(datum: string): OosWeekPeriod {

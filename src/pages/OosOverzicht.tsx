@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { OosWeekDetail } from '@/components/OosWeekDetail';
+import { OosWeekMatrix } from '@/components/OosWeekMatrix';
 import { OosKalender } from '@/components/OosKalender';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { getAllOos, getOosByWeek, isoWeekDateRange, OosRecord } from '@/lib/oos-storage';
@@ -303,6 +304,10 @@ export default function OosOverzicht() {
                 records={detailWeekRecords}
                 meta={metaFile.meta}
               />
+            )}
+
+            {oosRecords.length > 0 && detailWeekKey && (
+              <OosWeekMatrix weekKey={detailWeekKey} records={detailWeekRecords} meta={metaFile.meta} />
             )}
 
             {detailWeekKey && groepCards.length > 0 && (

@@ -6,6 +6,7 @@ import { OosIcon } from '@/components/oos-visuals';
 import { ArticleMeta } from '@/lib/article-meta-types';
 import { DAYS, DAY_LABELS, type Day } from '@/lib/kpi-types';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
+import { compareOosRecords } from '@/lib/oos-overzicht';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -36,7 +37,7 @@ export function OosWeekDetail({ weekKey, onWeekKeyChange, options, records, meta
       date,
       records: records
         .filter(r => r.datum === date)
-        .sort((a, b) => a.artikelNr.localeCompare(b.artikelNr)),
+        .sort(compareOosRecords),
     };
   });
   const totaalArtikelen = new Set(records.map(r => r.artikelNr)).size;

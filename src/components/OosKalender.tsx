@@ -9,7 +9,7 @@ import { ArticleMeta } from '@/lib/article-meta-types';
 import { DAYS, DAY_LABELS, getWeeksInYear } from '@/lib/kpi-types';
 import { getMonthGroups } from '@/lib/calendar-months';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
-import { datumToIsoWeek, oosHeatColor } from '@/lib/oos-overzicht';
+import { datumToIsoWeek, compareOosRecords, oosHeatColor } from '@/lib/oos-overzicht';
 import { cn } from '@/lib/utils';
 
 const MONTHS = ['Jan', 'Feb', 'Mrt', 'Apr', 'Mei', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec'];
@@ -176,7 +176,7 @@ export function OosKalender({ year, years, onYearChange, records, meta }: Props)
               <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1">
                 {selectedRecords
                   .slice()
-                  .sort((a, b) => a.artikelNr.localeCompare(b.artikelNr))
+                  .sort(compareOosRecords)
                   .map(r => (
                     <li key={r.key} className="flex items-center gap-1 text-[10px]">
                       <OosIcon status={r.status} label={oosStatusKort(r.status)} className="size-3 shrink-0" />
