@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getAvailableArticleWeeks, getArticleWeekData, initArticleStorage } from '@/lib/article-storage';
+import { resolveArtikelNr } from '@/lib/article-links';
+import { formatAverageWeeklySales, getAverageWeeklySales, selectRecentArticleWeeks } from '@/lib/oos-article-sales';
 import { BESTELGROEPEN } from '@/lib/article-meta-types';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { OosIcon, OOS_STATUS_ICONS, OOS_STATUS_STYLES } from '@/components/oos-visuals';
@@ -37,17 +39,51 @@ function isoOffsetDays(iso: string, days: number): string {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
-function allArticles() {
-  const map = new Map<string, { omschrijving: string; inhoud: string }>();
-  for (const period of getAvailableArticleWeeks()) {
+interface OosArticle {
+  artikelNr: string;
+  merk: string;
+  omschrijving: string;
+  inhoud: string;
+  isWeighed: boolean;
+  gemiddeldeVerkoop: number | null;
+}
+
+function allArticles(): { articles: OosArticle[]; recentWeekCount: number } {
+  const periods = getAvailableArticleWeeks();
+  const recentWeeks = selectRecentArticleWeeks(periods).flatMap(period => {
+    const data = getArticleWeekData(period.year, period.week);
+    return data ? [data] : [];
+  });
+  const map = new Map<string, Omit<OosArticle, 'gemiddeldeVerkoop'>>();
+
+  for (const period of periods) {
     const data = getArticleWeekData(period.year, period.week);
     data?.articles.forEach(article => {
-      if (!map.has(article.artikelNr) || article.omschrijving || article.inhoud) {
-        map.set(article.artikelNr, { omschrijving: article.omschrijving, inhoud: article.inhoud });
+      const current = map.get(article.artikelNr);
+      if (!current) {
+        map.set(article.artikelNr, {
+          artikelNr: article.artikelNr,
+          merk: article.merk || '',
+          omschrijving: article.omschrijving || '',
+          inhoud: article.inhoud || '',
+          isWeighed: !!article.isWeighed,
+        });
+        return;
       }
+      if (article.merk) current.merk = article.merk;
+      if (article.omschrijving) current.omschrijving = article.omschrijving;
+      if (article.inhoud) current.inhoud = article.inhoud;
+      if (article.isWeighed !== undefined) current.isWeighed = article.isWeighed;
     });
   }
-  return Array.from(map, ([artikelNr, details]) => ({ artikelNr, ...details })).sort((a, b) => a.artikelNr.localeCompare(b.artikelNr));
+
+  const articles = Array.from(map, ([artikelNr, details]) => ({
+    artikelNr,
+    ...details,
+    gemiddeldeVerkoop: recentWeeks.length ? getAverageWeeklySales(artikelNr, recentWeeks) : null,
+  })).sort((a, b) => a.artikelNr.localeCompare(b.artikelNr));
+
+  return { articles, recentWeekCount: recentWeeks.length };
 }
 
 const STATUS_ICONS = OOS_STATUS_ICONS;
@@ -85,7 +121,8 @@ export default function OosMelden() {
   const [weergave, setWeergave] = useState<'dag' | 'week'>('dag');
   const [year, setYear] = useState(isoWeekVandaag.year);
   const [week, setWeek] = useState(isoWeekVandaag.week);
-  const [articles, setArticles] = useState<{ artikelNr: string; omschrijving: string; inhoud: string }[]>([]);
+  const [articles, setArticles] = useState<OosArticle[]>([]);
+  const [recentWeekCount, setRecentWeekCount] = useState(0);
   const [search, setSearch] = useState('');
   const [bestelgroep, setBestelgroep] = useState('');
   const [selectedArticle, setSelectedArticle] = useState('');
@@ -94,7 +131,11 @@ export default function OosMelden() {
   const metaFile = useArticleMetaFile();
 
   useEffect(() => {
-    initArticleStorage().then(() => setArticles(allArticles()));
+    initArticleStorage().then(() => {
+      const result = allArticles();
+      setArticles(result.articles);
+      setRecentWeekCount(result.recentWeekCount);
+    });
     initOosStorage().then(() => setOosVersion(v => v + 1));
   }, []);
 
@@ -102,7 +143,8 @@ export default function OosMelden() {
     const term = search.toLowerCase().trim();
     return articles
       .filter(article => matchesArticleFilter(article.artikelNr, metaFile.meta, bestelgroep, ''))
-      .filter(article => !term || article.artikelNr.toLowerCase().includes(term) || article.omschrijving.toLowerCase().includes(term))
+      .filter(article => !term || [article.artikelNr, article.omschrijving, article.merk]
+        .some(value => value.toLowerCase().includes(term)))
       .slice(0, 40);
   }, [articles, search, bestelgroep, metaFile]);
 
@@ -161,11 +203,55 @@ export default function OosMelden() {
         </div>
 
         <Card>
-          <CardHeader className="pb-3"><CardTitle className="text-base">Nieuwe OOS</CardTitle></CardHeader>
-          <CardContent className="flex flex-col gap-4">
+          <CardContent className="flex flex-col gap-4 p-4">
             <fieldset className="flex flex-col gap-1"><legend className="text-xs font-medium text-muted-foreground">Bestelgroep</legend><div className="grid grid-cols-5 gap-1" role="group" aria-label="Bestelgroep kiezen">{bestelgroepen.slice(0, 5).map(group => { const selected = bestelgroep === group; return <button type="button" key={group} aria-pressed={selected} onClick={() => { setBestelgroep(selected ? '' : group); setSelectedArticle(''); }} className={`min-h-10 rounded-md border px-1 text-[10px] font-medium leading-tight transition-colors ${selected ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted'}`}>{group}</button>; })}</div></fieldset>
-            <div className="flex flex-col gap-1"><label className="text-xs font-medium text-muted-foreground" htmlFor="oos-artikel-zoeken">Artikel zoeken</label><div className="relative"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input id="oos-artikel-zoeken" value={search} onChange={e => { setSearch(e.target.value); setSelectedArticle(''); }} placeholder="Artikelnummer of omschrijving" className="pl-9" /></div></div>
-            {(search || bestelgroep) && !selectedArticle && <div className="flex max-h-44 flex-col overflow-auto rounded-md border">{filteredArticles.length ? filteredArticles.map(article => <button type="button" key={article.artikelNr} className="flex flex-col gap-0.5 border-b p-3 text-left last:border-0 hover:bg-muted" onClick={() => { setSelectedArticle(article.artikelNr); setSearch(`${article.omschrijving || 'Geen omschrijving'} - ${article.inhoud || 'Inhoud onbekend'}`); const rec = getOosRecord(datum, article.artikelNr); if (rec) setStatus(rec.status); }}><span className="text-sm font-medium">{article.omschrijving || 'Geen omschrijving'}{article.inhoud && <span className="ml-1 text-[11px] font-normal text-muted-foreground">{article.inhoud}</span>}</span><span className="text-sm font-medium text-muted-foreground">{article.artikelNr}</span></button>) : <p className="p-3 text-sm text-muted-foreground">Geen artikelen gevonden.</p>}</div>}
+            <div className="flex flex-col gap-1"><label className="text-xs font-medium text-muted-foreground" htmlFor="oos-artikel-zoeken">Artikel zoeken</label><div className="relative"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input id="oos-artikel-zoeken" value={search} onChange={e => { setSearch(e.target.value); setSelectedArticle(''); }} placeholder="Artikelnummer, omschrijving of merk" className="pl-9" /></div></div>
+            {(search || bestelgroep) && !selectedArticle && (
+              <div className="flex max-h-72 flex-col overflow-auto rounded-md border">
+                {filteredArticles.length ? filteredArticles.map(article => {
+                  const root = resolveArtikelNr(article.artikelNr);
+                  const opvolger = root !== article.artikelNr ? root : '';
+                  const average = article.gemiddeldeVerkoop;
+                  return (
+                    <button
+                      type="button"
+                      key={article.artikelNr}
+                      className="flex items-stretch gap-2 border-b p-3 text-left last:border-0 hover:bg-muted"
+                      onClick={() => {
+                        setSelectedArticle(article.artikelNr);
+                        setSearch(`${article.omschrijving || 'Geen omschrijving'} - ${article.inhoud || 'Inhoud onbekend'}`);
+                        const rec = getOosRecord(datum, article.artikelNr);
+                        if (rec) setStatus(rec.status);
+                      }}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium">
+                          {article.omschrijving || 'Geen omschrijving'}
+                          {article.inhoud && <span className="ml-1 text-[11px] font-normal text-muted-foreground">{article.inhoud}</span>}
+                        </span>
+                        <span className="mt-0.5 block text-xs font-medium text-muted-foreground">
+                          {article.artikelNr}
+                          {article.merk && <span className="font-normal"> · {article.merk}</span>}
+                        </span>
+                        {opvolger && <span className="mt-0.5 block text-[10px] font-medium text-primary">Nieuw nummer: {opvolger}</span>}
+                      </span>
+                      <span
+                        className="flex w-20 shrink-0 flex-col items-end justify-center border-l pl-2 text-right"
+                        title={average === null ? 'Geen recente weekdata beschikbaar' : `Gemiddelde per week over de laatste ${recentWeekCount} beschikbare weken. Weken zonder verkoop tellen als 0.`}
+                      >
+                        <span className="text-[9px] font-medium uppercase leading-3 text-muted-foreground">Gem. / week</span>
+                        <span className={`text-sm font-semibold tabular-nums ${average === 0 ? 'text-muted-foreground' : ''}`}>
+                          {average === null ? '—' : formatAverageWeeklySales(average, article.isWeighed)}
+                        </span>
+                        <span className="text-[9px] leading-3 text-muted-foreground">
+                          {average === null ? 'Geen data' : average === 0 ? 'Geen verkoop' : `Laatste ${recentWeekCount} wkn`}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                }) : <p className="p-3 text-sm text-muted-foreground">Geen artikelen gevonden.</p>}
+              </div>
+            )}
             <fieldset className="flex flex-col gap-1"><legend className="text-xs font-medium text-muted-foreground">Wanneer op</legend><div className="grid grid-cols-2 gap-2" role="group" aria-label="Wanneer op kiezen">{OOS_STATUSES.map(item => { const selected = status === item.value; const style = STATUS_STYLES[item.value]; return <button type="button" key={item.value} aria-pressed={selected} onClick={() => setStatus(item.value)} className={`flex min-h-12 items-center gap-2 rounded-md border px-2 text-left text-xs font-medium transition-colors ${selected ? `border-current ${style.color} ${style.bg}` : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted'}`}><span className={`flex size-7 shrink-0 items-center justify-center rounded-full ${style.bg}`}><StatusIcon value={item.value} /></span><span className="leading-tight">{item.label}</span></button>; })}</div></fieldset>
             <div className="flex flex-col gap-1">
               <label htmlFor="oos-datum" className="text-xs font-medium text-muted-foreground">Datum</label>
@@ -209,6 +295,7 @@ export default function OosMelden() {
               const style = STATUS_STYLES[rec.status] ?? STATUS_STYLES['hele-dag'];
               const article = artikelByNr.get(rec.artikelNr);
               const meta = metaFile.meta[rec.artikelNr];
+              const merk = article?.merk || meta?.merk || '';
               return (
                 <div key={rec.key} className="flex items-center gap-2 rounded-md border px-2.5 py-2">
                   <div className="flex w-16 shrink-0 flex-col items-center gap-0.5" title={oosStatusLabel(rec.status)}>
@@ -217,7 +304,7 @@ export default function OosMelden() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 text-sm font-medium leading-5">{article?.omschrijving || `Artikel ${rec.artikelNr}`}{article?.inhoud && <span className="ml-1 text-[11px] font-normal text-muted-foreground">{article.inhoud}</span>}</p>
-                    <p className="text-[11px] leading-4 text-muted-foreground">{weergave === 'week' && <span className="font-medium">{dagLabel(rec.datum)} {kortDatum(rec.datum)} · </span>}{rec.artikelNr}</p>
+                    <p className="text-[11px] leading-4 text-muted-foreground">{weergave === 'week' && <span className="font-medium">{dagLabel(rec.datum)} {kortDatum(rec.datum)} · </span>}{rec.artikelNr}{merk && <span> · {merk}</span>}</p>
                     <div className="flex min-w-0 flex-wrap gap-x-2 text-[10px] leading-4 text-muted-foreground"><span className="truncate">{meta?.bestelgroep || 'Geen bestelgroep'}</span>{meta?.tags?.length ? <span className="truncate">{meta.tags.join(', ')}</span> : <span>Geen tag</span>}</div>
                   </div>
                   <Button variant="ghost" size="icon" className="size-7 shrink-0" onClick={() => removeOos(rec)} aria-label={`Verwijder OOS voor ${rec.artikelNr} op ${rec.datum}`}><Trash2 className="size-3.5" /></Button>
