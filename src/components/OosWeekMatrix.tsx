@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table2 } from 'lucide-react';
+import { Check, Table2 } from 'lucide-react';
 import { OosRecord, oosStatusKort } from '@/lib/oos-storage';
 import { OosIcon, OOS_STATUS_STYLES } from '@/components/oos-visuals';
 import { ArticleMeta } from '@/lib/article-meta-types';
@@ -91,7 +91,10 @@ export function OosWeekMatrix({ weekKey, records, meta }: Props) {
                         <OosIcon status={status} className="size-3" />
                       </span>
                     ) : (
-                      <span className="text-muted-foreground">-</span>
+                      <span className="inline-flex text-emerald-600" title="Geen OOS">
+                        <Check className="size-3" aria-hidden="true" />
+                        <span className="sr-only">Geen OOS</span>
+                      </span>
                     )}
                   </td>
                 ))}
