@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   computeOosOverzicht,
   datumToIsoWeek,
+  oosHeatColor,
   oosWeekDays,
   OosWeekInput,
   ZONDER_BESTELGROEP,
@@ -34,6 +35,19 @@ describe('datumToIsoWeek', () => {
 describe('oosWeekDays', () => {
   it('telt maandag tot en met zaterdag (6 dagen)', () => {
     expect(oosWeekDays(2026, 14)).toBe(6);
+  });
+});
+
+describe('oosHeatColor', () => {
+  it('geeft geen kleur bij nul en een roodverloop bij oplopende aantallen', () => {
+    expect(oosHeatColor(0, 5)).toBe('');
+    const licht = oosHeatColor(1, 5);
+    const zwaar = oosHeatColor(5, 5);
+    expect(licht).toMatch(/^rgb\(255, \d+, \d+\)$/);
+    expect(zwaar).toBe('rgb(255, 65, 65)');
+    const parse = (c: string) => Number(c.match(/\d+/g)![1]);
+    expect(parse(zwaar)).toBeLessThan(parse(licht));
+    expect(oosHeatColor(3, 0)).toBe('rgb(255, 65, 65)');
   });
 });
 

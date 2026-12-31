@@ -3,8 +3,10 @@ import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
-import { useArticleMetaFile } from '@/lib/use-article-meta';
-import { getAllOos, getOosByWeek } from '@/lib/oos-storage';
+import { OosWeekDetail } from '@/components/OosWeekDetail';
+import { OosKalender } from '@/components/OosKalender';
+import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
+import { getAllOos, getOosByWeek, isoWeekDateRange, OosRecord } from '@/lib/oos-storage';
 import { getAvailableArticleWeeks } from '@/lib/article-storage';
 import { getMergedWeekArticleData, resolveArtikelNr } from '@/lib/article-links';
 import {
@@ -29,6 +31,8 @@ import { AlertTriangle, BarChart3, CalendarDays, Columns, PackageOpen, Percent }
 import { cn } from '@/lib/utils';
 
 const PERIODE_OPTIES = [
+  { value: '4', label: 'Laatste 4 weken' },
+  { value: '8', label: 'Laatste 8 weken' },
   { value: '12', label: 'Laatste 12 weken' },
   { value: '26', label: 'Laatste 26 weken' },
   { value: '52', label: 'Laatste 52 weken' },
@@ -92,11 +96,59 @@ export default function OosOverzicht() {
 
   const top10 = useMemo(
     () => overzicht.perArticle.slice(0, 10).map(a => ({
-      naam: a.omschrijving || a.artikelNr,
+      naam: a.omschrijving ? `${a.omschrijving}${a.inhoud ? ` (${a.inhoud})` : ''}` : a.artikelNr,
       oosDagen: a.oosDagen,
     })),
     [overzicht],
   );
+
+  const oosRecords = useMemo(() => {
+    const seen = new Set<string>();
+    const out: OosRecord[] = [];
+    for (const r of getAllOos()) {
+      const nr = resolveArtikelNr(r.artikelNr);
+      if (!matchesArticleFilter(nr, metaFile.meta, bgFilter, tagFilter)) continue;
+      const k = `${r.datum}|${nr}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push({ ...r, artikelNr: nr });
+    }
+    return out;
+  }, [metaFile, bgFilter, tagFilter]);
+
+  const detailWeekOptions = useMemo(() => {
+    const map = new Map<string, OosWeekPeriod>();
+    for (const r of oosRecords) {
+      const p = datumToIsoWeek(r.datum);
+      map.set(`${p.year}-W${p.week}`, p);
+    }
+    return [...map.entries()]
+      .sort((a, b) => (a[1].year !== b[1].year ? b[1].year - a[1].year : b[1].week - a[1].week))
+      .map(([key, p]) => ({ key, label: `${p.year} week ${p.week}` }));
+  }, [oosRecords]);
+
+  const [detailWeekChoice, setDetailWeekChoice] = useState('');
+  const detailWeekKey = detailWeekOptions.some(o => o.key === detailWeekChoice)
+    ? detailWeekChoice
+    : (detailWeekOptions[0]?.key ?? '');
+
+  const detailWeekRecords = useMemo(() => {
+    if (!detailWeekKey) return [];
+    const [y, w] = detailWeekKey.split('-W').map(Number);
+    const { start, end } = isoWeekDateRange(y, w);
+    return oosRecords.filter(r => r.datum >= start && r.datum <= end);
+  }, [detailWeekKey, oosRecords]);
+
+  const kalenderJaren = useMemo(() => {
+    const set = new Set<number>();
+    for (const r of oosRecords) set.add(Number(r.datum.slice(0, 4)));
+    return [...set].sort((a, b) => b - a);
+  }, [oosRecords]);
+
+  const [kalenderJaarChoice, setKalenderJaarChoice] = useState(0);
+  const kalenderJaar = kalenderJaren.includes(kalenderJaarChoice)
+    ? kalenderJaarChoice
+    : (kalenderJaren[0] ?? new Date().getFullYear());
 
   const topArtikel = overzicht.perArticle[0];
   const { totaal } = overzicht;
@@ -188,6 +240,26 @@ export default function OosOverzicht() {
                 </ResponsiveContainer>
               </CardContent>
             </Card>
+
+            {oosRecords.length > 0 && detailWeekKey && (
+              <OosWeekDetail
+                weekKey={detailWeekKey}
+                onWeekKeyChange={setDetailWeekChoice}
+                options={detailWeekOptions}
+                records={detailWeekRecords}
+                meta={metaFile.meta}
+              />
+            )}
+
+            {oosRecords.length > 0 && kalenderJaren.length > 0 && (
+              <OosKalender
+                year={kalenderJaar}
+                years={kalenderJaren}
+                onYearChange={setKalenderJaarChoice}
+                records={oosRecords}
+                meta={metaFile.meta}
+              />
+            )}
 
             <div className="grid lg:grid-cols-2 gap-3">
               <Card>

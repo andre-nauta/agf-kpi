@@ -73,6 +73,13 @@ export interface OosOverzicht {
 
 export const ZONDER_BESTELGROEP = 'Zonder bestelgroep';
 
+export function oosHeatColor(count: number, max: number): string {
+  if (count <= 0) return '';
+  const intensity = max > 0 ? Math.min(1, count / max) : 1;
+  const gb = Math.round(255 - 190 * Math.max(0.15, intensity));
+  return `rgb(255, ${gb}, ${gb})`;
+}
+
 export function datumToIsoWeek(datum: string): OosWeekPeriod {
   const date = new Date(`${datum}T00:00:00Z`);
   const day = date.getUTCDay() || 7;
