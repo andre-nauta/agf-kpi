@@ -6,7 +6,7 @@ import { OosIcon, OOS_STATUS_STYLES } from '@/components/oos-visuals';
 import { ArticleMeta } from '@/lib/article-meta-types';
 import { DAYS, DAY_LABELS } from '@/lib/kpi-types';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
-import { computeOosWeekMatrix } from '@/lib/oos-overzicht';
+import { computeOosWeekMatrix, computeOosWeekMatrixTotals } from '@/lib/oos-overzicht';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -32,6 +32,11 @@ export function OosWeekMatrix({ weekKey, records, meta }: Props) {
     [records, dates, meta],
   );
 
+  const totals = useMemo(
+    () => computeOosWeekMatrixTotals(rows, dates.length),
+    [rows, dates.length],
+  );
+
   return (
     <Card>
       <CardHeader className="py-2 px-3 border-b">
@@ -43,7 +48,7 @@ export function OosWeekMatrix({ weekKey, records, meta }: Props) {
         <table className="w-full text-[10px] border-collapse">
           <thead>
             <tr className="bg-muted/50 border-b sticky top-0 z-10">
-              <th className="bg-card px-2 py-2 text-left font-semibold">Artikel</th>
+              <th className="bg-card px-2 py-2 text-left font-semibold">Artikelen ({rows.length})</th>
               <th className="bg-card w-8 px-1 py-2 text-center font-semibold border-l" title="Totaal aantal OOS-dagen">Tot</th>
               {DAYS.map((day, i) => (
                 <th key={day} className="bg-card px-1 py-2 text-center font-semibold border-l" title={dates[i] ?? ''}>
@@ -81,6 +86,23 @@ export function OosWeekMatrix({ weekKey, records, meta }: Props) {
               <tr><td colSpan={8} className="px-2 py-4 text-muted-foreground">Geen OOS-registraties in deze week.</td></tr>
             )}
           </tbody>
+          <tfoot>
+            {rows.length > 0 && (
+              <tr className="border-t-2 bg-muted/50 font-bold">
+                <td className="px-2 py-1.5">Totaal OOS</td>
+                <td className="px-1 py-1.5 text-center border-l" title="Totaal aantal OOS-dagen">{totals.totaal}</td>
+                {totals.perDag.map((total, i) => (
+                  <td
+                    key={DAYS[i]}
+                    className="px-1 py-1.5 text-center border-l"
+                    title={`${DAY_LABELS[DAYS[i]]}: ${total} OOS`}
+                  >
+                    {total}
+                  </td>
+                ))}
+              </tr>
+            )}
+          </tfoot>
         </table>
       </CardContent>
     </Card>

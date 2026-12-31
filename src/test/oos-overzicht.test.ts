@@ -4,6 +4,7 @@ import {
   computeOosGroepWeekCards,
   computeOosOverzicht,
   computeOosWeekMatrix,
+  computeOosWeekMatrixTotals,
   datumToIsoWeek,
   oosHeatColor,
   oosWeekDays,
@@ -103,6 +104,29 @@ describe('computeOosWeekMatrix', () => {
     ], dates, meta);
     expect(rows[0].totaal).toBe(1);
     expect(rows[0].dagen[0]).toBe('hele-dag');
+  });
+});
+
+describe('computeOosWeekMatrixTotals', () => {
+  const dates = ['2026-03-30', '2026-03-31', '2026-04-01', '2026-04-02', '2026-04-03', '2026-04-04'];
+
+  it('telt OOS per dag en in totaal zonder dubbele artikel-dagen', () => {
+    const rows = computeOosWeekMatrix([
+      { artikelNr: '1001', datum: '2026-03-30', status: 'hele-dag' },
+      { artikelNr: '1001', datum: '2026-03-31', status: 'vroeg' },
+      { artikelNr: '1002', datum: '2026-03-30', status: 'middag' },
+      { artikelNr: '1002', datum: '2026-03-30', status: 'avond' },
+      { artikelNr: '1002', datum: '2026-04-02', status: 'avond' },
+    ], dates, meta);
+
+    expect(computeOosWeekMatrixTotals(rows, dates.length)).toEqual({
+      perDag: [2, 1, 0, 1, 0, 0],
+      totaal: 4,
+    });
+    expect(computeOosWeekMatrixTotals([], dates.length)).toEqual({
+      perDag: [0, 0, 0, 0, 0, 0],
+      totaal: 0,
+    });
   });
 });
 

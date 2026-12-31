@@ -203,6 +203,16 @@ export function computeOosWeekMatrix(
     .sort((a, b) => b.totaal - a.totaal || a.omschrijving.localeCompare(b.omschrijving) || a.artikelNr.localeCompare(b.artikelNr));
 }
 
+export function computeOosWeekMatrixTotals(rows: OosWeekMatrixRow[], dayCount: number) {
+  const perDag = Array.from({ length: dayCount }, (_, dayIndex) =>
+    rows.reduce((total, row) => total + (row.dagen[dayIndex] ? 1 : 0), 0),
+  );
+  return {
+    perDag,
+    totaal: perDag.reduce((total, count) => total + count, 0),
+  };
+}
+
 export function datumToIsoWeek(datum: string): OosWeekPeriod {
   const date = new Date(`${datum}T00:00:00Z`);
   const day = date.getUTCDay() || 7;
