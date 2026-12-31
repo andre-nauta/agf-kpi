@@ -27,6 +27,10 @@ export function getWeekData(year: number, week: number): WeekData {
   return all[key] || getEmptyWeekData(year, week);
 }
 
+export function getStoredWeekData(year: number, week: number): WeekData | undefined {
+  return getAllData()[makeKey(year, week)];
+}
+
 export function saveWeekData(data: WeekData): void {
   const all = getAllData();
   const key = makeKey(data.year, data.week);
