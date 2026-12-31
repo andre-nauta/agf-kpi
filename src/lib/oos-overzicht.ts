@@ -84,7 +84,6 @@ export function oosHeatColor(count: number, max: number): string {
 export interface OosGroepWeekCard {
   bestelgroep: string;
   verkochteArtikelen: number;
-  eenKeerOos: number;
   meerdereKeerOos: number;
   artikelenMetOos: number;
   percentage: number;
@@ -96,11 +95,11 @@ export function computeOosGroepWeekCards(
   tagFilter: string,
 ): OosGroepWeekCard[] {
   const matchTag = (nr: string) => matchesArticleFilter(nr, meta, '', tagFilter);
-  const stats = new Map<string, { verkocht: number; een: number; meerdere: number }>();
+  const stats = new Map<string, { verkocht: Set<string>; metOos: Set<string>; meerdere: Set<string> }>();
   const get = (naam: string) => {
     let s = stats.get(naam);
     if (!s) {
-      s = { verkocht: 0, een: 0, meerdere: 0 };
+      s = { verkocht: new Set<string>(), metOos: new Set<string>(), meerdere: new Set<string>() };
       stats.set(naam, s);
     }
     return s;
@@ -108,7 +107,7 @@ export function computeOosGroepWeekCards(
 
   for (const a of week.articles) {
     if (a.totaalAantal > 0 && matchTag(a.artikelNr)) {
-      get(bestelgroepVan(a.artikelNr, meta)).verkocht++;
+      get(bestelgroepVan(a.artikelNr, meta)).verkocht.add(a.artikelNr);
     }
   }
 
@@ -123,26 +122,26 @@ export function computeOosGroepWeekCards(
   }
   for (const [nr, count] of oosCount) {
     const s = get(bestelgroepVan(nr, meta));
-    if (count === 1) s.een++;
-    else s.meerdere++;
+    s.metOos.add(nr);
+    if (count > 1) s.meerdere.add(nr);
   }
 
   const cards = new Map<string, OosGroepWeekCard>();
   for (const [bestelgroep, s] of stats) {
+    const verkocht = s.verkocht.size;
+    const artikelenMetOos = s.metOos.size;
     cards.set(bestelgroep, {
       bestelgroep,
-      verkochteArtikelen: s.verkocht,
-      eenKeerOos: s.een,
-      meerdereKeerOos: s.meerdere,
-      artikelenMetOos: s.een + s.meerdere,
-      percentage: s.verkocht > 0 ? ((s.een + s.meerdere) / s.verkocht) * 100 : 0,
+      verkochteArtikelen: verkocht,
+      meerdereKeerOos: s.meerdere.size,
+      artikelenMetOos,
+      percentage: verkocht > 0 ? (artikelenMetOos / verkocht) * 100 : 0,
     });
   }
 
   const leeg = (bestelgroep: string): OosGroepWeekCard => ({
     bestelgroep,
     verkochteArtikelen: 0,
-    eenKeerOos: 0,
     meerdereKeerOos: 0,
     artikelenMetOos: 0,
     percentage: 0,

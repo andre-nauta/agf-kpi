@@ -11,7 +11,7 @@ import { getArticleWeekData } from '@/lib/article-storage';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { getWeatherForDate } from '@/lib/weather-storage';
 import { getTemperatureColor } from '@/lib/weather-colors-storage';
-import { BESTELGROEPEN } from '@/lib/article-meta-types';
+import { BESTELGROEPEN, bestelgroepKleur } from '@/lib/article-meta-types';
 import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { LoadingScreen } from '@/components/LoadingScreen';
@@ -20,15 +20,6 @@ import { LayoutList, TrendingUp, Euro, Package, Weight, Target, Info, Percent, T
 import { cn } from '@/lib/utils';
 import React from 'react';
 import { WeekBoundaryLines, WeekReferenceLines } from '@/components/WeekReferenceLines';
-
-const GROUP_COLORS: Record<string, string> = {
-  'AGF DC': 'hsl(220 70% 45%)',
-  'Maaltijden DC': 'hsl(160 60% 42%)',
-  'Heemskerk': 'hsl(35 90% 55%)',
-  'Fruity Pack': 'hsl(350 65% 55%)',
-  'Extern': 'hsl(280 55% 55%)',
-  'Onbekend': 'hsl(220 10% 60%)',
-};
 
 type Mode = 'bestelgroep' | 'tag';
 
@@ -144,7 +135,7 @@ export default function VerkoopGroep() {
   }, [mode, weeklyDataRaw]);
 
   const colorFor = (name: string) => {
-    if (mode === 'bestelgroep') return GROUP_COLORS[name] || GROUP_COLORS['Onbekend'];
+    if (mode === 'bestelgroep') return bestelgroepKleur(name);
     // tags: hash to hue
     let h = 0;
     for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;

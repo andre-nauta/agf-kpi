@@ -11,7 +11,7 @@ import {
   OosWeekInput,
   ZONDER_BESTELGROEP,
 } from '../lib/oos-overzicht';
-import { ArticleMeta } from '../lib/article-meta-types';
+import { ArticleMeta, BESTELGROEPEN, bestelgroepKleur } from '../lib/article-meta-types';
 
 const meta: Record<string, ArticleMeta> = {
   '1001': { artikelNr: '1001', omschrijving: 'Appels', bestelgroep: 'AGF DC', tags: ['Fruit'] },
@@ -25,6 +25,14 @@ const week = (year: number, weekNr: number, sold: string[], oos: Array<[string, 
   week: weekNr,
   articles: sold.map(artikelNr => ({ artikelNr, totaalAantal: 5, omschrijving: meta[artikelNr]?.omschrijving })),
   oos: oos.map(([artikelNr, datum]) => ({ artikelNr, datum })),
+});
+
+describe('bestelgroepKleur', () => {
+  it('geeft alle OOS-bestelgroepcards een unieke kleur en een fallback voor onbekende groepen', () => {
+    const groepen = [...BESTELGROEPEN, ZONDER_BESTELGROEP];
+    expect(new Set(groepen.map(bestelgroepKleur)).size).toBe(groepen.length);
+    expect(bestelgroepKleur('Onbestaande groep')).toBe(bestelgroepKleur('Onbekend'));
+  });
 });
 
 describe('datumToIsoWeek', () => {
@@ -131,7 +139,7 @@ describe('computeOosWeekMatrixTotals', () => {
 });
 
 describe('computeOosGroepWeekCards', () => {
-  it('telt per bestelgroep verkochte artikelen, 1x OOS en meerdere keren OOS', () => {
+  it('telt unieke verkochte artikelen, artikelen met OOS en meerdere keren OOS', () => {
     const wk = week(2026, 14, ['1001', '1002', '2001'], [
       ['1001', '2026-03-30'],
       ['1002', '2026-03-30'],
@@ -145,11 +153,11 @@ describe('computeOosGroepWeekCards', () => {
     ]);
 
     const agf = cards[0];
-    expect(agf).toMatchObject({ verkochteArtikelen: 2, eenKeerOos: 1, meerdereKeerOos: 1, artikelenMetOos: 2 });
+    expect(agf).toMatchObject({ verkochteArtikelen: 2, meerdereKeerOos: 1, artikelenMetOos: 2 });
     expect(agf.percentage).toBeCloseTo(100);
 
     const maaltijden = cards[1];
-    expect(maaltijden).toMatchObject({ verkochteArtikelen: 1, eenKeerOos: 0, meerdereKeerOos: 0, artikelenMetOos: 0 });
+    expect(maaltijden).toMatchObject({ verkochteArtikelen: 1, meerdereKeerOos: 0, artikelenMetOos: 0 });
     expect(maaltijden.percentage).toBe(0);
 
     expect(cards[2]).toMatchObject({ bestelgroep: 'Heemskerk', verkochteArtikelen: 0, artikelenMetOos: 0 });
@@ -163,12 +171,28 @@ describe('computeOosGroepWeekCards', () => {
     ]);
 
     const cards = computeOosGroepWeekCards(wk, meta, '');
-    expect(cards[0].eenKeerOos).toBe(1);
-    expect(cards[1].eenKeerOos).toBe(1);
+    expect(cards[0].artikelenMetOos).toBe(1);
+    expect(cards[1].artikelenMetOos).toBe(1);
 
     const fruit = computeOosGroepWeekCards(wk, meta, 'Fruit');
     expect(fruit[0]).toMatchObject({ verkochteArtikelen: 2, artikelenMetOos: 1 });
     expect(fruit[1]).toMatchObject({ verkochteArtikelen: 0, artikelenMetOos: 0 });
+  });
+
+  it('telt dubbele verkooprijen eenmalig en berekent het percentage over unieke artikelen', () => {
+    const wk = week(2026, 14, ['1001', '1002'], [
+      ['1001', '2026-03-30'],
+      ['1001', '2026-03-30'],
+    ]);
+    wk.articles.push({ artikelNr: '1001', totaalAantal: 2 });
+
+    const card = computeOosGroepWeekCards(wk, meta, '')[0];
+    expect(card).toMatchObject({
+      verkochteArtikelen: 2,
+      artikelenMetOos: 1,
+      meerdereKeerOos: 0,
+      percentage: 50,
+    });
   });
 
   it('voegt een extra card toe voor artikelen zonder bestelgroep', () => {

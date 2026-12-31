@@ -10,6 +10,7 @@ import { useArticleMetaFile, matchesArticleFilter } from '@/lib/use-article-meta
 import { getAllOos, getOosByWeek, isoWeekDateRange, OosRecord } from '@/lib/oos-storage';
 import { getAvailableArticleWeeks } from '@/lib/article-storage';
 import { getMergedWeekArticleData, resolveArtikelNr } from '@/lib/article-links';
+import { bestelgroepKleur } from '@/lib/article-meta-types';
 import {
   computeOosGroepWeekCards,
   computeOosOverzicht,
@@ -318,18 +319,22 @@ export default function OosOverzicht() {
                 </h2>
                 <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
                   {groepCards.map(g => (
-                    <Card key={g.bestelgroep} className="p-3">
+                    <Card
+                      key={g.bestelgroep}
+                      className="border-l-4 p-3"
+                      style={{ borderLeftColor: bestelgroepKleur(g.bestelgroep) }}
+                    >
                       <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1 truncate" title={g.bestelgroep}>
                         {g.bestelgroep}
                       </p>
                       <p className="text-lg font-bold">
                         {g.verkochteArtikelen}{' '}
-                        <span className="text-[9px] font-normal text-muted-foreground">artikelen met verkoop</span>
+                        <span className="text-[9px] font-normal text-muted-foreground">verkochte artikelen</span>
                       </p>
                       <div className="mt-1 space-y-0.5 text-[10px]">
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-muted-foreground">1x OOS</span>
-                          <span className="font-semibold">{g.eenKeerOos}</span>
+                          <span className="text-muted-foreground">Artikelen met OOS</span>
+                          <span className="font-semibold">{g.artikelenMetOos}</span>
                         </div>
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-muted-foreground">Meerdere keren OOS</span>
