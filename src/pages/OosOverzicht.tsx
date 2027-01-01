@@ -327,33 +327,48 @@ export default function OosOverzicht() {
                 </CardContent></Card>
               )}
 
-              <div className="grid lg:grid-cols-2 items-start gap-3">
+              {totaal.oosDagen > 0 && (
                 <Card>
                   <CardHeader className="py-2 px-3 border-b">
                     <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                      <AlertTriangle className="h-3.5 w-3.5 text-primary" /> Vaakst OOS artikelen (top 10)
+                      <BarChart3 className="h-3.5 w-3.5 text-primary" /> OOS per week, gestapeld per dag
                     </CardTitle>
                   </CardHeader>
-                  <CardContent
-                    className="p-2"
-                    style={top10.length > 0 ? { height: Math.max(180, top10.length * 28 + 40) } : undefined}
-                  >
-                    {top10.length === 0 ? (
-                      <p className="text-xs text-muted-foreground p-4">Geen OOS-registraties.</p>
-                    ) : (
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={top10} layout="vertical" margin={{ top: 0, right: 16, left: 8, bottom: 0 }}>
-                          <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" horizontal={false} />
-                          <XAxis type="number" fontSize={9} tickLine={false} allowDecimals={false} />
-                          <YAxis type="category" dataKey="naam" fontSize={9} width={140} tickLine={false} />
-                          <Tooltip contentStyle={{ fontSize: 10, padding: '4px 6px' }} formatter={(v: number) => [v, 'OOS-dagen']} />
-                          <Bar dataKey="oosDagen" fill="hsl(var(--primary))" isAnimationActive={false} />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    )}
+                  <CardContent className="p-2 h-72">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <ComposedChart data={chartData} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+                        <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
+                        <XAxis dataKey="label" fontSize={9} tickLine={false} interval={Math.max(0, Math.floor(chartData.length / 26))} />
+                        <YAxis yAxisId="links" fontSize={9} tickLine={false} allowDecimals={false} />
+                        <YAxis yAxisId="rechts" orientation="right" fontSize={9} tickLine={false} tickFormatter={(v: number) => `${v}%`} />
+                        <Tooltip
+                          contentStyle={{ fontSize: 10, padding: '4px 6px' }}
+                          labelFormatter={(_label, payload) => {
+                            const p = payload?.[0]?.payload;
+                            return p ? `${p.year} - week ${p.week}` : _label;
+                          }}
+                          formatter={(v: number, name: string) => [name === 'OOS %' ? fmtPct(v) : v, name]}
+                        />
+                        <Legend wrapperStyle={{ fontSize: 9 }} iconSize={7} />
+                        {DAYS.map(day => (
+                          <Bar
+                            key={day}
+                            yAxisId="links"
+                            dataKey={day}
+                            name={DAY_LABELS[day]}
+                            stackId="oos"
+                            fill={DAY_COLORS[day]}
+                            isAnimationActive={false}
+                          />
+                        ))}
+                        <Line yAxisId="rechts" dataKey="percentage" name="OOS %" stroke="hsl(var(--destructive))" strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
+                      </ComposedChart>
+                    </ResponsiveContainer>
                   </CardContent>
                 </Card>
+              )}
 
+              <div className="grid gap-3">
                 <Card>
                   <CardHeader className="py-2 px-3 border-b">
                     <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
@@ -441,46 +456,31 @@ export default function OosOverzicht() {
                 </CardContent>
               </Card>
 
-              {totaal.oosDagen > 0 && (
-                <Card>
-                  <CardHeader className="py-2 px-3 border-b">
-                    <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                      <BarChart3 className="h-3.5 w-3.5 text-primary" /> OOS per week, gestapeld per dag
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-2 h-72">
+              <Card>
+                <CardHeader className="py-2 px-3 border-b">
+                  <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <AlertTriangle className="h-3.5 w-3.5 text-primary" /> Vaakst OOS artikelen (top 10)
+                  </CardTitle>
+                </CardHeader>
+                <CardContent
+                  className="p-2"
+                  style={top10.length > 0 ? { height: Math.max(180, top10.length * 28 + 40) } : undefined}
+                >
+                  {top10.length === 0 ? (
+                    <p className="text-xs text-muted-foreground p-4">Geen OOS-registraties.</p>
+                  ) : (
                     <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart data={chartData} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-                        <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
-                        <XAxis dataKey="label" fontSize={9} tickLine={false} interval={Math.max(0, Math.floor(chartData.length / 26))} />
-                        <YAxis yAxisId="links" fontSize={9} tickLine={false} allowDecimals={false} />
-                        <YAxis yAxisId="rechts" orientation="right" fontSize={9} tickLine={false} tickFormatter={(v: number) => `${v}%`} />
-                        <Tooltip
-                          contentStyle={{ fontSize: 10, padding: '4px 6px' }}
-                          labelFormatter={(_label, payload) => {
-                            const p = payload?.[0]?.payload;
-                            return p ? `${p.year} - week ${p.week}` : _label;
-                          }}
-                          formatter={(v: number, name: string) => [name === 'OOS %' ? fmtPct(v) : v, name]}
-                        />
-                        <Legend wrapperStyle={{ fontSize: 9 }} iconSize={7} />
-                        {DAYS.map(day => (
-                          <Bar
-                            key={day}
-                            yAxisId="links"
-                            dataKey={day}
-                            name={DAY_LABELS[day]}
-                            stackId="oos"
-                            fill={DAY_COLORS[day]}
-                            isAnimationActive={false}
-                          />
-                        ))}
-                        <Line yAxisId="rechts" dataKey="percentage" name="OOS %" stroke="hsl(var(--destructive))" strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
-                      </ComposedChart>
+                      <BarChart data={top10} layout="vertical" margin={{ top: 0, right: 16, left: 8, bottom: 0 }}>
+                        <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" horizontal={false} />
+                        <XAxis type="number" fontSize={9} tickLine={false} allowDecimals={false} />
+                        <YAxis type="category" dataKey="naam" fontSize={9} width={140} tickLine={false} />
+                        <Tooltip contentStyle={{ fontSize: 10, padding: '4px 6px' }} formatter={(v: number) => [v, 'OOS-dagen']} />
+                        <Bar dataKey="oosDagen" fill="hsl(var(--primary))" isAnimationActive={false} />
+                      </BarChart>
                     </ResponsiveContainer>
-                  </CardContent>
-                </Card>
-              )}
+                  )}
+                </CardContent>
+              </Card>
             </TabsContent>
 
             <TabsContent value="week" className="mt-3 space-y-3">
@@ -490,15 +490,16 @@ export default function OosOverzicht() {
                 </CardContent></Card>
               ) : (
                 <>
-                  <OosWeekDetail
-                    weekKey={detailWeekKey}
-                    onWeekKeyChange={setDetailWeekChoice}
-                    options={detailWeekOptions}
-                    records={detailWeekRecords}
-                    meta={metaFile.meta}
-                  />
-
-                  <OosWeekMatrix weekKey={detailWeekKey} records={detailWeekRecords} meta={metaFile.meta} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span className="text-xs font-bold">Week</span>
+                    <Select value={detailWeekKey} onValueChange={setDetailWeekChoice}>
+                      <SelectTrigger className="w-36 h-7 text-xs"><SelectValue placeholder="Kies week" /></SelectTrigger>
+                      <SelectContent>
+                        {detailWeekOptions.map(o => <SelectItem key={o.key} value={o.key}>{o.label}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
 
                   {totaalCard && (
                     <div className="space-y-2">
@@ -518,6 +519,9 @@ export default function OosOverzicht() {
                     </div>
                   )}
 
+                  <OosWeekMatrix weekKey={detailWeekKey} records={detailWeekRecords} meta={metaFile.meta} />
+
+                  <OosWeekDetail weekKey={detailWeekKey} records={detailWeekRecords} meta={metaFile.meta} />
                 </>
               )}
             </TabsContent>

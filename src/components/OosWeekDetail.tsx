@@ -1,5 +1,4 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CalendarDays } from 'lucide-react';
 import { OosRecord, oosStatusKort } from '@/lib/oos-storage';
 import { OosIcon } from '@/components/oos-visuals';
@@ -11,8 +10,6 @@ import { cn } from '@/lib/utils';
 
 interface Props {
   weekKey: string;
-  onWeekKeyChange: (key: string) => void;
-  options: { key: string; label: string }[];
   records: OosRecord[];
   meta: Record<string, ArticleMeta>;
 }
@@ -28,7 +25,7 @@ function articleName(nr: string, meta: Record<string, ArticleMeta>): string {
   return m?.inhoud ? `${naam} (${m.inhoud})` : naam;
 }
 
-export function OosWeekDetail({ weekKey, onWeekKeyChange, options, records, meta }: Props) {
+export function OosWeekDetail({ weekKey, records, meta }: Props) {
   const [year, week] = weekKey.split('-W').map(Number);
   const days: { day: Day; date: string; records: OosRecord[] }[] = DAYS.map(day => {
     const date = getDateFromWeekAndDay(year, week, day);
@@ -44,16 +41,10 @@ export function OosWeekDetail({ weekKey, onWeekKeyChange, options, records, meta
 
   return (
     <Card>
-      <CardHeader className="py-2 px-3 border-b flex-row items-center justify-between space-y-0 gap-2">
+      <CardHeader className="py-2 px-3 border-b">
         <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
           <CalendarDays className="h-3.5 w-3.5 text-primary" /> OOS per week — detail
         </CardTitle>
-        <Select value={weekKey} onValueChange={onWeekKeyChange}>
-          <SelectTrigger className="w-36 h-7 text-xs"><SelectValue placeholder="Kies week" /></SelectTrigger>
-          <SelectContent>
-            {options.map(o => <SelectItem key={o.key} value={o.key}>{o.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
       </CardHeader>
       <CardContent className="p-2 space-y-2">
         <p className="text-[10px] text-muted-foreground px-1">
