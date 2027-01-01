@@ -267,6 +267,16 @@ export default function OosOverzicht() {
           />
         </div>
 
+        {oosRecords.length > 0 && kalenderJaren.length > 0 && (
+          <OosKalender
+            year={kalenderJaar}
+            years={kalenderJaren}
+            onYearChange={setKalenderJaarChoice}
+            records={oosRecords}
+            meta={metaFile.meta}
+          />
+        )}
+
         {allWeeks.length === 0 ? (
           <Card><CardContent className="p-6 text-xs text-muted-foreground">
             Er zijn nog geen verkoopweken of OOS-registraties gevonden.
@@ -315,47 +325,6 @@ export default function OosOverzicht() {
                 <Card><CardContent className="p-4 text-xs text-muted-foreground">
                   Geen OOS-registraties in de geselecteerde periode{bgFilter || tagFilter ? ' (met de actieve filters)' : ''}.
                 </CardContent></Card>
-              )}
-
-              {totaal.oosDagen > 0 && (
-                <Card>
-                  <CardHeader className="py-2 px-3 border-b">
-                    <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                      <BarChart3 className="h-3.5 w-3.5 text-primary" /> OOS per week, gestapeld per dag
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-2 h-72">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart data={chartData} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-                        <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
-                        <XAxis dataKey="label" fontSize={9} tickLine={false} interval={Math.max(0, Math.floor(chartData.length / 26))} />
-                        <YAxis yAxisId="links" fontSize={9} tickLine={false} allowDecimals={false} />
-                        <YAxis yAxisId="rechts" orientation="right" fontSize={9} tickLine={false} tickFormatter={(v: number) => `${v}%`} />
-                        <Tooltip
-                          contentStyle={{ fontSize: 10, padding: '4px 6px' }}
-                          labelFormatter={(_label, payload) => {
-                            const p = payload?.[0]?.payload;
-                            return p ? `${p.year} - week ${p.week}` : _label;
-                          }}
-                          formatter={(v: number, name: string) => [name === 'OOS %' ? fmtPct(v) : v, name]}
-                        />
-                        <Legend wrapperStyle={{ fontSize: 9 }} iconSize={7} />
-                        {DAYS.map(day => (
-                          <Bar
-                            key={day}
-                            yAxisId="links"
-                            dataKey={day}
-                            name={DAY_LABELS[day]}
-                            stackId="oos"
-                            fill={DAY_COLORS[day]}
-                            isAnimationActive={false}
-                          />
-                        ))}
-                        <Line yAxisId="rechts" dataKey="percentage" name="OOS %" stroke="hsl(var(--destructive))" strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
-                      </ComposedChart>
-                    </ResponsiveContainer>
-                  </CardContent>
-                </Card>
               )}
 
               <div className="grid lg:grid-cols-2 items-start gap-3">
@@ -471,6 +440,47 @@ export default function OosOverzicht() {
                   </table>
                 </CardContent>
               </Card>
+
+              {totaal.oosDagen > 0 && (
+                <Card>
+                  <CardHeader className="py-2 px-3 border-b">
+                    <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                      <BarChart3 className="h-3.5 w-3.5 text-primary" /> OOS per week, gestapeld per dag
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-2 h-72">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <ComposedChart data={chartData} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+                        <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
+                        <XAxis dataKey="label" fontSize={9} tickLine={false} interval={Math.max(0, Math.floor(chartData.length / 26))} />
+                        <YAxis yAxisId="links" fontSize={9} tickLine={false} allowDecimals={false} />
+                        <YAxis yAxisId="rechts" orientation="right" fontSize={9} tickLine={false} tickFormatter={(v: number) => `${v}%`} />
+                        <Tooltip
+                          contentStyle={{ fontSize: 10, padding: '4px 6px' }}
+                          labelFormatter={(_label, payload) => {
+                            const p = payload?.[0]?.payload;
+                            return p ? `${p.year} - week ${p.week}` : _label;
+                          }}
+                          formatter={(v: number, name: string) => [name === 'OOS %' ? fmtPct(v) : v, name]}
+                        />
+                        <Legend wrapperStyle={{ fontSize: 9 }} iconSize={7} />
+                        {DAYS.map(day => (
+                          <Bar
+                            key={day}
+                            yAxisId="links"
+                            dataKey={day}
+                            name={DAY_LABELS[day]}
+                            stackId="oos"
+                            fill={DAY_COLORS[day]}
+                            isAnimationActive={false}
+                          />
+                        ))}
+                        <Line yAxisId="rechts" dataKey="percentage" name="OOS %" stroke="hsl(var(--destructive))" strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
+                      </ComposedChart>
+                    </ResponsiveContainer>
+                  </CardContent>
+                </Card>
+              )}
             </TabsContent>
 
             <TabsContent value="week" className="mt-3 space-y-3">
@@ -508,15 +518,6 @@ export default function OosOverzicht() {
                     </div>
                   )}
 
-                  {kalenderJaren.length > 0 && (
-                    <OosKalender
-                      year={kalenderJaar}
-                      years={kalenderJaren}
-                      onYearChange={setKalenderJaarChoice}
-                      records={oosRecords}
-                      meta={metaFile.meta}
-                    />
-                  )}
                 </>
               )}
             </TabsContent>
