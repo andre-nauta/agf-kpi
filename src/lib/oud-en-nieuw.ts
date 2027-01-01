@@ -68,6 +68,21 @@ export function bouwOnDagen(decemberJaar: number): DagKolom[] {
   return kolommen.reverse();
 }
 
+/** De vier koopdagen vlak voor kerst: vanaf 24 december teruggeteld, waarbij
+ *  zondagen (gesloten) worden overgeslagen. 25 en 26 december (gesloten
+ *  kerstdagen) liggen na de 24e en komen daarom nooit in de lijst. */
+export function bouwKerstDagen(decemberJaar: number): DagKolom[] {
+  const kolommen: DagKolom[] = [];
+  const d = new Date(Date.UTC(decemberJaar, 11, 24));
+  while (kolommen.length < 4) {
+    if (d.getUTCDay() !== 0) {
+      kolommen.push(bouwDagKolom(d.toISOString().slice(0, 10)));
+    }
+    d.setUTCDate(d.getUTCDate() - 1);
+  }
+  return kolommen.reverse();
+}
+
 function getDagData(dag: DagKolom, lookup: WeekLookup): DayData {
   const direct = lookup(dag.jaar, dag.week)?.days[dag.day];
   if (direct) return direct;

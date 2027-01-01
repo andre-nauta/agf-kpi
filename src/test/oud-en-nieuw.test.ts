@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bouwOnDagen, buildKerstRefRows, buildOnRows, type WeekLookup } from '@/lib/oud-en-nieuw';
+import { bouwKerstDagen, bouwOnDagen, buildKerstRefRows, buildOnRows, type WeekLookup } from '@/lib/oud-en-nieuw';
 import { getEmptyWeekData, type Day, type WeekData } from '@/lib/kpi-types';
 
 function makeLookup(values: Record<string, number>): WeekLookup {
@@ -62,6 +62,48 @@ describe('O&N-dagen', () => {
     ]);
     expect(rows.map(r => r.omzet1)).toEqual([11, 12, 13, 14]);
     expect(rows.map(r => r.omzet2)).toEqual([21, 22, 23, 24]);
+  });
+});
+
+describe('kerstdagen', () => {
+  it('gebruikt de vier koopdagen voor kerst met de juiste ISO-week per jaar', () => {
+    expect(bouwKerstDagen(2025).map(d => [d.datum, d.jaar, d.week, d.label])).toEqual([
+      ['2025-12-20', 2025, 51, 'Za 20'],
+      ['2025-12-22', 2025, 52, 'Ma 22'],
+      ['2025-12-23', 2025, 52, 'Di 23'],
+      ['2025-12-24', 2025, 52, 'Wo 24'],
+    ]);
+    expect(bouwKerstDagen(2026).map(d => [d.datum, d.jaar, d.week, d.label])).toEqual([
+      ['2026-12-21', 2026, 52, 'Ma 21'],
+      ['2026-12-22', 2026, 52, 'Di 22'],
+      ['2026-12-23', 2026, 52, 'Wo 23'],
+      ['2026-12-24', 2026, 52, 'Do 24'],
+    ]);
+  });
+
+  it('valt in 2027 in ISO-week 51 in plaats van week 52', () => {
+    expect(bouwKerstDagen(2027).map(d => [d.datum, d.week, d.label])).toEqual([
+      ['2027-12-21', 51, 'Di 21'],
+      ['2027-12-22', 51, 'Wo 22'],
+      ['2027-12-23', 51, 'Do 23'],
+      ['2027-12-24', 51, 'Vr 24'],
+    ]);
+  });
+
+  it('slaat zondag 24 december over en bevat nooit 25 of 26 december', () => {
+    const dagen = bouwKerstDagen(2028);
+    expect(dagen.map(d => [d.datum, d.week, d.label])).toEqual([
+      ['2028-12-20', 51, 'Wo 20'],
+      ['2028-12-21', 51, 'Do 21'],
+      ['2028-12-22', 51, 'Vr 22'],
+      ['2028-12-23', 51, 'Za 23'],
+    ]);
+    for (const jaar of [2025, 2026, 2027, 2028, 2029, 2030]) {
+      const datums = bouwKerstDagen(jaar).map(d => d.datum);
+      expect(datums).toHaveLength(4);
+      expect(datums.some(datum => datum.endsWith('-12-25') || datum.endsWith('-12-26'))).toBe(false);
+      expect(datums.every(datum => new Date(`${datum}T00:00:00Z`).getUTCDay() !== 0)).toBe(true);
+    }
   });
 });
 
