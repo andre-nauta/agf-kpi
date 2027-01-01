@@ -327,9 +327,9 @@ export default function OosOverzicht() {
                       <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1 truncate" title={g.bestelgroep}>
                         {g.bestelgroep}
                       </p>
-                      <p className="text-lg font-bold">
-                        {g.verkochteArtikelen}{' '}
-                        <span className="text-[9px] font-normal text-muted-foreground">verkochte artikelen</span>
+                      <p className="text-[9px] uppercase font-bold text-muted-foreground">% artikelen OOS</p>
+                      <p className={cn('text-lg font-bold', g.percentage > 5 ? 'text-destructive' : 'text-primary')}>
+                        {g.verkochteArtikelen > 0 ? fmtPct(g.percentage) : '-'}
                       </p>
                       <div className="mt-1 space-y-0.5 text-[10px]">
                         <div className="flex items-center justify-between gap-1">
@@ -337,14 +337,12 @@ export default function OosOverzicht() {
                           <span className="font-semibold">{g.artikelenMetOos}</span>
                         </div>
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-muted-foreground">Meerdere keren OOS</span>
-                          <span className="font-semibold">{g.meerdereKeerOos}</span>
+                          <span className="text-muted-foreground">Verkochte artikelen</span>
+                          <span className="font-semibold">{g.verkochteArtikelen}</span>
                         </div>
                         <div className="flex items-center justify-between gap-1 border-t pt-0.5 mt-0.5">
-                          <span className="text-muted-foreground">% artikelen OOS</span>
-                          <span className={cn('font-bold', g.percentage > 5 ? 'text-destructive' : 'text-primary')}>
-                            {g.verkochteArtikelen > 0 ? fmtPct(g.percentage) : '-'}
-                          </span>
+                          <span className="text-muted-foreground">Meerdere keren OOS</span>
+                          <span className="font-semibold">{g.meerdereKeerOos}</span>
                         </div>
                       </div>
                     </Card>
