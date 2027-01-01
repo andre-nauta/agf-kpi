@@ -324,13 +324,17 @@ export default function OosOverzicht() {
                       className="border-l-4 p-3"
                       style={{ borderLeftColor: bestelgroepKleur(g.bestelgroep) }}
                     >
-                      <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1 truncate" title={g.bestelgroep}>
-                        {g.bestelgroep}
-                      </p>
-                      <p className="text-[9px] uppercase font-bold text-muted-foreground leading-tight">% artikelen OOS</p>
-                      <p className="text-lg font-bold leading-tight text-foreground">
-                        {g.verkochteArtikelen > 0 ? fmtPct(g.percentage) : '-'}
-                      </p>
+                      <div className="flex items-start justify-between gap-2 mb-1">
+                        <p className="text-[10px] font-bold uppercase text-muted-foreground truncate" title={g.bestelgroep}>
+                          {g.bestelgroep}
+                        </p>
+                        <div className="text-right shrink-0">
+                          <p className="text-[9px] uppercase font-bold text-muted-foreground leading-tight">% lege vakken</p>
+                          <p className="text-lg font-bold leading-tight text-foreground">
+                            {g.verkochteArtikelen > 0 ? fmtPct(g.legeVakkenPercentage) : '-'}
+                          </p>
+                        </div>
+                      </div>
                       <div className="mt-1 space-y-0.5 text-[10px]">
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-muted-foreground">Artikelen met OOS</span>
@@ -339,6 +343,12 @@ export default function OosOverzicht() {
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-muted-foreground">Totaal aantal artikelen</span>
                           <span className="font-semibold">{g.verkochteArtikelen}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-muted-foreground">% artikelen OOS</span>
+                          <span className="font-semibold">
+                            {g.verkochteArtikelen > 0 ? fmtPct(g.percentage) : '-'}
+                          </span>
                         </div>
                         <div className="flex items-center justify-between gap-1 border-t pt-0.5 mt-0.5">
                           <span className="text-muted-foreground">Meerdere keren OOS</span>

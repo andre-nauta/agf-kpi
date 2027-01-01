@@ -87,6 +87,8 @@ export interface OosGroepWeekCard {
   meerdereKeerOos: number;
   artikelenMetOos: number;
   percentage: number;
+  oosDagen: number;
+  legeVakkenPercentage: number;
 }
 
 export function computeOosGroepWeekCards(
@@ -95,11 +97,11 @@ export function computeOosGroepWeekCards(
   tagFilter: string,
 ): OosGroepWeekCard[] {
   const matchTag = (nr: string) => matchesArticleFilter(nr, meta, '', tagFilter);
-  const stats = new Map<string, { verkocht: Set<string>; metOos: Set<string>; meerdere: Set<string> }>();
+  const stats = new Map<string, { verkocht: Set<string>; metOos: Set<string>; meerdere: Set<string>; oosDagen: number }>();
   const get = (naam: string) => {
     let s = stats.get(naam);
     if (!s) {
-      s = { verkocht: new Set<string>(), metOos: new Set<string>(), meerdere: new Set<string>() };
+      s = { verkocht: new Set<string>(), metOos: new Set<string>(), meerdere: new Set<string>(), oosDagen: 0 };
       stats.set(naam, s);
     }
     return s;
@@ -123,9 +125,11 @@ export function computeOosGroepWeekCards(
   for (const [nr, count] of oosCount) {
     const s = get(bestelgroepVan(nr, meta));
     s.metOos.add(nr);
+    s.oosDagen += count;
     if (count > 1) s.meerdere.add(nr);
   }
 
+  const dagen = oosWeekDays(week.year, week.week);
   const cards = new Map<string, OosGroepWeekCard>();
   for (const [bestelgroep, s] of stats) {
     const verkocht = s.verkocht.size;
@@ -136,6 +140,8 @@ export function computeOosGroepWeekCards(
       meerdereKeerOos: s.meerdere.size,
       artikelenMetOos,
       percentage: verkocht > 0 ? (artikelenMetOos / verkocht) * 100 : 0,
+      oosDagen: s.oosDagen,
+      legeVakkenPercentage: verkocht > 0 ? (s.oosDagen / (verkocht * dagen)) * 100 : 0,
     });
   }
 
@@ -145,6 +151,8 @@ export function computeOosGroepWeekCards(
     meerdereKeerOos: 0,
     artikelenMetOos: 0,
     percentage: 0,
+    oosDagen: 0,
+    legeVakkenPercentage: 0,
   });
   const standaard = BESTELGROEPEN.map(naam => cards.get(naam) ?? leeg(naam));
   const extra = [...cards.values()]

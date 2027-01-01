@@ -153,12 +153,14 @@ describe('computeOosGroepWeekCards', () => {
     ]);
 
     const agf = cards[0];
-    expect(agf).toMatchObject({ verkochteArtikelen: 2, meerdereKeerOos: 1, artikelenMetOos: 2 });
+    expect(agf).toMatchObject({ verkochteArtikelen: 2, meerdereKeerOos: 1, artikelenMetOos: 2, oosDagen: 4 });
     expect(agf.percentage).toBeCloseTo(100);
+    expect(agf.legeVakkenPercentage).toBeCloseTo((4 / (2 * 6)) * 100);
 
     const maaltijden = cards[1];
-    expect(maaltijden).toMatchObject({ verkochteArtikelen: 1, meerdereKeerOos: 0, artikelenMetOos: 0 });
+    expect(maaltijden).toMatchObject({ verkochteArtikelen: 1, meerdereKeerOos: 0, artikelenMetOos: 0, oosDagen: 0 });
     expect(maaltijden.percentage).toBe(0);
+    expect(maaltijden.legeVakkenPercentage).toBe(0);
 
     expect(cards[2]).toMatchObject({ bestelgroep: 'Heemskerk', verkochteArtikelen: 0, artikelenMetOos: 0 });
   });
@@ -193,6 +195,26 @@ describe('computeOosGroepWeekCards', () => {
       meerdereKeerOos: 0,
       percentage: 50,
     });
+  });
+
+  it('berekent lege-vakkenpercentage als OOS-dagen gedeeld door verkoopmomenten (6 per artikel)', () => {
+    const wk = week(2026, 14, ['1001', '1002', '2001'], [
+      ['1001', '2026-03-30'],
+      ['1001', '2026-03-31'],
+      ['2001', '2026-03-30'],
+    ]);
+
+    const cards = computeOosGroepWeekCards(wk, meta, '');
+    expect(cards[0].oosDagen).toBe(2);
+    expect(cards[0].legeVakkenPercentage).toBeCloseTo((2 / 12) * 100);
+    expect(cards[1].oosDagen).toBe(1);
+    expect(cards[1].legeVakkenPercentage).toBeCloseTo((1 / 6) * 100);
+  });
+
+  it('geeft 0% lege vakken als een groep geen verkochte artikelen heeft maar wel OOS', () => {
+    const wk = week(2026, 14, [], [['2001', '2026-03-30']]);
+    const cards = computeOosGroepWeekCards(wk, meta, '');
+    expect(cards[1]).toMatchObject({ verkochteArtikelen: 0, oosDagen: 1, legeVakkenPercentage: 0 });
   });
 
   it('voegt een extra card toe voor artikelen zonder bestelgroep', () => {
