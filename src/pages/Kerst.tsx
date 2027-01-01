@@ -15,12 +15,13 @@ import { getArtikelActieType } from '@/lib/article-utils';
 import type { ActieType, ArticleRow, WeekArticleData } from '@/lib/article-types';
 import {
   TreePine, TrendingUp, TrendingDown, Users, ShoppingCart, CreditCard, Layers, ShoppingBasket,
-  Search, ArrowUpDown, ArrowUp, ArrowDown, X, Megaphone, Link2, CalendarDays,
+  Search, ArrowUpDown, ArrowUp, ArrowDown, X, Megaphone, Link2, CalendarDays, Minus, BarChart3, Scale,
 } from 'lucide-react';
+import { BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { cn } from '@/lib/utils';
 import { getDateFromWeekAndDay } from '@/lib/weather-service';
 import { OosIcon } from '@/components/oos-visuals';
-import { getOosRecord, oosStatusLabel, type OosRecord } from '@/lib/oos-storage';
+import { getOosRecord, oosStatusLabel, type OosRecord, type OosStatus } from '@/lib/oos-storage';
 import { resolveArtikelNr, getArtikelGroep } from '@/lib/article-links';
 
 /* ============================ Configuratie ============================ */
@@ -635,36 +636,109 @@ const KerstTableRow = React.memo(function KerstTableRow({
   );
 });
 
-/* ============================ Dagvergelijking: rij ============================ */
+/* ============================ Vergelijking: analyse per artikel ============================ */
 
-/** Één artikelrij: per dag de verkoop van het gekozen jaar (vet), het vorige
- *  jaar (grijs) en het verschil (groen/rood). */
-const KerstDagVergelijkRow = React.memo(function KerstDagVergelijkRow({
-  row, dagenA, dagenB, naamOverride,
-}: {
-  row: KerstRij;
-  dagenA: DagKolom[];
-  dagenB: DagKolom[];
+const actieLabel: Record<ActieType, string> = {
+  none: 'Geen actie',
+  week: 'Weekactie (ma–za)',
+  weekend: 'Weekendactie (do–za)',
+  'weekend-nieuwsbrief': 'Weekend nieuwsbrief',
+  'eigen-actie': 'Eigen actie',
+};
+
+/** OOS- en actie-info van één jaar (de 4 kerstdagen plus de kerstweek). */
+interface JaarInfo {
+  oos: { status: OosStatus; label: string } | null;
+  actieType: ActieType;
+  actieWeek: number | null;
+}
+
+/** Ernst van een OOS-status: hele dag het ergst, avond het minst. */
+const OOS_ERNST: OosStatus[] = ['hele-dag', 'vroeg', 'middag', 'avond'];
+
+/** Bepaalt per jaar of het artikel OOS was op één van de 4 kerstdagen en of er
+ *  een actie liep in de kerstweek (of de week ervoor). De actie volgt uit
+ *  row.acties; OOS wordt per dag opgezocht, net als op de bestelhulp. */
+function berekenJaarInfo(row: KerstRij, dagen: DagKolom[]): JaarInfo {
+  const kw = kerstWeekVan(dagen);
+  const oosDagen = dagen
+    .map(k => ({ k, rec: getOosRecord(getDateFromWeekAndDay(k.jaar, k.week, k.day), row.artikelNr) }))
+    .filter((x): x is { k: DagKolom; rec: OosRecord } => !!x.rec);
+  let oos: JaarInfo['oos'] = null;
+  if (oosDagen.length > 0) {
+    const ergst = oosDagen.reduce((a, b) =>
+      OOS_ERNST.indexOf(a.rec.status) <= OOS_ERNST.indexOf(b.rec.status) ? a : b);
+    oos = {
+      status: ergst.rec.status,
+      label: oosDagen.map(x => `${x.k.label}: ${oosStatusLabel(x.rec.status)}`).join(' · '),
+    };
+  }
+  const jaarActies = row.acties.filter(a => a.jaar === kw.jaar);
+  const actie = jaarActies.find(a => a.week === kw.week) ?? jaarActies.find(a => a.week === kw.week - 1) ?? null;
+  return { oos, actieType: actie?.type ?? 'none', actieWeek: actie?.week ?? null };
+}
+
+/** Index van het gekozen jaar t.o.v. het jaar ervoor (100 = gelijk verkocht). */
+function vergelijkIndex(r: KerstRij): number {
+  if (r.totaalA > 0) return (r.totaalB / r.totaalA) * 100;
+  return r.totaalB > 0 ? Infinity : 0;
+}
+
+type VergelijkRij = KerstRij & { infoA: JaarInfo; infoB: JaarInfo };
+
+type VergSortField = 'artikelNr' | 'naam' | 'totaalA' | 'totaalB' | 'verschil' | 'index';
+
+/** Minimaal aantal verkochte eenheden over beide jaren samen voor de top-5 en de grafiek. */
+const VERGELIJK_MIN_EENHEDEN = 10;
+
+/** Tooltip-tekst bij een jaarkolom: actie en/of OOS-details. */
+function jaarTooltip(info: JaarInfo): string {
+  const delen: string[] = [];
+  if (info.actieType !== 'none' && info.actieWeek !== null) {
+    delen.push(`Actie in week ${info.actieWeek}: ${actieLabel[info.actieType]}`);
+  }
+  if (info.oos) delen.push(`OOS op ${info.oos.label}`);
+  return delen.join('\n');
+}
+
+/** Cel met een jaartotaal: dezelfde OOS- en actie-weergave als de bestelhulp
+ *  (toeter + celkleur bij actie, OOS-icoon + rand bij out-of-stock). */
+function JaarTotaalCel({ waarde, isWeighed, info, basis }: {
+  waarde: number; isWeighed: boolean; info: JaarInfo; basis: string;
+}) {
+  const tooltip = jaarTooltip(info);
+  return (
+    <td
+      className={cn(
+        'px-0.5 py-1 text-center border-l align-middle tabular-nums',
+        info.actieType !== 'none' ? actieBgClass[info.actieType] : basis,
+        info.oos && 'ring-1 ring-inset ring-black'
+      )}
+      title={tooltip || undefined}
+    >
+      <span className="inline-flex items-center justify-center gap-0.5">
+        {info.actieType !== 'none' && (
+          <Megaphone className={cn('h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0', actieIconColor[info.actieType])} />
+        )}
+        <span className="font-bold">{fmtVal(waarde, isWeighed)}</span>
+        {info.oos && (
+          <OosIcon status={info.oos.status} className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0" label={info.oos.label} />
+        )}
+      </span>
+    </td>
+  );
+}
+
+/** Één artikelrij in de vergelijking: totalen van beide jaren, verschil en index. */
+const VergelijkRow = React.memo(function VergelijkRow({ row, naamOverride }: {
+  row: VergelijkRij;
   naamOverride?: string;
 }) {
   const naam = naamOverride || row.omschrijving || 'Onbekend artikel';
-  const cel = (vB: number, vA: number) => {
-    const d = vB - vA;
-    return (
-      <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight">
-        <div className="font-bold">{fmtVal(vB, row.isWeighed)}</div>
-        <div className="text-muted-foreground text-[7.5px] sm:text-[8px]">{fmtVal(vA, row.isWeighed)}</div>
-        <div
-          className={cn(
-            'text-[7.5px] sm:text-[8px] font-bold',
-            d > 0 ? 'text-green-700' : d < 0 ? 'text-red-600' : 'text-muted-foreground'
-          )}
-        >
-          {d === 0 ? '' : fmtDiff(d, row.isWeighed)}
-        </div>
-      </td>
-    );
-  };
+  const d = row.totaalB - row.totaalA;
+  const idx = vergelijkIndex(row);
+  const TrendIcon = d > 0 ? TrendingUp : d < 0 ? TrendingDown : Minus;
+  const trendColor = d > 0 ? 'text-green-700' : d < 0 ? 'text-red-600' : 'text-muted-foreground';
   return (
     <tr className="border-b hover:bg-muted/30 transition-colors text-[8px] sm:text-[11px] [content-visibility:auto] [contain-intrinsic-size:auto_36px]">
       <td className="px-1 py-1 text-muted-foreground whitespace-nowrap align-middle border-r">{row.artikelNr}</td>
@@ -680,11 +754,124 @@ const KerstDagVergelijkRow = React.memo(function KerstDagVergelijkRow({
           )}
         </div>
       </td>
-      {dagenB.map((_, i) => cel(row.dagB[i] ?? 0, row.dagA[i] ?? 0))}
-      {cel(row.totaalB, row.totaalA)}
+      <JaarTotaalCel waarde={row.totaalA} isWeighed={row.isWeighed} info={row.infoA} basis="bg-sky-50/40" />
+      <JaarTotaalCel waarde={row.totaalB} isWeighed={row.isWeighed} info={row.infoB} basis="bg-emerald-50/40" />
+      <td className={cn('px-0.5 py-1 text-center border-l align-middle tabular-nums', trendColor)}>
+        <span className="inline-flex items-center justify-center gap-0.5">
+          <TrendIcon className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0" />
+          <span className="font-bold">{d === 0 ? '-' : fmtDiff(d, row.isWeighed)}</span>
+        </span>
+      </td>
+      <td className={cn(
+        'px-0.5 py-1 text-center border-l align-middle tabular-nums',
+        !isFinite(idx) ? 'text-primary' : indexColor(row.totaalB, row.totaalA)
+      )}>
+        {!isFinite(idx) ? '∞' : idx > 0 ? Math.round(idx).toString() : '-'}
+      </td>
     </tr>
   );
 });
+
+/** Kaart met een top-5 (stijgers of dalers) op index. */
+function TopList({ title, icon: Icon, iconClass, rijen, naamVan, seizoenA, seizoenB }: {
+  title: string;
+  icon: React.ElementType;
+  iconClass: string;
+  rijen: VergelijkRij[];
+  naamVan: (r: KerstRij) => string;
+  seizoenA: number;
+  seizoenB: number;
+}) {
+  return (
+    <Card className="border shadow-none overflow-hidden">
+      <CardHeader className="py-2">
+        <CardTitle className="text-xs font-semibold flex items-center gap-1.5">
+          <Icon className={cn('h-4 w-4', iconClass)} />{title}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="p-0">
+        <table className="w-full text-[10px]">
+          <thead>
+            <tr className="border-b bg-muted/50 text-[9px]">
+              <th className="px-1 py-0.5 text-left font-semibold">Artikel</th>
+              <th className="px-1 py-0.5 text-center font-semibold border-l">{seizoenA}</th>
+              <th className="px-1 py-0.5 text-center font-semibold">{seizoenB}</th>
+              <th className="px-1 py-0.5 text-center font-semibold border-l">Verschil</th>
+              <th className="px-1 py-0.5 text-center font-semibold">Idx</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rijen.map(r => {
+              const d = r.totaalB - r.totaalA;
+              const idx = vergelijkIndex(r);
+              const actieType = r.infoB.actieType !== 'none' ? r.infoB.actieType : r.infoA.actieType;
+              const oos = r.infoB.oos ?? r.infoA.oos;
+              const tooltip = [jaarTooltip(r.infoA), jaarTooltip(r.infoB)].filter(Boolean).join('\n');
+              return (
+                <tr key={r.artikelNr} className="border-b last:border-0">
+                  <td className="px-1 py-0.5 max-w-[120px] sm:max-w-[180px]" title={tooltip || undefined}>
+                    <span className="inline-flex items-center gap-0.5 max-w-full">
+                      {actieType !== 'none' && (
+                        <Megaphone className={cn('h-2.5 w-2.5 shrink-0', actieIconColor[actieType])} />
+                      )}
+                      {oos && (
+                        <OosIcon status={oos.status} className="h-2.5 w-2.5 shrink-0" label={oos.label} />
+                      )}
+                      <span className="truncate">{naamVan(r)}</span>
+                    </span>
+                  </td>
+                  <td className="px-1 py-0.5 text-center border-l tabular-nums">{fmtVal(r.totaalA, r.isWeighed)}</td>
+                  <td className="px-1 py-0.5 text-center tabular-nums">{fmtVal(r.totaalB, r.isWeighed)}</td>
+                  <td className={cn(
+                    'px-1 py-0.5 text-center border-l tabular-nums font-semibold',
+                    d > 0 ? 'text-green-700' : d < 0 ? 'text-red-600' : 'text-muted-foreground'
+                  )}>
+                    {d === 0 ? '-' : fmtDiff(d, r.isWeighed)}
+                  </td>
+                  <td className="px-1 py-0.5 text-center tabular-nums">{Math.round(idx)}</td>
+                </tr>
+              );
+            })}
+            {rijen.length === 0 && (
+              <tr>
+                <td colSpan={5} className="text-center py-3 text-muted-foreground">Geen artikelen.</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </CardContent>
+    </Card>
+  );
+}
+
+interface GrafiekDatum {
+  artikelNr: string;
+  naam: string;
+  pct: number;
+  totaalA: number;
+  totaalB: number;
+  isWeighed: boolean;
+}
+
+/** Tooltip van de verschilgrafiek. */
+function VergelijkChartTooltip({ active, payload, seizoenA, seizoenB }: {
+  active?: boolean;
+  payload?: Array<{ payload: GrafiekDatum }>;
+  seizoenA: number;
+  seizoenB: number;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const d = payload[0].payload;
+  return (
+    <div className="rounded-md border bg-background px-2 py-1.5 text-[10px] shadow-md">
+      <p className="font-bold mb-0.5">{d.naam}</p>
+      <p>{seizoenA}: {fmtVal(d.totaalA, d.isWeighed)} · {seizoenB}: {fmtVal(d.totaalB, d.isWeighed)}</p>
+      <p className={d.pct >= 0 ? 'text-green-700' : 'text-red-600'}>
+        Verschil: {fmtDiff(d.totaalB - d.totaalA, d.isWeighed)} ({d.pct > 0 ? '+' : ''}{d.pct}%)
+      </p>
+    </div>
+  );
+}
 
 /* ============================ Pagina ============================ */
 
@@ -713,6 +900,8 @@ const Kerst = () => {
   // Bestelhulp: verberg de 7 kolommen van het jaar ervoor zodat er één jaar
   // overblijft voor de leesbaarheid.
   const [verbergVorigJaar, setVerbergVorigJaar] = useState(false);
+  const [vergSortField, setVergSortField] = useState<VergSortField>('verschil');
+  const [vergSortDir, setVergSortDir] = useState<'asc' | 'desc'>('desc');
 
   /* ---------- Seizoenkeuze ---------- */
   const seizoenOpties = useMemo(() => {
@@ -834,34 +1023,117 @@ const Kerst = () => {
     return list;
   }, [alleRijen, bgFilter, tagFilter, actieFilter, detailSearch, metaFile]);
 
-  /* ---------- Dagvergelijking tab ---------- */
-  // Alleen artikelen met verkoop in de kerstdagen van ten minste één van beide jaren.
-  const dagVergelijkRijen = useMemo(
-    () =>
-      gefilterdeRijen
-        .filter(r => r.totaalA > 0 || r.totaalB > 0)
-        .sort((a, b) => b.totaalB - a.totaalB),
-    [gefilterdeRijen]
+  /* ---------- Vergelijking tab ---------- */
+  // Alleen artikelen met verkoop in de kerstdagen van ten minste één van beide
+  // jaren, eenmalig verrijkt met de OOS- en actie-info per jaar.
+  const vergelijkRijen = useMemo(() => {
+    return gefilterdeRijen
+      .filter(r => r.totaalA > 0 || r.totaalB > 0)
+      .map(r => ({
+        ...r,
+        infoA: berekenJaarInfo(r, dagenA),
+        infoB: berekenJaarInfo(r, dagenB),
+      }));
+  }, [gefilterdeRijen, dagenA, dagenB]);
+
+  const vergelijkNaamVan = useCallback(
+    (r: KerstRij) => metaFile.meta[r.artikelNr]?.naamOverride || r.omschrijving || '',
+    [metaFile]
   );
 
-  // Totalen per dag, gesplitst in stuks en kilogrammen zoals de bestelhulp.
-  const dagVergelijkTotaal = useMemo(() => {
-    const som = (rijen: KerstRij[], sel: (r: KerstRij) => number[], st: boolean) =>
-      rijen.reduce((acc, r) => acc + (r.isWeighed === st ? 0 : sel(r).reduce((x, v) => x + v, 0)), 0);
-    const kolomSom = (rijen: KerstRij[], key: 'dagA' | 'dagB', st: boolean) =>
-      (key === 'dagA' ? dagenA : dagenB).map((_, i) =>
-        rijen.reduce((acc, r) => acc + (r.isWeighed === st ? 0 : (r[key][i] ?? 0)), 0)
-      );
-    const dagASt = kolomSom(dagVergelijkRijen, 'dagA', true);
-    const dagAKg = kolomSom(dagVergelijkRijen, 'dagA', false);
-    const dagBSt = kolomSom(dagVergelijkRijen, 'dagB', true);
-    const dagBKg = kolomSom(dagVergelijkRijen, 'dagB', false);
-    const totASt = som(dagVergelijkRijen, r => [r.totaalA], true);
-    const totAKg = som(dagVergelijkRijen, r => [r.totaalA], false);
-    const totBSt = som(dagVergelijkRijen, r => [r.totaalB], true);
-    const totBKg = som(dagVergelijkRijen, r => [r.totaalB], false);
-    return { dagASt, dagAKg, dagBSt, dagBKg, totASt, totAKg, totBSt, totBKg };
-  }, [dagVergelijkRijen, dagenA, dagenB]);
+  const vergelijkGesorteerd = useMemo(() => {
+    const list = [...vergelijkRijen];
+    list.sort((a, b) => {
+      let va: string | number;
+      let vb: string | number;
+      if (vergSortField === 'artikelNr') { va = a.artikelNr; vb = b.artikelNr; }
+      else if (vergSortField === 'naam') { va = vergelijkNaamVan(a); vb = vergelijkNaamVan(b); }
+      else if (vergSortField === 'totaalA') { va = a.totaalA; vb = b.totaalA; }
+      else if (vergSortField === 'totaalB') { va = a.totaalB; vb = b.totaalB; }
+      else if (vergSortField === 'verschil') { va = a.totaalB - a.totaalA; vb = b.totaalB - b.totaalA; }
+      else { va = vergelijkIndex(a); vb = vergelijkIndex(b); }
+
+      if (typeof va === 'string' && typeof vb === 'string') {
+        const cmp = va.localeCompare(vb, 'nl', { numeric: true });
+        return vergSortDir === 'asc' ? cmp : -cmp;
+      }
+      const numA = typeof va === 'number' && isFinite(va) ? va : Number.MAX_SAFE_INTEGER;
+      const numB = typeof vb === 'number' && isFinite(vb) ? vb : Number.MAX_SAFE_INTEGER;
+      return vergSortDir === 'asc' ? numA - numB : numB - numA;
+    });
+    return list;
+  }, [vergelijkRijen, vergSortField, vergSortDir, vergelijkNaamVan]);
+
+  const vergToggleSort = (field: VergSortField) => {
+    if (vergSortField === field) {
+      setVergSortDir(d => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setVergSortField(field);
+      setVergSortDir(field === 'artikelNr' || field === 'naam' ? 'asc' : 'desc');
+    }
+  };
+
+  const VergSortIcon = ({ field }: { field: VergSortField }) => {
+    if (vergSortField !== field) return <ArrowUpDown className="h-3 w-3 opacity-30" />;
+    return vergSortDir === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
+  };
+
+  // Analyse-cijfers over alle gefilterde artikelen.
+  const vergelijkStats = useMemo(() => {
+    let stA = 0, stB = 0, kgA = 0, kgB = 0;
+    let stijgers = 0, dalers = 0, gelijk = 0, nieuw = 0, verdwenen = 0;
+    let oosA = 0, oosB = 0, actieA = 0, actieB = 0;
+    for (const r of vergelijkRijen) {
+      if (r.isWeighed) { kgA += r.totaalA; kgB += r.totaalB; } else { stA += r.totaalA; stB += r.totaalB; }
+      const idx = vergelijkIndex(r);
+      if (r.totaalA <= 0) nieuw++;
+      else if (r.totaalB <= 0) verdwenen++;
+      else if (idx > 105) stijgers++;
+      else if (idx < 95) dalers++;
+      else gelijk++;
+      if (r.infoA.oos) oosA++;
+      if (r.infoB.oos) oosB++;
+      if (r.infoA.actieType !== 'none') actieA++;
+      if (r.infoB.actieType !== 'none') actieB++;
+    }
+    return { stA, stB, kgA, kgB, stijgers, dalers, gelijk, nieuw, verdwenen, oosA, oosB, actieA, actieB, totaal: vergelijkRijen.length };
+  }, [vergelijkRijen]);
+
+  // Top-5 op index; alleen artikelen met genoeg verkoop om zinvolle vergelijking te geven.
+  const topStijgers = useMemo(() =>
+    vergelijkRijen
+      .filter(r => r.totaalA > 0 && r.totaalB > 0 && r.totaalA + r.totaalB >= VERGELIJK_MIN_EENHEDEN)
+      .sort((a, b) => vergelijkIndex(b) - vergelijkIndex(a))
+      .slice(0, 5),
+  [vergelijkRijen]);
+
+  const topDalers = useMemo(() =>
+    vergelijkRijen
+      .filter(r => r.totaalA > 0 && r.totaalA + r.totaalB >= VERGELIJK_MIN_EENHEDEN)
+      .sort((a, b) => vergelijkIndex(a) - vergelijkIndex(b))
+      .slice(0, 5),
+  [vergelijkRijen]);
+
+  // Grafiek: top 5 procentuele stijgers en dalers (eenheidloos, dus st en kg
+  // worden eerlijk vergeleken).
+  const grafiekData = useMemo<GrafiekDatum[]>(() => {
+    const metPct = vergelijkRijen
+      .filter(r => r.totaalA > 0 && r.totaalA + r.totaalB >= VERGELIJK_MIN_EENHEDEN)
+      .map(r => {
+        const naam = vergelijkNaamVan(r);
+        return {
+          artikelNr: r.artikelNr,
+          naam: naam.length > 18 ? `${naam.slice(0, 17)}…` : naam,
+          pct: Math.round(((r.totaalB - r.totaalA) / r.totaalA) * 100),
+          totaalA: r.totaalA,
+          totaalB: r.totaalB,
+          isWeighed: r.isWeighed,
+        };
+      });
+    const pos = metPct.filter(d => d.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, 5);
+    const neg = metPct.filter(d => d.pct < 0).sort((a, b) => a.pct - b.pct).slice(0, 5);
+    return [...neg, ...pos].sort((a, b) => a.pct - b.pct);
+  }, [vergelijkRijen, vergelijkNaamVan]);
 
   const gesorteerdeRijen = useMemo(() => {
     const list = [...gefilterdeRijen];
@@ -1270,7 +1542,7 @@ const Kerst = () => {
             </Card>
           </div>
         )}
-        {/* ==================== Dagvergelijking ==================== */}
+        {/* ==================== Vergelijking ==================== */}
         {gemounteTabs.has('dagvergelijking') && (
           <div className={cn('space-y-4 animate-in fade-in duration-300', activeTab !== 'dagvergelijking' && 'hidden')}>
             {/* Filterbalk */}
@@ -1313,11 +1585,107 @@ const Kerst = () => {
             </div>
 
             <p className="text-[10px] text-muted-foreground">
-              Per cel van boven naar beneden: verkoop {seizoenB} (vet), verkoop {seizoenA} (grijs) en het verschil
-              (groen = meer, rood = minder). Dag 1 t/m 4 zijn de koopdagen direct voor kerst:
-              {' '}{seizoenA} {dagenA[0].label} t/m {dagenA[dagenA.length - 1].label}, {seizoenB} {dagenB[0].label} t/m {dagenB[dagenB.length - 1].label}.
-              Totalen: stuks, met kilo’s eronder waar van toepassing.
+              Per artikel de totale verkoop van de 4 koopdagen voor kerst in beide jaren
+              ({seizoenA}: {dagenA[0].label} t/m {dagenA[dagenA.length - 1].label} · {seizoenB}: {dagenB[0].label} t/m {dagenB[dagenB.length - 1].label}),
+              met het verschil en de index (100 = gelijk verkocht). Toeter = actie in de kerstweek of de week ervoor
+              (celkleur hoort bij het actietype); OOS-icoon = out-of-stock op één of meer kerstdagen (hover voor details).
+              Klik op een kolomkop om te sorteren.
             </p>
+
+            {/* Analyse-kaarten */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <KpiSummaryCard
+                label="Totaal (stuks)"
+                icon={ShoppingBasket}
+                value1={vergelijkStats.stA}
+                value2={vergelijkStats.stB}
+                prevLabel={String(seizoenA)}
+              />
+              <KpiSummaryCard
+                label="Totaal (kg)"
+                icon={Scale}
+                value1={vergelijkStats.kgA}
+                value2={vergelijkStats.kgB}
+                decimals
+                prevLabel={String(seizoenA)}
+              />
+              <Card className="border shadow-none">
+                <CardContent className="p-3">
+                  <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mb-1">
+                    Artikelen ({vergelijkStats.totaal})
+                  </p>
+                  <div className="space-y-0.5 text-[10px]">
+                    <p className="flex justify-between items-center">
+                      <span className="inline-flex items-center gap-1"><TrendingUp className="h-3 w-3 text-green-700" />Stijgers</span>
+                      <span className="font-bold">{vergelijkStats.stijgers}</span>
+                    </p>
+                    <p className="flex justify-between items-center">
+                      <span className="inline-flex items-center gap-1"><TrendingDown className="h-3 w-3 text-red-600" />Dalers</span>
+                      <span className="font-bold">{vergelijkStats.dalers}</span>
+                    </p>
+                    <p className="flex justify-between items-center">
+                      <span className="inline-flex items-center gap-1"><Minus className="h-3 w-3 text-muted-foreground" />Gelijk (95–105)</span>
+                      <span className="font-bold">{vergelijkStats.gelijk}</span>
+                    </p>
+                    <p className="flex justify-between items-center">
+                      <span>Nieuw in {seizoenB}</span>
+                      <span className="font-bold">{vergelijkStats.nieuw}</span>
+                    </p>
+                    <p className="flex justify-between items-center">
+                      <span>Verdwenen in {seizoenB}</span>
+                      <span className="font-bold">{vergelijkStats.verdwenen}</span>
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="border shadow-none">
+                <CardContent className="p-3">
+                  <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mb-1">
+                    OOS &amp; acties
+                  </p>
+                  <div className="space-y-0.5 text-[10px]">
+                    <p className="flex justify-between items-center">
+                      <span>OOS {seizoenA}</span>
+                      <span className="font-bold">{vergelijkStats.oosA}</span>
+                    </p>
+                    <p className="flex justify-between items-center">
+                      <span>OOS {seizoenB}</span>
+                      <span className="font-bold">{vergelijkStats.oosB}</span>
+                    </p>
+                    <p className="flex justify-between items-center">
+                      <span>Actie {seizoenA}</span>
+                      <span className="font-bold">{vergelijkStats.actieA}</span>
+                    </p>
+                    <p className="flex justify-between items-center">
+                      <span>Actie {seizoenB}</span>
+                      <span className="font-bold">{vergelijkStats.actieB}</span>
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Top 5 stijgers / dalers */}
+            <div className="grid sm:grid-cols-2 gap-2">
+              <TopList
+                title={`Top 5 stijgers — index t.o.v. ${seizoenA}`}
+                icon={TrendingUp}
+                iconClass="text-green-700"
+                rijen={topStijgers}
+                naamVan={vergelijkNaamVan}
+                seizoenA={seizoenA}
+                seizoenB={seizoenB}
+              />
+              <TopList
+                title={`Top 5 dalers — index t.o.v. ${seizoenA}`}
+                icon={TrendingDown}
+                iconClass="text-red-600"
+                rijen={topDalers}
+                naamVan={vergelijkNaamVan}
+                seizoenA={seizoenA}
+                seizoenB={seizoenB}
+              />
+            </div>
 
             {/* Artikeltabel */}
             <Card className="border shadow-none overflow-hidden">
@@ -1325,79 +1693,92 @@ const Kerst = () => {
                 <table className="w-full border-collapse">
                   <thead>
                     <tr className="bg-muted/50 border-b text-[9px] sm:text-[11px]">
-                      <th className="px-1 py-1 text-left font-bold w-10 sm:w-14 border-r">Art.nr</th>
-                      <th className="px-1 py-1 text-left font-bold min-w-[70px] sm:min-w-[140px] border-r">Artikelnaam</th>
-                      {dagenB.map((d, i) => (
-                        <th key={`dvh-${i}`} className="px-0.5 py-0.5 text-center font-bold border-l w-10 sm:w-12">
-                          <div>Dag {i + 1}</div>
-                          <div className="text-[7px] sm:text-[8px] font-semibold text-muted-foreground whitespace-nowrap leading-tight">
-                            {dagenA[i].label} ’{String(seizoenA).slice(2)}
-                          </div>
-                          <div className="text-[7px] sm:text-[8px] font-semibold text-muted-foreground whitespace-nowrap leading-tight">
-                            {d.label} ’{String(seizoenB).slice(2)}
-                          </div>
-                        </th>
-                      ))}
-                      <th className="px-0.5 py-0.5 text-center font-bold border-l w-10 sm:w-12">
-                        <div>Totaal</div>
-                        <div className="text-[7px] sm:text-[8px] font-semibold text-muted-foreground whitespace-nowrap leading-tight">4 dagen</div>
+                      <th className="px-1 py-1 text-left font-bold cursor-pointer select-none hover:bg-muted w-14 sm:w-16 border-r"
+                        onClick={() => vergToggleSort('artikelNr')}>
+                        <span className="flex items-center gap-0.5">Art.nr <VergSortIcon field="artikelNr" /></span>
+                      </th>
+                      <th className="px-1 py-1 text-left font-bold cursor-pointer select-none hover:bg-muted min-w-[100px] sm:min-w-[140px] border-r"
+                        onClick={() => vergToggleSort('naam')}>
+                        <span className="flex items-center gap-0.5">Artikelnaam <VergSortIcon field="naam" /></span>
+                      </th>
+                      <th className="px-1 py-1 text-center font-bold border-l bg-sky-50/60 text-sky-700 cursor-pointer select-none hover:bg-muted"
+                        onClick={() => vergToggleSort('totaalA')}>
+                        <span className="inline-flex items-center gap-0.5">Totaal {seizoenA} <VergSortIcon field="totaalA" /></span>
+                      </th>
+                      <th className="px-1 py-1 text-center font-bold border-l bg-emerald-50/60 text-emerald-700 cursor-pointer select-none hover:bg-muted"
+                        onClick={() => vergToggleSort('totaalB')}>
+                        <span className="inline-flex items-center gap-0.5">Totaal {seizoenB} <VergSortIcon field="totaalB" /></span>
+                      </th>
+                      <th className="px-1 py-1 text-center font-bold border-l cursor-pointer select-none hover:bg-muted"
+                        onClick={() => vergToggleSort('verschil')}>
+                        <span className="inline-flex items-center gap-0.5">Verschil <VergSortIcon field="verschil" /></span>
+                      </th>
+                      <th className="px-1 py-1 text-center font-bold border-l cursor-pointer select-none hover:bg-muted"
+                        onClick={() => vergToggleSort('index')}>
+                        <span className="inline-flex items-center gap-0.5">Index <VergSortIcon field="index" /></span>
                       </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {dagVergelijkRijen.map(row => (
-                      <KerstDagVergelijkRow
+                    {vergelijkGesorteerd.map(row => (
+                      <VergelijkRow
                         key={row.artikelNr}
                         row={row}
-                        dagenA={dagenA}
-                        dagenB={dagenB}
                         naamOverride={metaFile.meta[row.artikelNr]?.naamOverride ?? undefined}
                       />
                     ))}
-                    {dagVergelijkRijen.length === 0 && (
+                    {vergelijkGesorteerd.length === 0 && (
                       <tr>
-                        <td colSpan={dagenB.length + 3} className="text-center py-8 text-muted-foreground">
+                        <td colSpan={6} className="text-center py-8 text-muted-foreground">
                           Geen verkoopgegevens in de kerstdagen gevonden voor dit filter.
                         </td>
                       </tr>
                     )}
                   </tbody>
-                  {dagVergelijkRijen.length > 0 && (
-                    <tfoot>
-                      <tr className="border-t-2 bg-muted/50 font-bold text-[9px] sm:text-[10px]">
-                        <td className="px-1 py-1 border-r" colSpan={2}>Totaal</td>
-                        {dagenB.map((_, i) => {
-                          const stB = dagVergelijkTotaal.dagBSt[i];
-                          const stA = dagVergelijkTotaal.dagASt[i];
-                          const kgB = dagVergelijkTotaal.dagBKg[i];
-                          const kgA = dagVergelijkTotaal.dagAKg[i];
-                          const d = stB - stA;
-                          return (
-                            <td key={`dvt-${i}`} className="px-0.5 py-1 text-center border-l tabular-nums leading-tight">
-                              <div>{stB > 0 ? Math.round(stB).toLocaleString('nl-NL') : '-'}</div>
-                              <div className="text-primary text-[7px] sm:text-[8px]">{kgB > 0 ? `${kgB.toFixed(0)} kg` : ''}</div>
-                              <div className="text-muted-foreground text-[7.5px] sm:text-[8px] font-semibold">{stA > 0 ? Math.round(stA).toLocaleString('nl-NL') : '-'}</div>
-                              <div className="text-muted-foreground text-[7px] sm:text-[8px]">{kgA > 0 ? `${kgA.toFixed(0)} kg` : ''}</div>
-                              <div className={cn('text-[7px] sm:text-[8px]', d > 0 ? 'text-green-700' : d < 0 ? 'text-red-600' : 'text-muted-foreground')}>
-                                {d === 0 ? '' : fmtDiff(d, false)}
-                              </div>
-                            </td>
-                          );
-                        })}
-                        <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight">
-                          <div>{Math.round(dagVergelijkTotaal.totBSt).toLocaleString('nl-NL')}</div>
-                          <div className="text-primary text-[7px] sm:text-[8px]">{dagVergelijkTotaal.totBKg > 0 ? `${dagVergelijkTotaal.totBKg.toFixed(0)} kg` : ''}</div>
-                          <div className="text-muted-foreground text-[7.5px] sm:text-[8px] font-semibold">{Math.round(dagVergelijkTotaal.totASt).toLocaleString('nl-NL')}</div>
-                          <div className="text-muted-foreground text-[7px] sm:text-[8px]">{dagVergelijkTotaal.totAKg > 0 ? `${dagVergelijkTotaal.totAKg.toFixed(0)} kg` : ''}</div>
-                          <div className={cn('text-[7px] sm:text-[8px]', dagVergelijkTotaal.totBSt - dagVergelijkTotaal.totASt >= 0 ? 'text-green-700' : 'text-red-600')}>
-                            {fmtDiff(dagVergelijkTotaal.totBSt - dagVergelijkTotaal.totASt, false)}
-                          </div>
-                        </td>
-                      </tr>
-                    </tfoot>
-                  )}
                 </table>
               </div>
+            </Card>
+
+            {/* Grafiek: grootste procentuele verschillen */}
+            <Card className="border shadow-none">
+              <CardHeader className="py-2">
+                <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+                  <BarChart3 className="h-4 w-4 text-primary" />
+                  Grootste procentuele verschillen — {seizoenB} t.o.v. {seizoenA}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="px-1 pb-2 pt-2 sm:px-3">
+                {grafiekData.length > 0 ? (
+                  <div style={{ height: Math.max(180, grafiekData.length * 30 + 40) }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={grafiekData} layout="vertical" margin={{ top: 4, right: 24, bottom: 4, left: 8 }}>
+                        <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" horizontal={false} />
+                        <XAxis type="number" fontSize={9} tickLine={false} axisLine={false} tickFormatter={(v: number) => `${v}%`} />
+                        <YAxis type="category" dataKey="naam" fontSize={9} width={110} tickLine={false} axisLine={false} />
+                        <ReferenceLine x={0} stroke="hsl(var(--foreground))" strokeOpacity={0.35} />
+                        <Tooltip
+                          cursor={{ fill: 'hsl(var(--muted))' }}
+                          content={<VergelijkChartTooltip seizoenA={seizoenA} seizoenB={seizoenB} />}
+                        />
+                        <Bar dataKey="pct" isAnimationActive={false} maxBarSize={18}>
+                          {grafiekData.map(d => (
+                            <Cell key={d.artikelNr} fill={d.pct >= 0 ? 'hsl(var(--accent))' : 'hsl(var(--destructive))'} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                ) : (
+                  <p className="text-[10px] text-muted-foreground p-2">
+                    Geen artikelen met voldoende verkoop in beide jaren voor een grafiek.
+                  </p>
+                )}
+                <p className="px-1 text-[9px] text-muted-foreground">
+                  Top 5 stijgers (groen) en top 5 dalers (rood) op procentueel verschil; zo worden stuks en kg eerlijk
+                  vergeleken. De tabel toont alle gefilterde artikelen; de top-5 en de grafiek alleen artikelen
+                  met minimaal {VERGELIJK_MIN_EENHEDEN} verkochte eenheden over beide jaren samen.
+                </p>
+              </CardContent>
             </Card>
           </div>
         )}
