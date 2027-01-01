@@ -91,13 +91,23 @@ export interface OosGroepWeekCard {
   legeVakkenPercentage: number;
 }
 
-export function computeOosGroepWeekCards(
+export const TOTAAL_GROEP = 'Totaal';
+
+interface GroepWeekStats {
+  verkocht: Set<string>;
+  metOos: Set<string>;
+  meerdere: Set<string>;
+  oosDagen: number;
+}
+
+function computeWeekGroepStats(
   week: OosWeekInput,
   meta: Record<string, ArticleMeta>,
   tagFilter: string,
-): OosGroepWeekCard[] {
+  groepVan: (artikelNr: string) => string,
+): Map<string, GroepWeekStats> {
   const matchTag = (nr: string) => matchesArticleFilter(nr, meta, '', tagFilter);
-  const stats = new Map<string, { verkocht: Set<string>; metOos: Set<string>; meerdere: Set<string>; oosDagen: number }>();
+  const stats = new Map<string, GroepWeekStats>();
   const get = (naam: string) => {
     let s = stats.get(naam);
     if (!s) {
@@ -109,7 +119,7 @@ export function computeOosGroepWeekCards(
 
   for (const a of week.articles) {
     if (a.totaalAantal > 0 && matchTag(a.artikelNr)) {
-      get(bestelgroepVan(a.artikelNr, meta)).verkocht.add(a.artikelNr);
+      get(groepVan(a.artikelNr)).verkocht.add(a.artikelNr);
     }
   }
 
@@ -123,29 +133,16 @@ export function computeOosGroepWeekCards(
     oosCount.set(r.artikelNr, (oosCount.get(r.artikelNr) ?? 0) + 1);
   }
   for (const [nr, count] of oosCount) {
-    const s = get(bestelgroepVan(nr, meta));
+    const s = get(groepVan(nr));
     s.metOos.add(nr);
     s.oosDagen += count;
     if (count > 1) s.meerdere.add(nr);
   }
+  return stats;
+}
 
-  const dagen = oosWeekDays(week.year, week.week);
-  const cards = new Map<string, OosGroepWeekCard>();
-  for (const [bestelgroep, s] of stats) {
-    const verkocht = s.verkocht.size;
-    const artikelenMetOos = s.metOos.size;
-    cards.set(bestelgroep, {
-      bestelgroep,
-      verkochteArtikelen: verkocht,
-      meerdereKeerOos: s.meerdere.size,
-      artikelenMetOos,
-      percentage: verkocht > 0 ? (artikelenMetOos / verkocht) * 100 : 0,
-      oosDagen: s.oosDagen,
-      legeVakkenPercentage: verkocht > 0 ? (s.oosDagen / (verkocht * dagen)) * 100 : 0,
-    });
-  }
-
-  const leeg = (bestelgroep: string): OosGroepWeekCard => ({
+function leegGroepCard(bestelgroep: string): OosGroepWeekCard {
+  return {
     bestelgroep,
     verkochteArtikelen: 0,
     meerdereKeerOos: 0,
@@ -153,12 +150,45 @@ export function computeOosGroepWeekCards(
     percentage: 0,
     oosDagen: 0,
     legeVakkenPercentage: 0,
+  };
+}
+
+function groepCardVanStats(bestelgroep: string, s: GroepWeekStats, dagen: number): OosGroepWeekCard {
+  const verkocht = s.verkocht.size;
+  const artikelenMetOos = s.metOos.size;
+  return {
+    bestelgroep,
+    verkochteArtikelen: verkocht,
+    meerdereKeerOos: s.meerdere.size,
+    artikelenMetOos,
+    percentage: verkocht > 0 ? (artikelenMetOos / verkocht) * 100 : 0,
+    oosDagen: s.oosDagen,
+    legeVakkenPercentage: verkocht > 0 ? (s.oosDagen / (verkocht * dagen)) * 100 : 0,
+  };
+}
+
+export function computeOosGroepWeekCards(
+  week: OosWeekInput,
+  meta: Record<string, ArticleMeta>,
+  tagFilter: string,
+): OosGroepWeekCard[] {
+  const stats = computeWeekGroepStats(week, meta, tagFilter, nr => bestelgroepVan(nr, meta));
+  const dagen = oosWeekDays(week.year, week.week);
+  return BESTELGROEPEN.map(naam => {
+    const s = stats.get(naam);
+    return s ? groepCardVanStats(naam, s, dagen) : leegGroepCard(naam);
   });
-  const standaard = BESTELGROEPEN.map(naam => cards.get(naam) ?? leeg(naam));
-  const extra = [...cards.values()]
-    .filter(c => !(BESTELGROEPEN as readonly string[]).includes(c.bestelgroep))
-    .sort((a, b) => a.bestelgroep.localeCompare(b.bestelgroep));
-  return [...standaard, ...extra];
+}
+
+export function computeOosTotaalWeekCard(
+  week: OosWeekInput,
+  meta: Record<string, ArticleMeta>,
+  tagFilter: string,
+): OosGroepWeekCard {
+  const stats = computeWeekGroepStats(week, meta, tagFilter, () => TOTAAL_GROEP);
+  const dagen = oosWeekDays(week.year, week.week);
+  const s = stats.get(TOTAAL_GROEP);
+  return s ? groepCardVanStats(TOTAAL_GROEP, s, dagen) : leegGroepCard(TOTAAL_GROEP);
 }
 
 export interface OosWeekMatrixRow {

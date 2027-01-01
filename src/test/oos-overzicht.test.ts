@@ -3,12 +3,14 @@ import {
   compareOosRecords,
   computeOosGroepWeekCards,
   computeOosOverzicht,
+  computeOosTotaalWeekCard,
   computeOosWeekMatrix,
   computeOosWeekMatrixTotals,
   datumToIsoWeek,
   oosHeatColor,
   oosWeekDays,
   OosWeekInput,
+  TOTAAL_GROEP,
   ZONDER_BESTELGROEP,
 } from '../lib/oos-overzicht';
 import { ArticleMeta, BESTELGROEPEN, bestelgroepKleur } from '../lib/article-meta-types';
@@ -217,23 +219,57 @@ describe('computeOosGroepWeekCards', () => {
     expect(cards[1]).toMatchObject({ verkochteArtikelen: 0, oosDagen: 1, legeVakkenPercentage: 0 });
   });
 
-  it('voegt een extra card toe voor artikelen zonder bestelgroep', () => {
+  it('geeft geen aparte card voor artikelen zonder bestelgroep', () => {
     const wk = week(2026, 14, ['3001'], [['3001', '2026-03-30'], ['3001', '2026-03-31']]);
     const cards = computeOosGroepWeekCards(wk, meta, '');
-    expect(cards).toHaveLength(6);
-    expect(cards[5]).toMatchObject({
-      bestelgroep: ZONDER_BESTELGROEP,
-      verkochteArtikelen: 1,
-      meerdereKeerOos: 1,
-      artikelenMetOos: 1,
-    });
-    expect(cards[5].percentage).toBeCloseTo(100);
+    expect(cards).toHaveLength(5);
+    expect(cards.some(c => c.bestelgroep === ZONDER_BESTELGROEP)).toBe(false);
   });
 
   it('geeft 0% als een groep geen verkochte artikelen heeft maar wel OOS', () => {
     const wk = week(2026, 14, [], [['2001', '2026-03-30']]);
     const cards = computeOosGroepWeekCards(wk, meta, '');
     expect(cards[1]).toMatchObject({ verkochteArtikelen: 0, artikelenMetOos: 1, percentage: 0 });
+  });
+});
+
+describe('computeOosTotaalWeekCard', () => {
+  it('telt alle artikelen bij elkaar, ook zonder bestelgroep', () => {
+    const wk = week(2026, 14, ['1001', '1002', '2001', '3001'], [
+      ['1001', '2026-03-30'],
+      ['1002', '2026-03-30'],
+      ['1002', '2026-03-31'],
+      ['3001', '2026-04-01'],
+    ]);
+
+    const totaal = computeOosTotaalWeekCard(wk, meta, '');
+    expect(totaal).toMatchObject({
+      bestelgroep: TOTAAL_GROEP,
+      verkochteArtikelen: 4,
+      artikelenMetOos: 3,
+      meerdereKeerOos: 1,
+      oosDagen: 4,
+    });
+    expect(totaal.percentage).toBeCloseTo((3 / 4) * 100);
+    expect(totaal.legeVakkenPercentage).toBeCloseTo((4 / (4 * 6)) * 100);
+  });
+
+  it('volgt het tagfilter', () => {
+    const wk = week(2026, 14, ['1001', '2001'], [['1001', '2026-03-30'], ['2001', '2026-03-30']]);
+    const totaal = computeOosTotaalWeekCard(wk, meta, 'Fruit');
+    expect(totaal).toMatchObject({ verkochteArtikelen: 1, artikelenMetOos: 1, oosDagen: 1 });
+  });
+
+  it('geeft nullen bij een lege week', () => {
+    const totaal = computeOosTotaalWeekCard(week(2026, 14, [], []), meta, '');
+    expect(totaal).toMatchObject({
+      bestelgroep: TOTAAL_GROEP,
+      verkochteArtikelen: 0,
+      artikelenMetOos: 0,
+      oosDagen: 0,
+      percentage: 0,
+      legeVakkenPercentage: 0,
+    });
   });
 });
 

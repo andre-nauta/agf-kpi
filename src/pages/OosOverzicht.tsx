@@ -14,7 +14,9 @@ import { bestelgroepKleur } from '@/lib/article-meta-types';
 import {
   computeOosGroepWeekCards,
   computeOosOverzicht,
+  computeOosTotaalWeekCard,
   datumToIsoWeek,
+  OosGroepWeekCard,
   OosWeekInput,
   OosWeekPeriod,
 } from '@/lib/oos-overzicht';
@@ -56,6 +58,47 @@ const DAY_COLORS: Record<Day, string> = {
   vrijdag: 'hsl(var(--chart-day-vr))',
   zaterdag: 'hsl(var(--chart-day-za))',
 };
+
+function GroepWeekCardView({ g, totaal = false }: { g: OosGroepWeekCard; totaal?: boolean }) {
+  return (
+    <Card
+      className="border-l-4 p-3"
+      style={{ borderLeftColor: totaal ? 'hsl(var(--foreground))' : bestelgroepKleur(g.bestelgroep) }}
+    >
+      <div className="flex items-start justify-between gap-2 mb-1">
+        <p className="text-[10px] font-bold uppercase text-muted-foreground truncate" title={g.bestelgroep}>
+          {g.bestelgroep}
+        </p>
+        <div className="text-right shrink-0">
+          <p className="text-lg font-bold leading-tight text-foreground">
+            {g.verkochteArtikelen > 0 ? fmtPct(g.legeVakkenPercentage) : '-'}
+          </p>
+          <p className="text-[9px] uppercase font-bold text-muted-foreground leading-tight">lege vakken</p>
+        </div>
+      </div>
+      <div className="mt-1 space-y-0.5 text-[10px]">
+        <div className="flex items-center justify-between gap-1">
+          <span className="text-muted-foreground">Artikelen met OOS</span>
+          <span className="font-semibold">{g.artikelenMetOos}</span>
+        </div>
+        <div className="flex items-center justify-between gap-1">
+          <span className="text-muted-foreground">Totaal aantal artikelen</span>
+          <span className="font-semibold">{g.verkochteArtikelen}</span>
+        </div>
+        <div className="flex items-center justify-between gap-1">
+          <span className="text-muted-foreground">% artikelen OOS</span>
+          <span className="font-semibold">
+            {g.verkochteArtikelen > 0 ? fmtPct(g.percentage) : '-'}
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-1 border-t pt-0.5 mt-0.5">
+          <span className="text-muted-foreground">Meerdere keren OOS</span>
+          <span className="font-semibold">{g.meerdereKeerOos}</span>
+        </div>
+      </div>
+    </Card>
+  );
+}
 
 export default function OosOverzicht() {
   const [bgFilter, setBgFilter] = useState('');
@@ -185,6 +228,11 @@ export default function OosOverzicht() {
     [groepWeekInput, metaFile, tagFilter],
   );
 
+  const totaalCard = useMemo(
+    () => (groepWeekInput ? computeOosTotaalWeekCard(groepWeekInput, metaFile.meta, tagFilter) : null),
+    [groepWeekInput, metaFile, tagFilter],
+  );
+
   const kalenderJaren = useMemo(() => {
     const set = new Set<number>();
     for (const r of oosRecords) set.add(Number(r.datum.slice(0, 4)));
@@ -311,52 +359,15 @@ export default function OosOverzicht() {
               <OosWeekMatrix weekKey={detailWeekKey} records={detailWeekRecords} meta={metaFile.meta} />
             )}
 
-            {detailWeekKey && groepCards.length > 0 && (
+            {detailWeekKey && totaalCard && (
               <div className="space-y-2">
                 <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
                   <Columns className="h-3.5 w-3.5 text-primary" />
                   Per bestelgroep — week {detailWeekKey.split('-W')[1]} ({detailWeekKey.split('-W')[0]})
                 </h2>
-                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
-                  {groepCards.map(g => (
-                    <Card
-                      key={g.bestelgroep}
-                      className="border-l-4 p-3"
-                      style={{ borderLeftColor: bestelgroepKleur(g.bestelgroep) }}
-                    >
-                      <div className="flex items-start justify-between gap-2 mb-1">
-                        <p className="text-[10px] font-bold uppercase text-muted-foreground truncate" title={g.bestelgroep}>
-                          {g.bestelgroep}
-                        </p>
-                        <div className="text-right shrink-0">
-                          <p className="text-lg font-bold leading-tight text-foreground">
-                            {g.verkochteArtikelen > 0 ? fmtPct(g.legeVakkenPercentage) : '-'}
-                          </p>
-                          <p className="text-[9px] uppercase font-bold text-muted-foreground leading-tight">lege vakken</p>
-                        </div>
-                      </div>
-                      <div className="mt-1 space-y-0.5 text-[10px]">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-muted-foreground">Artikelen met OOS</span>
-                          <span className="font-semibold">{g.artikelenMetOos}</span>
-                        </div>
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-muted-foreground">Totaal aantal artikelen</span>
-                          <span className="font-semibold">{g.verkochteArtikelen}</span>
-                        </div>
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-muted-foreground">% artikelen OOS</span>
-                          <span className="font-semibold">
-                            {g.verkochteArtikelen > 0 ? fmtPct(g.percentage) : '-'}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between gap-1 border-t pt-0.5 mt-0.5">
-                          <span className="text-muted-foreground">Meerdere keren OOS</span>
-                          <span className="font-semibold">{g.meerdereKeerOos}</span>
-                        </div>
-                      </div>
-                    </Card>
-                  ))}
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+                  <GroepWeekCardView g={totaalCard} totaal />
+                  {groepCards.map(g => <GroepWeekCardView key={g.bestelgroep} g={g} />)}
                 </div>
                 {bgFilter && (
                   <p className="text-[9px] text-muted-foreground">
