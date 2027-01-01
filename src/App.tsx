@@ -30,6 +30,7 @@ import DervingGroep from "./pages/DervingGroep";
 import ArtikelenBeheer from "./pages/ArtikelenBeheer";
 import ArtikelActies from "./pages/ArtikelActies";
 import OosMelden from "./pages/OosMelden";
+import OosOverzicht from "./pages/OosOverzicht";
 import Weer from "./pages/Weer";
 import WeerAnalyse from "./pages/WeerAnalyse";
 import Events from "./pages/Events";
@@ -72,6 +73,7 @@ const App = () => (
           <Route path="/artikelen-beheer" element={<ArtikelenBeheer />} />
           <Route path="/artikel-acties" element={<ArtikelActies />} />
           <Route path="/oos" element={<OosMelden />} />
+          <Route path="/oos-overzicht" element={<OosOverzicht />} />
           <Route path="/weer" element={<Weer />} />
           <Route path="/weer-analyse" element={<WeerAnalyse />} />
           <Route path="/events" element={<Events />} />

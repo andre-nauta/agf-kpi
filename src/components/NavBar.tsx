@@ -18,6 +18,7 @@ import {
   Megaphone,
   Citrus,
   ScanLine,
+  PackageOpen,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getLoadedFilename } from '@/lib/kpi-file';
@@ -44,6 +45,7 @@ const verkoopItems: SubItem[] = [
   { label: 'Actie overzicht', path: '/actie-overzicht', icon: Megaphone },
   { label: 'Sinaasappelsap', path: '/sinaasappelsap', icon: Citrus },
   { label: 'Verkoop Statistieken', path: '/verkoop-statistieken', icon: BarChart3 },
+  { label: 'OOS overzicht', path: '/oos-overzicht', icon: PackageOpen },
 ];
 
 const dervingItems: SubItem[] = [
