@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArticleFilterBar } from '@/components/ArticleFilterBar';
 import { OosWeekDetail } from '@/components/OosWeekDetail';
 import { OosWeekMatrix } from '@/components/OosWeekMatrix';
@@ -104,6 +105,7 @@ export default function OosOverzicht() {
   const [bgFilter, setBgFilter] = useState('');
   const [tagFilter, setTagFilter] = useState('');
   const [periode, setPeriode] = useState('12');
+  const [tab, setTab] = useState('periode');
   const metaFile = useArticleMetaFile();
 
   const allWeeks = useMemo(() => {
@@ -255,12 +257,6 @@ export default function OosOverzicht() {
           <h1 className="text-sm font-bold flex items-center gap-1.5 mr-2">
             <PackageOpen className="h-4 w-4 text-primary" /> OOS overzicht
           </h1>
-          <Select value={periode} onValueChange={setPeriode}>
-            <SelectTrigger className="w-40 h-7 text-xs"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {PERIODE_OPTIES.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-            </SelectContent>
-          </Select>
           <ArticleFilterBar
             bestelgroep={bgFilter}
             tag={tagFilter}
@@ -276,228 +272,255 @@ export default function OosOverzicht() {
             Er zijn nog geen verkoopweken of OOS-registraties gevonden.
           </CardContent></Card>
         ) : (
-          <>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <Card className="p-3">
-                <div className="flex items-center gap-1 mb-1"><PackageOpen className="h-3 w-3 text-muted-foreground" /><p className="text-[9px] uppercase font-bold text-muted-foreground">OOS-dagen</p></div>
-                <p className="text-lg font-bold">{totaal.oosDagen}</p>
-                <p className="text-[9px] text-muted-foreground">van {totaal.artikelDagen} artikel-dagen</p>
-              </Card>
-              <Card className="p-3">
-                <div className="flex items-center gap-1 mb-1"><Percent className="h-3 w-3 text-muted-foreground" /><p className="text-[9px] uppercase font-bold text-muted-foreground">Lege vakken</p></div>
-                <p className={cn('text-lg font-bold', totaal.percentage > 5 && 'text-destructive')}>{fmtPct(totaal.percentage)}</p>
-                <p className="text-[9px] text-muted-foreground">OOS-dagen / artikel-dagen</p>
-              </Card>
-              <Card className="p-3">
-                <div className="flex items-center gap-1 mb-1"><CalendarDays className="h-3 w-3 text-muted-foreground" /><p className="text-[9px] uppercase font-bold text-muted-foreground">Weken met OOS</p></div>
-                <p className="text-lg font-bold">{totaal.wekenMetOos} <span className="text-xs font-normal text-muted-foreground">van {overzicht.perWeek.length}</span></p>
-                <p className="text-[9px] text-muted-foreground">in de geselecteerde periode</p>
-              </Card>
-              <Card className="p-3">
-                <div className="flex items-center gap-1 mb-1"><AlertTriangle className="h-3 w-3 text-muted-foreground" /><p className="text-[9px] uppercase font-bold text-muted-foreground">Vaakst OOS</p></div>
-                <p className="text-lg font-bold truncate">{topArtikel ? (topArtikel.omschrijving || topArtikel.artikelNr) : '-'}</p>
-                <p className="text-[9px] text-muted-foreground">{topArtikel ? `${topArtikel.oosDagen} OOS-dagen in ${topArtikel.wekenMetOos} weken` : 'geen registraties'}</p>
-              </Card>
-            </div>
+          <Tabs value={tab} onValueChange={setTab}>
+            <TabsList className="h-8">
+              <TabsTrigger value="periode" className="text-xs px-3 py-1">Periode</TabsTrigger>
+              <TabsTrigger value="week" className="text-xs px-3 py-1">Week details</TabsTrigger>
+            </TabsList>
 
-            {totaal.oosDagen === 0 && (
-              <Card><CardContent className="p-4 text-xs text-muted-foreground">
-                Geen OOS-registraties in de geselecteerde periode{bgFilter || tagFilter ? ' (met de actieve filters)' : ''}.
-              </CardContent></Card>
-            )}
-
-            <Card>
-              <CardHeader className="py-2 px-3 border-b">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                  <BarChart3 className="h-3.5 w-3.5 text-primary" /> OOS per week, gestapeld per dag
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-2 h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart data={chartData} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-                    <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="label" fontSize={9} tickLine={false} interval={Math.max(0, Math.floor(chartData.length / 26))} />
-                    <YAxis yAxisId="links" fontSize={9} tickLine={false} allowDecimals={false} />
-                    <YAxis yAxisId="rechts" orientation="right" fontSize={9} tickLine={false} tickFormatter={(v: number) => `${v}%`} />
-                    <Tooltip
-                      contentStyle={{ fontSize: 10, padding: '4px 6px' }}
-                      labelFormatter={(_label, payload) => {
-                        const p = payload?.[0]?.payload;
-                        return p ? `${p.year} - week ${p.week}` : _label;
-                      }}
-                      formatter={(v: number, name: string) => [name === 'OOS %' ? fmtPct(v) : v, name]}
-                    />
-                    <Legend wrapperStyle={{ fontSize: 9 }} iconSize={7} />
-                    {DAYS.map(day => (
-                      <Bar
-                        key={day}
-                        yAxisId="links"
-                        dataKey={day}
-                        name={DAY_LABELS[day]}
-                        stackId="oos"
-                        fill={DAY_COLORS[day]}
-                        isAnimationActive={false}
-                      />
-                    ))}
-                    <Line yAxisId="rechts" dataKey="percentage" name="OOS %" stroke="hsl(var(--destructive))" strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
-                  </ComposedChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            {oosRecords.length > 0 && detailWeekKey && (
-              <OosWeekDetail
-                weekKey={detailWeekKey}
-                onWeekKeyChange={setDetailWeekChoice}
-                options={detailWeekOptions}
-                records={detailWeekRecords}
-                meta={metaFile.meta}
-              />
-            )}
-
-            {oosRecords.length > 0 && detailWeekKey && (
-              <OosWeekMatrix weekKey={detailWeekKey} records={detailWeekRecords} meta={metaFile.meta} />
-            )}
-
-            {detailWeekKey && totaalCard && (
-              <div className="space-y-2">
-                <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                  <Columns className="h-3.5 w-3.5 text-primary" />
-                  Per bestelgroep — week {detailWeekKey.split('-W')[1]} ({detailWeekKey.split('-W')[0]})
-                </h2>
-                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-                  <GroepWeekCardView g={totaalCard} totaal />
-                  {groepCards.map(g => <GroepWeekCardView key={g.bestelgroep} g={g} />)}
-                </div>
-                {bgFilter && (
-                  <p className="text-[9px] text-muted-foreground">
-                    Alle bestelgroepen worden getoond (het bestelgroepfilter is hier niet toegepast); het tagfilter wel.
-                  </p>
-                )}
+            <TabsContent value="periode" className="mt-3 space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Select value={periode} onValueChange={setPeriode}>
+                  <SelectTrigger className="w-40 h-7 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {PERIODE_OPTIES.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
-            )}
 
-            {oosRecords.length > 0 && kalenderJaren.length > 0 && (
-              <OosKalender
-                year={kalenderJaar}
-                years={kalenderJaren}
-                onYearChange={setKalenderJaarChoice}
-                records={oosRecords}
-                meta={metaFile.meta}
-              />
-            )}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <Card className="p-3">
+                  <div className="flex items-center gap-1 mb-1"><PackageOpen className="h-3 w-3 text-muted-foreground" /><p className="text-[9px] uppercase font-bold text-muted-foreground">OOS-dagen</p></div>
+                  <p className="text-lg font-bold">{totaal.oosDagen}</p>
+                  <p className="text-[9px] text-muted-foreground">van {totaal.artikelDagen} artikel-dagen</p>
+                </Card>
+                <Card className="p-3">
+                  <div className="flex items-center gap-1 mb-1"><Percent className="h-3 w-3 text-muted-foreground" /><p className="text-[9px] uppercase font-bold text-muted-foreground">Lege vakken</p></div>
+                  <p className={cn('text-lg font-bold', totaal.percentage > 5 && 'text-destructive')}>{fmtPct(totaal.percentage)}</p>
+                  <p className="text-[9px] text-muted-foreground">OOS-dagen / artikel-dagen</p>
+                </Card>
+                <Card className="p-3">
+                  <div className="flex items-center gap-1 mb-1"><CalendarDays className="h-3 w-3 text-muted-foreground" /><p className="text-[9px] uppercase font-bold text-muted-foreground">Weken met OOS</p></div>
+                  <p className="text-lg font-bold">{totaal.wekenMetOos} <span className="text-xs font-normal text-muted-foreground">van {overzicht.perWeek.length}</span></p>
+                  <p className="text-[9px] text-muted-foreground">in de geselecteerde periode</p>
+                </Card>
+                <Card className="p-3">
+                  <div className="flex items-center gap-1 mb-1"><AlertTriangle className="h-3 w-3 text-muted-foreground" /><p className="text-[9px] uppercase font-bold text-muted-foreground">Vaakst OOS</p></div>
+                  <p className="text-lg font-bold truncate">{topArtikel ? (topArtikel.omschrijving || topArtikel.artikelNr) : '-'}</p>
+                  <p className="text-[9px] text-muted-foreground">{topArtikel ? `${topArtikel.oosDagen} OOS-dagen in ${topArtikel.wekenMetOos} weken` : 'geen registraties'}</p>
+                </Card>
+              </div>
 
-            <div className="grid lg:grid-cols-2 gap-3">
-              <Card>
-                <CardHeader className="py-2 px-3 border-b">
-                  <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                    <AlertTriangle className="h-3.5 w-3.5 text-primary" /> Vaakst OOS artikelen (top 10)
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-2" style={{ height: Math.max(180, top10.length * 28 + 40) }}>
-                  {top10.length === 0 ? (
-                    <p className="text-xs text-muted-foreground p-4">Geen OOS-registraties.</p>
-                  ) : (
+              {totaal.oosDagen === 0 && (
+                <Card><CardContent className="p-4 text-xs text-muted-foreground">
+                  Geen OOS-registraties in de geselecteerde periode{bgFilter || tagFilter ? ' (met de actieve filters)' : ''}.
+                </CardContent></Card>
+              )}
+
+              {totaal.oosDagen > 0 && (
+                <Card>
+                  <CardHeader className="py-2 px-3 border-b">
+                    <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                      <BarChart3 className="h-3.5 w-3.5 text-primary" /> OOS per week, gestapeld per dag
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-2 h-72">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={top10} layout="vertical" margin={{ top: 0, right: 16, left: 8, bottom: 0 }}>
-                        <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" horizontal={false} />
-                        <XAxis type="number" fontSize={9} tickLine={false} allowDecimals={false} />
-                        <YAxis type="category" dataKey="naam" fontSize={9} width={140} tickLine={false} />
-                        <Tooltip contentStyle={{ fontSize: 10, padding: '4px 6px' }} formatter={(v: number) => [v, 'OOS-dagen']} />
-                        <Bar dataKey="oosDagen" fill="hsl(var(--primary))" isAnimationActive={false} />
-                      </BarChart>
+                      <ComposedChart data={chartData} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+                        <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" vertical={false} />
+                        <XAxis dataKey="label" fontSize={9} tickLine={false} interval={Math.max(0, Math.floor(chartData.length / 26))} />
+                        <YAxis yAxisId="links" fontSize={9} tickLine={false} allowDecimals={false} />
+                        <YAxis yAxisId="rechts" orientation="right" fontSize={9} tickLine={false} tickFormatter={(v: number) => `${v}%`} />
+                        <Tooltip
+                          contentStyle={{ fontSize: 10, padding: '4px 6px' }}
+                          labelFormatter={(_label, payload) => {
+                            const p = payload?.[0]?.payload;
+                            return p ? `${p.year} - week ${p.week}` : _label;
+                          }}
+                          formatter={(v: number, name: string) => [name === 'OOS %' ? fmtPct(v) : v, name]}
+                        />
+                        <Legend wrapperStyle={{ fontSize: 9 }} iconSize={7} />
+                        {DAYS.map(day => (
+                          <Bar
+                            key={day}
+                            yAxisId="links"
+                            dataKey={day}
+                            name={DAY_LABELS[day]}
+                            stackId="oos"
+                            fill={DAY_COLORS[day]}
+                            isAnimationActive={false}
+                          />
+                        ))}
+                        <Line yAxisId="rechts" dataKey="percentage" name="OOS %" stroke="hsl(var(--destructive))" strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
+                      </ComposedChart>
                     </ResponsiveContainer>
-                  )}
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+              )}
+
+              <div className="grid lg:grid-cols-2 items-start gap-3">
+                <Card>
+                  <CardHeader className="py-2 px-3 border-b">
+                    <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                      <AlertTriangle className="h-3.5 w-3.5 text-primary" /> Vaakst OOS artikelen (top 10)
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent
+                    className="p-2"
+                    style={top10.length > 0 ? { height: Math.max(180, top10.length * 28 + 40) } : undefined}
+                  >
+                    {top10.length === 0 ? (
+                      <p className="text-xs text-muted-foreground p-4">Geen OOS-registraties.</p>
+                    ) : (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={top10} layout="vertical" margin={{ top: 0, right: 16, left: 8, bottom: 0 }}>
+                          <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.7} strokeDasharray="3 3" horizontal={false} />
+                          <XAxis type="number" fontSize={9} tickLine={false} allowDecimals={false} />
+                          <YAxis type="category" dataKey="naam" fontSize={9} width={140} tickLine={false} />
+                          <Tooltip contentStyle={{ fontSize: 10, padding: '4px 6px' }} formatter={(v: number) => [v, 'OOS-dagen']} />
+                          <Bar dataKey="oosDagen" fill="hsl(var(--primary))" isAnimationActive={false} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="py-2 px-3 border-b">
+                    <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                      <Columns className="h-3.5 w-3.5 text-primary" /> Per bestelgroep
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-0 overflow-auto max-h-[320px]">
+                    <table className="w-full text-[10px] border-collapse">
+                      <thead>
+                        <tr className="bg-muted/50 border-b sticky top-0 z-10">
+                          <th className="bg-card px-2 py-2 text-left font-semibold">Bestelgroep</th>
+                          <th className="bg-card px-1 py-2 text-right font-semibold border-l">Artikelen</th>
+                          <th className="bg-card px-1 py-2 text-right font-semibold border-l">OOS-dagen</th>
+                          <th className="bg-card px-1 py-2 text-right font-semibold border-l">Artikel-dagen</th>
+                          <th className="bg-card px-1 py-2 text-right font-semibold border-l">Lege vakken</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {overzicht.perGroup.map(g => (
+                          <tr key={g.bestelgroep} className={cn('border-b hover:bg-muted/30', g.bestelgroep === bgFilter && 'bg-primary/5')}>
+                            <td className="px-2 py-1 font-medium">{g.bestelgroep}</td>
+                            <td className="px-1 py-1 text-right border-l text-muted-foreground">{g.verkochteArtikelen}</td>
+                            <td className="px-1 py-1 text-right border-l font-bold">{g.oosDagen}</td>
+                            <td className="px-1 py-1 text-right border-l text-muted-foreground">{g.artikelDagen}</td>
+                            <td className={cn('px-1 py-1 text-right border-l font-bold', g.percentage > 5 ? 'text-destructive' : 'text-primary')}>
+                              {g.artikelDagen > 0 ? fmtPct(g.percentage) : '-'}
+                            </td>
+                          </tr>
+                        ))}
+                        {overzicht.perGroup.length === 0 && (
+                          <tr><td colSpan={5} className="px-2 py-4 text-muted-foreground">Geen data in deze periode.</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                    {bgFilter && (
+                      <p className="px-2 py-1.5 text-[9px] text-muted-foreground border-t">
+                        Het bestelgroepfilter is op deze tabel niet toegepast, zodat je groepen kunt vergelijken; het tagfilter wel.
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
 
               <Card>
                 <CardHeader className="py-2 px-3 border-b">
                   <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                    <Columns className="h-3.5 w-3.5 text-primary" /> Per bestelgroep
+                    <PackageOpen className="h-3.5 w-3.5 text-primary" /> Artikelen met OOS ({overzicht.perArticle.length})
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="p-0 overflow-auto max-h-[320px]">
+                <CardContent className="p-0 overflow-auto max-h-[50vh]">
                   <table className="w-full text-[10px] border-collapse">
                     <thead>
                       <tr className="bg-muted/50 border-b sticky top-0 z-10">
-                        <th className="bg-card px-2 py-2 text-left font-semibold">Bestelgroep</th>
-                        <th className="bg-card px-1 py-2 text-right font-semibold border-l">Artikelen</th>
+                        <th className="bg-card px-2 py-2 text-left font-semibold">Art.nr</th>
+                        <th className="bg-card px-1 py-2 text-left font-semibold">Product</th>
+                        <th className="bg-card px-1 py-2 text-left font-semibold border-l">Bestelgroep</th>
                         <th className="bg-card px-1 py-2 text-right font-semibold border-l">OOS-dagen</th>
+                        <th className="bg-card px-1 py-2 text-right font-semibold border-l">Weken OOS</th>
                         <th className="bg-card px-1 py-2 text-right font-semibold border-l">Artikel-dagen</th>
                         <th className="bg-card px-1 py-2 text-right font-semibold border-l">Lege vakken</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {overzicht.perGroup.map(g => (
-                        <tr key={g.bestelgroep} className={cn('border-b hover:bg-muted/30', g.bestelgroep === bgFilter && 'bg-primary/5')}>
-                          <td className="px-2 py-1 font-medium">{g.bestelgroep}</td>
-                          <td className="px-1 py-1 text-right border-l text-muted-foreground">{g.verkochteArtikelen}</td>
-                          <td className="px-1 py-1 text-right border-l font-bold">{g.oosDagen}</td>
-                          <td className="px-1 py-1 text-right border-l text-muted-foreground">{g.artikelDagen}</td>
-                          <td className={cn('px-1 py-1 text-right border-l font-bold', g.percentage > 5 ? 'text-destructive' : 'text-primary')}>
-                            {g.artikelDagen > 0 ? fmtPct(g.percentage) : '-'}
+                      {overzicht.perArticle.map(a => (
+                        <tr key={a.artikelNr} className="border-b hover:bg-muted/30">
+                          <td className="px-2 py-1 text-muted-foreground">{a.artikelNr}</td>
+                          <td className="px-1 py-1 font-medium">
+                            {a.omschrijving || '-'}
+                            {a.inhoud && <span className="text-muted-foreground"> ({a.inhoud})</span>}
+                          </td>
+                          <td className="px-1 py-1 border-l text-muted-foreground">{a.bestelgroep}</td>
+                          <td className="px-1 py-1 text-right border-l font-bold">{a.oosDagen}</td>
+                          <td className="px-1 py-1 text-right border-l text-muted-foreground">{a.wekenMetOos}</td>
+                          <td className="px-1 py-1 text-right border-l text-muted-foreground">{a.artikelDagen}</td>
+                          <td className={cn('px-1 py-1 text-right border-l font-bold', a.percentage > 5 ? 'text-destructive' : 'text-primary')}>
+                            {a.artikelDagen > 0 ? fmtPct(a.percentage) : '-'}
                           </td>
                         </tr>
                       ))}
-                      {overzicht.perGroup.length === 0 && (
-                        <tr><td colSpan={5} className="px-2 py-4 text-muted-foreground">Geen data in deze periode.</td></tr>
+                      {overzicht.perArticle.length === 0 && (
+                        <tr><td colSpan={7} className="px-2 py-4 text-muted-foreground">Geen OOS-registraties in deze periode.</td></tr>
                       )}
                     </tbody>
                   </table>
-                  {bgFilter && (
-                    <p className="px-2 py-1.5 text-[9px] text-muted-foreground border-t">
-                      Het bestelgroepfilter is op deze tabel niet toegepast, zodat je groepen kunt vergelijken; het tagfilter wel.
-                    </p>
-                  )}
                 </CardContent>
               </Card>
-            </div>
+            </TabsContent>
 
-            <Card>
-              <CardHeader className="py-2 px-3 border-b">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                  <PackageOpen className="h-3.5 w-3.5 text-primary" /> Artikelen met OOS ({overzicht.perArticle.length})
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-0 overflow-auto max-h-[50vh]">
-                <table className="w-full text-[10px] border-collapse">
-                  <thead>
-                    <tr className="bg-muted/50 border-b sticky top-0 z-10">
-                      <th className="bg-card px-2 py-2 text-left font-semibold">Art.nr</th>
-                      <th className="bg-card px-1 py-2 text-left font-semibold">Product</th>
-                      <th className="bg-card px-1 py-2 text-left font-semibold border-l">Bestelgroep</th>
-                      <th className="bg-card px-1 py-2 text-right font-semibold border-l">OOS-dagen</th>
-                      <th className="bg-card px-1 py-2 text-right font-semibold border-l">Weken OOS</th>
-                      <th className="bg-card px-1 py-2 text-right font-semibold border-l">Artikel-dagen</th>
-                      <th className="bg-card px-1 py-2 text-right font-semibold border-l">Lege vakken</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {overzicht.perArticle.map(a => (
-                      <tr key={a.artikelNr} className="border-b hover:bg-muted/30">
-                        <td className="px-2 py-1 text-muted-foreground">{a.artikelNr}</td>
-                        <td className="px-1 py-1 font-medium">
-                          {a.omschrijving || '-'}
-                          {a.inhoud && <span className="text-muted-foreground"> ({a.inhoud})</span>}
-                        </td>
-                        <td className="px-1 py-1 border-l text-muted-foreground">{a.bestelgroep}</td>
-                        <td className="px-1 py-1 text-right border-l font-bold">{a.oosDagen}</td>
-                        <td className="px-1 py-1 text-right border-l text-muted-foreground">{a.wekenMetOos}</td>
-                        <td className="px-1 py-1 text-right border-l text-muted-foreground">{a.artikelDagen}</td>
-                        <td className={cn('px-1 py-1 text-right border-l font-bold', a.percentage > 5 ? 'text-destructive' : 'text-primary')}>
-                          {a.artikelDagen > 0 ? fmtPct(a.percentage) : '-'}
-                        </td>
-                      </tr>
-                    ))}
-                    {overzicht.perArticle.length === 0 && (
-                      <tr><td colSpan={7} className="px-2 py-4 text-muted-foreground">Geen OOS-registraties in deze periode.</td></tr>
-                    )}
-                  </tbody>
-                </table>
-              </CardContent>
-            </Card>
-          </>
+            <TabsContent value="week" className="mt-3 space-y-3">
+              {oosRecords.length === 0 ? (
+                <Card><CardContent className="p-4 text-xs text-muted-foreground">
+                  Geen OOS-registraties{bgFilter || tagFilter ? ' (met de actieve filters)' : ''}.
+                </CardContent></Card>
+              ) : (
+                <>
+                  <OosWeekDetail
+                    weekKey={detailWeekKey}
+                    onWeekKeyChange={setDetailWeekChoice}
+                    options={detailWeekOptions}
+                    records={detailWeekRecords}
+                    meta={metaFile.meta}
+                  />
+
+                  <OosWeekMatrix weekKey={detailWeekKey} records={detailWeekRecords} meta={metaFile.meta} />
+
+                  {totaalCard && (
+                    <div className="space-y-2">
+                      <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                        <Columns className="h-3.5 w-3.5 text-primary" />
+                        Per bestelgroep — week {detailWeekKey.split('-W')[1]} ({detailWeekKey.split('-W')[0]})
+                      </h2>
+                      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+                        <GroepWeekCardView g={totaalCard} totaal />
+                        {groepCards.map(g => <GroepWeekCardView key={g.bestelgroep} g={g} />)}
+                      </div>
+                      {bgFilter && (
+                        <p className="text-[9px] text-muted-foreground">
+                          Alle bestelgroepen worden getoond (het bestelgroepfilter is hier niet toegepast); het tagfilter wel.
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {kalenderJaren.length > 0 && (
+                    <OosKalender
+                      year={kalenderJaar}
+                      years={kalenderJaren}
+                      onYearChange={setKalenderJaarChoice}
+                      records={oosRecords}
+                      meta={metaFile.meta}
+                    />
+                  )}
+                </>
+              )}
+            </TabsContent>
+          </Tabs>
         )}
       </main>
     </div>
