@@ -250,7 +250,7 @@ export default function OosOverzicht() {
   const { totaal } = overzicht;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       <Header />
       <main className="max-w-[1400px] mx-auto p-3 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -418,7 +418,7 @@ export default function OosOverzicht() {
                     <PackageOpen className="h-3.5 w-3.5 text-primary" /> Artikelen met OOS ({overzicht.perArticle.length})
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="p-0 overflow-auto max-h-[50vh]">
+                <CardContent className="p-0 overflow-auto max-h-[50dvh]">
                   <table className="w-full text-[10px] border-collapse">
                     <thead>
                       <tr className="bg-muted/50 border-b sticky top-0 z-10">
@@ -507,7 +507,7 @@ export default function OosOverzicht() {
                         <Columns className="h-3.5 w-3.5 text-primary" />
                         Per bestelgroep — week {detailWeekKey.split('-W')[1]} ({detailWeekKey.split('-W')[0]})
                       </h2>
-                      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+                      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 items-start gap-3">
                         <GroepWeekCardView g={totaalCard} totaal />
                         {groepCards.map(g => <GroepWeekCardView key={g.bestelgroep} g={g} />)}
                       </div>

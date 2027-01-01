@@ -44,7 +44,7 @@ export function OosWeekMatrix({ weekKey, records, meta }: Props) {
           <Table2 className="h-3.5 w-3.5 text-primary" /> OOS matrix — week {week} ({year})
         </CardTitle>
       </CardHeader>
-      <CardContent className="p-0 overflow-auto max-h-[50vh]">
+      <CardContent className="p-0 overflow-auto max-h-[50dvh]">
         <table className="w-full text-[10px] border-collapse">
           <thead>
             <tr className="bg-muted/50 border-b sticky top-0 z-10">

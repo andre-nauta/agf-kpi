@@ -50,7 +50,7 @@ export function OosWeekDetail({ weekKey, records, meta }: Props) {
         <p className="text-[10px] text-muted-foreground px-1">
           {records.length} OOS-dagen, {totaalArtikelen} artikelen in week {week} ({year})
         </p>
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 items-start gap-2">
           {days.map(({ day, date, records: dagRecords }) => (
             <div key={day} className={cn('rounded-md border p-2 min-h-[64px]', dagRecords.length > 0 && 'border-red-200 bg-red-50/40 dark:border-red-900 dark:bg-red-950/20')}>
               <p className="text-[10px] font-bold mb-1 flex items-center gap-1 flex-wrap">
