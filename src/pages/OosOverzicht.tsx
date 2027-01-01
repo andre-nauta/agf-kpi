@@ -329,10 +329,10 @@ export default function OosOverzicht() {
                           {g.bestelgroep}
                         </p>
                         <div className="text-right shrink-0">
-                          <p className="text-[9px] uppercase font-bold text-muted-foreground leading-tight">% lege vakken</p>
                           <p className="text-lg font-bold leading-tight text-foreground">
                             {g.verkochteArtikelen > 0 ? fmtPct(g.legeVakkenPercentage) : '-'}
                           </p>
+                          <p className="text-[9px] uppercase font-bold text-muted-foreground leading-tight">lege vakken</p>
                         </div>
                       </div>
                       <div className="mt-1 space-y-0.5 text-[10px]">
