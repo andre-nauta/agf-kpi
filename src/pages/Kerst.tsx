@@ -516,12 +516,12 @@ function renderDagCel(val: number, lift: number, isWeighed: boolean, actieType?:
  * één keer berekend in plaats van bij elke render van elke cel. Samen met
  * React.memo zorgen ze dat filteren, sorteren en tab-wisselen goedkoop zijn. */
 const KerstTableRow = React.memo(function KerstTableRow({
-  row, dagenA, dagenB, toonB, naamOverride, isUitgesplitst, onPopup, onToggle,
+  row, dagenA, dagenB, toonA, naamOverride, isUitgesplitst, onPopup, onToggle,
 }: {
   row: KerstRij;
   dagenA: DagKolom[];
   dagenB: DagKolom[];
-  toonB: boolean;
+  toonA: boolean;
   naamOverride?: string;
   isUitgesplitst: boolean;
   onPopup: (p: { rij: KerstRij; seizoen: 'A' | 'B'; kolom: number | null }) => void;
@@ -569,36 +569,40 @@ const KerstTableRow = React.memo(function KerstTableRow({
           )}
         </div>
       </td>
-      {row.dagA.map((v, i) => {
-        const { oos: oosRec, actie: actieType } = infoA[i];
-        return (
-          <td key={`dA-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50', actieType !== 'none' ? actieBgClass[actieType] : '', oosRec && 'ring-1 ring-inset ring-black')} onClick={() => onPopup({ rij: row, seizoen: 'A', kolom: i })}>
-            {renderDagCel(v, row.liftA[i], row.isWeighed, actieType, oosRec)}
+      {toonA && (
+        <>
+          {row.dagA.map((v, i) => {
+            const { oos: oosRec, actie: actieType } = infoA[i];
+            return (
+              <td key={`dA-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50', actieType !== 'none' ? actieBgClass[actieType] : '', oosRec && 'ring-1 ring-inset ring-black')} onClick={() => onPopup({ rij: row, seizoen: 'A', kolom: i })}>
+                {renderDagCel(v, row.liftA[i], row.isWeighed, actieType, oosRec)}
+              </td>
+            );
+          })}
+          <td className="px-0.5 py-1 text-center border-l align-middle font-bold tabular-nums bg-sky-50/40">
+            {fmtVal(row.totaalA, row.isWeighed)}
           </td>
-        );
-      })}
-      <td className="px-0.5 py-1 text-center border-l align-middle font-bold tabular-nums bg-sky-50/40">
-        {fmtVal(row.totaalA, row.isWeighed)}
-      </td>
-      <td className={cn(
-        'px-0.5 py-1 text-center tabular-nums align-middle cursor-pointer hover:bg-muted/50 border-l',
-        row.extraA > 0 ? 'text-green-600' : row.extraA < 0 ? 'text-red-600' : 'text-muted-foreground'
-      )} onClick={() => onPopup({ rij: row, seizoen: 'A', kolom: null })}>
-        {row.extraA === 0 ? '-' : fmtDiff(row.extraA, row.isWeighed)}
-      </td>
-      <td className={cn(
-        'px-0.5 py-1 text-center tabular-nums align-middle',
-        !isFinite(row.idxA)
-          ? 'text-primary'
-          : row.idxA > 100
-            ? 'text-green-600'
-            : row.idxA > 0
-              ? 'text-red-600'
-              : 'text-muted-foreground'
-      )}>
-        {!isFinite(row.idxA) ? '∞' : row.idxA > 0 ? Math.round(row.idxA).toString() : '-'}
-      </td>
-      {toonB && row.dagB.map((v, i) => {
+          <td className={cn(
+            'px-0.5 py-1 text-center tabular-nums align-middle cursor-pointer hover:bg-muted/50 border-l',
+            row.extraA > 0 ? 'text-green-600' : row.extraA < 0 ? 'text-red-600' : 'text-muted-foreground'
+          )} onClick={() => onPopup({ rij: row, seizoen: 'A', kolom: null })}>
+            {row.extraA === 0 ? '-' : fmtDiff(row.extraA, row.isWeighed)}
+          </td>
+          <td className={cn(
+            'px-0.5 py-1 text-center tabular-nums align-middle',
+            !isFinite(row.idxA)
+              ? 'text-primary'
+              : row.idxA > 100
+                ? 'text-green-600'
+                : row.idxA > 0
+                  ? 'text-red-600'
+                  : 'text-muted-foreground'
+          )}>
+            {!isFinite(row.idxA) ? '∞' : row.idxA > 0 ? Math.round(row.idxA).toString() : '-'}
+          </td>
+        </>
+      )}
+      {row.dagB.map((v, i) => {
         const { oos: oosRec, actie: actieType } = infoB[i];
         return (
           <td key={`dB-${i}`} className={cn('px-0.5 py-1 text-center border-l align-middle cursor-pointer hover:bg-muted/50', actieType !== 'none' ? actieBgClass[actieType] : 'bg-emerald-50/20', oosRec && 'ring-1 ring-inset ring-black')} onClick={() => onPopup({ rij: row, seizoen: 'B', kolom: i })}>
@@ -606,31 +610,27 @@ const KerstTableRow = React.memo(function KerstTableRow({
           </td>
         );
       })}
-      {toonB && (
-        <>
-          <td className="px-0.5 py-1 text-center border-l align-middle font-bold tabular-nums bg-emerald-50/40">
-            {fmtVal(row.totaalB, row.isWeighed)}
-          </td>
-          <td className={cn(
-            'px-0.5 py-1 text-center tabular-nums align-middle cursor-pointer hover:bg-muted/50 border-l',
-            row.extraB > 0 ? 'text-green-600' : row.extraB < 0 ? 'text-red-600' : 'text-muted-foreground'
-          )} onClick={() => onPopup({ rij: row, seizoen: 'B', kolom: null })}>
-            {row.extraB === 0 ? '-' : fmtDiff(row.extraB, row.isWeighed)}
-          </td>
-          <td className={cn(
-            'px-0.5 py-1 text-center tabular-nums align-middle',
-            !isFinite(row.idxB)
-              ? 'text-primary'
-              : row.idxB > 100
-                ? 'text-green-600'
-                : row.idxB > 0
-                  ? 'text-red-600'
-                  : 'text-muted-foreground'
-          )}>
-            {!isFinite(row.idxB) ? '∞' : row.idxB > 0 ? Math.round(row.idxB).toString() : '-'}
-          </td>
-        </>
-      )}
+      <td className="px-0.5 py-1 text-center border-l align-middle font-bold tabular-nums bg-emerald-50/40">
+        {fmtVal(row.totaalB, row.isWeighed)}
+      </td>
+      <td className={cn(
+        'px-0.5 py-1 text-center tabular-nums align-middle cursor-pointer hover:bg-muted/50 border-l',
+        row.extraB > 0 ? 'text-green-600' : row.extraB < 0 ? 'text-red-600' : 'text-muted-foreground'
+      )} onClick={() => onPopup({ rij: row, seizoen: 'B', kolom: null })}>
+        {row.extraB === 0 ? '-' : fmtDiff(row.extraB, row.isWeighed)}
+      </td>
+      <td className={cn(
+        'px-0.5 py-1 text-center tabular-nums align-middle',
+        !isFinite(row.idxB)
+          ? 'text-primary'
+          : row.idxB > 100
+            ? 'text-green-600'
+            : row.idxB > 0
+              ? 'text-red-600'
+              : 'text-muted-foreground'
+      )}>
+        {!isFinite(row.idxB) ? '∞' : row.idxB > 0 ? Math.round(row.idxB).toString() : '-'}
+      </td>
     </tr>
   );
 });
@@ -710,9 +710,9 @@ const Kerst = () => {
   const [popup, setPopup] = useState<{ rij: KerstRij; seizoen: 'A' | 'B'; kolom: number | null } | null>(null);
   // Hoofdartikelen waarvan de gekoppelde nummers tijdelijk los worden getoond.
   const [uitgesplitstKerst, setUitgesplitstKerst] = useState<Set<string>>(new Set());
-  // Bestelhulp: verberg de laatste 7 kolommen (het gekozen jaar) zodat er één
-  // jaar overblijft voor de leesbaarheid.
-  const [verbergNieuwsteJaar, setVerbergNieuwsteJaar] = useState(false);
+  // Bestelhulp: verberg de 7 kolommen van het jaar ervoor zodat er één jaar
+  // overblijft voor de leesbaarheid.
+  const [verbergVorigJaar, setVerbergVorigJaar] = useState(false);
 
   /* ---------- Seizoenkeuze ---------- */
   const seizoenOpties = useMemo(() => {
@@ -935,7 +935,7 @@ const Kerst = () => {
     return { dagASt, dagAKg, dagBSt, dagBKg, totASt, totAKg, totBSt, totBKg, verwASt, verwAKg, verwBSt, verwBKg };
   }, [gesorteerdeRijen, dagenA, dagenB]);
 
-  const toonB = !verbergNieuwsteJaar;
+  const toonA = !verbergVorigJaar;
 
   return (
     <div className="min-h-screen bg-background">
@@ -973,7 +973,7 @@ const Kerst = () => {
                 <ShoppingBasket className="h-3.5 w-3.5" /> Bestelhulp
               </TabsTrigger>
               <TabsTrigger value="dagvergelijking" className="text-[11px] font-bold uppercase gap-1">
-                <CalendarDays className="h-3.5 w-3.5" /> Dagvergelijking
+                <CalendarDays className="h-3.5 w-3.5" /> Vergelijking
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -1072,8 +1072,8 @@ const Kerst = () => {
               </div>
 
               <label className="flex items-center gap-2 text-xs font-medium cursor-pointer whitespace-nowrap">
-                <Switch checked={verbergNieuwsteJaar} onCheckedChange={setVerbergNieuwsteJaar} />
-                Verberg {seizoenB} (laatste 7 kolommen)
+                <Switch checked={verbergVorigJaar} onCheckedChange={setVerbergVorigJaar} />
+                Verberg {seizoenA} (jaar ervoor)
               </label>
 
               <div className="relative flex-1 min-w-[160px] max-w-xs">
@@ -1123,74 +1123,74 @@ const Kerst = () => {
                         onClick={() => toggleSort('naam')}>
                         <span className="flex items-center gap-0.5">Artikelnaam <SortIcon field="naam" /></span>
                       </th>
-                      <th colSpan={dagenA.length + 1} className="px-1 py-1 text-center font-bold border-l bg-sky-50/60 text-sky-700">
-                        Dagen voor kerst {seizoenA}
-                      </th>
-                      <th colSpan={2} className="px-1 py-1 text-center font-bold border-l" title="Extra (stuks/kg) en index t.o.v. week ervoor">
-                        Extra & Idx {seizoenA}
-                      </th>
-                      {toonB && (
+                      {toonA && (
                         <>
-                          <th colSpan={dagenB.length + 1} className="px-1 py-1 text-center font-bold border-l bg-emerald-50/60 text-emerald-700">
-                            Dagen voor kerst {seizoenB}
+                          <th colSpan={dagenA.length + 1} className="px-1 py-1 text-center font-bold border-l bg-sky-50/60 text-sky-700">
+                            Dagen voor kerst {seizoenA}
                           </th>
-                          <th colSpan={2} className="px-1 py-1 text-center font-bold border-l" title="Extra (stuks/kg) en index t.o.v. het gemiddelde van dezelfde dag in de 4 weken ervoor">
-                            Extra & Idx {seizoenB}
+                          <th colSpan={2} className="px-1 py-1 text-center font-bold border-l" title="Extra (stuks/kg) en index t.o.v. week ervoor">
+                            Extra & Idx {seizoenA}
                           </th>
                         </>
                       )}
+                      <th colSpan={dagenB.length + 1} className="px-1 py-1 text-center font-bold border-l bg-emerald-50/60 text-emerald-700">
+                        Dagen voor kerst {seizoenB}
+                      </th>
+                      <th colSpan={2} className="px-1 py-1 text-center font-bold border-l" title="Extra (stuks/kg) en index t.o.v. het gemiddelde van dezelfde dag in de 4 weken ervoor">
+                        Extra & Idx {seizoenB}
+                      </th>
                     </tr>
                     <tr className="border-b bg-muted/30 text-[9px]">
-                      {dagenA.map((d, i) => (
-                        <th key={`kA-${d.datum}`}
-                          className={cn('px-0.5 py-0.5 text-center font-bold cursor-pointer select-none hover:bg-muted w-9 sm:w-11 border-l')}
-                          onClick={() => toggleSort(`dA_${i}` as SortField)}>
-                          <span className="flex items-center justify-center gap-0.5">
-                            {d.label}
-                            <SortIcon field={`dA_${i}` as SortField} />
-                          </span>
-                        </th>
-                      ))}
-                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11 bg-sky-50/60"
-                        onClick={() => toggleSort('totaalA')}
-                        title={`Totaal van de 4 dagen voor kerst ${seizoenA}`}>
-                        Totaal
-                      </th>
-                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
-                        onClick={() => toggleSort('extraA')}>
-                        Extra
-                      </th>
-                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
-                        onClick={() => toggleSort('idxA')}>
-                        Idx
-                      </th>
-                      {toonB && (
+                      {toonA && (
                         <>
-                          {dagenB.map((d, i) => (
-                            <th key={`kB-${d.datum}`}
+                          {dagenA.map((d, i) => (
+                            <th key={`kA-${d.datum}`}
                               className={cn('px-0.5 py-0.5 text-center font-bold cursor-pointer select-none hover:bg-muted w-9 sm:w-11 border-l')}
-                              onClick={() => toggleSort(`dB_${i}` as SortField)}>
+                              onClick={() => toggleSort(`dA_${i}` as SortField)}>
                               <span className="flex items-center justify-center gap-0.5">
                                 {d.label}
-                                <SortIcon field={`dB_${i}` as SortField} />
+                                <SortIcon field={`dA_${i}` as SortField} />
                               </span>
                             </th>
                           ))}
-                          <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11 bg-emerald-50/60"
-                            onClick={() => toggleSort('totaalB')}
-                            title={`Totaal van de 4 dagen voor kerst ${seizoenB}`}>
+                          <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11 bg-sky-50/60"
+                            onClick={() => toggleSort('totaalA')}
+                            title={`Totaal van de 4 dagen voor kerst ${seizoenA}`}>
                             Totaal
                           </th>
                           <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
-                            onClick={() => toggleSort('extraB')}>
+                            onClick={() => toggleSort('extraA')}>
                             Extra
                           </th>
                           <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
-                            onClick={() => toggleSort('idxB')}>
+                            onClick={() => toggleSort('idxA')}>
                             Idx
                           </th>
                         </>
                       )}
+                      {dagenB.map((d, i) => (
+                        <th key={`kB-${d.datum}`}
+                          className={cn('px-0.5 py-0.5 text-center font-bold cursor-pointer select-none hover:bg-muted w-9 sm:w-11 border-l')}
+                          onClick={() => toggleSort(`dB_${i}` as SortField)}>
+                          <span className="flex items-center justify-center gap-0.5">
+                            {d.label}
+                            <SortIcon field={`dB_${i}` as SortField} />
+                          </span>
+                        </th>
+                      ))}
+                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11 bg-emerald-50/60"
+                        onClick={() => toggleSort('totaalB')}
+                        title={`Totaal van de 4 dagen voor kerst ${seizoenB}`}>
+                        Totaal
+                      </th>
+                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
+                        onClick={() => toggleSort('extraB')}>
+                        Extra
+                      </th>
+                      <th className="px-0.5 py-0.5 text-center font-bold border-l cursor-pointer select-none hover:bg-muted w-11"
+                        onClick={() => toggleSort('idxB')}>
+                        Idx
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1200,7 +1200,7 @@ const Kerst = () => {
                         row={row}
                         dagenA={dagenA}
                         dagenB={dagenB}
-                        toonB={toonB}
+                        toonA={toonA}
                         naamOverride={metaFile.meta[row.artikelNr]?.naamOverride ?? undefined}
                         isUitgesplitst={uitgesplitstKerst.has(row.isDeelVan ?? row.artikelNr)}
                         onPopup={setPopup}
@@ -1210,7 +1210,7 @@ const Kerst = () => {
 
                     {gesorteerdeRijen.length === 0 && (
                       <tr>
-                        <td colSpan={2 + dagenA.length + 3 + (toonB ? dagenB.length + 3 : 0)} className="text-center py-8 text-muted-foreground">
+                        <td colSpan={2 + (toonA ? dagenA.length + 3 : 0) + dagenB.length + 3} className="text-center py-8 text-muted-foreground">
                           Geen verkoopgegevens beschikbaar of gevonden voor dit filter.
                         </td>
                       </tr>
@@ -1220,48 +1220,48 @@ const Kerst = () => {
                     <tfoot>
                       <tr className="border-t-2 bg-muted/50 font-bold text-[9px] sm:text-[10px]">
                         <td className="px-1 py-1 border-r" colSpan={2}>Totaal (st / kg)</td>
-                        {totaalRegel.dagASt.map((t, i) => (
-                          <td key={`tA-${i}`} className={cn('px-0.5 py-1 text-center border-l tabular-nums leading-tight')}>
-                            <div>{t > 0 ? Math.round(t).toLocaleString('nl-NL') : '-'}</div>
-                            <div className="text-primary text-[9px]">{totaalRegel.dagAKg[i] > 0 ? totaalRegel.dagAKg[i].toFixed(0) : ''}</div>
-                          </td>
-                        ))}
-                        <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight bg-sky-50/40">
-                          <div>{Math.round(totaalRegel.totASt).toLocaleString('nl-NL')}</div>
-                          <div className="text-primary text-[9px]">{totaalRegel.totAKg > 0 ? totaalRegel.totAKg.toFixed(0) : ''}</div>
-                        </td>
-                        <td className={cn(
-                          'px-0.5 py-1 text-center tabular-nums leading-tight border-l',
-                          totaalRegel.totASt - totaalRegel.verwASt >= 0 ? 'text-green-700' : 'text-red-600'
-                        )}>
-                          {fmtDiff(totaalRegel.totASt - totaalRegel.verwASt, false)}
-                        </td>
-                        <td className={cn('px-0.5 py-1 text-center tabular-nums', indexColor(totaalRegel.totASt, totaalRegel.verwASt))}>
-                          {index(totaalRegel.totASt, totaalRegel.verwASt)}
-                        </td>
-                        {toonB && (
+                        {toonA && (
                           <>
-                            {totaalRegel.dagBSt.map((t, i) => (
-                              <td key={`tB-${i}`} className={cn('px-0.5 py-1 text-center border-l tabular-nums leading-tight bg-emerald-50/20')}>
+                            {totaalRegel.dagASt.map((t, i) => (
+                              <td key={`tA-${i}`} className={cn('px-0.5 py-1 text-center border-l tabular-nums leading-tight')}>
                                 <div>{t > 0 ? Math.round(t).toLocaleString('nl-NL') : '-'}</div>
-                                <div className="text-primary text-[9px]">{totaalRegel.dagBKg[i] > 0 ? totaalRegel.dagBKg[i].toFixed(0) : ''}</div>
+                                <div className="text-primary text-[9px]">{totaalRegel.dagAKg[i] > 0 ? totaalRegel.dagAKg[i].toFixed(0) : ''}</div>
                               </td>
                             ))}
-                            <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight bg-emerald-50/40">
-                              <div>{Math.round(totaalRegel.totBSt).toLocaleString('nl-NL')}</div>
-                              <div className="text-primary text-[9px]">{totaalRegel.totBKg > 0 ? totaalRegel.totBKg.toFixed(0) : ''}</div>
+                            <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight bg-sky-50/40">
+                              <div>{Math.round(totaalRegel.totASt).toLocaleString('nl-NL')}</div>
+                              <div className="text-primary text-[9px]">{totaalRegel.totAKg > 0 ? totaalRegel.totAKg.toFixed(0) : ''}</div>
                             </td>
                             <td className={cn(
                               'px-0.5 py-1 text-center tabular-nums leading-tight border-l',
-                              totaalRegel.totBSt - totaalRegel.verwBSt >= 0 ? 'text-green-700' : 'text-red-600'
+                              totaalRegel.totASt - totaalRegel.verwASt >= 0 ? 'text-green-700' : 'text-red-600'
                             )}>
-                              {fmtDiff(totaalRegel.totBSt - totaalRegel.verwBSt, false)}
+                              {fmtDiff(totaalRegel.totASt - totaalRegel.verwASt, false)}
                             </td>
-                            <td className={cn('px-0.5 py-1 text-center tabular-nums', indexColor(totaalRegel.totBSt, totaalRegel.verwBSt))}>
-                              {index(totaalRegel.totBSt, totaalRegel.verwBSt)}
+                            <td className={cn('px-0.5 py-1 text-center tabular-nums', indexColor(totaalRegel.totASt, totaalRegel.verwASt))}>
+                              {index(totaalRegel.totASt, totaalRegel.verwASt)}
                             </td>
                           </>
                         )}
+                        {totaalRegel.dagBSt.map((t, i) => (
+                          <td key={`tB-${i}`} className={cn('px-0.5 py-1 text-center border-l tabular-nums leading-tight bg-emerald-50/20')}>
+                            <div>{t > 0 ? Math.round(t).toLocaleString('nl-NL') : '-'}</div>
+                            <div className="text-primary text-[9px]">{totaalRegel.dagBKg[i] > 0 ? totaalRegel.dagBKg[i].toFixed(0) : ''}</div>
+                          </td>
+                        ))}
+                        <td className="px-0.5 py-1 text-center border-l tabular-nums leading-tight bg-emerald-50/40">
+                          <div>{Math.round(totaalRegel.totBSt).toLocaleString('nl-NL')}</div>
+                          <div className="text-primary text-[9px]">{totaalRegel.totBKg > 0 ? totaalRegel.totBKg.toFixed(0) : ''}</div>
+                        </td>
+                        <td className={cn(
+                          'px-0.5 py-1 text-center tabular-nums leading-tight border-l',
+                          totaalRegel.totBSt - totaalRegel.verwBSt >= 0 ? 'text-green-700' : 'text-red-600'
+                        )}>
+                          {fmtDiff(totaalRegel.totBSt - totaalRegel.verwBSt, false)}
+                        </td>
+                        <td className={cn('px-0.5 py-1 text-center tabular-nums', indexColor(totaalRegel.totBSt, totaalRegel.verwBSt))}>
+                          {index(totaalRegel.totBSt, totaalRegel.verwBSt)}
+                        </td>
                       </tr>
                     </tfoot>
                   )}
