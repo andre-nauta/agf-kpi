@@ -164,9 +164,9 @@ const Besteding = () => {
     <div className="min-h-screen bg-background">
       <Header />
 
-      <main className="container mx-auto px-4 py-4 space-y-4">
+      <main className="container mx-auto max-w-6xl px-4 py-4 space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
         {/* Control Balk */}
-        <div className="flex flex-wrap items-center gap-6 px-1">
+        <div className="flex flex-wrap items-center gap-6 px-1 lg:col-span-2">
           <div className="flex items-center space-x-2 bg-white px-3 py-1.5 rounded-md border shadow-sm">
             <Checkbox 
               id="compare" 
@@ -192,7 +192,7 @@ const Besteding = () => {
           </div>
         </div>
 
-        <Card className="border shadow-sm overflow-hidden">
+        <Card className="min-w-0 border shadow-sm overflow-hidden">
           <CardHeader className="py-2 px-3 bg-muted/5 border-b">
             <CardTitle className="text-xs font-bold flex items-center gap-1.5 uppercase tracking-wider">
               <ShoppingCart className="h-3.5 w-3.5 text-primary" /> Besteding Overzicht
@@ -399,7 +399,7 @@ const Besteding = () => {
         </Card>
 
         {/* Besteding % overzicht */}
-        <Card className="border shadow-sm">
+        <Card className="min-w-0 border shadow-sm">
           <CardHeader className="py-2 px-3 bg-muted/5 border-b">
             <CardTitle className="text-xs font-bold flex items-center gap-1.5 uppercase tracking-wider"><ShoppingCart className="h-3.5 w-3.5 text-primary" /> Besteding % Jaar</CardTitle>
           </CardHeader>
@@ -522,7 +522,7 @@ const Besteding = () => {
         </Card>
 
         {/* Grafieken per dag */}
-        <div className="grid grid-cols-1 gap-4">
+        <div className="grid grid-cols-1 gap-4 lg:col-span-2">
           {DAYS.map(day => {
             const currentData = currentYearData.filter(d => d[day] > 0).map(d => ({ week: d.week, value: d[day] }));
             const prevData = chartPrevYearData.filter(d => d[day] > 0).map(d => ({ week: d.week, value: d[day] }));
